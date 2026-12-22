@@ -11,32 +11,6 @@
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SCROLL_BEHAVIOR = REDUCED_MOTION ? "auto" : "smooth";
 
-  const DESK_RAIL_KEY = "clawock:desk-rail";
-  const deskRail = document.getElementById("desk-rail");
-  const deskRailToggle = document.getElementById("desk-rail-toggle");
-  const deskRailExpanded = document.getElementById("desk-rail-expanded");
-  function setDeskRailExpanded(open, persist = false) {
-    if (!deskRail || !deskRailToggle || !deskRailExpanded) return;
-    deskRail.classList.toggle("is-collapsed", !open);
-    deskRailToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    if (!open && deskRailExpanded.contains(document.activeElement)) deskRailToggle.focus();
-    deskRailExpanded.inert = !open;
-    deskRailExpanded.hidden = !open;
-    if (persist) {
-      try { localStorage.setItem(DESK_RAIL_KEY, open ? "open" : "closed"); } catch (e) {}
-    }
-  }
-  function setDeskRailTab(t) {
-    if (deskRail) deskRail.classList.toggle("is-overview", t === TAB_ORDER[0]);
-  }
-  let deskRailOpen = false;
-  try { deskRailOpen = localStorage.getItem(DESK_RAIL_KEY) === "open"; } catch (e) {}
-  setDeskRailExpanded(deskRailOpen);
-  if (deskRailToggle) {
-    deskRailToggle.addEventListener("click", () =>
-      setDeskRailExpanded(deskRailToggle.getAttribute("aria-expanded") !== "true", true));
-  }
-
   let enteringTimer = 0;
   function markPanelEntering(panel) {
     if (!DATA) return;
@@ -59,11 +33,11 @@
 
   function setActiveButton(t) {
     if (!TAB_ORDER.includes(t)) return;
-    setDeskRailTab(t);
     document.querySelectorAll(".tab-btn").forEach(b => {
       const on = b.dataset.tab === t;
       b.classList.toggle("active", on);
       b.setAttribute("aria-selected", on);
+      b.tabIndex = on ? 0 : -1;
     });
     const activeIndex = TAB_ORDER.indexOf(t);
     placeMethods(PANELS[activeIndex]);
@@ -102,18 +76,48 @@
 
   const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
   const tabStrip = tabButtons[0]?.parentElement;
-  const mobileIndicator = tabStrip && document.createElement("span");
-  if (mobileIndicator) {
-    mobileIndicator.className = "tab-progress-indicator";
-    mobileIndicator.setAttribute("aria-hidden", "true");
-    tabStrip.append(mobileIndicator);
-  }
   const tabLens = tabStrip && document.createElement("span");
   if (tabLens) {
     tabLens.className = "tab-lens";
     tabLens.setAttribute("aria-hidden", "true");
     tabStrip.append(tabLens);
   }
+  // Capture the source before a filter or sort can rebuild its buttons.
+  // The destination owns the decoration only for the duration of the move.
+  document.addEventListener("click", event => {
+    const button = event.target.closest?.(".filter-tab, .mkt-seg-btn, .review-switch button, .sort-btn");
+    if (!button || !button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const table = button.closest("table");
+    const group = button.matches(".sort-btn") ? table?.parentElement.parentElement : button.parentElement;
+    if (!group || group.id === "equity-bench-toggles") return;
+    const selected = table && button.matches(".sort-btn")
+      ? 'th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn'
+      : ':scope > :is(.filter-tab[aria-pressed="true"], .mkt-seg-btn.active, button[aria-pressed="true"])';
+    const previous = group.querySelector(selected);
+    if (!previous || previous === button) return;
+    const from = previous.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      const target = group.querySelector(selected);
+      if (!target || target === previous || !from.width || target.matches(".lens-moving")) return;
+      const to = target.getBoundingClientRect();
+      if (!to.width || Math.abs(to.top - from.top) > to.height / 2) return;
+      const slide = document.createElement("span");
+      slide.className = "selection-slide";
+      slide.setAttribute("aria-hidden", "true");
+      target.classList.add("lens-moving");
+      target.append(slide);
+      const dx = from.left - to.left + (from.width - to.width) / 2;
+      const motion = slide.animate([
+        { transform: `translateX(${dx}px) scaleX(${from.width / to.width})` },
+        { transform: "none" },
+      ], { duration: 160, easing: "ease-out" });
+      motion.oncancel = motion.onfinish = () => {
+        slide.remove();
+        target.classList.remove("lens-moving");
+      };
+    });
+  }, true);
+
   let lensReady = false, lensFrame = 0;
   function positionTabLens() {
     if (!tabLens || !tabStrip) return;
@@ -123,9 +127,8 @@
     const btnRect = active.getBoundingClientRect();
     if (btnRect.width < 2) return;
     const border = parseFloat(getComputedStyle(tabStrip).borderLeftWidth) || 0;
-    const pad = Math.min(14, btnRect.width * 0.18);
-    const width = Math.max(12, btnRect.width - pad * 2);
-    const x = btnRect.left - stripRect.left - border + (btnRect.width - width) / 2;
+    const width = btnRect.width;
+    const x = btnRect.left - stripRect.left - border + tabStrip.scrollLeft;
     tabLens.style.width = width + "px";
     tabLens.style.transform = `translateX(${x}px)`;
     if (!lensReady) {
@@ -168,11 +171,16 @@
     const progress = Math.max(0, Math.min(TAB_ORDER.length - 1, pager.scrollLeft / pageWidth));
     const lo = Math.floor(progress), hi = Math.min(lo + 1, tabCenters.length - 1);
     const center = tabCenters[lo] + (tabCenters[hi] - tabCenters[lo]) * (progress - lo);
-    mobileIndicator.style.transform = `translateX(${center - 11}px)`;
     const nearest = Math.round(progress);
-    mobileIndicator.style.opacity = Math.abs(progress - nearest) > 0.01 ? "1" : "0";
+    if (tabLens) {
+      const width = tabButtons[lo].offsetWidth * (hi - progress)
+        + tabButtons[hi].offsetWidth * (1 - hi + progress);
+      tabLens.style.width = width + "px";
+      tabLens.style.transform = `translateX(${center - width / 2}px)`;
+    }
     tabButtons.forEach((button, i) => {
       button.classList.toggle("active", i === nearest);
+      button.tabIndex = i === nearest ? 0 : -1;
       button.setAttribute("aria-selected", i === nearest ? "true" : "false");
     });
     if (stripWidth > stripViewport) {
@@ -226,13 +234,6 @@
     setActiveButton(t);          // desktop / immediate highlight; scroll listener re-confirms
     return true;
   }
-  function shiftTab(step) {
-    const idx = TAB_ORDER.indexOf(currentTab());
-    const next = idx + step;
-    if (next < 0 || next >= TAB_ORDER.length) return false;
-    return goToTab(TAB_ORDER[next]);
-  }
-
   const brandHome = document.querySelector(".brand-home");
   if (brandHome) {
     brandHome.addEventListener("click", e => {
@@ -467,12 +468,15 @@
   document.addEventListener("keydown", e => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const tab = e.target?.closest?.('[role="tab"]');
-    if (!tab) return;
+    if (!tabButtons.includes(e.target)) return;
+    const at = tabButtons.indexOf(e.target);
+    const count = tabButtons.length;
+    const next = { Home: 0, End: count - 1, ArrowLeft: (at + count - 1) % count,
+                   ArrowRight: (at + 1) % count }[e.key];
+    if (!Number.isInteger(next)) return;
     e.preventDefault();
-    shiftTab(e.key === "ArrowLeft" ? -1 : 1);
-    document.querySelector('[role="tab"][aria-selected="true"]')?.focus();
+    goToTab(TAB_ORDER[next]);
+    tabButtons[next].focus();
   });
 
   function activateTab(t) { return goToTab(t); }
@@ -504,7 +508,6 @@
     if (tab === "hero") {
       set("hero", [
         text("#hero-pnl") ? `总盈亏 ${text("#hero-pnl")}` : "",
-        text("#dr-book") ? `持仓 ${text("#dr-book")}` : "",
       ].filter(Boolean).join(" · ") || "组合 · 今日异动");
     } else if (tab === "drill") {
       const filters = document.getElementById("book-filters");

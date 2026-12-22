@@ -151,7 +151,7 @@ layout: null
          the same four, marks where you are, and costs 44px. Its label is the
          page you are on, so the corner also answers "where am I". -->
     <details class="site-menu" id="site-menu">
-      <summary class="site-menu-btn btn btn--secondary btn--pill" aria-label="切换站点板块" aria-controls="site-menu-panel">
+      <summary class="site-menu-btn btn btn--secondary" aria-label="切换站点板块" aria-controls="site-menu-panel">
         <span class="site-menu-label">Dashboard</span>
         <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
       </summary>
@@ -181,11 +181,11 @@ layout: null
        left/right swipe still doing the switching on touch. -->
   <nav lang="en" class="tabs" role="tablist">
     <button class="tab-btn btn btn--ghost active" id="tab-hero" data-tab="hero" aria-controls="panel-hero" role="tab" aria-selected="true">Overview</button>
-    <button class="tab-btn btn btn--ghost" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" aria-selected="false">Holdings</button>
-    <button class="tab-btn btn btn--ghost" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" aria-selected="false">Risk</button>
-    <button class="tab-btn btn btn--ghost" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" aria-selected="false">Signals</button>
-    <button class="tab-btn btn btn--ghost" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" aria-selected="false">Plan</button>
-    <button class="tab-btn btn btn--ghost" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" aria-selected="false">Reflect</button>
+    <button class="tab-btn btn btn--ghost" id="tab-drill" data-tab="drill" aria-controls="panel-drill" role="tab" tabindex="-1" aria-selected="false">Holdings</button>
+    <button class="tab-btn btn btn--ghost" id="tab-risk" data-tab="risk" aria-controls="panel-risk" role="tab" tabindex="-1" aria-selected="false">Risk</button>
+    <button class="tab-btn btn btn--ghost" id="tab-market" data-tab="market" aria-controls="panel-market" role="tab" tabindex="-1" aria-selected="false">Signals</button>
+    <button class="tab-btn btn btn--ghost" id="tab-plan" data-tab="plan" aria-controls="panel-plan" role="tab" tabindex="-1" aria-selected="false">Plan</button>
+    <button class="tab-btn btn btn--ghost" id="tab-reflect" data-tab="reflect" aria-controls="panel-reflect" role="tab" tabindex="-1" aria-selected="false">Reflect</button>
   </nav>
   <div class="swipe-hint" aria-hidden="true"></div>
 </header>
@@ -197,32 +197,7 @@ layout: null
   <div id="data-refresh-status" class="sr-only" role="status"
        aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Detail-tab desk rail. Hero promotes these values into the command center,
-       so the rail disappears there. On detail tabs it is a one-line, persisted
-       disclosure; expanding reveals the canonical narrative + KPI summary. -->
-  <div class="desk-rail is-overview is-collapsed" id="desk-rail">
-    <button class="desk-rail-toggle btn btn--ghost btn--block" id="desk-rail-toggle" type="button"
-            aria-expanded="false" aria-controls="desk-rail-expanded">
-      <span class="dr-toggle-label">Desk pulse</span>
-      <span class="dr-compact" id="dr-compact">Book — · US — · HK —</span>
-      <span class="dr-chevron" aria-hidden="true"></span>
-    </button>
-    <div class="desk-rail-expanded disclosure-tray" id="desk-rail-expanded" hidden inert>
-      <div class="status-banner dr-narrative is-pending" id="status-banner"
-           role="status" aria-live="polite" aria-atomic="true">
-        <span class="sb-pulse" aria-hidden="true"></span>
-        <span class="sb-text" id="sb-text"></span>
-        <span class="sb-time" id="sb-time"></span>
-      </div>
-      <div class="dr-kpis" aria-label="组合总览">
-        <div class="dr-kpi" title="两条腿的持仓市值按 fx.usdhkd 折美元，不含现金；含现金的总数见风控面板「真实总资产」"><span class="dr-k">持仓市值 · USD-eq</span><span class="dr-v" id="dr-book">—</span></div>
-        <div class="dr-kpi"><span class="dr-k" id="dr-session-us">Session · US</span><span class="dr-v" id="dr-pnl-us">—</span></div>
-        <div class="dr-kpi"><span class="dr-k" id="dr-session-hk">Session · HK</span><span class="dr-v" id="dr-pnl-hk">—</span></div>
-        <div class="dr-kpi"><span class="dr-k">Followed · 30d</span><span class="dr-v" id="dr-followed">—</span></div>
-        <div class="dr-kpi" title="Brier score vs leave-one-out baseline — lower is better"><span class="dr-k">Brier · 30d</span><span class="dr-v" id="dr-grade">—</span></div>
-      </div>
-    </div>
-  </div>
+  <div class="sr-only" id="status-banner" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ============================================
        6 个面板，按「每个面板回答一个问题」归类 (2026-06-22 重构):
@@ -286,10 +261,9 @@ layout: null
           <article class="deck-card" data-theme="今日判定" aria-labelledby="overview-verdict-title">
             <div class="overview-verdict-head">
               <h3 id="overview-verdict-title">今日动作</h3>
-              <button class="overview-jump btn btn--ghost" type="button" data-jump-tab="plan">查看计划 <span class="jump-arrow" aria-hidden="true">→</span></button>
+              <button class="overview-jump btn btn--primary" type="button" data-jump-tab="plan">查看计划 <span class="jump-arrow" aria-hidden="true">→</span></button>
             </div>
-            <div class="status-banner overview-status is-pending" id="overview-status-banner"
-                 role="status" aria-live="polite" aria-atomic="true">
+            <div class="status-banner overview-status is-pending" id="overview-status-banner">
               <span class="sb-pulse" aria-hidden="true"></span>
               <span class="sb-text" id="overview-sb-text"></span>
               <span class="sb-time" id="overview-sb-time"></span>
@@ -607,7 +581,7 @@ layout: null
     <div class="reading-section" id="regime-card">
       <div class="card-head">
         <h3>杠杆制度与触发线</h3>
-        <button type="button" class="pop-trigger btn btn--secondary btn--sm" data-popover-target="lev-regime-pop" aria-label="查看杠杆口径与数据时间">
+        <button type="button" class="pop-trigger btn btn--ghost btn--sm" data-popover-target="lev-regime-pop" aria-label="查看杠杆口径与数据时间">
           <svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-info"/></svg><span>口径说明</span>
         </button>
       </div>
@@ -1147,7 +1121,7 @@ layout: null
           <div class="dm-kpi" id="dm-kpi"><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i><i class="dm-skel-bar" aria-hidden="true"></i></div>
           <div class="dm-controls">
             <button type="button" class="btn btn--secondary btn--sm" id="dm-expand">展开全部信号</button>
-            <button type="button" class="btn btn--secondary btn--sm" id="dm-reset">重置筛选</button>
+            <button type="button" class="btn btn--danger btn--sm" id="dm-reset">重置筛选</button>
           </div>
           <div class="dm-actionbar" id="dm-actions" role="group" aria-label="动作" hidden></div>
           <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>

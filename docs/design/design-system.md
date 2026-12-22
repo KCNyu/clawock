@@ -448,3 +448,22 @@ styles live inside `@media (hover: hover) and (pointer: fine)`.
 
 The gates live in `tests/test_dashboard_component_language.py`,
 `tests/test_dashboard_css_tokens.py` and `tests/test_dashboard_contrast.py`.
+
+### Dashboard actions and selection
+
+Overview gives 查看计划 the single filled primary action. Resetting filters
+uses danger. Explanations use dotted ghost links. Page tabs and the site
+trigger have 10px corners. Pills identify segmented controls. The six English
+destinations stay stable, with self-assessment inside Reflect.
+
+Tabs, filters, review modes and sorted columns share a lens with
+`--selected-bg`, `--selected-border` and `--selected-ink`. The inset border
+keeps selection visible without relying on a tint. Motion follows adjacent
+choices on the same row. Static CSS owns the resting and reduced-motion states.
+Coarse and narrow layouts reserve 44px targets in flow. The mobile menu
+stays right-aligned near the bottom, clear of the two navigation rows.
+
+The effect budget in `tests/dashboard_effects.json` caps blur at 10px on
+navigation and floating surfaces. The resting header covers at most 13% of each tested viewport. Content has zero backdrop blur. Only loading
+indicators may loop. Frame time, dropped frames and CLS remain independently
+gated by `tests/dashboard_perf.cjs`.

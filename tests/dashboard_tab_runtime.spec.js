@@ -1104,7 +1104,8 @@ async function testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base) {
     // boundary, while CI's native swipe cases keep CSS snap on.
     pager.style.scrollSnapType = "none";
     pager.dispatchEvent(new Event("touchstart"));
-    const indicator = document.querySelector(".tab-progress-indicator");
+    const indicator = document.querySelector(".tab-lens");
+    indicator.style.transition = "none";
     const before = new DOMMatrix(getComputedStyle(indicator).transform).m41;
     pager.scrollLeft = pager.clientWidth * 0.6;
     pager.dispatchEvent(new Event("scroll"));
@@ -1113,6 +1114,7 @@ async function testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base) {
       active: document.querySelector(".tab-btn.active")?.dataset.tab,
       current: currentTab(),
       panel: document.querySelector(".panel.active")?.dataset.panel,
+      // Read the single lens directly with interpolation disabled.
       indicatorDelta: new DOMMatrix(getComputedStyle(indicator).transform).m41 - before,
     };
   });
@@ -1328,8 +1330,7 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
           document.querySelector(".tabs").clientWidth,
         clipped: h1.scrollWidth > h1.clientWidth + 0.5,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        // What a finger gets, which is not what the eye gets: visual height stays
-        // compact while transparent hit-area expansion reaches >=44x44 on touch.
+        // What a finger gets, which is not what the eye gets: layout and hit testing must both reach 44px.
         reach: (() => {
           const measure = node => {
             const box = rect(node);
@@ -1368,6 +1369,7 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       `refresh button grew to ${box.width}x${box.height} at ${width}px (idle ${idle.width}x${idle.height})`);
     assert.deepEqual(box.nav, ["Dashboard", "Briefs", "FAQ", "GitHub"],
       `the site menu's destinations differ at ${width}px`);
+    assert(box.height >= 44 && box.width >= 44 && box.trigger.height >= 44);
     assert(box.triggerReach[0] >= 44 && box.triggerReach[1] >= 44,
       `the site menu trigger touch target reaches ${box.triggerReach.join("x")} at ${width}px `
       + `(painted height ${box.trigger.height}px)`);
@@ -1393,6 +1395,17 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
   await stubLiveOrigin(desktop);
   await desktop.goto(base, { waitUntil: "networkidle" });
   await waitForData(desktop);
+  await desktop.locator("#tab-hero").focus();
+  for (const [key, id] of [["End", "tab-reflect"], ["Home", "tab-hero"], ["ArrowRight", "tab-drill"]]) {
+    await desktop.keyboard.press(key);
+    assert.deepEqual(await desktop.evaluate(() => [
+      document.activeElement.id,
+      ...Array.from(document.querySelectorAll(".tab-btn"), b => b.tabIndex === 0 ? b.id : null).filter(Boolean),
+      document.querySelector('.tab-btn[aria-selected="true"]').id,
+    ]), [id, id, id]);
+  }
+  assert(await desktop.locator("#status-banner").evaluate(node =>
+    node.checkVisibility() && !node.closest("[hidden], [inert], [aria-hidden=true]")));
   assert(await desktop.locator("#refresh-btn .lbl").count() === 0,
     "refresh button must be icon-only on desktop too");
   await desktop.close();
@@ -1572,7 +1585,7 @@ async function testDashboardGuides(browser, base) {
             }
             assert.notEqual(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible secondary fill");
             assert.notEqual(controls.menuBtn.border, "rgba(0, 0, 0, 0)", ".site-menu-btn must have visible border");
-            assert.equal(controls.menuBtn.radius, "999px", ".site-menu-btn must remain a pill");
+            assert.equal(controls.menuBtn.radius, "10px", "menu trigger uses the action radius");
             if (width >= 1024) {
               const lifted = controls.elevated.filter(x => x.shadow !== "none");
               assert(lifted.length >= 4 && lifted.length <= 6,
@@ -1656,7 +1669,7 @@ async function testDashboardGuides(browser, base) {
               const scrim = document.getElementById("site-menu-scrim");
               const scrimStyle = scrim ? getComputedStyle(scrim) : null;
               return {
-                triggerGap: menu.top - rect(".site-menu-btn").bottom,
+                triggerGap: menu.top - Math.max(rect(".site-menu-btn").bottom, rect(".tabs").bottom),
                 aligned: Math.abs(menu.right - rect(".site-menu-btn").right) < 1,
                 inViewport: menu.left >= 0 && menu.right <= innerWidth + 1
                   && menu.top >= 0 && menu.bottom <= innerHeight + 1,
@@ -1688,7 +1701,7 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 2 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 0 && (width < 1280 || geometry.triggerGap <= 12) && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);
@@ -5776,7 +5789,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await page.keyboard.press("Escape");
   await desktop.close();
 
-  // Mobile 390px: visual height compact (<=34px), touch hit area >=44px, menu options >=44px, sr-only hidden.
+  // Mobile 390px: visible target >=44px, menu options >=44px, sr-only hidden.
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const mpage = await mobile.newPage();
   await stubLiveOrigin(mpage);
@@ -5787,7 +5800,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 
   const mBtn = mpage.locator("#book-sort");
   const mBox = await mBtn.boundingBox();
-  assert(mBox && mBox.height <= 34, `mobile #book-sort visual height should stay compact (<=34px), got ${mBox?.height}`);
+  assert(mBox && mBox.height >= 44 && mBox.width >= 44, `mobile #book-sort must reserve a 44px target, got ${mBox?.height}`);
   await mBtn.click();
   await mpage.waitForTimeout(220);
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();

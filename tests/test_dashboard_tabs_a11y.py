@@ -49,13 +49,16 @@ def test_dynamic_status_updates_are_announced_without_repainting_a_whole_card():
     for element_id in (
         "data-refresh-status",
         "status-banner",
-        "overview-status-banner",
+
     ):
         tag = _tag_with_id(element_id)
         assert _attr(tag, "role") == "status", element_id
         assert _attr(tag, "aria-live") == "polite", element_id
         assert _attr(tag, "aria-atomic") == "true", element_id
 
+    assert 'class="sr-only"' in _tag_with_id("status-banner")
+    assert "aria-live" not in _tag_with_id("overview-status-banner")
+    assert 'id="desk-rail"' not in HTML
     assert 'id="data-health" aria-live=' not in HTML, (
         "the whole data-health card must not be a live region; announce the "
         "short refresh outcome instead"
@@ -234,17 +237,10 @@ def test_refresh_is_a_mark_not_a_button_shaped_object():
         "the properties are inherited from the UA button stylesheet otherwise")
 
 
-def test_refresh_keeps_a_finger_target_it_does_not_draw():
-    """Taking the disc away must not take the 44px hit area with it."""
-    m = re.search(r'\.refresh-btn::before \{([^}]*)\}', CSS)
-    assert m, (
-        "the refresh button has no invisible hit area; with a ~20px painted box "
-        "that leaves a finger target well under 44px")
-    rule = m.group(1)
-    assert "width: 44px" in rule and "height: 44px" in rule, rule
-    assert "background" not in rule, "the hit area must paint nothing"
-    # `tests/dashboard_tab_runtime.spec.js` measures the reach in a browser;
-    # this only pins that the mechanism is still declared.
+def test_refresh_uses_layout_for_touch_instead_of_an_overlapping_pseudo_element():
+    assert ".refresh-btn::before" not in CSS
+    assert "refresh-btn btn btn--icon" in HTML
+    assert "--btn-h-touch: 44px" in CSS
 
 
 def test_refresh_focus_ring_stays_close_to_the_mark():

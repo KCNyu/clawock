@@ -27,9 +27,9 @@ Both engines get the same base rules. Only an explicit request for reduced
 transparency replaces translucent surfaces with opaque tokens. Frosted
 glass (`backdrop-filter`) is limited to the topbar and floating popovers/drawers,
 never content cards. Keep the header masked during scroll. The active tab has
-a solid 2px underline. At 1280px and above tabs start after the brand. On
-phones two 44px rows fit under 92px. The site menu opens directly below its
-top-right trigger without moving the tabs or overlapping the hero total P&L
+a sliding blue lens with a solid inset edge. At 1280px and above tabs start after the brand. On
+phones two 44px rows fit under 92px. The site menu opens below both rows on phones and below its
+trigger on wide screens without moving the tabs or overlapping the hero total P&L
 figure. A transparent outside-click target dismisses it without dimming any
 page. The popover stays right-aligned with its trigger across Dashboard,
 Briefs, and FAQ. Escape restores focus to the trigger.

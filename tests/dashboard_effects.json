@@ -1,0 +1,8 @@
+{
+  "maxRestingBlurViewportFraction": 0.13,
+  "maxRestingLoops": 0,
+  "maxBlurPx": 10,
+  "blurSurfaces": [".topbar", ".site-menu-panel", ".cw-select-menu", ".dm-drawer", ".native-equity-tooltip", ".risk-dd-tooltip", ".cw-drawer", ".cw-popover", ".cw-spark-tip"],
+  "maxShadowDeclarations": 86,
+  "loopingSelectors": [".refresh-btn.is-loading .ic", ".panel.active .skeleton"]
+}

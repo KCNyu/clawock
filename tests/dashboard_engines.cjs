@@ -6,6 +6,7 @@ const { chromium, webkit } = require("playwright");
 const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
   require("./dashboard_tab_runtime.spec.js");
 
+const effects = require("./dashboard_effects.json");
 const sizes = [[375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 const out = "dashboard-engines";
 const results = {};
@@ -134,7 +135,7 @@ async function holdings(page, key, width, verify) {
       };
     });
     const wrapped = results[key + "-more-sort"] = await measure();
-    await menu.locator(verify ? '[data-value="current_price"]' : '[data-value="shares"]').click();
+    await menu.locator('[data-value="current_price"]').click();
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await trigger.click();
@@ -411,7 +412,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           const box = panel.getBoundingClientRect();
           const pnl = el("#hero-pnl")?.getBoundingClientRect();
           const items = [...panel.querySelectorAll("a")];
-          const gap = box.top - trigger.bottom;
+          const gap = box.top - Math.max(trigger.bottom, el(".tabs").getBoundingClientRect().bottom);
           return {
             tabs: getComputedStyle(el(".tabs")).visibility,
             blur: getComputedStyle(panel).backdropFilter,
@@ -421,8 +422,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
             triggerBorder: getComputedStyle(el(".site-menu-btn")).borderTopColor,
             gap,
             aligned: Math.abs(box.right - trigger.right) <= 1,
-            clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top,
-            fits: gap >= 2 && gap <= 12 && box.left >= 0 && box.right <= innerWidth + 1 &&
+            clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top || box.top >= pnl.bottom,
+            fits: gap >= 0 && (innerWidth < 1280 || gap <= 12) && box.left >= 0 && box.right <= innerWidth + 1 &&
               box.bottom <= innerHeight &&
               panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
             targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
@@ -453,6 +454,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         contentHeight: panel.scrollHeight,
         resources: performance.getEntriesByType("resource").length,
         bytes: performance.getEntriesByType("resource").reduce((n, r) => n + r.transferSize, 0),
+        blurFraction: header.offsetHeight * header.offsetWidth / (innerHeight * innerWidth),
+        restingLoops: document.getAnimations().filter(a =>
+          a.effect?.getTiming().iterations === Infinity &&
+          !a.effect.target?.matches(".skeleton, .refresh-btn.is-loading .ic")).length,
         bar: getComputedStyle(header).backgroundColor,
         height: header.offsetHeight, tabs: tabs.backgroundColor, shadow: tabs.boxShadow,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -552,6 +557,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert(canvas.topGap >= -1 && canvas.bottomGap >= -1 && canvas.overflow <= 1, JSON.stringify(canvas));
       assert.deepEqual(canvas.clipped, []);
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
+      assert(metrics.blurFraction <= effects.maxRestingBlurViewportFraction, key);
+      assert(metrics.restingLoops <= effects.maxRestingLoops, key);
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
       assert.equal(metrics.shadow, "none");
       assert.equal(metrics.overflow, 0);

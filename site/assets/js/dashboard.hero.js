@@ -300,49 +300,6 @@
     if (mvEl) mvEl.innerHTML = moversRow;
   }
 
-  function syncDeskRail() {
-    const us = safe(DATA, "totals", "us") || {};
-    const hk = safe(DATA, "totals", "hk") || {};
-    const fx = safe(DATA, "fx", "usdhkd");
-    const metrics = safe(DATA, "decision_metrics") || {};
-    const activeExec = safe(metrics, "execution_by_kind", "active") || {};
-    const totalUsd = fx && us.value_usd != null && hk.value_hkd != null
-      ? us.value_usd + hk.value_hkd / fx : null;
-    const brierN = safe(metrics, "calibration", "active", "n");
-    const brierSample = brierN == null ? "样本量未知" : `n=${brierN}${brierN < 8 ? " 样本少" : ""}`;
-    const brierText = metrics.brier == null ? DASH : `${fixed(metrics.brier, 3)} · ${brierSample}`;
-    const values = [
-      ["dr-book", fmtMoney(totalUsd, "USD"), ""],
-      ["dr-pnl-us", fmtMoney(us.today_change_usd, "USD"), pnlClass(us.today_change_usd)],
-      ["dr-pnl-hk", fmtMoney(hk.today_change_hkd, "HKD"), pnlClass(hk.today_change_hkd)],
-      ["dr-followed", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%", "neutral"],
-      ["dr-grade", brierText, ""],
-    ];
-    values.forEach(([id, text, cls]) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = text;
-      el.className = "dr-v" + (cls ? " " + cls : "");
-    });
-    ["us", "hk"].forEach(leg => {
-      const label = document.getElementById("dr-session-" + leg);
-      const session = safe(DATA, "delta", leg, "session_date");
-      if (label) label.textContent = `Session · ${leg.toUpperCase()} ${session || "日期未核实"}`;
-    });
-    const compact = document.getElementById("dr-compact");
-    if (compact) {
-      const readings = [`持仓市值 ${values[0][1]}`, `US ${values[1][1]}`, `HK ${values[2][1]}`,
-        `Followed ${values[3][1]}`, `Brier ${values[4][1]}`];
-      compact.replaceChildren(...readings.flatMap((text, i) => {
-        const seg = document.createElement("span");
-        seg.className = "dr-seg";
-        seg.textContent = i ? "· " + text : text;
-        return i ? [" ", seg] : [seg];
-      }));
-      compact.title = compact.textContent;
-    }
-  }
-
   function renderOverviewSummaries() {
     const anomalyCount = document.getElementById("overview-anomaly-count");
     const anomalySummary = document.getElementById("overview-anomaly-summary");
@@ -468,7 +425,6 @@
     renderHeader();
     renderStatusBanner();
     renderLandingTab(activeTab, version, () => {
-      syncDeskRail();
       if (!window.matchMedia("(max-width: 1023px)").matches) renderBuildStatus();
       ensureVisibleCharts();
       onPaint?.();
@@ -769,7 +725,7 @@
       fxEl.title = fxMeta.warning || "";
     }
 
-    const ae = safe(m, "execution_by_kind", "active") || {};
+    const activeExec = safe(m, "execution_by_kind", "active") || {};
     const cell = (k, v, s, market = "", tone = "accent") =>
       `<div class="hero-rail-cell" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
       + `<div class="hero-rail-v">${v}</div>`
@@ -833,11 +789,11 @@
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk", pnlClass(hk.pnl_hkd)),
       peakCell,
-      cell("遵守率 30 日", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
-        railMeter(ae.rate == null ? null : ae.rate * 100,
-          `主动 call · n=${ae.known == null ? DASH : ae.known}`
-          + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
-          + (ae.pending ? ` · ${ae.pending} 待核验` : "")), "", "accent"),
+      cell("遵守率 30 日", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%",
+        railMeter(activeExec.rate == null ? null : activeExec.rate * 100,
+          `主动 call · n=${activeExec.known == null ? DASH : activeExec.known}`
+          + (activeExec.stranded ? ` · ${activeExec.stranded} 未能核验` : "")
+          + (activeExec.pending ? ` · ${activeExec.pending} 待核验` : "")), "", "accent"),
     ].filter(Boolean).join("");
 
     const todayEl = document.getElementById("hero-today");
@@ -2067,44 +2023,20 @@
     const txt = safe(DATA, "status_banner");
     const verdictNums = s => escapeHtml(s)
       .replace(/[+-]?\d+(?:\.\d+)?%/g, m => `<span class="sb-n">${m.replace("-", MINUS)}</span>`);
-    const targets = [
-      {
-        banner: document.getElementById("status-banner"),
-        text: document.getElementById("sb-text"),
-        time: document.getElementById("sb-time"),
-      },
-      {
-        banner: document.getElementById("overview-status-banner"),
-        text: document.getElementById("overview-sb-text"),
-        time: document.getElementById("overview-sb-time"),
-      },
-    ].filter(t => t.banner);
-    if (!targets.length) return;
-    if (!txt) {
-      targets.forEach(({ banner }) => {
-        banner.classList.remove("is-pending");
-        banner.classList.add("is-empty");
-        banner.setAttribute("aria-hidden", "true");
-      });
-      return;
-    }
-    const meta = safe(DATA, "status_banner_meta") || {};
-    let t = "";
-    if (meta.generated_at) {
-      const d = new Date(meta.generated_at);
-      if (!isNaN(d)) t = d.toLocaleTimeString("en-GB", {
-        hour: "2-digit", minute: "2-digit", timeZone: "Asia/Hong_Kong",
-      }) + " HKT";
-    }
-    targets.forEach(({ banner, text, time }) => {
-      banner.classList.remove("is-pending");
-      banner.classList.remove("is-empty");
-      banner.removeAttribute("aria-hidden");
-      if (text) {
-        text.innerHTML = verdictNums(txt);
-        text.title = txt;
-      }
-      if (time) time.textContent = t;
-    });
+    const live = document.getElementById("status-banner");
+    if (live && live.textContent !== (txt || "")) live.textContent = txt || "";
+    const banner = document.getElementById("overview-status-banner");
+    if (!banner) return;
+    banner.classList.remove("is-pending");
+    banner.classList.toggle("is-empty", !txt);
+    const text = document.getElementById("overview-sb-text");
+    text.innerHTML = verdictNums(txt || "");
+    text.title = txt || "";
+    const generated = safe(DATA, "status_banner_meta", "generated_at");
+    const d = new Date(generated);
+    document.getElementById("overview-sb-time").textContent = generated && !isNaN(d)
+      ? d.toLocaleTimeString("en-GB", {
+          hour: "2-digit", minute: "2-digit", timeZone: "Asia/Hong_Kong",
+        }) + " HKT" : "";
   }
 
