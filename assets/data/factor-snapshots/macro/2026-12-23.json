@@ -1,0 +1,157 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 17.35,
+    "prev": 17.39,
+    "change_pct": -0.23,
+    "source": "yahoo",
+    "as_of": 1797974101
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.011,
+    "prev": 5.01,
+    "change_pct": 0.02,
+    "source": "yahoo",
+    "as_of": 1797969594,
+    "yield_pct": 5.011
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.126,
+    "prev": 106.156,
+    "change_pct": -0.03,
+    "source": "yahoo",
+    "as_of": 1797980696
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22230.68,
+    "prev": 22214.8,
+    "change_pct": 0.07,
+    "source": "tencent",
+    "as_of": "2026-12-22"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3545.74,
+    "prev": 3642.78,
+    "change_pct": -2.66,
+    "source": "tencent",
+    "as_of": "2026-12-22"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7318.07,
+    "prev": 7349.16,
+    "change_pct": -0.42,
+    "source": "tencent",
+    "as_of": "2026-12-22"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24745.98,
+    "prev": 25017.28,
+    "change_pct": -1.08,
+    "source": "tencent",
+    "as_of": "2026-12-22"
+  },
+  "fear_greed": {
+    "score": 44.1,
+    "rating": "fear",
+    "prev_close": 40.1,
+    "prev_1_week": 24.0,
+    "as_of": "2026-12-22T23:04:02+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-21",
+      "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revisin",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board invites comment on proposal to update more than 20 fixed-dollar thresholds across its banking regulations to reflect changes in the economy",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261217a.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board issues enforcement action with former employee of Heritage State Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217a.htm"
+    },
+    {
+      "date": "2026-12-17",
+      "title": "Federal Reserve Board announces termination of enforcement action with Peoples-Marion Bancorp, Inc. and The Peoples Bank",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261217b.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-22",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.34,
+      "1.5m": 4.41,
+      "2m": 4.45,
+      "3m": 4.45,
+      "4m": 4.55,
+      "6m": 4.65,
+      "1y": 4.74,
+      "2y": 4.85,
+      "3y": 4.85,
+      "5y": 4.86,
+      "7y": 4.92,
+      "10y": 5.02,
+      "20y": 5.44,
+      "30y": 5.41
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 17.0,
+    "spread_10y_3m_bps": 57.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 15.0,
+      "prev": 14.83,
+      "change_pct": 1.15,
+      "source": "cboe",
+      "as_of": "2026-12-22",
+      "previous_as_of": "2026-12-21",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 20.13,
+      "prev": 19.89,
+      "change_pct": 1.21,
+      "source": "cboe",
+      "as_of": "2026-12-22",
+      "previous_as_of": "2026-12-21",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-22T23:20:28.422960+00:00"
+}
