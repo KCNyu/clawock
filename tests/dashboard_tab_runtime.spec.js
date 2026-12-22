@@ -402,7 +402,7 @@ async function testAStaleFxRateSaysSoOnTheHero(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
   const fx = page.locator("#fx-rate-usd");
-  assert.match(await fx.textContent(), /USDHKD \d\.\d{4} .*⚠ 缓存 121h 未刷新$/,
+  assert.match(await fx.textContent(), /USDHKD \d\.\d{4} .*缓存 121h 未刷新$/,
     "a stale FX cache rendered like a fresh quote");
   assert.equal(await fx.getAttribute("title"), warning);
   assert.deepEqual(state.errors, []);
@@ -418,7 +418,7 @@ async function testAStaleFxRateSaysSoOnTheHero(browser, base) {
   });
   await fresh.goto(base, { waitUntil: "networkidle" });
   await waitForData(fresh);
-  assert.doesNotMatch(await fresh.locator("#fx-rate-usd").textContent(), /⚠/,
+  assert.doesNotMatch(await fresh.locator("#fx-rate-usd").textContent(), /未刷新/,
     "a cache inside its tolerance was flagged as degraded");
   await freshContext.close();
 }
@@ -1532,6 +1532,12 @@ async function testDashboardGuides(browser, base) {
             const beam = document.querySelector(".tab-lens");
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
+              buttons: [...document.querySelectorAll(".overview-jump, .mkt-seg-btn, #book-sort, #book-filters button, #book-table .sort-btn, .site-menu-btn")]
+                .filter(el => el.offsetWidth).map(el => {
+                  const css = getComputedStyle(el);
+                  return [el.id || el.textContent.trim(), el.offsetWidth, el.offsetHeight,
+                    css.paddingLeft, css.borderTopWidth, el.scrollWidth - el.clientWidth];
+                }),
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
               flatSurfaces: [".tabs", ".overview-strip",
                 ".deck-dots", ".mkt-seg"].map(selector => {
@@ -1577,6 +1583,10 @@ async function testDashboardGuides(browser, base) {
           });
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
+            const planBox = controls.buttons.find(([name]) => name === "查看计划");
+            assert(controls.buttons.filter(([name]) => name === "查看计划").every(box => box[1] <= 80));
+            assert(planBox && planBox[5] <= 1 && planBox[2] <= (width === 390 ? 44 : 28),
+              JSON.stringify(controls.buttons));
             assert.match(controls.blur, /blur\(/);
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
