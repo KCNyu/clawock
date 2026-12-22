@@ -474,6 +474,17 @@ def parse_tags(value: str | list[str] | None) -> list[str]:
     return tags
 
 
+def public_layout(fields: dict[str, str], meta: dict[str, str]) -> tuple[int, bool]:
+    """Validate the projection fields before a public write and during publication."""
+    order = (meta.get("order") or fields.get("order") or "").strip()
+    if not order.isdecimal() or int(order) < 1:
+        raise ValueError("publish: public needs an integer metadata.order")
+    separator = (meta.get("separator") or fields.get("separator") or "").strip().lower()
+    if separator not in ("true", "false"):
+        raise ValueError("publish: public needs metadata.separator true|false")
+    return int(order), separator == "true"
+
+
 def metadata_problems(fields: dict[str, str], meta: dict[str, str]) -> list[str]:
     """Problems with the write-time memory metadata, as doctor/report text."""
     problems: list[str] = []
@@ -1428,6 +1439,11 @@ def write_topic(root: Path, path: Path, summary: str | None, new_body, kind: str
         ordered = {key: meta[key] for key in
                    ("type", "updated", "scope", "salience", "status", "tags", "publish", "agent") if meta.get(key)}
         ordered.update((key, value) for key, value in meta.items() if key not in ordered)
+        if structured(root) and meta["publish"] == "public":
+            try:
+                public_layout(fields, meta)
+            except ValueError as exc:
+                raise SystemExit(f"{path.name}: {exc}") from exc
         topic = render_topic(path.stem, summary, ordered, body, fields if structured(root) else None)
         if structured(root):
             path.parent.mkdir(parents=True, exist_ok=True)
