@@ -24,7 +24,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from memory import current_body, lifecycle, metadata_problems, missing_metadata, split_frontmatter, structured, topic_files  # noqa: E402  (the format owner sits next to us)
+from memory import current_body, lifecycle, metadata_problems, missing_metadata, public_layout, split_frontmatter, structured, topic_files  # noqa: E402  (the format owner sits next to us)
 import provenance  # noqa: E402  (public artifacts may not copy private bodies)
 
 HEADER = (
@@ -59,10 +59,6 @@ def _repo_root() -> Path:
         if (parent / ".git").exists():
             return parent
     return Path.cwd()
-
-
-def _truth(value: str | None) -> bool:
-    return (value or "").strip().lower() == "true"
 
 
 _HEADING = re.compile(r"^(#{1,6})([ \t]+.+)$")
@@ -218,12 +214,10 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
             problems.append("a stale topic cannot enter the public projection")
         if problems:
             raise ProjectionError(f"{path.name}: {'; '.join(problems)}")
-        raw_order = (meta.get("order") or fields.get("order") or "").strip()
-        if not raw_order.isdigit() or int(raw_order) < 1:
-            raise ProjectionError(f"{path.name}: publish: public needs an integer metadata.order")
-        raw_separator = (meta.get("separator") or fields.get("separator") or "").strip()
-        if raw_separator.lower() not in ("true", "false"):
-            raise ProjectionError(f"{path.name}: publish: public needs metadata.separator true|false")
+        try:
+            order, separator = public_layout(fields, meta)
+        except ValueError as exc:
+            raise ProjectionError(f"{path.name}: {exc}") from exc
         active = lifecycle(fields, meta) == "active"
         clean = current_body(body).strip("\n") if desk else body.strip("\n")
         if not clean.lstrip().startswith("#"):
@@ -236,8 +230,8 @@ def load_public_topics(store: Path, *, include_superseded: bool = False) -> list
             "projection_summary": meta.get("projection_summary"),
             "projection_sha256": meta.get("projection_sha256"),
             "updated": meta.get("updated", ""),
-            "order": int(raw_order),
-            "separator": _truth(raw_separator),
+            "order": order,
+            "separator": separator,
             "body": clean,
             "heading": clean.splitlines()[0],
             **(_placement(meta, path) if desk and active else {}),

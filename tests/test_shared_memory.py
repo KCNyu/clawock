@@ -1443,6 +1443,36 @@ def test_doctor_does_not_warn_about_an_explicit_public_projection(kit):
     assert doctor(kit)['context.openclaw.no_shared_text']['status'] == 'WARN'
 
 
+def test_structured_public_write_checks_layout_before_mutation(tmp_path, monkeypatch):
+    memory = load_memory_py()
+    root = tmp_path / "store"
+    folder = root / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(memory, "DEFAULT_ROOT", root)
+    monkeypatch.setenv("SHARED_MEMORY_STATE", str(tmp_path / "state"))
+    index = root / "MEMORY.md"
+    index.write_text(memory.generate_index(root))
+    before = index.read_bytes()
+    path = folder / "feedback-layout.md"
+    body = tmp_path / "body.md"
+    parser = memory.build_parser()
+    args = parser.parse_args(["add", path.stem, "--summary", "Layout", "--scope", "engineering",
+                              "--publish", "public", "--body-file", str(body)])
+    for layout, error in [("", "metadata.order"), ("  order: 0", "metadata.order"),
+                          ("  order: 1", "metadata.separator")]:
+        body.write_text(f"---\nmetadata:\n{layout}\n---\n# Rule\n")
+        with pytest.raises(SystemExit, match=error):
+            memory.cmd_add(args)
+        assert not path.exists() and index.read_bytes() == before
+    body.write_text("---\nmetadata:\n  order: 1\n  separator: true\n---\n# Rule\n")
+    assert memory.cmd_add(args) == 0
+    saved = path.read_bytes()
+    body.write_text("---\nmetadata:\n  separator: bad\n---\n# Rule\n")
+    with pytest.raises(SystemExit, match="metadata.separator"):
+        memory.cmd_update(parser.parse_args(["update", path.stem, "--body-file", str(body)]))
+    assert path.read_bytes() == saved
+
+
 def test_structured_topic_writes_keep_aliases_and_route_by_type(tmp_path, monkeypatch):
     memory = load_memory_py()
     root = tmp_path / "store"
