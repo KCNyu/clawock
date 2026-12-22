@@ -725,7 +725,7 @@
       fxEl.title = fxMeta.warning || "";
     }
 
-    const ae = safe(m, "execution_by_kind", "active") || {};
+    const activeExec = safe(m, "execution_by_kind", "active") || {};
     const cell = (k, v, s, market = "", tone = "accent") =>
       `<div class="hero-rail-cell" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
       + `<div class="hero-rail-v">${v}</div>`
@@ -789,11 +789,11 @@
         `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk", pnlClass(hk.pnl_hkd)),
       peakCell,
-      cell("遵守率 30 日", ae.rate == null ? DASH : fixed(ae.rate * 100, 1) + "%",
-        railMeter(ae.rate == null ? null : ae.rate * 100,
-          `主动 call · n=${ae.known == null ? DASH : ae.known}`
-          + (ae.stranded ? ` · ${ae.stranded} 未能核验` : "")
-          + (ae.pending ? ` · ${ae.pending} 待核验` : "")), "", "accent"),
+      cell("遵守率 30 日", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%",
+        railMeter(activeExec.rate == null ? null : activeExec.rate * 100,
+          `主动 call · n=${activeExec.known == null ? DASH : activeExec.known}`
+          + (activeExec.stranded ? ` · ${activeExec.stranded} 未能核验` : "")
+          + (activeExec.pending ? ` · ${activeExec.pending} 待核验` : "")), "", "accent"),
     ].filter(Boolean).join("");
 
     const todayEl = document.getElementById("hero-today");

@@ -6071,7 +6071,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--btn-h-sm);
+    min-height: var(--btn-h-touch);
     padding: 0 var(--btn-pad-x);
     border-radius: var(--btn-radius);
     border: 1px solid var(--btn-border-2);

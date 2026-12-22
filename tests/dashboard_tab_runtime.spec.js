@@ -1104,7 +1104,8 @@ async function testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base) {
     // boundary, while CI's native swipe cases keep CSS snap on.
     pager.style.scrollSnapType = "none";
     pager.dispatchEvent(new Event("touchstart"));
-    const indicator = document.querySelector(".tab-progress-indicator");
+    const indicator = document.querySelector(".tab-lens");
+    indicator.style.transition = "none";
     const before = new DOMMatrix(getComputedStyle(indicator).transform).m41;
     pager.scrollLeft = pager.clientWidth * 0.6;
     pager.dispatchEvent(new Event("scroll"));
@@ -1113,6 +1114,7 @@ async function testMobilePagerCommitsStateAtTheRealSnapPoint(browser, base) {
       active: document.querySelector(".tab-btn.active")?.dataset.tab,
       current: currentTab(),
       panel: document.querySelector(".panel.active")?.dataset.panel,
+      // Read the single lens directly with interpolation disabled.
       indicatorDelta: new DOMMatrix(getComputedStyle(indicator).transform).m41 - before,
     };
   });

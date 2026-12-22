@@ -134,7 +134,7 @@ async function holdings(page, key, width, verify) {
       };
     });
     const wrapped = results[key + "-more-sort"] = await measure();
-    await menu.locator(verify ? '[data-value="current_price"]' : '[data-value="shares"]').click();
+    await menu.locator('[data-value="current_price"]').click();
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await trigger.click();
