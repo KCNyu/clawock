@@ -3311,6 +3311,7 @@ code { font-family: var(--mono); font-size: var(--fs-xs); }
   margin: 0; min-width: 0; color: var(--text);
   font-size: var(--fs-md); font-weight: 650; letter-spacing: var(--tr-lg);
 }
+#news-card > .card-head { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .overview-jump.btn--primary { font-weight: 600; }
 .overview-jump { min-height: var(--btn-h-sm); white-space: nowrap; }
 .overview-jump.btn--ghost { color: var(--accent-ink); }

@@ -1584,6 +1584,7 @@ async function testDashboardGuides(browser, base) {
           fs.writeFileSync(file + ".json", JSON.stringify(controls, null, 2));
           if (phase === "after") {
             const planBox = controls.buttons.find(([name]) => name === "查看计划");
+            assert(controls.buttons.filter(([name]) => name === "查看计划").every(box => box[1] <= 80));
             assert(planBox && planBox[5] <= 1 && planBox[2] <= (width === 390 ? 44 : 28),
               JSON.stringify(controls.buttons));
             assert.match(controls.blur, /blur\(/);
