@@ -1522,6 +1522,16 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     if has_risk:
         handled.add(risk_hdr)
 
+    def passive_sections(commentary, risk_rows, notes):
+        sections = [action_hdr, '', *commentary] if commentary else []
+        if risk_rows or notes:
+            _append_trailing_lines(sections, [risk_hdr])
+            if risk_rows:
+                sections.extend(['', *_table(['标的', '风险记录'], risk_rows)])
+            if notes:
+                sections.extend(['', *notes])
+        return sections
+
     # Case 1: Adjacent **操作建议** and **风险提示** -> merged **操作建议与风险提示** table.
     if has_action_sec and has_risk_sec:
         start, split = lines.index(action_hdr), lines.index(risk_hdr)
@@ -1563,17 +1573,16 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
                         code, legacy_risks.get(code, []), has_hard_stop, shown)
                 rows.append((code, '；'.join(action_texts) or '—', risk_text))
 
+            out = lines[:start]
             if not plan_tickers:
-                grid = _table(['标的', '风险记录'], [(c, r) for c, _, r in rows]) if rows else []
+                out.extend(passive_sections(plan_commentary, [(c, r) for c, _, r in rows], risk_commentary))
             else:
                 grid = _table(['标的', '计划与执行', '风险记录'], rows)
-            out = lines[:start]
-            if grid or plan_commentary or risk_commentary:
                 out.extend(['**操作建议与风险提示**', '', *grid])
-            if plan_commentary:
-                out.extend(['', *plan_commentary])
-            if risk_commentary:
-                out.extend(['', *risk_commentary])
+                if plan_commentary:
+                    out.extend(['', *plan_commentary])
+                if risk_commentary:
+                    out.extend(['', *risk_commentary])
             _append_trailing_lines(out, lines[end:])
             return out, handled | {action_hdr, risk_hdr}
 
@@ -1601,8 +1610,10 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
             if not structured_plans:
                 rows = [(code, _format_structured_risk_cell(code, entries, False, shown))
                         for code, entries in structured_risks.items()] if include_risks else []
-                grid = _table(['标的', '风险记录'], rows) if rows else []
-                header = '**操作建议与风险提示**' if grid else action_hdr
+                replacement = passive_sections(commentary, rows, [])
+                _append_trailing_lines(replacement, out[end:])
+                out[start:] = replacement
+                continue
             elif include_risks:
                 rows = []
                 for code in all_tickers:
