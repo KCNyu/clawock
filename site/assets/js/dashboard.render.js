@@ -2665,8 +2665,8 @@
         `<td class="u-align-left u-type-xs">${escapeHtml(String(r.tag || ''))}${state}</td>` +
         `<td class="num">${num(r.rsi14)}</td>` +
         `<td class="num">${num(r.zscore20)}</td>` +
-        `<td class="num ${t0Tone(r.dist_ma200_pct)}">${num(r.dist_ma200_pct, '%')}</td>` +
-        `<td class="num ${t0Tone(r.stop_distance_pct)}">${num(r.stop_distance_pct, '%')}</td>` +
+        `<td class="num${t0Tone(r.dist_ma200_pct)}">${num(r.dist_ma200_pct, '%')}</td>` +
+        `<td class="num${t0Tone(r.stop_distance_pct)}">${num(r.stop_distance_pct, '%')}</td>` +
         `<td class="num">${num(r.vol_target_weight)}</td></tr>`;
     }).join('');
     const rev = safe(DATA, "quant_signal_review");
@@ -2691,7 +2691,7 @@
   function t0Tone(v) {
     const n = finiteNumber(v);
     if (n == null) return '';
-    return n < 0 ? 'neg' : 'pos';
+    return n < 0 ? ' neg' : ' pos';
   }
 
   // Which session the T+0 rows belong to, per market. One 「收盘信号」 for the
@@ -2736,8 +2736,8 @@
         `<td class="u-align-left u-type-xs"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
         `<div class="muted u-type-xs">${escapeHtml(stripEmoji(r.grade_reason))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
-        `<td class="num ${t0Tone(r.today_change_pct)}">${num(r.today_change_pct, '%', true)}</td>` +
-        `<td class="num ${t0Tone(r.gap_pct)}">${num(r.gap_pct, '%', true)}</td>` +
+        `<td class="num${t0Tone(r.today_change_pct)}">${num(r.today_change_pct, '%', true)}</td>` +
+        `<td class="num${t0Tone(r.gap_pct)}">${num(r.gap_pct, '%', true)}</td>` +
         `<td class="num">${num(r.range_used_atr, '×')}</td></tr>`;
     }).join('');
     // 数据背书：牌面命中率（T+1 对账，n<20 标样本不足）

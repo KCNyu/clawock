@@ -150,7 +150,7 @@ const assert = require('assert');
 function makeEl(id) {
   return {
     id, textContent: '', innerHTML: '', title: '', className: '', hidden: false,
-    style: {}, classList: { remove() {}, add() {} },
+    style: {}, classList: { remove() {}, add() {}, toggle() {} },
   };
 }
 

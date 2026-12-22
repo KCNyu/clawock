@@ -148,13 +148,13 @@ for (const value of invalid) {
   const t0Html = nodes["t0-tbody"].innerHTML;
   assert.equal((quantHtml.match(/<td class="num" ?>—<\/td>/g) || []).length, 5);
   assert.equal((t0Html.match(/<td class="num" ?>—<\/td>/g) || []).length, 4);
-  assert.doesNotMatch(quantHtml + t0Html, /--positive|--negative/);
+  assert.doesNotMatch(quantHtml + t0Html, /class="num (pos|neg)"/);
 }
 DATA.t0_setups.rows.ACME = {
   range_pos: 0, today_change_pct: "1.235", gap_pct: -2.125, range_used_atr: "1.1", vs_vwap_pct: 0,
 };
 t0();
-assert.match(nodes["t0-tbody"].innerHTML, />0%<\/td>.*--positive\)">\+1\.24%<\/td>.*--negative\)">−2\.13%<\/td>.*>1\.1×<\/td>/);
+assert.match(nodes["t0-tbody"].innerHTML, />0%<\/td>.*class="num pos">\+1\.24%<\/td>.*class="num neg">−2\.13%<\/td>.*>1\.1×<\/td>/);
 
 assert.match(nodes["t0-tbody"].innerHTML, /VWAP 0%/);
 for (const bad of invalid) {

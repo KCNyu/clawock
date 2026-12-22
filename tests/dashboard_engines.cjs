@@ -272,7 +272,7 @@ async function holdings(page, key, width, verify) {
     assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
     if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
-    assert.equal(styles.canvas, "rgba(0, 0, 0, 0)", key);
+    assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
     if (width <= 600) {
       assert(styles.filtersInline && styles.names, key);
       assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);

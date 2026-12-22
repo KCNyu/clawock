@@ -760,11 +760,11 @@ def test_the_stylesheet_draws_the_cards_it_is_given():
     for selector in (".brief-card {", ".brief-entries > ul", ".entry-meta",
                      "article:has(.brief-card) {"):
         assert selector in layout, selector
-    # Reading pages share the dashboard's transparent, borderless canvas-first
+    # Reading pages retain their transparent, borderless canvas-first
     # surface, separating sections with hairlines instead of boxed cards.
     card = layout.split(".brief-card {", 1)[1].split("}", 1)[0]
     assert "background: transparent" in card
-    assert "border-top: 1px solid var(--line-1)" in card
+    assert "border-top: 1px solid var(--border-subtle)" in card
     assert "box-shadow: none" in card
     shared = (ROOT / "site" / "assets" / "css" / "dashboard.css").read_text(
         encoding="utf-8")

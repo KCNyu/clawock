@@ -1149,7 +1149,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: var(--space-5) var(--card-inset);
-  margin: 0;
+  margin-inline: 0;
   transition: border-color var(--duration-fast) var(--ease-out),
               opacity var(--duration-standard) var(--ease-standard);
 }
@@ -2849,7 +2849,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   .dh-key i{height:10px;}
   .dh-slots i[data-s="recovered"], .dh-slots i[data-s="degraded"],
   .dh-slots i[data-s="unconfirmed"], .dh-key i[data-s="unconfirmed"],
-  .dh-key i[data-s="recovered"], .dh-key i[data-s="degraded"]{background:var(--warning);}
+  .dh-key i[data-s="recovered"], .dh-key i[data-s="degraded"] { background: var(--warning); }
   .dh-slots i[data-s="failed"], .dh-slots i[data-s="missed"],
   .dh-key i[data-s="failed"], .dh-key i[data-s="missed"]{background:var(--negative);}
   .dh-slots i[data-s="running"], .dh-key i[data-s="running"] {
@@ -3879,7 +3879,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   .book-heat .bh-tk, .book-heat .bh-v, .book-heat .bh-s{font-size:var(--fs-xs);}
   .book-heat .bh-tk{padding-right:8px;position:sticky;left:0;z-index:1;}
   .book-heat .bh-c{justify-content:center;border-radius:var(--radius-sm);color:var(--text);font-size:var(--fs-xs);}
-  .book-heat .bh-c.is-empty{background:transparent;}
+  .book-heat .bh-c.is-empty { background: transparent; }
   .book-heat .bh-v{justify-content:flex-end;padding-left:10px;}
   .book-heat .bh-s{justify-content:flex-end;padding-left:10px;}
   .book-heat .spark.spark-up{color:var(--positive);}
@@ -4834,7 +4834,9 @@ body .topbar .brand-mark {
 body .topbar .site-menu{margin-left:0;}
 .dashboard .topbar .tabs{margin-block:0;}
 .dashboard .topbar .tabs .tab-btn.active{color:var(--accent-ink);}
-.dashboard .topbar :is(.tabs, .tab-btn, .tabs .tab-btn.active),
+.dashboard .topbar :is(.tabs, .tab-btn, .tabs .tab-btn.active) {
+  background: transparent; border-color: transparent; box-shadow: none;
+}
 .dashboard .panel :is(.deck-dots, .mkt-seg, .dm-seg, .review-switch, #equity-bench-toggles) {
   background: var(--fill-inset);
   border-radius: var(--btn-radius-pill);
@@ -6417,7 +6419,7 @@ body[data-page] .field { box-shadow: none; }
 #book-table .elevated{--tone:var(--warning-ink);}
 #book-table .positive{--tone:var(--positive-ink);}
 #changes :is(.mover-card,.anomaly,.add-campaign-leg){background:var(--fill-inset-2);border-radius:var(--radius-sm);padding:12px;}
-.cw-drawer-body :is(.mover-card,.anomaly){background:none;border-radius:0;border:0;}
+.cw-drawer-body :is(.mover-card,.anomaly) { background:none; border-radius:0; border:0; }
 .cw-drawer-body .mover-card.up .tk{color:var(--positive);}
 .cw-drawer-body .mover-card.down .tk{color:var(--negative);}
 .bd-risk{padding:8px 0;font-size:var(--fs-xs);}
