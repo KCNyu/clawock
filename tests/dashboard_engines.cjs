@@ -291,11 +291,11 @@ async function holdings(page, key, width, verify) {
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
     }
     assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
-    assert.equal(styles.chip, "999px", key);
+    assert.equal(styles.chip, "6px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);
     assert.match(styles.font, /mono/i, key);
-    assert.equal(styles.digits, "normal", key);
+    assert.equal(styles.digits, "tabular-nums", key);
     assert.match(await price.getAttribute("aria-sort"), /^(ascending|descending)$/, key);
     if (width <= 900) assert(styles.overflow <= 1, key);
   }
