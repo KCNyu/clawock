@@ -5253,28 +5253,31 @@ body .site-menu-icon { width: 15px; height: 15px; }
   font-size: var(--fs-sm); color: var(--negative); border-bottom: 1px solid var(--line-1);
 }
 .skeleton { display: none; }
+/* Indeterminate progress stays inside the panel, without moving content. */
 .panel[aria-busy=true]:not([data-painted])::before {
-  content: "正在加载…";
-  position: absolute; top: var(--space-2); z-index: 4;
-  font-size: var(--fs-sm); line-height: 20px; color: var(--text-secondary);
+  content: ""; pointer-events: none;
+  position: absolute; inset: 0 var(--gutter) auto; z-index: 4;
+  height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent)
+              center / 36% 100% no-repeat var(--glass-track);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .panel[aria-busy=true]:not([data-painted])::before {
-    animation: loading-note var(--duration-fast) .35s backwards;
+  .panel.active[aria-busy=true]:not([data-painted])::before {
+    animation: loading-sweep 1.6s var(--ease-in-out) 4 alternate;
   }
-  @keyframes loading-note { from { opacity: 0; } }
+  @keyframes loading-sweep { from { background-position: left; } to { background-position: right; } }
 }
 .dashboard .panel { position: relative; }
 .dashboard .panel[aria-busy=true]:not([data-painted]) > :not(.skeleton),
 .dashboard .panel[data-load-error]:not([data-painted]) > :not(.panel-load-error) { visibility: hidden; }
 .dashboard .panel[aria-busy=true]:not([data-painted]) > .skeleton {
   position: absolute; inset: 0 0 auto 0; z-index: 3; pointer-events: none;
-  display: grid; gap: var(--space-3); padding-top: 40px; padding-inline: inherit;
+  display: grid; gap: var(--space-3); padding-top: var(--space-4); padding-inline: inherit;
 }
 .dashboard .load-failed .panel:not([data-painted]) > * { display: none; }
 .skeleton i {
   height: 44px; border-radius: var(--radius);
-  background: var(--line-1);
+  background: linear-gradient(110deg, var(--fill-inset), var(--glass-border), var(--fill-inset));
 }
 .skeleton i:first-child {
   grid-column: 1 / -1; width: 38%; height: 20px; border-radius: var(--radius-sm);
@@ -5358,8 +5361,20 @@ body.dashboard > footer { position: relative; z-index: 1; }
   width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
   background: var(--positive);
 }
-.status-capsule.is-loading .status-dot {
-  background: var(--accent);
+.status-capsule.is-loading .updated {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.status-capsule.is-loading .status-dot,
+.panel-load-retry[aria-busy=true]::after {
+  content: ""; box-sizing: border-box; width: 12px; height: 12px;
+  border: 2px solid var(--accent); border-right-color: transparent;
+  border-radius: 50%; background: transparent;
+}
+.panel-load-retry[aria-busy=true] { position: relative; color: transparent; }
+.panel-load-retry[aria-busy=true]::after { position: absolute; inset: 0; margin: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .status-capsule.is-loading .status-dot,
+  .panel-load-retry[aria-busy=true]::after { animation: spin 1s linear 6; }
 }
 .status-capsule.is-error .status-dot {
   background: var(--negative);
@@ -6449,7 +6464,7 @@ body[data-page] .field { box-shadow: none; }
 #book-table .sort-btn:active { background:var(--accent-soft); }
 
 #book-sort-menu .cw-select-opt { min-height:var(--btn-h-touch); }
-#panel-drill .skeleton i { height:48px; margin-inline:16px; border-radius:0; background:none; border-bottom:1px solid var(--line-1); }
+#panel-drill .skeleton i { height:48px; margin-inline:16px; border-radius:var(--radius-sm); }
 #panel-drill .skeleton i:first-child { width:auto; background:var(--fill-inset); }
 #book-table .book-empty td { height:144px; text-align:center; color:var(--text-secondary); }
 #book-sort-menu { width:230px; border-color:var(--line-2); }

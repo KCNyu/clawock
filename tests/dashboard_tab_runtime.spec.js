@@ -4225,7 +4225,7 @@ async function testFailedSidecarRefreshKeepsTheLastGoodValue(browser, base) {
   for (let i = 0; i < 50 && requests < beforeRefresh + 2; i += 1) await page.waitForTimeout(50);
   assert(requests >= beforeRefresh + 2, "the failed sidecar revalidation did not exercise both origins");
   await error.waitFor({ state: "visible" });
-  assert.match(await error.textContent(), /上一次载入/);
+  assert.match(await error.textContent(), /沿用上次数据/);
   const retained = await page.evaluate(() => DATA?.decision_audit?.sentinel || null);
   assert.equal(retained, "last-good-sidecar",
     "a failed sidecar refresh replaced the last good value with null");

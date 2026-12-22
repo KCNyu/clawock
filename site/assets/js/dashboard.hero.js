@@ -574,7 +574,7 @@
           ${sess ? `<div class="sess">${escapeHtml(sess)}</div>` : ""}
         </div>`;
     });
-    grid.innerHTML = cells.length ? cells.join("") : `<div class="empty-state">指数行情暂未同步，请点右上角刷新或在开盘后查看。</div>`;
+    grid.innerHTML = cells.length ? cells.join("") : `<div class="empty-state">指数行情待同步</div>`;
 
     const sessions = [...new Set(MARKET_INDICES
       .map(k => idx[k] && idx[k].session)

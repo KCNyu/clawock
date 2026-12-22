@@ -951,18 +951,15 @@
     return panel.querySelector(":scope > .panel-load-error");
   }
 
-  function _lockLoadingBtn(btn, label) {
+  function _lockLoadingBtn(btn) {
     if (!btn) return () => {};
-    const prev = btn.textContent;
     const w = btn.getBoundingClientRect().width;
     if (w > 0) btn.style.minWidth = Math.ceil(w) + "px";
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
-    if (label) btn.textContent = label;
     return () => {
       btn.disabled = false;
       btn.removeAttribute("aria-busy");
-      btn.textContent = prev;
       btn.style.minWidth = "";
     };
   }
@@ -970,32 +967,33 @@
   function _showPanelLoadError(panel, t, kind = "page", reason = "") {
     if (!panel) return;
     const messages = {
-      page: "这一页的数据没能载入，下方仍保留上一次载入的内容；可检查网络后重试。",
-      retained: "部分数据刷新失败，仍显示上一次载入的内容；可点重试加载。",
-      missing: "部分数据未能载入，请检查网络后点重试加载。",
+      page: "刷新失败 · 沿用上次数据",
+      retained: "部分刷新失败 · 沿用上次数据",
+      missing: "部分数据未能载入",
     };
     if (!panel.dataset.painted && kind === "page") {
-      messages.page = "页面数据未载入，请检查网络后点重试加载。";
+      messages.page = "数据未载入";
     }
-    messages[kind] += ` (${reason} · ${dhHktClock(new Date())} HKT)`;
+    const detail = [reason, dhHktClock(new Date()) + " HKT"].filter(Boolean).join(" · ");
     const existing = _panelErrorBox(panel);
     if (existing) {
+      existing.title = detail;
       existing.querySelector("span").textContent = messages[kind];
       return;
     }
     const box = document.createElement("div");
     box.className = "panel-load-error";
+    box.title = detail;
     box.setAttribute("role", "status");
     const text = document.createElement("span");
     text.textContent = messages[kind];
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "panel-load-retry btn btn--secondary btn--sm";
-    retry.textContent = "重试加载";
+    retry.textContent = "重试";
     retry.addEventListener("click", () => {
-      const unlock = _lockLoadingBtn(retry, "加载中…");
-      activateTabData(t, true);
-      setTimeout(unlock, 1200);
+      const unlock = _lockLoadingBtn(retry);
+      Promise.resolve(activateTabData(t, true)).finally(unlock);
     });
     box.append(text, retry);
     panel.prepend(box);
@@ -1055,14 +1053,13 @@
       _applySidecars(DATA);
       _paintActivatedTab(t);
       if (!needsFetch) return;
-      _loadTabSidecars(t, triggeredByUser).then(sidecarsChanged => {
+      return _loadTabSidecars(t, triggeredByUser).then(sidecarsChanged => {
         if (version !== TAB_ACTIVATION_VERSION || !DATA) return;
         if (sidecarsChanged) _applySidecars(DATA);
         if (currentTab() !== t) return;
         if (sidecarsChanged) _paintActivatedTab(t, true);
         else _syncPanelSidecarError(t, panel);
       });
-      return;
     }
     const coreReadyPromise = Promise.all([
       _loadTabRuntime(t),
@@ -1086,7 +1083,7 @@
       }).catch(() => {});
     }
 
-    Promise.all([coreReadyPromise, sidecarsPromise])
+    return Promise.all([coreReadyPromise, sidecarsPromise])
       .then(([, sidecarsChanged]) => {
         if (version !== TAB_ACTIVATION_VERSION || !DATA) return;
         applyCore();
@@ -1097,9 +1094,9 @@
       .catch(error => {
         if (version !== TAB_ACTIVATION_VERSION) return;
         if (recovery < 2 && (error?.liveOrigin || error?.incompleteGeneration)) {
-          _resyncPair(error).then(() => {
+          return _resyncPair(error).then(() => {
             if (version === TAB_ACTIVATION_VERSION && currentTab() === t) {
-              activateTabData(t, triggeredByUser, recovery + 1);
+              return activateTabData(t, triggeredByUser, recovery + 1);
             }
           });
           return;
@@ -1218,7 +1215,7 @@
   const notice = document.getElementById("load-notice");
   const noticeRetryBtn = notice.querySelector("button");
   noticeRetryBtn.addEventListener("click", () => {
-    const unlock = _lockLoadingBtn(noticeRetryBtn, "加载中…");
+    const unlock = _lockLoadingBtn(noticeRetryBtn);
     Promise.resolve(loadData(true)).finally(unlock);
   });
   let loading = false;
@@ -1231,7 +1228,7 @@
     });
     document.body.classList.remove("load-failed");
     const age = document.getElementById("last-updated");
-    if (triggeredByUser) age.textContent = "刷新中…";
+    if (triggeredByUser) _announceDataRefresh("正在刷新数据");
     const capsule = document.getElementById("status-capsule");
     if (capsule) {
       capsule.classList.remove("is-error", "is-fresh");
@@ -1316,8 +1313,7 @@
       }
       const partial = _sidecarsForTab(landing).some(k => _sidecarState(k).failed);
       if (triggeredByUser) {
-        age.textContent = (partial ? "部分刷新失败" : "已刷新") +
-          (compactAge.matches ? "" : " · " + dhHktClock(new Date()) + " HKT");
+        age.textContent = partial ? "部分刷新失败" : "已刷新";
         setTimeout(_updateAgeLabel, 4000);
       }
       if (capsule) {
@@ -1347,9 +1343,9 @@
       console.error("Failed to load Overview projection:", e);
       const message = DATA ? "刷新失败，保留上次数据" : "数据未载入";
       if (DATA) _updateAgeLabel();
-      else age.textContent = message;
-      notice.querySelector("span").textContent =
-        `${message} · ${failureReason(e)} · ${dhHktClock(new Date())} HKT`;
+      else age.textContent = "未更新";
+      notice.querySelector("span").textContent = `${message} · ${failureReason(e)}`;
+      notice.title = dhHktClock(new Date()) + " HKT";
       notice.hidden = false;
       if (!DATA) PANELS.forEach(panel => panel.removeAttribute("aria-busy"));
       document.body.classList.toggle("load-failed", !DATA);

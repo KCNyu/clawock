@@ -205,7 +205,7 @@
     const parts = [];
 
     if (data.pending) {
-      parts.push(`<div class="empty-state">加仓读数要等下一次盘前简报生成（本条来自盘前简报）。</div>`);
+      parts.push(`<div class="empty-state">加仓读数待下次盘前更新</div>`);
     } else {
       const chipIcon = { all: "ic-layers", candidate: "ic-check", wait: "ic-clock", reject: "ic-slash" };
       const filterBtn = (key, label, count, cls, pressed) =>
@@ -677,7 +677,7 @@
       }
     }
     if (!sectors.length) {
-      wrap.innerHTML = '<div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>';
+      wrap.innerHTML = '<div class="empty-state">板块待更新 · 08:03 HKT · <a href="briefs.html">盘前简报</a></div>';
       return;
     }
     const escape = s => String(s == null ? "" : s).replace(/[<>&"]/g, c => ({"<":"&lt;",">":"&gt;","&":"&amp;","\"":"&quot;"}[c]));
@@ -1130,7 +1130,7 @@
 
     // Default-visible interactive Signal Matrix (sortable + filterable + click row → Drawer)
     if (!cells.length) {
-      wrap.innerHTML = '<div class="empty-state">暂无宏观读数，请在下一次扫描后查看<a href="assets/data/macro.json">数据来源</a>。</div>';
+      wrap.innerHTML = '<div class="empty-state">暂无宏观读数 · <a href="assets/data/macro.json">数据来源</a>。</div>';
     } else {
       const quotes = cells.slice(0, attentionStart).map((c, idx) => {
         const isPref = ["VIX", "F&G", "DXY", "美债 10 年期"].includes(c.lbl);
@@ -2134,7 +2134,7 @@
     if (!campaign) {
       status.textContent = "等待简报";
       status.className = "badge muted";
-      body.innerHTML = '<div class="empty-state">加仓数据尚未发布，请在下次盘前查看<a href="briefs.html">简报</a>。</div>';
+      body.innerHTML = '<div class="empty-state">加仓待更新 · <a href="briefs.html">简报</a>。</div>';
       evidence.innerHTML = "";
       return;
     }
@@ -3668,8 +3668,7 @@
     if (!payload) {
       // sidecar 的失败契约是 null。空着的板读成「没有决策」，而不是「这块没
       // 载进来」——那两件事差得远。
-      if (kpi) kpi.innerHTML = '<span class="dm-warn">decision_map.json 没有载入。'
-        + '它由 <code>clawock decision-map</code> 生成，刷新一次或看发布日志。</span>';
+      if (kpi) kpi.innerHTML = '<span class="dm-warn">决策图没有载入</span>';
       return;
     }
     if (window.__decimap) { window.__decimap.boot(payload); return; }
@@ -3732,9 +3731,7 @@
       : `参考数据 ${String(payload?.generated_at || "").slice(0, 10) || "日期未知"}（择时诊断日期；台账生成时刻未记录）`;
     const sections = (payload && payload.sections) || [];
     if (!sections.length) {
-      host.innerHTML = '<p class="muted">evidence.json 没有载入 —— 它由 '
-        + '<code>clawock evidence</code> 在每日简报 preflight 里重算，'
-        + '刷新一次或看发布日志。</p>';
+      host.innerHTML = '<p class="muted">证据暂缺</p>';
       return;
     }
     host.innerHTML = sections.map(section => {
@@ -4022,7 +4019,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已结算触发样本，待下次收盘后更新 · <a href="briefs.html">简报</a></div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已结算触发样本 · <a href="briefs.html">简报</a></div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: "改/砍这类")
@@ -4068,7 +4065,7 @@
       .map(([k, v]) => ({ name: k, ...v }))
       .filter(e => (e.n_episodes || 0) > 0);
     if (!entries.length) {
-      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无已标注的信号来源，请在下次盘前查看<a href="briefs.html">简报</a>。</div>';
+      el.innerHTML = '<div class="empty-state" style="font-size:var(--fs-xs)">暂无来源标注 · <a href="briefs.html">简报</a>。</div>';
       return;
     }
     // Sort: lowest win rate first (most actionable: 哪个消息源最该降权)
