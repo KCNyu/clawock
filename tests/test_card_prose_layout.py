@@ -555,7 +555,10 @@ def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
                              review_at='2027-01-18', recurrence_count=3)], notices=[])
     prose = ('▎情绪面\n异动标的 A\n异动标的 B\n\n▎操作建议\nA 今日计划持有观察\nB 今日计划持有观察\n'
              '▎风险提示\nA 硬止损已触发，尚未结案\n继续核验风险边界。')
-    body = card.render_report('港股午后快报', '', prose, plan_context=plan,
+    table = ('| 代码 | 股 | 成本 | 现价 | 今日 | 浮% | 浮$ |\n'
+             '|:---|---:|---:|---:|---:|---:|---:|\n| A | 1 | 2 | 1 | -1% | -50% | -1 |')
+    summary = dict(currency='HKD', today_pnl=-1, market_value=1, total_pnl=-1, total_pnl_pct=-50)
+    body = card.render_report('港股午后快报', table, prose, plan_context=plan, account_summary=summary,
                               anomalies=[dict(ticker=t) for t in ('A', 'B')],
                               risk_followups=review,
                               risk_debts=[dict(breach_id='risk', targets=['A'], type='hard_stop')])
@@ -565,6 +568,9 @@ def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
     assert body.count('硬止损') == body.count('处置已逾期') == 1
     assert '2027-01-18 复查 · 累计 3 次' in body and '继续核验风险边界。' in body
     assert '| B |' not in body
+    from clawock.harness import report_lint
+    assert '**风险提示**' in body and '**操作建议与风险提示**' not in body
+    assert not report_lint.lint_rendered_report(body, kind='scheduled_report')
 
 
 def test_empty_technical_section_after_quote_collapse():
