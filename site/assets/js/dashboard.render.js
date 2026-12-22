@@ -985,8 +985,8 @@
       hour12: false, timeZone: 'Asia/Hong_Kong',
     }) + ' HKT' : '—';
     const summaryLabel = hk.length
-      ? `查看近 48 小时摘要与东方财富消息（涉及 ${hk.length} 个标的）`
-      : `查看近 48 小时美股新闻摘要`;
+      ? `查看 48 小时新闻与东财消息`
+      : `查看 48 小时美股新闻摘要`;
     wrap.innerHTML = `<div class="digest-meta">generated: ${meta}</div>`
       + `<button type="button" class="inline-detail-btn btn btn--secondary" id="open-news-digest-btn">${summaryLabel}</button>`;
     const openBtn = wrap.querySelector('#open-news-digest-btn');
@@ -994,7 +994,7 @@
       openBtn.addEventListener('click', () => {
         window.ClawockDrawer?.open({
           kicker: `48h 资讯摘要 · ${meta}`,
-          title: '美股与东财中文消息',
+          title: hk.length ? `美股新闻与东方财富消息（${hk.length} 个标的）` : "美股新闻摘要",
           html: `<div class="digest-body">${md}${emHtml}</div>`,
           trigger: openBtn,
         });
