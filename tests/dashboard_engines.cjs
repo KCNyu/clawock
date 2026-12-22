@@ -608,7 +608,10 @@ async function loadingStates(browser, base) {
     const box = el.firstElementChild.getBoundingClientRect();
     return box.left > 0 && box.right < innerWidth &&
       getComputedStyle(el).animationName === "none" &&
-      getComputedStyle(el.parentElement, "::before").content.includes("正在加载") &&
+      getComputedStyle(el.parentElement, "::before").height === "2px" &&
+      getComputedStyle(el.parentElement, "::before").animationName === "none" &&
+      getComputedStyle(document.querySelector(".status-dot")).animationName === "none" &&
+      document.querySelector("#last-updated").offsetWidth <= 1 &&
       [...el.children].every(row => parseFloat(getComputedStyle(row).borderRadius) >= 6);
   }));
   await page.screenshot({ path: prefix + "-loading.png" });

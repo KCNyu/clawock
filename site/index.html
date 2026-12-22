@@ -140,7 +140,7 @@ layout: null
         <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26">
         <h1>clawock</h1>
       </a>
-      <span class="status-capsule" id="status-capsule"><span class="status-dot" aria-hidden="true"></span><span class="updated" id="last-updated">载入中…</span></span>
+      <span class="status-capsule is-loading" id="status-capsule"><span class="status-dot" aria-hidden="true"></span><span class="updated" id="last-updated">正在获取数据</span></span>
     </div>
     <button class="refresh-btn btn btn--icon btn--ghost" id="refresh-btn" type="button" aria-label="立即刷新数据" title="立即刷新">
       <span class="ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 7"/></svg></span>
@@ -192,7 +192,7 @@ layout: null
 <div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
 
 <main id="main">
-  <div id="load-notice" role="alert" hidden><span></span><button type="button" class="panel-load-retry btn btn--secondary btn--sm">重试加载</button></div>
+  <div id="load-notice" role="alert" hidden><span></span><button type="button" class="panel-load-retry btn btn--secondary btn--sm">重试</button></div>
 
   <div id="data-refresh-status" class="sr-only" role="status"
        aria-live="polite" aria-atomic="true"></div>
@@ -316,7 +316,7 @@ layout: null
             <span aria-hidden="true">盘面 →</span>
           </button>
           <div class="market-grid" id="market-grid">
-            <div class="empty-state">指数行情暂未同步，请点右上角刷新或在开盘后查看。</div>
+            <div class="empty-state">指数行情待同步</div>
           </div>
           <div class="rs-row muted" id="market-rs"></div>
         </section>
@@ -498,7 +498,7 @@ layout: null
         <div class="card-head">
           <h3>加仓进度 <span class="badge muted" id="add-campaign-status">—</span></h3>
         </div>
-        <div id="add-campaign-body"><div class="empty-state">等待今日简报数据。</div></div>
+        <div id="add-campaign-body"><div class="empty-state">简报待更新</div></div>
         <div id="add-campaign-evidence"></div>
       </div>
 
@@ -512,7 +512,7 @@ layout: null
           <div class="shadow-sim-label">模拟·非实盘</div>
           <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
           <p class="shadow-estimand">毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 <code>config/cost-model.json</code>。</p>
-          <div class="empty-state" id="shadow-portfolio-empty">已触发的政策回放样本不足，待后续交易日累积后自动生成。</div>
+          <div class="empty-state" id="shadow-portfolio-empty">政策回放样本不足</div>
           <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
           <div id="shadow-portfolio-content" style="display:none">
             <div class="shadow-diff-grid">
@@ -637,7 +637,7 @@ layout: null
             <div class="val" id="risk-margin">—</div>
           </div>
         </div>
-        <div class="empty-state" id="risk-missing" hidden>部分指标缺少可用读数，请在下一交易日收盘后查看<a href="assets/data/dashboard.json">数据来源</a>。</div>
+        <div class="empty-state" id="risk-missing" hidden>部分指标缺失 · <a href="assets/data/dashboard.json">数据来源</a>。</div>
         <div class="risk-alerts" id="risk-alerts"></div>
       </div>
       <div class="reading-section" id="exposure-card">
@@ -740,7 +740,7 @@ layout: null
           <p id="macro-freshness" class="chart-note" hidden></p>
           <p class="chart-hint">短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。</p>
           <div class="macro-row" id="macro-row">
-            <div class="empty-state">宏观读数尚未同步，请点右上角刷新或稍后再看。</div>
+            <div class="empty-state">宏观读数待同步</div>
           </div>
           <div id="sentiment-drill" class="sentiment-drill"></div>
         </div>
@@ -753,20 +753,20 @@ layout: null
         <div class="sub-block">
           <div class="sub-block-head">催化剂时间轴 <span class="muted">未来 14 天</span></div>
           <div class="catalysts-list" id="catalysts-list">
-            <div class="empty-state">未来 14 日未排入财报或宏观议息日程，可先查看<a href="briefs.html">盘前简报</a>。</div>
+            <div class="empty-state">未来 14 日暂无财报或议息日程 · <a href="briefs.html">盘前简报</a>。</div>
           </div>
         </div>
         <div class="sub-block">
           <div class="sub-block-head">影响力雷达 <span class="muted" id="infl-roster"></span><span class="muted" id="infl-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
           <div class="infl-summary" id="infl-summary"></div>
           <div class="infl-feed" id="infl-feed">
-            <div class="empty-state">近 48 小时暂无关联持仓的公开表态，雷达每个交易日定时复扫。</div>
+            <div class="empty-state">近 48 小时暂无相关表态</div>
           </div>
         </div>
         <div class="sub-block">
           <div class="sub-block-head">美股新闻 <span class="muted">48h</span></div>
           <div class="news-digest" id="news-digest">
-            <div class="empty-state">近 48 小时暂无关联美股持仓的新闻摘要，可先查看<a href="briefs.html">盘前简报</a>。</div>
+            <div class="empty-state">近 48 小时暂无美股持仓新闻 · <a href="briefs.html">盘前简报</a>。</div>
           </div>
         </div>
       </div>
@@ -778,13 +778,13 @@ layout: null
         <div class="sub-block-head">板块全景<span class="muted" id="sector-context-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)">—</span></div>
         <p class="chart-hint" id="sector-narrative" style="display:none"></p>
         <div class="sector-context" id="sector-context">
-          <div class="empty-state">板块数据尚未公布，请在 08:03 HKT 后查看<a href="briefs.html">盘前简报</a></div>
+          <div class="empty-state">板块待更新 · 08:03 HKT · <a href="briefs.html">盘前简报</a></div>
         </div>
       </div>
       <div class="sub-block">
         <div class="sub-block-head">同行背离<span class="muted" id="peer-div-asof" style="text-transform:none;letter-spacing:0;font-weight:500;font-size:var(--fs-xs)"></span></div>
         <div class="peer-div-list" id="peer-div-list">
-          <div class="empty-state">当前持仓与同行走势未出现显著背离，盘后自动重算。</div>
+          <div class="empty-state">与同行无显著背离</div>
         </div>
       </div>
     </div>
@@ -837,7 +837,7 @@ layout: null
           <h3>各类动作 · 30 日胜率</h3>
           <span class="muted card-head-note">已结算决策样本</span>
         </div>
-        <div id="plan-bucket-bars"><div class="empty-state">近 30 日尚无已结算的动作样本，决策到期结算后自动统计。</div></div>
+        <div id="plan-bucket-bars"><div class="empty-state">近 30 日暂无已结算动作</div></div>
       </div>
     </div>
 
@@ -866,7 +866,7 @@ layout: null
       <div class="section-group lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
-        <div class="empty-state">近期暂无已记录的计划执行条目，新计划发布后将在此归档。</div>
+        <div class="empty-state">暂无执行记录</div>
       </div>
     </div>
     </details>

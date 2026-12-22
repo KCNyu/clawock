@@ -302,7 +302,7 @@ def test_eleven_design_principles_contracts():
     for noise in ("点击日期列按当日收益排序", "悬停色段看标的", "关注度 · 点击查看明细",
                   "点击标的开抽屉", "悬停预览依据，点行开抽屉"):
         assert noise not in index_html and noise not in render_code
-    assert ">重试加载<" in index_html
+    assert ">重试<" in index_html
     assert ">展开全部信号<" in index_html and ">重置筛选<" in index_html
     assert "展开全部问题" in layout_html and "收起全部问题" in layout_html
     assert "看依据 ↗" in render_js
