@@ -5555,7 +5555,6 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard #guardrail-list .risk-alert.is-elev {
   background: var(--fill-inset-2);
   border-radius: var(--radius);
-  box-shadow: none;
   padding: var(--space-3) var(--space-4);
   position: relative;
   overflow: hidden;
@@ -5678,7 +5677,6 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard #panel-reflect .mkt-card {
   background: var(--fill-inset-2);
   border-radius: var(--radius);
-  box-shadow: none;
   padding: var(--space-3) var(--space-4);
   position: relative; overflow: hidden;
 }
