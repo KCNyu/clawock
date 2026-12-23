@@ -6027,11 +6027,11 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 
   // Keyboard open -> ArrowDown -> Enter selects option, sorts table, and returns focus to trigger.
   await btn.focus();
-  const wrapTopBefore = await page.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top);
+  const wrapTopBefore = await page.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top);
   await page.keyboard.press("ArrowDown");
   assert.equal(await btn.getAttribute("aria-expanded"), "true");
   assert.equal(await menu.isVisible(), true);
-  assert.equal(await page.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top),
+  assert.equal(await page.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
     wrapTopBefore, "opening the sort menu must not reflow the page");
   const menuTiming = await menu.evaluate(el => {
     const cs = getComputedStyle(el);
@@ -6118,10 +6118,10 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   assert([btw, bbw, blw, brw].every(w => w === "1px") && btc === blc &&
     !/rgba\(0, 0, 0, 0\)|transparent/.test(btc) && !clip.includes("padding-box"),
   `mobile #book-sort must draw a closed 1px border, got ${mSortBorder}`);
-  const wrapTopMobile = await mpage.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top);
+  const wrapTopMobile = await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top);
   await mBtn.click();
   await mpage.waitForTimeout(220);
-  assert.equal(await mpage.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top),
+  assert.equal(await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
     wrapTopMobile, "opening the mobile sort sheet must not reflow the page");
   assert.equal(await mpage.locator("#book-sort-menu").getAttribute("data-placement"), "sheet");
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
