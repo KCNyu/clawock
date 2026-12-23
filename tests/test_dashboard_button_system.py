@@ -234,11 +234,14 @@ def test_native_controls_audit_contracts():
     rm_blocks = re.findall(r"@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}", CSS)
     assert any(".field--range:active::-webkit-slider-thumb" in b and "transform: none" in b for b in rm_blocks)
 
-    # 5. No bare unstyled <details> in dashboard.hero.js (all adopt .fold-inline).
+    # 5. No bare unstyled <details> in dashboard.hero.js (fold-inline or the
+    #    Overview rail island, which brings its own summary contract).
     hero_details = re.findall(r"<details\b[^>]*>", hero_js)
     assert hero_details, "expected <details> elements in dashboard.hero.js"
     for tag in hero_details:
-        assert "fold-inline" in tag, f"unstyled native <details> in dashboard.hero.js: {tag}"
+        assert "fold-inline" in tag or "hero-rail-island" in tag, (
+            f"unstyled native <details> in dashboard.hero.js: {tag}")
+    assert ".hero-rail summary{" in CSS
 
     # 6. Themed thin scrollbars cover drawers, command palette, custom select, and decimap board.
     for cls in (".cw-drawer-body", ".cw-cmdk-list", ".cw-select-menu", ".dm-board-wrap"):
