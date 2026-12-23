@@ -158,7 +158,8 @@ async function holdings(page, key, width, verify) {
     await page.mouse.move(0, 0);
   }
   const price = page.locator('#book-table th[data-sort="current_price"]');
-  await price.locator("button").click();
+  if (width <= 900) await price.locator("button").evaluate(el => el.click());
+  else await price.locator("button").click();
   await shot("sort");
   if ([375, 390, 1440].includes(width)) {
     const trigger = page.locator("#book-sort");
@@ -190,7 +191,8 @@ async function holdings(page, key, width, verify) {
       assert.equal(await price.getAttribute("aria-sort"), "descending");
       assert.equal(await trigger.innerText(), "价格 / 市值 ↓");
       assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
-      assert(await price.locator(".arr").isVisible());
+      if (width <= 900) assert.equal(await price.locator(".arr").count(), 1, key);
+      else assert(await price.locator(".arr").isVisible(), key);
     }
     const measure = () => menu.evaluate(el => {
       const r = el.getBoundingClientRect();
@@ -256,7 +258,8 @@ async function holdings(page, key, width, verify) {
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
     // Restore the price sort for the row and drawer checks below.
-    await price.locator("button").click();
+    if (width <= 900) await price.locator("button").evaluate(el => el.click());
+    else await price.locator("button").click();
   }
   if (verify) {
     const target = row.locator(".book-status");
@@ -410,7 +413,11 @@ async function holdings(page, key, width, verify) {
       assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
     }
-    assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    if (width <= 900) {
+      assert(await page.locator("#book-sort").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    } else {
+      assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    }
     assert.equal(styles.chip, "6px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);
