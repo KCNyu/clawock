@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-22T00:04:08.188288+00:00",
-  "as_of": "2026-12-21",
+  "generated_at": "2026-12-23T00:04:06.883274+00:00",
+  "as_of": "2026-12-22",
   "index": "HSTECH",
   "source": "tencent",
-  "bars": 1469,
-  "close": 3642.78,
+  "bars": 1470,
+  "close": 3545.74,
   "ma_window": 200,
-  "ma": 4482.2,
-  "dist_ma_pct": -18.7,
+  "ma": 4475.78,
+  "dist_ma_pct": -20.8,
   "vol_window": 20,
-  "vol_annualized": 0.3193,
+  "vol_annualized": 0.332,
   "vol_cap": 0.5,
   "trend_on": false,
   "vol_ok": true,
   "tier": "amber",
   "lev_cap_mult": 0.5,
   "label": "趋势OFF：杠杆敞口上限砍半",
-  "rationale": "HSTECH 3643 低于 200日线 4482 (-18.7%)；20日波动 32% < 50% 上限。→ HK 杠杆ETF上限 ×0.5（amber）",
+  "rationale": "HSTECH 3546 低于 200日线 4476 (-20.8%)；20日波动 33% < 50% 上限。→ HK 杠杆ETF上限 ×0.5（amber）",
   "hk": {
-    "as_of": "2026-12-21",
+    "as_of": "2026-12-22",
     "tier": "amber",
     "lev_cap_mult": 0.5,
     "label": "趋势OFF：杠杆敞口上限砍半",
-    "close": 3642.78,
-    "ma": 4482.2,
-    "dist_ma_pct": -18.7,
-    "vol_annualized": 0.3193,
+    "close": 3545.74,
+    "ma": 4475.78,
+    "dist_ma_pct": -20.8,
+    "vol_annualized": 0.332,
     "trend_on": false,
     "vol_ok": true,
     "trend_reclaim_cap_mult": 1.0
@@ -35,12 +35,12 @@
       {
         "etf": "RKLX",
         "underlying": "RKLB",
-        "as_of": "2026-12-21",
-        "close": 61.12,
-        "ma": 76.16,
+        "as_of": "2026-12-22",
+        "close": 56.24,
+        "ma": 76.08,
         "ma_window": 200,
-        "dist_ma_pct": -19.7,
-        "vol_annualized": 0.7776,
+        "dist_ma_pct": -26.1,
+        "vol_annualized": 0.7932,
         "vol_n_returns": 20,
         "vol_hot_cap": 0.7,
         "trend_on": false,
@@ -51,35 +51,29 @@
       {
         "etf": "SPCH",
         "underlying": "SPCX",
-        "as_of": "2026-12-21",
-        "close": 151.77,
-        "ma": 150.93,
+        "as_of": "2026-12-22",
+        "close": 150.35,
+        "ma": 151.15,
         "ma_window": 5,
-        "dist_ma_pct": 0.6,
-        "vol_annualized": 0.4859,
+        "dist_ma_pct": -0.5,
+        "vol_annualized": 0.4723,
         "vol_n_returns": 20,
         "vol_unavailable_reason": null,
-        "trend_on": true,
-        "state": "ok",
+        "trend_on": false,
+        "state": "cut",
         "regime_basis": "short_ma_5",
-        "note": "SPCX 新上市仅 133 bars，不足 200DMA → 用 5日均线做右侧确认（非完整 regime）。趋势确认(>短均)→可持杠杆"
+        "note": "SPCX 新上市仅 134 bars，不足 200DMA → 用 5日均线做右侧确认（非完整 regime）。短均线之下=左侧逆市，2x 应降杠杆/换 1x，等右侧再上"
       }
     ],
-    "as_of": "2026-12-21",
+    "as_of": "2026-12-22",
     "tier": "red",
-    "label": "1 只触发降杠杆（趋势off+波动过热，或新名左侧逆市）",
+    "label": "2 只触发降杠杆（趋势off+波动过热，或新名左侧逆市）",
     "vol_hot_cap": 0.7,
-    "cut_count": 1,
+    "cut_count": 2,
     "watch_count": 0
   },
   "regime_history": {
     "hk": {
-      "2026-05-19": {
-        "trend_on": false,
-        "dist_ma_pct": -12.2,
-        "mom_pct": -1.5,
-        "regime3": "chop"
-      },
       "2026-05-20": {
         "trend_on": false,
         "dist_ma_pct": -11.8,
@@ -973,15 +967,15 @@
         "dist_ma_pct": -18.7,
         "mom_pct": 4.0,
         "regime3": "bull"
+      },
+      "2026-12-22": {
+        "trend_on": false,
+        "dist_ma_pct": -20.8,
+        "mom_pct": -0.1,
+        "regime3": "chop"
       }
     },
     "us": {
-      "2026-05-19": {
-        "trend_on": null,
-        "dist_ma_pct": null,
-        "mom_pct": 2.9,
-        "regime3": "chop"
-      },
       "2026-05-20": {
         "trend_on": null,
         "dist_ma_pct": null,
@@ -1875,16 +1869,22 @@
         "dist_ma_pct": -1.4,
         "mom_pct": 5.3,
         "regime3": "bull"
+      },
+      "2026-12-22": {
+        "trend_on": false,
+        "dist_ma_pct": -2.7,
+        "mom_pct": 3.0,
+        "regime3": "chop"
       }
     },
     "meta": {
       "hk_index": "HSTECH",
       "us_index": "QQQ",
-      "us_bars": 266,
+      "us_bars": 267,
       "ma_window": 200,
       "mom_window": 10,
       "mom_band_pct": 3.0,
-      "note": "regime3=近10日动量分 牛(>+3%)/熊(<-3%)/震荡；trend_on=200日线；US 用 QQQ，共 266 根（≥200，已可判趋势）"
+      "note": "regime3=近10日动量分 牛(>+3%)/熊(<-3%)/震荡；trend_on=200日线；US 用 QQQ，共 267 根（≥200，已可判趋势）"
     }
   }
 }
