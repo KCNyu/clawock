@@ -5839,7 +5839,8 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
   await settle();
   const persisted = await read();
   assert.equal(persisted.open, true, "re-render collapses the rail");
-  assert.equal(persisted.gridVisible, true);
+  assert.equal(persisted.folded, false);
+  assert.equal(persisted.cells, 4);
   assert.equal(persisted.focus, true, "re-render drops focus from the rail summary");
 
   await summary.click();
