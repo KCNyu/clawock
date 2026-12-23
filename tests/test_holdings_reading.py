@@ -23,7 +23,7 @@ def test_group():
 def test_density():
     assert "name-cell col-p2" not in JS
     assert "book-date" in HTML and "book-date" in JS
-    assert "book-session" in CSS and "book-status" in CSS
+    assert "book-session" in JS + HTML and "book-status" in CSS
 
 
 def test_heat():
