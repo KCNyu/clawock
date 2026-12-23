@@ -4016,7 +4016,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   }
   #book-table tr :is(th,td):first-child{text-align:left;}
   #book-table .book-row td.col-session,#book-table thead th.book-session{display:none;}
-  #book-table .book-status-full{display:none;}
+  #book-table .book-status small.book-status-full{display:none;}
   #book-table .book-name{max-width:100%;line-height:15px;white-space:nowrap;}
   #book-table .matrix-status{gap:var(--space-1);padding:0 var(--space-1);}
   #book-table :is(thead,tbody) .book-status{width:auto;display:grid;place-items:center;align-content:center;min-height:var(--btn-h-touch);}
