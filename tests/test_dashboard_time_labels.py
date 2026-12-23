@@ -161,6 +161,7 @@ def test_holdings_keep_brief_verdict_dated_beside_fresher_quant():
     source = RENDER.read_text(encoding="utf-8")
     render = _body(source, "renderBook")
     detail = _body(source, "bookDetail")
+    money = _body(source, "bookMoney")
     core = (RENDER.parent / "dashboard.core.js").read_text(encoding="utf-8")
     helpers = core[core.index("  const EMOJI_RE"):core.index("  const safe =")]
     js = r"""
@@ -175,14 +176,14 @@ const DATA = { brief_projection: { as_of: '2026-12-03' } };
 const safe = (obj, ...keys) => keys.reduce((val, key) => val?.[key], obj);
 const fmtMoney = String, fmtPct = String, numText = String, sparklineSVG = () => '';
 const finiteNumber = value => typeof value === "number" && Number.isFinite(value) ? value : null;
-const pnlClass = () => '', DASH = '—', bookSort = null;
+const pnlClass = () => '', DASH = '—', MINUS = '−', bookSort = null;
 let flatHoldings = () => [{ ticker: 'CRCL', name: '🧭A&B⚠️', region: 'us', current_price: 165.9, day_session_date: '2026-12-04' }];
 const bookEvidence = () => ({ CRCL: {
   q: { as_of: '2026-12-04', rsi14: 28.3, chandelier_stop: 132.536, stop_distance_pct: 31.1 },
   proj: { status: { label: '🔴 趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
 } });
 const renderBookHeat = () => {};
-""" + helpers + detail + render + r"""
+""" + helpers + money + detail + render + r"""
 renderBook();
 assert.match(tbody.innerHTML, /A&amp;B/);
 assert.doesNotMatch(tbody.innerHTML, /[🧭⚠🔴️]/u);

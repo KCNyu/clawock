@@ -618,7 +618,7 @@
     const wrap = document.getElementById("anomaly-list");
     document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
     if (!list.length) {
-      wrap.innerHTML = '<div class="empty-state">未发现异常。</div>';
+      wrap.innerHTML = '<div class="empty-state">无</div>';
       return;
     }
     wrap.innerHTML = list.map(a => {
@@ -718,7 +718,7 @@
       Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
     );
     if (!movers.length) {
-      wrap.innerHTML = '<div class="empty-state">今日暂无涨跌幅达到 3% 的持仓。</div>';
+      wrap.innerHTML = '<div class="empty-state">无</div>';
       return;
     }
     wrap.innerHTML = movers.map(m => {
@@ -1541,6 +1541,18 @@
     return { rank: 5, label: DASH, state: "neutral" };
   }
 
+  function bookMoney(v, ccy, signed) {
+    const amount = finiteNumber(v);
+    if (amount == null) return DASH;
+    const sym = ccy === "USD" ? "$" : ccy === "HKD" ? "HK$" : "";
+    const abs = Math.abs(amount);
+    const digits = abs >= 1000 || Number.isInteger(abs) ? 0 : 2;
+    const n = abs.toLocaleString("en-US", {
+      minimumFractionDigits: digits, maximumFractionDigits: digits,
+    });
+    return (amount > 0 && signed ? "+" : amount < 0 ? MINUS : "") + sym + n;
+  }
+
   function bookDetail(h, e) {
     const ccy = h.region === "hk" ? "HKD" : "USD";
     const q = e.q || safe(e, "proj", "technical") || {};
@@ -1549,13 +1561,13 @@
       `<div class="bd-kv"><span class="k">${escapeHtml(k)}</span><span class="v ${cls || ""}">${v}</span></div>`;
     const numOr = (v, suf) => v == null ? DASH : `${numText(v)}${suf || ""}`;
 
-    const price = n => n === 0 ? DASH : fmtMoney(n, ccy);
+    const price = n => n === 0 ? DASH : bookMoney(n, ccy);
     cols.push(`<div class="bd-col"><div class="bd-k">${escapeHtml(h.ticker)} · ${ccy}</div>`
       + (h.name ? kv("名称", escapeHtml(h.name)) : "")
       + kv("股数", numOr(h.shares)) + kv("成本价", price(h.cost_basis))
-      + kv("现价", price(h.current_price)) + kv("市值", fmtMoney(h.current_value, ccy))
-      + kv("浮动盈亏", fmtMoney(h.pnl_abs, ccy), pnlClass(h.pnl_abs))
-      + kv("当日盈亏", fmtMoney(h.today_change, ccy), pnlClass(h.today_change)) + "</div>");
+      + kv("现价", price(h.current_price)) + kv("市值", bookMoney(h.current_value, ccy))
+      + kv("浮动盈亏", bookMoney(h.pnl_abs, ccy, true), pnlClass(h.pnl_abs))
+      + kv("当日盈亏", bookMoney(h.today_change, ccy, true), pnlClass(h.today_change)) + "</div>");
 
     const tech = [];
     if (q.as_of) tech.push(kv("指标日期", escapeHtml(q.as_of)));
@@ -1594,7 +1606,7 @@
       const p = Math.max(0, Math.min(100, ((r.current - r.low) / span) * 100));
       cols.push(`<div class="bd-col"><div class="bd-k">当日区间</div>`
         + kv("振幅", r.range_pct == null ? DASH : fixed(r.range_pct, 1) + "%")
-        + kv("现价", fmtMoney(r.current, ccy))
+        + kv("现价", bookMoney(r.current, ccy))
         + `<div class="bd-pos"><span class="bd-pos-track"><i style="left:${p}%"></i></span>`
         + `<span class="bd-pos-ends"><span>${escapeHtml(String(r.low))}</span><span>${escapeHtml(String(r.high))}</span></span></div></div>`);
     }
@@ -1674,7 +1686,7 @@
     }
 
     return cols.length ? `<div class="bd-grid">${cols.join("")}</div>`
-      : `<div class="bd-empty">今天暂无该标的的技术指标、风控、价格区间或同行数据。</div>`;
+      : `<div class="bd-empty">暂无数据</div>`;
   }
 
   // 日收益热力：与主表同一批 ticker、同一排序的行网格（#881）。
@@ -1698,7 +1710,7 @@
 
     const meta = document.getElementById("book-heat-meta");
     if (!cells.length) {
-      el.innerHTML = '<div class="empty-state">历史报价不足，待下个收盘后更新 · <a href="assets/data/dashboard.json">数据来源</a></div>';
+      el.innerHTML = '<div class="empty-state">历史报价不足 · <a href="assets/data/dashboard.json">数据来源</a></div>';
       if (meta) meta.textContent = "";
       return;
     }
@@ -1713,8 +1725,9 @@
       return bv - av;
     });
     if (meta) {
-      const colTxt = heatFocusCol == null ? "" : ` · 已按「${heatFocusCol === n - 1 ? "最新" : MINUS + (n - 1 - heatFocusCol)}」列排序（再点取消）`;
-      meta.textContent = `色阶参考 ±${fixed(full, 1)}%${colTxt}`;
+      const colTxt = heatFocusCol == null ? "" : ` · ${heatFocusCol === n - 1 ? "最新" : "T" + MINUS + (n - 1 - heatFocusCol)}`;
+      meta.textContent = `±${fixed(full, 1)}%${colTxt}`;
+      meta.title = "点击列头按当日收益排序";
     }
 
     const head = `<div class="bh-row bh-head"><div class="bh-tk">标的</div>`
@@ -1735,8 +1748,8 @@
         const direction = d === 0 ? "" : d > 0 ? ' data-direction="gain"' : ' data-direction="loss"';
         const dim = heatFocusCol != null && heatFocusCol !== colIdx ? " is-dim" : "";
         const hi = heatFocusCol === colIdx ? " is-focus-col" : "";
-        const popTitle = escapeHtml(`${c.ticker} · ${colIdx === n - 1 ? "最新交易日" : "T" + MINUS + (n - 1 - colIdx)}`);
-        const popBody = escapeHtml(`当日收益：${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
+        const popTitle = escapeHtml(`${c.ticker} · ${colIdx === n - 1 ? "最新" : "T" + MINUS + (n - 1 - colIdx)}`);
+        const popBody = escapeHtml(`${d >= 0 ? "+" : ""}${fixed(d, 2)}%`);
         return `<div class="bh-c${dim}${hi}${strength}"${direction} data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
       }).join("");
       const unit = c.region === "hk" ? "HK$" : "$";
@@ -1824,8 +1837,11 @@
     if (dateLabel) dateLabel.textContent = datedVerdict ? "简报 " + projectionDate : "简报日期未核实";
     let usedProjection = false;
     const statusLabels = new Map([
-      ["趋势ON", "趋势成立"], ["趋势off·观望", "趋势未确认·观望"],
-      ["趋势未知·短历史", "历史数据不足"], ["止损/换1x", "止损/转无杠杆"],
+      ["趋势ON", { short: "趋势成立", full: "趋势成立" }],
+      ["趋势off·观望", { short: "观望", full: "趋势未确认·观望" }],
+      ["趋势未知·短历史", { short: "数据不足", full: "历史数据不足" }],
+      ["超卖·观望", { short: "超卖", full: "超卖·观望" }],
+      ["止损/换1x", { short: "止损", full: "止损/转无杠杆" }],
     ]);
     const rows = holds.map(h => {
       const e = ev[h.ticker] || {};
@@ -1839,7 +1855,9 @@
       }
       const status = (proj && proj.status) || bookVerdict(q, action);
       const label = stripEmoji(status.label);
-      const v = { ...status, label: statusLabels.get(label) || label || DASH };
+      const mapped = statusLabels.get(label);
+      const fullLabel = mapped ? mapped.full : (label || DASH);
+      const v = { ...status, label: mapped ? mapped.short : fullLabel, fullLabel };
       return { h, e, q, action, v };
     });
 
@@ -1869,25 +1887,21 @@
     }
 
     const shares = n => n == null || isNaN(n) ? DASH : Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 });
-    const price = (n, ccy) => n === 0 ? DASH : fmtMoney(n, ccy);
+    const price = (n, ccy) => n === 0 ? DASH : bookMoney(n, ccy);
     const activeDrawerTicker = tbody._activeDrawerTicker || null;
     // The rows are rebuilt on every refresh of the visible tab, and a focused
     // row that is replaced drops keyboard focus to <body> mid-read (#1624).
     const focusedRow = tbody.contains(document.activeElement)
       ? document.activeElement.closest("tr.book-row") : null;
     const focusedTicker = focusedRow ? focusedRow.dataset.ticker : null;
-    const compactStatus = new Map([
-      ["历史数据不足", "数据不足"], ["趋势未确认·观望", "观望"],
-      ["超卖·观望", "超卖"],
-    ]);
     const detailBuilders = new Map();
     const rowMeta = new Map();
     tbody.innerHTML = rows.map(({ h, e, q, v }) => {
       const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
       const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
         day => isSessionDate(day) && day > projectionDate);
-      const short = compactStatus.get(v.label);
-      const statusHint = short ? ` data-short="${escapeHtml(short)}" title="${escapeHtml(v.label)}" aria-label="${escapeHtml(v.label)}"` : "";
+      const statusHint = v.fullLabel !== v.label
+        ? ` title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"` : "";
       const verdictSource = e.proj?.status
         ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新行情" : ""}</div>`
         : "";
@@ -1896,11 +1910,11 @@
       const isSelected = activeDrawerTicker === String(h.ticker || "");
       const prevCloseMissing = h.quote_status?.prev_close_available === false;
 
-      const sessionDetail = `<div class="${pnlClass(h.today_change)}">当日盈亏 ${fmtMoney(h.today_change, ccy)}</div>
-        <div>标的涨跌 ${prevCloseMissing ? "未知（前收盘价未核实）" : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
+      const sessionDetail = `<div class="${pnlClass(h.today_change)}">当日盈亏 ${bookMoney(h.today_change, ccy, true)}</div>
+        <div>标的涨跌 ${prevCloseMissing ? '<span title="前收盘价未核实">未知</span>' : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
       const buildDetail = () =>
-        `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${fmtMoney(h.current_value, ccy)}
-            · ${escapeHtml(v.label)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
+        `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${bookMoney(h.current_value, ccy)}
+            · ${escapeHtml(v.fullLabel)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
       detailBuilders.set(String(h.ticker || ""), buildDetail);
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
       return `
@@ -1910,18 +1924,18 @@
           <td class="num col-p2">${shares(h.shares)}</td>
           <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
           <td class="num">${price(h.current_price, ccy)}</td>
-          <td class="num"><span class="book-label">市值</span>${fmtMoney(h.current_value, ccy)}</td>
+          <td class="num"><span class="book-label">市值</span>${bookMoney(h.current_value, ccy)}</td>
           <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}">标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}<div class="cell-sub ${pnlClass(h.today_change)}">当日盈亏 ${fmtMoney(h.today_change, ccy)}</div></td>
+          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}"><span${prevCloseMissing ? ' title="前收盘价未核实"' : ""}>标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}</span><div class="cell-sub ${pnlClass(h.today_change)}">当日盈亏 ${bookMoney(h.today_change, ccy, true)}</div></td>
           <td class="num cell-stack">
-            <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${fmtMoney(h.pnl_abs, ccy)}</div>
+            <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${bookMoney(h.pnl_abs, ccy, true)}</div>
             <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
           </td>
         </tr>`;
     }).join("");
     const empty = document.createElement("tr");
     empty.className = "book-empty";
-    empty.innerHTML = '<td colspan="9">' + (rows.length ? "没有符合筛选条件的持仓" : "暂无持仓") + '</td>';
+    empty.innerHTML = '<td colspan="9">' + (rows.length ? "无匹配持仓" : "暂无持仓") + '</td>';
     empty.hidden = rows.length > 0;
     tbody.append(empty);
     tbody._bookDetailBuilders = detailBuilders;
@@ -1986,8 +2000,10 @@
         const result = document.getElementById("book-result");
         const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
         result.toggleAttribute("data-warning", Boolean(warning));
-        result.textContent = warning
-            ? "需处理 · 风控数据不可用" : `${FILTERS.find(([key]) => key === filter.value)[1]} · ${count} / ${rows.length} · 点击行看依据`;
+        const activeLabel = FILTERS.find(([key]) => key === filter.value)[1];
+        result.textContent = warning ? "需处理 · 风控数据不可用"
+          : (filter.value === "all" ? "" : `${count}/${rows.length}`);
+        result.title = filter.value === "all" || warning ? "" : activeLabel;
         if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
           button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
         });
@@ -2001,14 +2017,18 @@
 
     const note = document.getElementById("book-note");
     if (note) {
-      note.textContent = usedProjection ? "" : "兼容模式：等待最新简报。";
+      note.textContent = usedProjection ? "" : "等待最新简报";
+      note.title = usedProjection ? "" : "兼容模式：等待最新简报。";
       note.hidden = usedProjection;
     }
     const meta = document.getElementById("book-meta");
-    if (meta) meta.textContent = bookSort
-      ? (["current_value", "cost_basis", "current_price"].includes(bookSort.key)
-          ? (Number(safe(DATA, "fx", "usdhkd")) > 0 ? "按 USD 等值排序（显示本币）" : "无汇率，按币种分组排序")
-          : "") : "";
+    if (meta) {
+      const sortNote = bookSort && ["current_value", "cost_basis", "current_price"].includes(bookSort.key)
+        ? (Number(safe(DATA, "fx", "usdhkd")) > 0 ? "按 USD 等值排序（显示本币）" : "无汇率，按币种分组排序")
+        : "";
+      meta.textContent = "";
+      meta.title = sortNote;
+    }
 
     const openHoldingDrawer = (ticker, trigger) => {
       const build = tbody._bookDetailBuilders?.get(ticker);
@@ -2029,7 +2049,7 @@
       const regionTxt = metaInfo?.h?.region === "hk" ? "港股 HKD" : "美股 USD";
       const subName = metaInfo?.h?.name ? ` · ${metaInfo.h.name}` : "";
       window.ClawockDrawer.open({
-        kicker: `持仓证据抽屉 · ${regionTxt}`,
+        kicker: regionTxt,
         title: `${ticker}${subName}`,
         html,
         trigger: trigger || tbody.querySelector(`tr.book-row[data-ticker="${ticker}"]`),
@@ -2140,14 +2160,14 @@
     if (!campaign) {
       status.textContent = "等待简报";
       status.className = "badge muted";
-      body.innerHTML = '<div class="empty-state">加仓待更新 · <a href="briefs.html">简报</a>。</div>';
+      body.innerHTML = '<div class="empty-state">待更新 · <a href="briefs.html">简报</a></div>';
       evidence.innerHTML = "";
       return;
     }
     if (campaign.status !== "current") {
       status.textContent = "历史简报";
       status.className = "badge muted";
-      body.innerHTML = `<div class="revision-note"><b>当前策略尚无结果。</b> 这份简报早于策略上线，不能据此判定所有持仓都被拒绝。</div>`;
+      body.innerHTML = `<div class="revision-note" title="这份简报早于策略上线，不能据此判定所有持仓都被拒绝。">策略上线前简报</div>`;
     } else {
       const d = campaign.diagnostics || {};
       const tiers = d.tier_counts || {};
@@ -2202,7 +2222,7 @@
       };
       const legBlock = leg => {
         const inLeg = rows.filter(row => row.leg === leg);
-        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0 项持仓</h4><div class="empty-state">暂无持仓。</div></section>`;
+        if (!inLeg.length) return `<section class="add-campaign-leg"><h4>${leg} · 0</h4><div class="empty-state">无</div></section>`;
         const counts = new Map();
         inLeg.forEach(r => {
           const lbl = stateLabel[r.state] || r.state || "unknown";
@@ -2214,18 +2234,18 @@
           + `<div class="campaign-leg-summary">${inLeg.length} 只：${escapeHtml(summaryParts)} <span class="campaign-fold-names">${names}</span></div>`
           + inLeg.map(candidateRow).join("") + `</section>`;
       };
-      body.innerHTML = `<div class="campaign-summary">初步想法 ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · 早期探索 ${d.early_exploration_ready_idea_count ?? d.early_exploration_ready_count ?? 0} · 成熟验证 ${tiers.validated || 0} / 探索 ${tiers.exploration || 0}</div><div class="add-campaign-legs">${legBlock("US")}${legBlock("HK")}</div>`;
+      body.innerHTML = `<div class="campaign-summary">想法 ${d.observed_idea_count ?? d.observed_candidate_count ?? 0} · 早期 ${d.early_exploration_ready_idea_count ?? d.early_exploration_ready_count ?? 0} · 成熟 ${tiers.validated || 0} / 探索 ${tiers.exploration || 0}</div><div class="add-campaign-legs">${legBlock("US")}${legBlock("HK")}</div>`;
     }
 
     const run = campaign.run_card;
     if (!run) {
-      evidence.innerHTML = '<div class="revision-note"><b>独立验证结果未发布。</b> 当前只显示生产候选状态，不显示回测结论。</div>';
+      evidence.innerHTML = '<div class="revision-note" title="当前只显示生产候选状态，不显示回测结论。">独立验证未发布</div>';
       return;
     }
     const coverage = run.coverage || {};
     const horizon = (market, key) => {
       const row = safe(run, "markets", market, key) || {};
-      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>收集样本中 · n=0</span></div>`;
+      if (!row.n) return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>样本中 · n=0</span></div>`;
       const ret = row.mean_return == null ? "—" : `${row.mean_return >= 0 ? "+" : ""}${fixed(row.mean_return * 100, 2)}%`;
       const hit = row.hit_rate == null ? "—" : `${fixed(row.hit_rate * 100, 1)}%`;
       return `<div class="campaign-horizon"><b>${key.toUpperCase()}</b><span>n=${row.n} · 均值 ${ret} · 命中率 ${hit}</span></div>`;
@@ -2239,7 +2259,7 @@
       return `${horizonKey.toUpperCase()} n=${row.n ?? 0} · 均值 ${ret} · 命中率 ${hit}`;
     };
     const earlyCoverage = coverage.early_trend || {};
-    evidence.innerHTML = `<div class="campaign-evidence-head"><b>独立验证 · 生成 ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "日期未记录")}</b><span>收集样本中，尚未验证</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>早期候选回放</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · 观察 ${earlyCoverage.observed_candidates ?? 0}，信息确认 ${earlyCoverage.information_confirmed ?? 0}，可探索 ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">因子覆盖 ${coverage.factor_dates ?? "—"} 日 · 信息 ${coverage.information_dates ?? "—"} · 重叠 ${coverage.overlap_dates ?? "—"} · 前瞻 ${coverage.prospective_information_dates ?? "—"} · 未授权 ${auth.none ?? 0} / 探索 ${auth.exploration ?? 0} / 已验证 ${auth.validated ?? 0}</div>`;
+    evidence.innerHTML = `<div class="campaign-evidence-head"><b>独立验证 · ${escapeHtml(run.generated_at ? String(run.generated_at).slice(0, 10) : "—")}</b><span>样本中</span></div><div class="campaign-market-grid">${market("us")}${market("hk")}</div><div class="campaign-coverage"><b>早期候选</b> · US ${earlyHorizon("us", "t1")} / ${earlyHorizon("us", "t5")} · HK ${earlyHorizon("hk", "t1")} / ${earlyHorizon("hk", "t5")} · 观察 ${earlyCoverage.observed_candidates ?? 0} · 确认 ${earlyCoverage.information_confirmed ?? 0} · 探索 ${earlyCoverage.exploration_ready ?? 0}</div><div class="campaign-coverage">因子 ${coverage.factor_dates ?? "—"} 日 · 信息 ${coverage.information_dates ?? "—"} · 重叠 ${coverage.overlap_dates ?? "—"} · 前瞻 ${coverage.prospective_information_dates ?? "—"} · 未授权 ${auth.none ?? 0} / 探索 ${auth.exploration ?? 0} / 已验证 ${auth.validated ?? 0}</div>`;
   }
 
   function shadowCostTitle(assumptions, leg) {
@@ -2319,7 +2339,7 @@
     ).filter(Boolean))];
     if (coverageNote) {
       coverageNote.textContent = skippedMarks.length
-        ? `${skippedMarks.length} 个市场交易日缺行情未计价`
+        ? `缺行情 ${skippedMarks.length} 日`
         : "";
       coverageNote.style.display = skippedMarks.length ? "" : "none";
     }
@@ -2333,13 +2353,13 @@
     const unrepresentative = safe(coverage, "representative") === false
       && Number.isFinite(fillRate) && Number.isFinite(fillFloor);
     const coverageText = unrepresentative
-      ? `成交 ${safe(coverage, "filled_legs")}/${(Number(safe(coverage, "filled_legs")) || 0) + (Number(safe(coverage, "skipped_legs")) || 0)} 条腿（${fixed(fillRate * 100, 1)}%），低于 ${fixed(fillFloor * 100)}% 代表性门槛`
+      ? `成交 ${safe(coverage, "filled_legs")}/${(Number(safe(coverage, "filled_legs")) || 0) + (Number(safe(coverage, "skipped_legs")) || 0)}（${fixed(fillRate * 100, 1)}%）< ${fixed(fillFloor * 100)}%`
       : "";
     const estimand = document.getElementById("shadow-estimand-headline");
     if (estimand) {
       estimand.textContent = unrepresentative
-        ? `${coverageText}：下面的累计差只是这少数成交腿的结果，不是「跟随全部已触发建议」这条政策的 timing alpha`
-        : "跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）";
+        ? `${coverageText} · 仅少数腿`
+        : "累计差=模拟 timing alpha（毛）";
     }
     const counts = (sidecar && sidecar.fill_counts) || {};
     const countValue = key => Number.isFinite(counts[key]) ? counts[key] : null;
@@ -2347,8 +2367,6 @@
     const ohlcCount = countValue("ohlc_assumption");
     const closeCount = countValue("canonical_close_fallback");
     const skippedCount = countValue("skipped");
-    const assumedCount = ohlcCount == null && closeCount == null
-      ? null : (ohlcCount || 0) + (closeCount || 0);
     const countText = value => value == null ? DASH : value.toLocaleString("en-US");
     if (summary) {
       // 「差」一直是毛的：shadow 按 qty*price 成交，零佣金零点差。#1213 起
@@ -2358,10 +2376,9 @@
       const netHkd = safe(sidecar, "net_cumulative_diff", "HKD");
       const netText = (netUsd == null && netHkd == null) ? ""
         : ` · 净 USD ${signedMoney(netUsd, "USD")} / HKD ${signedMoney(netHkd, "HKD")}`;
-      summary.textContent = `模拟·非实盘 · ${unrepresentative ? `${coverageText} · ` : ""}毛 USD差 ${signedMoney(safe(sidecar, "cumulative_diff", "USD"), "USD")}`
-        + ` · HKD差 ${signedMoney(safe(sidecar, "cumulative_diff", "HKD"), "HKD")}`
+      summary.textContent = `模拟·非实盘 · ${unrepresentative ? `${coverageText} · ` : ""}毛 USD ${signedMoney(safe(sidecar, "cumulative_diff", "USD"), "USD")}`
+        + ` · HKD ${signedMoney(safe(sidecar, "cumulative_diff", "HKD"), "HKD")}`
         + netText
-        + ` · real ${countText(realCount)} / assumed ${countText(assumedCount)} / skipped ${countText(skippedCount)}`
         + (skippedMarks.length ? ` · 缺行情 ${skippedMarks.length}` : "");
     }
     const hasData = ["USD", "HKD"].some(
@@ -2382,7 +2399,7 @@
       const value = safe(sidecar, "cumulative_diff", currency);
       const net = safe(sidecar, "net_cumulative_diff", currency);
       el.textContent = signedMoney(value, currency)
-        + (net == null ? "" : ` (净 ${signedMoney(net, currency)})`);
+        + (net == null ? "" : ` · 净 ${signedMoney(net, currency)}`);
       el.className = `val ${pnlClass(value)}`;
       const assumptions = safe(sidecar, "cost_assumptions");
       if (assumptions) el.title = shadowCostTitle(assumptions, currency === "USD" ? "us" : "hk");
@@ -2406,8 +2423,8 @@
     if (constraint) {
       const skippedPct = total ? Math.round(skipped / total * 100) : 0;
       constraint.textContent = total
-        ? `受库存、现金或成交价约束：${skipped}/${total} 条未成交（${skippedPct}%）${skipped > filled ? "；绝大多数建议受约束未成交。" : "。"}`
-        : "暂无可统计的模拟成交。";
+        ? `约束未成交 ${skipped}/${total}（${skippedPct}%）${skipped > filled ? " · 多数未成交" : ""}`
+        : "无成交记录";
     }
     const asof = document.getElementById("shadow-asof");
     if (asof) asof.textContent = sidecar.as_of ? ` · 数据 ${sidecar.as_of}` : "";

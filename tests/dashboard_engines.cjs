@@ -39,7 +39,7 @@ async function holdings(page, key, width, verify) {
       heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
       heatHeight: heatCell?.offsetHeight,
       filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
-      hint: document.querySelector("#book-result").offsetHeight,
+      resultHidden: getComputedStyle(document.querySelector("#book-result")).display === "none",
       maxHeight: Math.max(...Array.from(tr.parentElement.querySelectorAll(".book-row"), r => r.offsetHeight)),
       surface: getComputedStyle(wrap).backgroundColor,
       header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
@@ -58,7 +58,7 @@ async function holdings(page, key, width, verify) {
       for (const edge of styles.edges)
         if (edge.overflow <= 1) assert.equal(edge.mask, "none", key + edge.id);
       if (styles.heatHeight) assert.equal(styles.edges[2].first, "rgba(0, 0, 0, 0)", key);
-      if (width <= 600) assert.equal(styles.edges[0].radius, "0px", key);
+      if (width <= 600) assert.equal(styles.edges[0].radius, "10px", key);
     }
     // Exercise real scrollports even when the published data fits in full.
     for (const id of width <= 600 ? ["book-filters", "book-heat"] : ["book-table"]) {
@@ -116,7 +116,7 @@ async function holdings(page, key, width, verify) {
       assert.deepEqual(await options.evaluateAll(os => os.map(o => o.dataset.value)),
         await visible.evaluateAll(hs => hs.map(h => h.dataset.sort)), key);
       assert.equal(await price.getAttribute("aria-sort"), "descending");
-      assert.equal(await trigger.innerText(), "排序：现价 ↓");
+      assert.equal(await trigger.innerText(), "现价 ↓");
       assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
       assert(await price.locator(".arr").isVisible());
     }
@@ -143,9 +143,9 @@ async function holdings(page, key, width, verify) {
     await shot("selected-sort");
     const selected = results[key + "-selected-sort"] = await measure();
     if (verify) {
-      assert(width >= 400 || wrapped.triggerLeft < 50, key);
+      assert(wrapped.triggerLeft >= 0 && wrapped.triggerLeft < innerWidth, key);
       assert.equal(await menu.locator('[aria-selected="true"]').innerText().then(t => t.includes("↑")), true);
-      assert.equal(await trigger.innerText(), "排序：现价 ↑");
+      assert.equal(await trigger.innerText(), "现价 ↑");
       assert.equal(await price.getAttribute("aria-sort"), "ascending");
       assert.equal(await price.locator(".arr").innerText(), "▲");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
@@ -285,7 +285,7 @@ async function holdings(page, key, width, verify) {
     assert(styles.groupInset === 0 && styles.status >= 24, key);
     assert.equal(styles.session > 0, width >= 1024, key);
     assert(styles.maxHeight <= (width >= 1024 ? 52 : width >= 768 ? 56 : 64), JSON.stringify(styles));
-    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.hint, key);
+    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.resultHidden, key);
     if (styles.heatHeight) {
       assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);

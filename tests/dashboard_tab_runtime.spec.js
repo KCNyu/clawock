@@ -871,11 +871,11 @@ async function testCurrentHoldingsOwnDecisionMatrixMembership(browser, base) {
   await page.locator("#changes > summary").click();
   assert.match(await page.locator("#add-campaign-card").innerText(), /US ·|HK ·/,
     "campaign did not keep markets separate");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /收集样本中 · n=0/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /样本中 · n=0/,
     "zero sample was rendered as performance instead of collecting");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /早期候选回放/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /早期候选/,
     "early candidate evidence stayed hidden from the rendered campaign");
-  assert.match(await page.locator("#add-campaign-card").innerText(), /初步想法 1/,
+  assert.match(await page.locator("#add-campaign-card").innerText(), /想法 1/,
     "underlying-deduplicated early idea count was not rendered");
 
   await clickTab(page, "reflect");
@@ -2323,9 +2323,8 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       .filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent));
     assert.deepEqual(caps, [], "a hero rail caption is truncated at 390px");
     const verification = await page.evaluate(() => {
-      const caption = [...document.querySelectorAll(".hero-rail .rc-cap")]
-        .find(node => node.textContent.includes("主动 call"));
-      caption.textContent = "主动 call · n=1282 · 123 未能核验 · 456 待核验";
+      const caption = document.querySelector("#hero-rail .hero-rail-cell:last-child .rc-cap");
+      caption.textContent = "n=1282 · 未核 123 · 待核 456";
       const parent = caption.closest(".hero-rail-s");
       const meter = parent.querySelector(".rc-meter");
       const captionBox = caption.getBoundingClientRect();
@@ -2339,7 +2338,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
           && meter.getBoundingClientRect().bottom <= captionBox.top,
       };
     });
-    assert.match(verification.text, /123 未能核验 · 456 待核验$/);
+    assert.match(verification.text, /未核 123 · 待核 456$/);
     assert.deepEqual([verification.wraps, verification.parentOverflow, verification.fits],
       [true, "visible", true], "the parent must leave both verification counts and the meter visible");
     await context.close();
@@ -2662,19 +2661,19 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     assert.equal(spark.endpoint, spark.headline);
     assert(spark.ticks >= 1 && spark.ticks <= 3);
     // 脚注三件事：区间、最低点、自最低回来多少。少一件这条线就退回纯形状。
-    // 最低点就在最后两个点上时没有「自最低」可说（hero.js 同一条规则）：
+    // 最低点就在最后两个点上时没有「回升」可说（hero.js 同一条规则）：
     // 那天的已发布数据不能把这条契约判红。
     assert(spark.lowIndex >= 0, "hero spark low-point marker sits on no point of the line");
     const recovers = spark.lowIndex < spark.points - 2;
-    for (const want of ["个交易日", "最低", ...(recovers ? ["自最低"] : [])]) {
+    for (const want of ["日", "最低", ...(recovers ? ["回升"] : [])]) {
       assert(spark.foot.includes(want),
         `hero spark footer is missing 「${want}」: ${spark.foot}`);
     }
-    if (!recovers) assert(!spark.foot.includes("自最低"),
-      `hero spark footer prints 自最低 for a low on the latest points: ${spark.foot}`);
+    if (!recovers) assert(!spark.foot.includes("回升"),
+      `hero spark footer prints 回升 for a low on the latest points: ${spark.foot}`);
     assert(!spark.lowMark, "the low-point line cuts through the area");
     assert(spark.footLowFits,
-      "hero spark footer clips the numbers — 最低/自最低 must never be truncated");
+      "hero spark footer clips the numbers — 最低/回升 must never be truncated");
     await context.close();
   }
 
@@ -6063,7 +6062,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 
   // Both entry points share the same sort and reset action.
   await page.locator('#book-table thead th[data-sort="current_price"] button').click();
-  assert.equal((await btn.textContent()).trim(), "排序：现价 ↓");
+  assert.equal((await btn.textContent()).trim(), "现价 ↓");
   assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
   await page.locator("#book-clear-sort").click();
   assert.equal(await btn.getAttribute("data-active"), null);
@@ -6102,6 +6101,146 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
     `mobile #book-sort-menu overflows viewport: ${JSON.stringify(mMenuRight)}`);
   await mpage.keyboard.press("Escape");
   await mobile.close();
+}
+
+// Holdings controls stay on one compact track, verdict badges stay on one line,
+// money matches Overview precision, and explanatory copy lives in titles or
+// disclosures instead of the reading surface.
+async function testHoldingsControlsAndCopyStayCompact(browser, base) {
+  for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      ...(width <= 430 ? { isMobile: true, hasTouch: true } : {}),
+    });
+    const page = await context.newPage();
+    await stubLiveOrigin(page);
+    await page.goto(base, { waitUntil: "networkidle" });
+    await waitForData(page);
+    const railOpen = page.locator("#hero-rail details > summary");
+    if (await railOpen.count()) {
+      await railOpen.click();
+      await page.waitForFunction(() => {
+        const fold = document.querySelector("#hero-rail details");
+        return fold?.open && !fold.style.overflow;
+      });
+    }
+    const hero = await page.evaluate(() => {
+      const foot = document.querySelector(".hs-foot")?.textContent || "";
+      const rail = [...document.querySelectorAll("#hero-rail .hero-rail-cell")].map(cell => ({
+        text: cell.innerText,
+        title: cell.title,
+      }));
+      return {
+        kicker: document.querySelector(".hero-deck-copy .overview-card-kicker")?.textContent.trim() || "",
+        command: document.querySelector(".overview-command")?.innerText || "",
+        foot,
+        rail,
+        chips: [...document.querySelectorAll("#today-highlights .hl-chip")].map(c => c.innerText),
+        workflow: document.querySelector(".workflow-rail")?.innerText || "",
+      };
+    });
+    assert.equal(hero.kicker, "总盈亏 · USD", `${label}: Overview kicker still names 等值`);
+    assert(!hero.command.includes("USD 等值"), `${label}: Overview still says USD 等值`);
+    assert(!/个交易日|自最低/.test(hero.foot), `${label}: hero footnote still carries long copy: ${hero.foot}`);
+    assert(hero.rail.every(cell => !/仅计主动建议|占账面|峰值日/.test(cell.text)),
+      `${label}: hero rail still prints its captions: ${JSON.stringify(hero.rail)}`);
+    for (const kept of ["占账面", "峰值日", "仅计主动建议"]) {
+      assert(hero.rail.some(cell => cell.title.includes(kept)),
+        `${label}: hero rail forgot the ${kept} explanation from its title`);
+    }
+    assert(hero.chips.every(text => !text.includes("按常规条件判断") && !text.includes("无触发")),
+      `${label}: Overview chip still carries explanatory copy: ${JSON.stringify(hero.chips)}`);
+    assert(!/来源留痕|多空对辩|代码结算|校准闭环/.test(hero.workflow),
+      `${label}: workflow rail still prints decorative explanations`);
+
+    await clickTab(page, "drill");
+    await waitForTab(page, "drill");
+    await page.waitForSelector("#book-table .book-row");
+    const drill = await page.evaluate(() => {
+      const filters = document.getElementById("book-filters");
+      const fs = getComputedStyle(filters);
+      const chips = [...filters.querySelectorAll("button")];
+      const card = document.getElementById("book-card");
+      const head = card.querySelector(".card-head");
+      const title = head.querySelector("h3");
+      const sort = document.getElementById("book-sort");
+      const result = document.getElementById("book-result");
+      const statuses = [...document.querySelectorAll("#book-table .matrix-status")];
+      const rows = [...document.querySelectorAll("#book-table .book-row")];
+      return {
+        filtersRadius: fs.borderRadius,
+        filtersWrap: fs.flexWrap,
+        chipHeights: [...new Set(chips.map(b => b.offsetHeight))],
+        chipWidths: chips.map(b => b.offsetWidth),
+        cardHeadHeight: Math.round(head.getBoundingClientRect().height),
+        titleMid: title.getBoundingClientRect().top + title.getBoundingClientRect().height / 2,
+        sortMid: sort.getBoundingClientRect().top + sort.getBoundingClientRect().height / 2,
+        sortText: sort.textContent.trim(),
+        resultDisplay: getComputedStyle(result).display,
+        resultText: result.textContent,
+        statusHeights: [...new Set(statuses.map(s => s.offsetHeight))],
+        statusWidths: statuses.map(s => [s.clientWidth, s.scrollWidth]),
+        statusLabels: statuses.map(s => s.innerText.trim()),
+        statusHints: statuses.map(s => s.getAttribute("title")),
+        rowHeights: rows.map(r => r.offsetHeight),
+        metaText: document.getElementById("book-meta").textContent.trim(),
+        heatMeta: document.getElementById("book-heat-meta").textContent.trim(),
+        legend: [...document.querySelectorAll(".wc-legend span")]
+          .map(s => ({ text: s.textContent.trim(), title: s.title })),
+        unnamed: document.getElementById("wc-unlabelled")?.textContent || "",
+        unnamedTitle: document.getElementById("wc-unlabelled")?.title || "",
+        cardText: card.innerText,
+      };
+    });
+    assert.equal(drill.filtersRadius, "10px", label);
+    assert.equal(drill.filtersWrap, "nowrap", label);
+    assert.deepEqual(drill.chipHeights.length, 1, `${label}: filter chips differ in height`);
+    assert(drill.chipHeights[0] >= 44, `${label}: filter chip below 44px`);
+    assert(Math.min(...drill.chipWidths) >= 44, `${label}: filter chip narrower than 44px`);
+    assert(drill.cardHeadHeight <= 52,
+      `${label}: sort control wrapped off the heading row (${drill.cardHeadHeight}px)`);
+    assert(Math.abs(drill.titleMid - drill.sortMid) <= 8, `${label}: title and sort not aligned`);
+    assert.equal(drill.sortText, "需处理优先", label);
+    assert.equal(drill.resultDisplay, "none", `${label}: default result hint is still taking space`);
+    assert.equal(drill.resultText, "", label);
+    assert.equal(drill.metaText, "", `${label}: sort metadata is still visible`);
+    assert.deepEqual(drill.statusHeights.length, 1, `${label}: status badges differ in height`);
+    assert(drill.statusHeights[0] <= 28, `${label}: status badge wrapped vertically`);
+    assert(drill.statusWidths.every(([cw, sw]) => sw <= cw + 1),
+      `${label}: a status badge overflows its cell`);
+    assert(drill.statusLabels.every(t => !t || t.length <= 4),
+      `${label}: a long verdict label survived in the table: ${JSON.stringify(drill.statusLabels)}`);
+    assert(drill.statusLabels.every((t, i) => !drill.statusHints[i] || drill.statusHints[i].length >= t.length),
+      `${label}: shortened verdict lost its full title`);
+    assert(drill.rowHeights.every(h => h <= (width <= 430 ? 64 : 52)),
+      `${label}: row height grew: ${JSON.stringify(drill.rowHeights)}`);
+    assert(drill.heatMeta.startsWith("±") && !drill.heatMeta.includes("色阶参考"),
+      `${label}: heat caption still explains the scale: ${drill.heatMeta}`);
+    assert.deepEqual(drill.legend.map(x => x.text),
+      ["高风险", "高信心重仓", "低信心轻仓", "高信心轻仓", "未结算"],
+      `${label}: legend labels not shortened`);
+    assert(drill.legend.every(x => x.title.length > 3), `${label}: legend threshold title missing`);
+    assert(!drill.unnamed || drill.unnamed.startsWith("未标注："),
+      `${label}: unnamed note still explains: ${drill.unnamed}`);
+    assert(!/（|%/.test(drill.unnamed), `${label}: unnamed note still prints values`);
+    assert(!drill.unnamed || drill.unnamedTitle.includes("%"),
+      `${label}: unnamed note values left no title`);
+    assert(!/点击行看依据|色阶参考|市场内权重|当日收益：|高风险（仓位/.test(drill.cardText),
+      `${label}: explanatory copy still in Holdings`);
+
+    await page.locator('#book-filters [data-filter="alert"]').click();
+    const active = await page.evaluate(() => {
+      const result = document.getElementById("book-result");
+      return { display: getComputedStyle(result).display, text: result.textContent, title: result.title };
+    });
+    assert.notEqual(active.display, "none", `${label}: active filter has no result line`);
+    assert(/^\d+\/\d+$/.test(active.text) ? active.title === "需处理" : active.text.includes("风控数据不可用"),
+      `${label}: active filter result is not the compact count: ${JSON.stringify(active)}`);
+    await page.locator('#book-filters [data-filter="all"]').click();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("book-result")).display),
+      "none", `${label}: result hint did not return to empty`);
+    await context.close();
+  }
 }
 
 async function main() {
@@ -6208,6 +6347,7 @@ async function main() {
     await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
     await run("testBookSortCustomSelectAndNativeControlAudit", () => testBookSortCustomSelectAndNativeControlAudit(browser, base));
+    await run("testHoldingsControlsAndCopyStayCompact", () => testHoldingsControlsAndCopyStayCompact(browser, base));
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

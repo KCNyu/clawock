@@ -233,7 +233,7 @@
         ...baseChartOpts(),
         grid: { left: isMobile ? 55 : 66, right: 14, top: 16, bottom: dates.length > 8 ? 76 : 56 },
         legend: {
-          data: ["followed 模拟净值", "buy-hold 基线"], bottom: 0,
+          data: ["模拟", "买入持有"], bottom: 0,
           textStyle: { color: chartTextColor(), fontSize: 10 },
         },
         tooltip: {
@@ -260,14 +260,14 @@
         }),
         series: [
           {
-            name: "followed 模拟净值", type: "line",
+            name: "模拟", type: "line",
             data: rows.map(row => row.followed_sim),
             showSymbol: dates.length <= 20, symbolSize: 4, smooth: false,
             connectNulls: false,
             itemStyle: { color: accent }, lineStyle: { color: accent, width: 2.4 },
           },
           {
-            name: "buy-hold 基线", type: "line",
+            name: "买入持有", type: "line",
             data: rows.map(row => row.buy_and_hold),
             showSymbol: false, smooth: false, connectNulls: false,
             itemStyle: { color: baseline },
@@ -1484,8 +1484,11 @@
     chart.setOption({ series: [{ data }] });
     if (note) {
       note.hidden = !unnamed.length;
-      note.textContent = unnamed.length ? "图中未标注名称的持仓：" + unnamed.map(d =>
-        `${d.name}（${String(d._region || "").toUpperCase()} ${d.value[0]}%${d._quad === "no_data" ? "，无信心读数" : `，信心 ${Math.round(d.value[1])}%`}）`).join("、") : "";
+      note.textContent = unnamed.length ? "未标注：" + unnamed.map(d => d.name).join(" · ") : "";
+      const detail = unnamed.length ? unnamed.map(d =>
+        `${d.name} ${String(d._region || "").toUpperCase()} ${d.value[0]}% · ${d._quad === "no_data" ? "—" : `信心 ${Math.round(d.value[1])}%`}`).join("；") : "";
+      note.title = detail;
+      note.setAttribute("aria-label", detail);
     }
   }
 
@@ -1536,26 +1539,24 @@
       tooltip: {
         ...chartTooltip("item", "line"),
         formatter: (p) => {
-          const q = p.data._quad === "high_risk" ? "High Risk"
-                  : p.data._quad === "conviction" ? "Conviction"
-                  : p.data._quad === "low_conv_small" ? "Low Conv (small)"
-                  : p.data._quad === "comfort" ? "Comfort"
-                  : "No data";
-          return `<b>${escapeHtml(p.data.name)}</b> (${p.data._region.toUpperCase()})<br>
-            weight within ${p.data._region.toUpperCase()} leg: ${p.value[0]}%<br>
-            conf: ${p.data._confidence == null ? "n/a" : fixed(p.data._confidence, 1) + "%"}<br>
-            n_actions: ${p.value[2]}<br>
+          const q = p.data._quad === "high_risk" ? "高风险"
+                  : p.data._quad === "conviction" ? "高信心重仓"
+                  : p.data._quad === "low_conv_small" ? "低信心轻仓"
+                  : p.data._quad === "comfort" ? "高信心轻仓"
+                  : "未结算";
+          return `<b>${escapeHtml(p.data.name)}</b> ${p.data._region.toUpperCase()}<br>
+            ${p.value[0]}% · 信心 ${p.data._confidence == null ? "—" : fixed(p.data._confidence, 1) + "%"} · n=${p.value[2]}<br>
             <span class="u-ink-data" style="--data-color:${p.color}">${q}</span>`;
         },
       },
       xAxis: chartAxis({
-        name: "Weight within US/HK leg %", nameLocation: "middle", nameGap: 28,
+        name: "权重 %", nameLocation: "middle", nameGap: 28,
         type: "value", min: 0, max: weightAxisMax,
         splitLine: { lineStyle: { color: chartGridColor(), opacity: 0.5 } },
         axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), formatter: "{value}%" },
       }),
       yAxis: chartAxis({
-        name: "Avg Confidence %", nameLocation: "middle", nameGap: 40,
+        name: "信心 %", nameLocation: "middle", nameGap: 40,
         type: "value", min: 30, max: 100,
         splitLine: { lineStyle: { color: chartGridColor(), opacity: 0.5 } },
         axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), formatter: "{value}%" },
@@ -1594,7 +1595,7 @@
     if (!points.length && !ghosts.length) {
       opt.graphic = [{
         type: "text", left: "center", top: "middle",
-        style: { text: "暂无仓位与信心数据，待持仓与决策同步后展示", fill: chartLabelColor(), fontSize: 13 },
+        style: { text: "暂无数据", fill: chartLabelColor(), fontSize: 13 },
       }];
     }
     charts.weightConf.setOption(opt, true);
