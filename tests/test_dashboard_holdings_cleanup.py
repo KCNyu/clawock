@@ -1,4 +1,5 @@
 """Holdings controls, number precision, and compressed copy contracts."""
+import re
 import subprocess
 from pathlib import Path
 
@@ -24,7 +25,7 @@ def test_book_money_matches_overview_precision_and_signs():
 const assert = require('node:assert/strict');
 const finiteNumber = value => typeof value === "number" && Number.isFinite(value) ? value : null;
 const MINUS = '\u2212', DASH = '—';
-""" + _body(RENDER, "bookMoney") + r"""
+""" + _body(RENDER, "bookMoney") + "\n" + _body(RENDER, "bookAmount") + r"""
 assert.equal(bookMoney(8.4, "USD"), "$8.40");
 assert.equal(bookMoney(-408.5, "USD", true), "−$408.50");
 assert.equal(bookMoney(377.2, "HKD", true), "+HK$377.20");
@@ -33,8 +34,49 @@ assert.equal(bookMoney(1039.8, "USD"), "$1,040");
 assert.equal(bookMoney(-16396, "HKD", true), "−HK$16,396");
 assert.equal(bookMoney(0, "USD", true), "$0");
 assert.equal(bookMoney(null, "USD"), "—");
+assert.equal(bookAmount(8.4, false), "8.40");
+assert.equal(bookAmount(-408.5, true), "−408.50");
+assert.equal(bookAmount(377.2, true), "+377.20");
+assert.equal(bookAmount(241, false), "241");
+assert.equal(bookAmount(1039.8, false), "1,040");
+assert.equal(bookAmount(-16396, true), "−16,396");
+assert.equal(bookAmount(0, true), "0");
+assert.equal(bookAmount(null, true), "—");
 """
     subprocess.run(["node", "-e", js], check=True)
+
+
+def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
+    thead = HTML.split('<table class="holdings-table book-table" id="book-table">', 1)[1]
+    thead = thead.split("<tbody", 1)[0]
+    for label in ("标的", "状态", "价格 / 市值", "当日涨跌", "累计盈亏"):
+        assert f">{label}</button>" in thead or f">{label}</th>" in thead
+    assert len(re.findall(r"<th[ >]", thead)) == 5
+    for gone in ("现价", "市值", "8 日", "盈亏</button>"):
+        assert f">{gone}</button>" not in thead and f">{gone}</th>" not in thead
+    assert '<col class="book-col-ticker"><col class="book-col-status"><col class="book-col-price">' in HTML
+    assert '<col class="book-col-session"><col class="book-col-pnl">' in HTML
+    assert "#book-table{table-layout:fixed;width:750px;min-width:0;max-width:100%;}" in CSS
+    widths = [int(re.search(rf"#book-table \.book-col-{name}\{{width:(\d+)px;\}}", CSS).group(1))
+              for name in ("ticker", "status", "price", "session", "pnl")]
+    assert sum(widths) == 750 and max(widths) <= 240
+    assert "#book-table .book-row{height:44px;}" in CSS
+    assert "#book-table .book-k{" in CSS and "#book-table .book-ccy{" in CSS
+    assert "#book-table thead th.num .sort-btn::after" in CSS
+    row = RENDER.split('<tr class="book-row"', 1)[1].split("</tr>`;", 1)[0]
+    assert '<td class="col-ticker">' in row and 'class="book-ccy"' in row
+    assert '<td class="book-status">' in row and '${statusFull}${statusStale}' in row
+    assert 'class="book-status-full"' in RENDER and 'class="book-status-stale"' in RENDER
+    assert '<td class="num col-price cell-stack">' in row
+    assert '<td class="num col-session book-session"' in row
+    assert '<td class="num col-pnl cell-stack">' in row
+    session_cell = row.split('<td class="num col-session book-session"', 1)[1].split("</td>", 1)[0]
+    assert "当日盈亏" not in session_cell and "当日" in session_cell and "fmtPct(h.today_change_pct)" in session_cell
+    pnl_cell = row.split('<td class="num col-pnl cell-stack">', 1)[1].split("</td>", 1)[0]
+    assert "累计" in pnl_cell and "fmtPct(h.pnl_percent)" in pnl_cell and "bookAmount(h.pnl_abs, true)" in pnl_cell
+    assert "sparklineSVG" not in row and "col-p2" not in row
+    assert 'colspan="5"' in RENDER
+    assert "当日盈亏" in RENDER and "当日盈亏 ${bookMoney(h.today_change, ccy, true)}" in RENDER
 
 
 def test_holdings_filter_track_and_status_badges_are_consistent():

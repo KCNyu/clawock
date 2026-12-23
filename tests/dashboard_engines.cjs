@@ -29,7 +29,9 @@ async function holdings(page, key, width, verify) {
       filtersInline: [...document.querySelectorAll("#book-filters button")].every(b =>
         b.offsetWidth >= 44 && b.offsetTop === b.parentElement.firstElementChild.offsetTop &&
         getComputedStyle(b).flexDirection === "row"),
-      names: [...tr.parentNode.querySelectorAll(".book-name")].every(n => n.scrollWidth <= n.clientWidth + 1),
+      names: [...tr.parentNode.querySelectorAll(".book-name")].every(n =>
+        n.scrollWidth <= n.clientWidth + 1 ||
+        (n.title === n.textContent.trim() && getComputedStyle(n).textOverflow === "ellipsis")),
       radius: getComputedStyle(group).borderRadius,
       groupInset: parseFloat(getComputedStyle(group).paddingLeft),
       wrapper: getComputedStyle(wrap).borderRadius,
@@ -41,6 +43,63 @@ async function holdings(page, key, width, verify) {
       filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
       resultHidden: getComputedStyle(document.querySelector("#book-result")).display === "none",
       maxHeight: Math.max(...Array.from(tr.parentElement.querySelectorAll(".book-row"), r => r.offsetHeight)),
+      rowHeights: [...new Set(Array.from(tr.parentElement.querySelectorAll(".book-row"), r => Math.round(r.offsetHeight)))],
+      table: (() => {
+        const table = tr.closest("table");
+        const card = tr.closest("#book-card");
+        const rows = [...tr.parentElement.querySelectorAll(".book-row")].filter(r => !r.hidden);
+        const cellsOf = row => [...row.cells].filter(el => el.offsetWidth);
+        const heads = [...table.querySelectorAll("thead th")].filter(el => el.offsetWidth);
+        const inkBox = cell => {
+          let min = Infinity, max = -Infinity;
+          const take = rect => {
+            if (!rect.width) return;
+            min = Math.min(min, rect.left);
+            max = Math.max(max, rect.right);
+          };
+          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.nodeValue.trim()) continue;
+            const parent = node.parentElement;
+            if (!parent || !parent.offsetWidth) continue;
+            const css = getComputedStyle(parent);
+            if (css.display === "none" || css.visibility === "hidden") continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            take(range.getBoundingClientRect());
+          }
+          cell.querySelectorAll("svg").forEach(svg => take(svg.getBoundingClientRect()));
+          return max > min ? { left: min, right: max, width: max - min } : { left: null, right: null, width: 0 };
+        };
+        const columns = heads.map((head, i) => {
+          const boxes = rows.map(row => inkBox(cellsOf(row)[i]));
+          const headBox = inkBox(head);
+          const dataRight = Math.max(...boxes.map(box => box.right == null ? -Infinity : box.right));
+          return {
+            label: head.innerText.trim(),
+            width: Math.round(head.getBoundingClientRect().width),
+            ink: Math.round(Math.max(0, ...boxes.map(box => box.width))),
+            edge: head.matches(".num[data-sort]") && headBox.right != null && Number.isFinite(dataRight)
+              ? Math.round(Math.abs(headBox.right - dataRight)) : 0,
+          };
+        });
+        const tableRect = table.getBoundingClientRect();
+        const headRect = table.querySelector("thead").getBoundingClientRect();
+        const tools = card.querySelector(".book-tools");
+        const toolsRect = tools.getBoundingClientRect();
+        const toolKids = [...tools.children].filter(el => el.offsetWidth);
+        const lastToolRight = Math.max(...toolKids.map(el => el.getBoundingClientRect().right));
+        const totalInk = columns.reduce((sum, column) => sum + column.ink, 0);
+        return {
+          width: Math.round(tableRect.width), cardWidth: card.clientWidth,
+          headerWidth: Math.round(headRect.width),
+          headerDataEdge: Math.max(0, ...columns.map(column => column.edge)),
+          columns, inkRatio: Number((totalInk / tableRect.width).toFixed(3)),
+          rowHeightSet: [...new Set(rows.map(r => Math.round(r.offsetHeight)))],
+          toolsDeadRight: Math.round(toolsRect.right - lastToolRight),
+        };
+      })(),
       surface: getComputedStyle(wrap).backgroundColor,
       header: getComputedStyle(wrap.querySelector("th")).backgroundColor,
       inset: getComputedStyle(tr.firstElementChild).paddingLeft,
@@ -116,7 +175,7 @@ async function holdings(page, key, width, verify) {
       assert.deepEqual(await options.evaluateAll(os => os.map(o => o.dataset.value)),
         await visible.evaluateAll(hs => hs.map(h => h.dataset.sort)), key);
       assert.equal(await price.getAttribute("aria-sort"), "descending");
-      assert.equal(await trigger.innerText(), "现价 ↓");
+      assert.equal(await trigger.innerText(), "价格 / 市值 ↓");
       assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
       assert(await price.locator(".arr").isVisible());
     }
@@ -145,7 +204,7 @@ async function holdings(page, key, width, verify) {
     if (verify) {
       assert(wrapped.triggerLeft >= 0 && wrapped.triggerLeft < width, key);
       assert.equal(await menu.locator('[aria-selected="true"]').innerText().then(t => t.includes("↑")), true);
-      assert.equal(await trigger.innerText(), "现价 ↑");
+      assert.equal(await trigger.innerText(), "价格 / 市值 ↑");
       assert.equal(await price.getAttribute("aria-sort"), "ascending");
       assert.equal(await price.locator(".arr").innerText(), "▲");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
@@ -277,6 +336,15 @@ async function holdings(page, key, width, verify) {
       assert(styles.filtersInline && styles.names, key);
       assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
+    }
+    if (width >= 1024) {
+      assert(styles.table.width <= 960 && styles.table.width <= styles.table.cardWidth + 1,
+        key + " table width " + JSON.stringify(styles.table));
+      assert(Math.abs(styles.table.headerWidth - styles.table.width) <= 1,
+        key + " header width " + JSON.stringify(styles.table));
+      assert(styles.table.inkRatio >= 0.65, key + " ink ratio " + JSON.stringify(styles.table));
+      assert(styles.table.headerDataEdge <= 1, key + " header/data edge " + JSON.stringify(styles.table));
+      assert.deepEqual(styles.table.rowHeightSet, [44], key + " row heights " + JSON.stringify(styles.table));
     }
     assert.equal(styles.radius, "14px", key);
     assert.equal(styles.heat, "0px", key);
