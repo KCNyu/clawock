@@ -118,3 +118,46 @@ def test_peer_rank_identifies_underlying_and_session():
     fact = report_facts(ctx)['peer_scan.ETF.snapshot']
     assert 'ETF（标的 ABC，2026-01-05） 同业排名 2/2' in fact['display']
     assert ClaimRenderer(ctx).render(fact['token'], '报告') == fact['display']
+
+
+def test_open_report_scalar_claims_keep_context_after_table_merge():
+    from clawock.harness import chat_card, report_lint
+
+    plan = dict(ticker='01234', action='add_only_on_trigger', condition='price_above',
+                condition_price=3.488, shares=4200.0, pct=100.0)
+    trigger = dict(ticker='01234', last=3.52, through_pct=0.92, restated_count=1)
+    debt = dict(ticker='05678', targets=['05678'], type='hard_stop', days_open=132)
+    ctx = dict(prose_claims_version=2, plan_context={'open': [plan]},
+               plan_triggers=[trigger], risk_debts=[debt])
+    renderer = ClaimRenderer(ctx)
+    draft = (
+        '▎操作建议\n[[/ctx/plan_context/open/0/condition_price]]\n'
+        '[[/ctx/plan_context/open/0/shares]]\n[[/ctx/plan_context/open/0/pct]]\n\n'
+        '等待执行回报。\n\n[[/ctx/plan_triggers/0/last]]\n'
+        '[[/ctx/plan_triggers/0/through_pct]]\n[[/ctx/plan_triggers/0/restated_count]]\n\n'
+        '▎风险提示\n[[/ctx/risk_debts/0/days_open]]\n\n核对流动性。')
+    prose = renderer.render(draft, '报告', report_labels=True)
+    assert not renderer.issues and len(renderer.resolved_tokens) == 7
+    body = chat_card.render_report(
+        '港股开盘快报', '', prose, plan_context=ctx['plan_context'],
+        risk_debts=[debt], suppressed_claim_lines=renderer.section_claim_lines)
+    assert '| 01234 | 触发加仓4200股 · 条件为价格≥3.488' in body
+    section = body.split('**操作建议与风险提示**')[1]
+    assert section.count('132 天') == section.count('3.488') == section.count('4200') == 1
+    assert '等待执行回报。' in body and '核对流动性。' in body
+    for text in ('计划仓位比例为 100.0%', '现价为 3.52', '穿越幅度为 0.92%', '计划重述次数为 1'):
+        assert f'01234 {text}。' in body
+    findings = report_lint.lint_rendered_report(body, expect_summary_table=False, expect_holdings_table=False)
+    assert not [f for f in findings if f.rule == 'no-orphan-numbers-or-duplicates']
+
+
+def test_other_report_measurements_require_context_before_publication():
+    from clawock.harness import report
+
+    renderer = ClaimRenderer({'signal_count': {'stop': 7}})
+    token = '[[/ctx/signal_count/stop]]'
+    assert renderer.render(f'止损 {token} 只\n| {token} |', '报告', report_labels=True) == '止损 7 只\n| 7 |'
+    assert not renderer.issues
+    renderer.render(f'> - **{token}**', '盘中判断', report_labels=True)
+    assert '不能独占一行' in renderer.issues[0]
+    assert report.categorize(renderer.issues) == 'fail'
