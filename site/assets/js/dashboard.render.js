@@ -1553,6 +1553,17 @@
     return (amount > 0 && signed ? "+" : amount < 0 ? MINUS : "") + sym + n;
   }
 
+  function bookAmount(v, signed) {
+    const amount = finiteNumber(v);
+    if (amount == null) return DASH;
+    const abs = Math.abs(amount);
+    const digits = abs >= 1000 || Number.isInteger(abs) ? 0 : 2;
+    const n = abs.toLocaleString("en-US", {
+      minimumFractionDigits: digits, maximumFractionDigits: digits,
+    });
+    return (amount > 0 && signed ? "+" : amount < 0 ? MINUS : "") + n;
+  }
+
   function bookDetail(h, e) {
     const ccy = h.region === "hk" ? "HKD" : "USD";
     const q = e.q || safe(e, "proj", "technical") || {};
@@ -1902,6 +1913,10 @@
         day => isSessionDate(day) && day > projectionDate);
       const statusHint = v.fullLabel !== v.label
         ? ` title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"` : "";
+      const statusFull = v.fullLabel !== v.label
+        ? `<small class="book-status-full">${escapeHtml(v.fullLabel)}</small>` : "";
+      const statusStale = verdictBehind && e.proj?.status
+        ? '<small class="book-status-stale">早于最新行情</small>' : "";
       const verdictSource = e.proj?.status
         ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新行情" : ""}</div>`
         : "";
@@ -1917,25 +1932,25 @@
             · ${escapeHtml(v.fullLabel)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
       detailBuilders.set(String(h.ticker || ""), buildDetail);
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
+      const ccyBadge = h.region === "hk" ? "HK" : "US";
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
-          <td><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${verdictBehind && e.proj?.status ? '<small>早于最新行情</small>' : ""}</td>
-          <td class="num col-p2">${shares(h.shares)}</td>
-          <td class="num col-p2">${price(h.cost_basis, ccy)}</td>
-          <td class="num">${price(h.current_price, ccy)}</td>
-          <td class="num"><span class="book-label">市值</span>${bookMoney(h.current_value, ccy)}</td>
-          <td class="num spark-cell col-p3">${sparklineSVG((safe(DATA, "holdings_history", h.ticker) || []), 56, 18, { label: h.ticker, unit })}</td>
-          <td class="num book-session ${pnlClass(h.today_change_pct)}" title="${escapeHtml(holdingSession || "日期未核实")}"><span${prevCloseMissing ? ' title="前收盘价未核实"' : ""}>标的涨跌 ${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}</span><div class="cell-sub ${pnlClass(h.today_change)}">当日盈亏 ${bookMoney(h.today_change, ccy, true)}</div></td>
-          <td class="num cell-stack">
-            <span class="book-label">盈亏</span><div class="${pnlClass(h.pnl_abs)}">${bookMoney(h.pnl_abs, ccy, true)}</div>
-            <div class="cell-sub ${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</div>
+          <td class="col-ticker"><span class="book-ticker-line"><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><span class="book-ccy">${ccyBadge}</span></span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${statusFull}${statusStale}</td>
+          <td class="num col-price cell-stack">
+            <div class="cell-main">${bookAmount(h.current_price)}</div>
+            <div class="cell-sub"><span class="book-k">市值</span> ${bookAmount(h.current_value)}</div>
+          </td>
+          <td class="num col-session book-session" title="${escapeHtml(holdingSession || "日期未核实")}"><span class="book-k">当日</span> <span class="${pnlClass(h.today_change_pct)}"${prevCloseMissing ? ' title="前收盘价未核实"' : ""}>${prevCloseMissing ? "未知" : fmtPct(h.today_change_pct)}</span></td>
+          <td class="num col-pnl cell-stack">
+            <div class="${pnlClass(h.pnl_abs)}">${bookAmount(h.pnl_abs, true)}</div>
+            <div class="cell-sub"><span class="book-k">累计</span> <span class="${pnlClass(h.pnl_percent)}">${fmtPct(h.pnl_percent)}</span></div>
           </td>
         </tr>`;
     }).join("");
     const empty = document.createElement("tr");
     empty.className = "book-empty";
-    empty.innerHTML = '<td colspan="9">' + (rows.length ? "无匹配持仓" : "暂无持仓") + '</td>';
+    empty.innerHTML = '<td colspan="5">' + (rows.length ? "无匹配持仓" : "暂无持仓") + '</td>';
     empty.hidden = rows.length > 0;
     tbody.append(empty);
     tbody._bookDetailBuilders = detailBuilders;

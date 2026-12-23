@@ -162,6 +162,7 @@ def test_holdings_keep_brief_verdict_dated_beside_fresher_quant():
     render = _body(source, "renderBook")
     detail = _body(source, "bookDetail")
     money = _body(source, "bookMoney")
+    amount = _body(source, "bookAmount")
     core = (RENDER.parent / "dashboard.core.js").read_text(encoding="utf-8")
     helpers = core[core.index("  const EMOJI_RE"):core.index("  const safe =")]
     js = r"""
@@ -183,7 +184,7 @@ const bookEvidence = () => ({ CRCL: {
   proj: { status: { label: '🔴 趋势off·观望', state: 'neutral', rank: 3 }, technical: { rsi14: 33 } },
 } });
 const renderBookHeat = () => {};
-""" + helpers + money + detail + render + r"""
+""" + helpers + money + "\n" + amount + detail + render + r"""
 renderBook();
 assert.match(tbody.innerHTML, /A&amp;B/);
 assert.doesNotMatch(tbody.innerHTML, /[🧭⚠🔴️]/u);

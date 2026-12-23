@@ -432,18 +432,17 @@ layout: null
       </div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，选择标的展开依据">
         <table class="holdings-table book-table" id="book-table">
+          <colgroup>
+            <col class="book-col-ticker"><col class="book-col-status"><col class="book-col-price">
+            <col class="book-col-session"><col class="book-col-pnl">
+          </colgroup>
           <thead>
             <tr>
               <th data-sort="ticker" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">标的</button></th>
-              <th data-sort="name" class="col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">名称</button></th>
               <th class="book-status">状态</th>
-              <th data-sort="shares" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">股数</button></th>
-              <th data-sort="cost_basis" class="num col-p2" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">成本</button></th>
-              <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">现价</button></th>
-              <th data-sort="current_value" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">市值</button></th>
-              <th class="num spark-col col-p3">8 日</th>
+              <th data-sort="current_price" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">价格 / 市值</button></th>
               <th data-sort="today_change_pct" class="num book-session" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">当日涨跌</button></th>
-              <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">盈亏</button></th>
+              <th data-sort="pnl_percent" class="num" aria-sort="none"><button type="button" class="sort-btn btn btn--ghost btn--sm">累计盈亏</button></th>
             </tr>
           </thead>
           <tbody id="book-tbody"></tbody>
