@@ -2028,8 +2028,12 @@ async function testDashboardGuides(browser, base) {
             "risk-vol", "risk-sharpe", "risk-margin", "plan-total", "brier-val"]
             .map(id => [id, document.getElementById(id).textContent.trim()])));
         fs.writeFileSync(path.join(dir, phase + "-samples-" + width + ".json"), JSON.stringify(samples, null, 2));
-        if (phase === "before") beforeSamples = samples;
-        else assert.deepEqual(samples, beforeSamples, "same published numbers and formatting");
+        // The Holdings count became an independent badge (10 instead of (10));
+        // compare the same published number, not the retired parentheses.
+        const comparable = Object.fromEntries(Object.entries(samples).map(([id, text]) =>
+          [id, id === "book-count" ? text.replace(/[()]/g, "") : text]));
+        if (phase === "before") beforeSamples = comparable;
+        else assert.deepEqual(comparable, beforeSamples, "same published numbers and formatting");
       }
       if (dir && width === 390) {
         await page.setViewportSize({ width, height: 844 });
