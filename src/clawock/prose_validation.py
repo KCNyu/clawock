@@ -3,19 +3,6 @@ import re
 from importlib.resources import files
 
 
-# Typography only. Keep units in sync with prose_claims._numeric_display.
-_BARE_SCALAR = re.compile(
-    r'[+−-]?\d[\d,.]*(?:[eE][+-]?\d+)?(?:\s*(?:[%％]|股|天|次|倍|个百分点|USD|HKD|只|条))?'
-)
-
-
-def bare_scalar_line(line: str) -> bool:
-    payload = line.strip().lstrip('>').strip()
-    if payload.startswith(('- ', '* ', '• ')):
-        payload = payload[2:].strip()
-    return bool(_BARE_SCALAR.fullmatch(payload.strip('*`。 \t')))
-
-
 def storytelling_prompt():
     return files('clawock').joinpath('trading-prose.md').read_text(encoding='utf-8').strip()
 

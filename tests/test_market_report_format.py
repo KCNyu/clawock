@@ -145,19 +145,61 @@ def test_open_report_scalar_claims_keep_context_after_table_merge():
     section = body.split('**操作建议与风险提示**')[1]
     assert section.count('132 天') == section.count('3.488') == section.count('4200') == 1
     assert '等待执行回报。' in body and '核对流动性。' in body
-    for text in ('计划仓位比例为 100.0%', '现价为 3.52', '穿越幅度为 0.92%', '计划重述次数为 1'):
+    for text in ('计划仓位比例为 100.0%', '现价为 3.52', '穿越幅度为 0.92%', '计划重述次数为 1 次'):
         assert f'01234 {text}。' in body
     findings = report_lint.lint_rendered_report(body, expect_summary_table=False, expect_holdings_table=False)
     assert not [f for f in findings if f.rule == 'no-orphan-numbers-or-duplicates']
 
 
-def test_other_report_measurements_require_context_before_publication():
-    from clawock.harness import report
-
+def test_report_metrics_bind_before_expansion_even_with_markup():
     renderer = ClaimRenderer({'signal_count': {'stop': 7}})
     token = '[[/ctx/signal_count/stop]]'
-    assert renderer.render(f'止损 {token} 只\n| {token} |', '报告', report_labels=True) == '止损 7 只\n| 7 |'
+    draft = f'止损 {token} 只\n| {token} |\n> - **{token}**'
+    assert renderer.render(draft, '盘中判断', report_labels=True) == (
+        '止损 7 只\n| 7 只 |\n> - **本档止损 7 只**')
     assert not renderer.issues
-    renderer.render(f'> - **{token}**', '盘中判断', report_labels=True)
-    assert '不能独占一行' in renderer.issues[0]
-    assert report.categorize(renderer.issues) == 'fail'
+
+
+def test_undeclared_metric_cannot_be_offered_rendered_or_receipted():
+    from clawock.harness import report
+    from clawock.reporting import evidence
+
+    ctx = {'signal_count': {'future_pct': 37}, 'unknown': [{'shares': 42}]}
+    catalog = evidence.build_catalog(ctx)
+    assert 'signal_count.future_pct' not in catalog and 'unknown.0.shares' not in catalog
+    for path in ('signal_count/future_pct', 'unknown/0/shares', 'unknown|count'):
+        for draft in ('{}', '指标为 {}。', '| {} |'):
+            renderer = ClaimRenderer(ctx)
+            token = '[[/ctx/' + path + ']]'
+            assert renderer.render(draft.format(token), '报告', report_labels=True) == draft.format('—')
+            assert '未声明标量指标' in renderer.issues[0] and path in renderer.issues[0]
+            assert report.categorize(renderer.issues) == 'fail'
+            assert not renderer.resolved_tokens and not renderer.action_lines
+
+
+def test_single_declaration_drives_writer_units_expansion_and_secondary_lint(monkeypatch):
+    from clawock import report_metrics
+    from clawock.harness import report_lint
+    from clawock.reporting import evidence
+
+    ctx = {'depth': [{'ticker': 'ABC', 'available': 9}]}
+    monkeypatch.setitem(report_metrics.SCHEMA, 'depth/#', ('row', {
+        'available': report_metrics.Metric('可用数量', ' 手'),
+    }))
+    catalog = evidence.build_catalog(ctx)
+    token, _ = evidence.render('{{depth.0.available}} 手', catalog)
+    assert token == '[[/ctx/depth/0/available]]'
+    renderer = ClaimRenderer(ctx)
+    line = renderer.render(token, '报告', report_labels=True)
+    assert line == 'ABC 可用数量为 9 手。'
+    assert not renderer.issues
+    assert report_lint.bare_scalar_line('9 手')
+    assert not report_lint.bare_scalar_line(line)
+
+
+def test_missing_subject_or_currency_denies_even_a_known_metric():
+    ctx = {'plan_triggers': [{'last': 4}], 'account_summary': {'market_value': 5}}
+    renderer = ClaimRenderer(ctx)
+    draft = '[[/ctx/plan_triggers/0/last]]\n[[/ctx/account_summary/market_value]]'
+    assert renderer.render(draft, '报告', report_labels=True) == '—\n—'
+    assert len(renderer.blocking_issues) == 2 and not renderer.resolved_tokens

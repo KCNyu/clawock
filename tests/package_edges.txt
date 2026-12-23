@@ -96,6 +96,7 @@ harness -> prose_claims
 harness -> prose_validation
 harness -> providers
 harness -> publish
+harness -> report_metrics
 harness -> runtime_model
 harness -> safe_io
 harness -> scheduling
@@ -133,6 +134,7 @@ portfolio -> workspace
 providers -> safe_io
 prose_claims -> portfolio
 prose_claims -> prose_validation
+prose_claims -> report_metrics
 prose_claims -> research_records
 publish -> decision
 publish -> evaluation
@@ -161,6 +163,7 @@ reporting -> intraday_status
 reporting -> safe_io
 reporting -> prose_claims
 reporting -> providers
+reporting -> report_metrics
 reporting -> research_records
 reporting -> scheduling
 reporting -> workspace

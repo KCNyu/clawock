@@ -474,10 +474,16 @@ cards. They run locally via `python3 -m clawock lint-reports` and
    or soft-change bullets outside the table.
 7. **No standalone number lines or duplicate facts
    (`no-orphan-numbers-or-duplicates`)**: rejects number-only lines including
-   quantities with units. Scheduled and intraday claim rendering applies the
-   same check before publication. Standalone plan, trigger and risk fields
-   with known labels carry their subject and metric. Other bare readings
-   require revision. The linter also rejects
+   quantities with units. This is a secondary check on the finished card.
+   Its units come from `report_metrics.SCHEMA`. For scheduled market reports
+   and intraday judgments, the same schema binds exact paths to subjects,
+   metric names, units, formats and table ownership. Only registered numeric
+   references reach the writer. ClaimRenderer checks direct references too,
+   including inline and table uses, list counts and text-backed trigger prices.
+   A missing declaration or subject blocks the claim before expansion and
+   earns no receipt. A standalone reference produces a labeled statement.
+   Whole-line snapshots, citations and action claims use their own contracts.
+   The linter also rejects
    intra-section duplicate lines, holding quotes repeated verbatim in prose,
    top risk-review ages repeated verbatim in the merged table, and raw
    plan/risk claims echoed inside intraday judgment blocks.

@@ -42,7 +42,7 @@ import re
 import sys
 
 from clawock.harness import chat_card
-from clawock.prose_validation import bare_scalar_line
+from clawock import report_metrics
 
 # ── Data types ───────────────────────────────────────────────────────────────
 
@@ -233,12 +233,6 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('syntax', 'Word-boundary match on extracted ticker alias'),
     ('src/clawock/reporting/evidence.py', 'PLACEHOLDER', 're.compile', "'\\\\{\\\\{([A-Za-z0-9_.\\\\-]+)\\\\}\\\\}'"):
         WhitelistEntry('protocol', 'Evidence binder `{{semantic_id}}` placeholder token syntax'),
-    ('src/clawock/reporting/evidence.py', '_DUP_UNIT', 're.compile', "'(\\\\[\\\\[/ctx/[^\\\\]]+\\\\]\\\\])\\\\s*(?:股|%|倍|港元|个百分点)'"):
-        WhitelistEntry('typography', 'Strip redundant trailing unit adjacent to unit-bearing claim token'),
-    ('src/clawock/reporting/evidence.py', '_DUP_DAYS_UNIT', 're.compile', "'(\\\\[\\\\[/ctx/[^\\\\]]+/(?:days_open|overdue_days)\\\\]\\\\])\\\\s*天'"):
-        WhitelistEntry('typography', 'Strip redundant trailing `天` unit adjacent to days claim token'),
-    ('src/clawock/reporting/evidence.py', '_DUP_COUNT_UNIT', 're.compile', "'(\\\\[\\\\[/ctx/[^\\\\]]+/recurrence_count\\\\]\\\\])\\\\s*次'"):
-        WhitelistEntry('typography', 'Strip redundant trailing `次` unit adjacent to recurrence_count token'),
     ('src/clawock/reporting/intraday.py', '_CITE_PATH', 're.compile', "'\\\\[\\\\[(/ctx/[^\\\\]|]+)/cite\\\\]\\\\]'"):
         WhitelistEntry('protocol', 'Claim token `/cite` path normalization syntax'),
     ('src/clawock/reporting/intraday.py', '_STATUS_PATH', 're.compile', "'\\\\[\\\\[(/ctx/[^\\\\]|]+/status)(?:\\\\|status)?\\\\]\\\\]'"):
@@ -1130,6 +1124,24 @@ def lint_intraday_market_parity(hk_text: str, us_text: str) -> list[LintFinding]
 
 
 # ── Rule 7: No standalone number-only lines or duplicate lines/facts ─────────
+
+# Secondary check for final cards, including hand-written text. No business inference.
+def bare_scalar_line(line: str) -> bool:
+    payload = line.strip().lstrip('>').strip()
+    if payload.startswith(('- ', '* ', '• ')):
+        payload = payload[2:].strip()
+    payload = payload.strip('*`。 \t').replace('％', '%').replace('−', '-')
+    if not payload or not (payload[0].isdigit() or payload[0] in '+-.'):
+        return False
+    for unit in sorted(report_metrics.units(), key=len, reverse=True):
+        if payload.endswith(unit):
+            payload = payload.removesuffix(unit).rstrip()
+            break
+    try:
+        return Decimal(payload.replace(',', '')).is_finite()
+    except InvalidOperation:
+        return False
+
 
 _PROSE_QUOTE_ECHO_RE = re.compile(r'^(?:>\s*|-\s+)?([A-Z0-9.-]{2,10})\s+报价\s+([\d.]+)，当日涨跌\s+([+-]?[\d.]+)%$')
 _TOP_RISK_DAYS_RE = re.compile(r'^-\s+\*\*([A-Z0-9.-]{2,10})\*\*\s+([^ ·]+).*?·\s+(\d+)\s+天未结')

@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import re
 
-from clawock import prose_claims, research_records
+from clawock import prose_claims, report_metrics, research_records
 from clawock.harness import report as report_contract
 from clawock.harness.validation import action_scope, mentions_ticker
 
@@ -32,14 +32,6 @@ MAX_BRIEF_CHARS = 16000
 _META_NOTE = (
     "数据点逐字抄写 {{令牌}}，勿手写数字或英文键名；`...cite`/`research.*` 原位展开完整出处，令牌前勿重复标题；同条资讯只引一次。"
 )
-_SIGNAL_LABELS = {"alert": "预警", "watch": "观察", "stop": "止损", "trim": "减仓"}
-_COVERAGE_LABELS = {"refreshed": "已刷新", "active": "在场", "unrefreshed": "未刷新"}
-_REVIEW_LABELS = {
-    "followed": "已执行",
-    "not_followed": "未执行",
-    "unknown": "未知",
-    "passive": "被动",
-}
 _RISK_LABELS = {"hard_stop": "硬止损", "soft_stop": "软止损", "trim": "减仓纪律"}
 _DRIVER_LABELS = {"risk_rule": "风控纪律"}
 
@@ -209,6 +201,15 @@ def _holdings(context: dict, refs: _Refs) -> list[str]:
     return out
 
 
+def _count_facts(parent, rows, refs):
+    fields = report_metrics.fields_for(parent)
+    return _join([
+        f"{fields[key].name} {fields[key].format(value)} {token}"
+        for key, value in rows.items() if key in fields
+        if (token := refs.token(f"/ctx/{parent}/{key}"))
+    ])
+
+
 def _market(context: dict, refs: _Refs) -> list[str]:
     out = []
     index = context.get("index_direction") or {}
@@ -226,26 +227,10 @@ def _market(context: dict, refs: _Refs) -> list[str]:
             )
         if parts:
             out.append("- " + _join(parts))
-    signals = context.get("signal_count") or {}
-    if isinstance(signals, dict) and signals:
-        out.append(
-            "- 信号："
-            + _join([
-                f"{_SIGNAL_LABELS.get(key, key)} {_num(value)} "
-                f"{refs.token(f'/ctx/signal_count/{key}')}"
-                for key, value in signals.items()
-            ])
-        )
-    coverage = context.get("quote_coverage") or {}
-    if isinstance(coverage, dict) and coverage:
-        parts = [
-            f"{_COVERAGE_LABELS.get(key, key)} {_num(value)} "
-            f"{refs.token(f'/ctx/quote_coverage/{key}')}"
-            for key, value in coverage.items()
-            if not isinstance(value, (dict, list))
-        ]
-        if parts:
-            out.append("- 行情覆盖：" + _join(parts))
+    for parent, title in (("signal_count", "信号"), ("quote_coverage", "行情覆盖")):
+        rows = context.get(parent)
+        if isinstance(rows, dict) and (facts := _count_facts(parent, rows, refs)):
+            out.append(f"- {title}：{facts}")
     return out
 
 
@@ -579,14 +564,8 @@ def _review(context: dict, refs: _Refs) -> list[str]:
     counts = review.get("counts") or {}
     if not isinstance(counts, dict) or not counts:
         return []
-    return [
-        "- "
-        + _join([
-            f"{_REVIEW_LABELS.get(key, key)} {_num(value)} "
-            f"{refs.token(f'/ctx/session_review/counts/{key}')}"
-            for key, value in counts.items()
-        ])
-    ]
+    facts = _count_facts("session_review/counts", counts, refs)
+    return [f"- {facts}"] if facts else []
 
 
 def _research(
@@ -729,9 +708,12 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
                       if key.startswith(fields[0] + ".") and _preferred_line(key, item, catalog)), "") or _first_id(refs, catalog, fields[0])
         if token:
             if fields[0] == "quote_coverage" and "quote_coverage.refreshed" in catalog:
-                token = "已刷新行情 {{quote_coverage.refreshed}} 只"
-                if "quote_coverage.active" in catalog:
-                    token += "，在场持仓 {{quote_coverage.active}} 只"
+                metrics = report_metrics.fields_for("quote_coverage")
+                token = "，".join(
+                    f"{metrics[key].name} {example}"
+                    for key in ("refreshed", "active")
+                    if (example := refs.token(f"quote_coverage/{key}"))
+                )
             out.append(f"- {section}：至少引用一条 {fields[0]} 的令牌，例如 {token}")
     policies = context.get("holding_policies") or {}
     forbidden = sorted(
