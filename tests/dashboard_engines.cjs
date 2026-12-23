@@ -143,7 +143,7 @@ async function holdings(page, key, width, verify) {
     await shot("selected-sort");
     const selected = results[key + "-selected-sort"] = await measure();
     if (verify) {
-      assert(wrapped.triggerLeft >= 0 && wrapped.triggerLeft < innerWidth, key);
+      assert(wrapped.triggerLeft >= 0 && wrapped.triggerLeft < width, key);
       assert.equal(await menu.locator('[aria-selected="true"]').innerText().then(t => t.includes("↑")), true);
       assert.equal(await trigger.innerText(), "现价 ↑");
       assert.equal(await price.getAttribute("aria-sort"), "ascending");

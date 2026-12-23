@@ -76,6 +76,6 @@ const campaign = run_card => run('renderAddCampaign', {brief_projection: {add_ca
   status: 'collecting', packet_generated_at: '2026-10-05T08:04:35+08:00', families: [], rows: [],
   run_card}}}).get('add-campaign-evidence').innerHTML;
 assert.match(campaign({run_id: 'add_alpha_walkforward-20260813-3a918d77',
-                       generated_at: '2026-08-13T14:21:11+00:00'}), /生成 2026-08-13/);
-assert.match(campaign({run_id: 'undated'}), /生成 日期未记录/);
+                       generated_at: '2026-08-13T14:21:11+00:00'}), /独立验证 · 2026-08-13/);
+assert.match(campaign({run_id: 'undated'}), /独立验证 · —/);
 '''], cwd=ROOT, check=True)
