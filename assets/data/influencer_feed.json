@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T23:25:46.027227+00:00",
+  "generated_at": "2026-12-23T01:41:35.344911+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,44 +25,12 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 27,
+    "total": 14,
     "held_hits": 0,
-    "new_ideas": 12,
-    "sector_hits": 9
+    "new_ideas": 6,
+    "sector_hits": 5
   },
   "items": [
-    {
-      "author": "Burry",
-      "text": "Michael Burry Ditched His NVIDIA Calls in Less Than a Week. Today It’s Sliding 4% as Congress Sends China Chip Curbs to Trump",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNEJGdGhhSnVzX0U2VWJwMmR2d05rLTRlM2wwMHE1Zm5xeENOMUNHTWZsMVY4enU4aGd0UEs2QU5Vb1ZZNmN2RjZZRE1qNHRHcWdVSmtmUlNFenBoSXV2NkdoV3VuSDkzUEplaUt0cWtCbTJ5UWJQZGduR05rLUZfU1ktT2JVcEVONHhtemowT0xSaWNrZkZtb2ZVU2NvT2tS?oc=5",
-      "published": "2026-12-22T16:54:45+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "中美关系",
-        "芯片出口管制"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，Michael Burry放弃看多英伟达不到一周便遭到看空表达，同时美国国会向特朗普提交限制中国芯片的方案。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
     {
       "author": "Burry",
       "text": "Michael Burry Sounds the Alarm on Oracle as AI Risks Mount",
@@ -80,12 +48,15 @@
       "sectors": [
         "AI",
         "云计算",
-        "数据库"
+        "数据库",
+        "企业软件"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100"
+      ],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry就Oracle面临的AI风险发出警报，质疑其估值与业务前景。",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry 对 Oracle 发出警告，认为其 AI 业务相关风险正在上升，观点偏空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -111,44 +82,15 @@
         "LULU"
       ],
       "sectors": [
-        "消费",
+        "可选消费",
+        "服饰",
         "零售",
-        "服装",
         "玩具"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 76,
-      "summary_cn": "据报道，Michael Burry买入Lululemon、Birkenstock和Build-A-Bear三只消费股。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "懶理浮虧10億！「中國巴菲特」同框王寧 力撐泡泡瑪特紐約旗艦店",
-      "url": "https://news.google.com/rss/articles/CBMiqANBVV95cUxNNEM4V0tGMVp3MTdHTGVtdzdPYWl6WDByM296SThJdDRVLV9Cc0diMG9senhJU1BtMUIydTRaVktjUjJMTmdBQ3hOaVl3WFlzdk9LUF9TWVVFOUVwcng0Qld3NlN0bjRMUnJoNUJYd19XNGw4R21aQzI3UXNsUk9EcHdqdTBEaUl2RVliNVhWdG5fVUxaMWRRX0w2MlZvUm1ZUkgxSk1oSXppVHRxVmhydHZBbWtYc3lJVUthNzZjSTRtQlZiU3NBYjZ0dU93SlkyZXdweV8tUnZNcTlCd21BVkxCeW9rNXlHMjV2NHI5elNXR2VKZGF3MDZ3MzRSRWhHSVk0UHJJVEdzQXYyZWNIQTdRVFdVQzlQMDQwbk5hd18wWk9DaEQwTGtDaEF2cUNCUDB4RHNvbTJJc1FvREJVSmtzcWpEUkFzYXhfNkxXdDdWakI0eTJPWmFkUm40NzVoVnA5WVY5ZmNMNmt3MXFLU1k3Y0xNQ2dUMkZfcXBhZkh0aTJmY29nRExEejZoT3ZFcXp2UHNBQU5NT25fSF9QWmFrMmM4NUh0?oc=5",
-      "published": "2026-12-21T03:02:13+00:00",
-      "origin": "gnews-rss",
-      "source": "香港01",
-      "tickers": [
-        "9992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "9992.HK"
-      ],
-      "sectors": [
-        "消费",
-        "潮玩",
-        "IP经济"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 73,
-      "summary_cn": "据报道，段永平在泡泡玛特账面亏损约10亿港元的情况下仍出席纽约旗舰店活动并支持王宁，显示其未放弃该投资。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry 买入 Lululemon、Birkenstock 和 Build-A-Bear，释放其资金转向部分消费及零售龙头的信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -163,87 +105,21 @@
       "origin": "gnews-rss",
       "source": "Yahoo 財經",
       "tickers": [
-        "9992.HK"
+        "09992.HK"
       ],
       "held": [],
       "new_ideas": [
-        "9992.HK"
+        "09992.HK"
       ],
       "sectors": [
         "消费",
         "潮玩",
-        "IP经济"
+        "零售"
       ],
       "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，段永平在泡泡玛特投资亏损约10亿港元后仍出席其美国首间旗舰店开幕式，被视为继续给予支持。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
-      "published": "2026-12-21T04:43:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AAstocks",
-      "tickers": [
-        "9992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "9992.HK"
-      ],
-      "sectors": [
-        "消费",
-        "潮玩",
-        "IP经济"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 69,
-      "summary_cn": "据报道，段永平在泡泡玛特纽约旗舰店开业之际出席支持，并认为LABUBU短期波动未必是坏事。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "Nvidia Rose 1%, but Amazon’s 20-Year Nuclear Power Deal Sent Vistra Stock Up 6%",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNQkVScGxGZGtnR0RBcFRIUk9TRTRPNWFBSkxtdThIbWNKNkNYSk9fNUJHb2szekNXUW1TWWlTTGRxcm85cUVWblc0N1U2ckM5SVN1WlRjVFpmcHNYWDVqRVcwQkp1Nm5NR2JmR1ExYzY3NXpVRG1hRWpiZUtON0x1ZjJ3SzktV09ndGxoYmIwQkliYjljaC13X00yckJFbzVONElqR1k0ZXRleHpiNExkTW1RdE9EQl9qMmNr?oc=5",
-      "published": "2026-12-21T17:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "NVDA",
-        "AMZN",
-        "VST"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AMZN",
-        "NVDA",
-        "VST"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "云计算",
-        "核电",
-        "电力"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "据报道，亚马逊与Vistra的20年核电协议推动Vistra股价上涨6%，同时英伟达股价上涨1%，凸显AI算力对电力及半导体需求的支持。",
+      "stance": "endorse",
+      "relevance": 65,
+      "summary_cn": "据港媒报道，段永平现身支持泡泡玛特纽约旗舰店开业、力挺公司发展，但其相关投资账面浮亏约10亿港元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -267,13 +143,12 @@
       ],
       "sectors": [
         "电动车",
-        "航空出行",
-        "无人机"
+        "航空出行"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 54,
-      "summary_cn": "ARK Invest于2026年12月21日买入ARKK中的570,260股Archer Aviation股票，仓位占比为0.03%，属于小规模常规加仓。",
+      "relevance": 58,
+      "summary_cn": "ARK Invest 买入57.026万股 Archer Aviation，但单只仅占 ARKK 约0.03%，属于规模较小的机构加仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -289,111 +164,58 @@
       "source": "ARK Invest 日度调仓",
       "etf_percent": 0.0408,
       "tickers": [
-        "AMZN"
+        "AMZN",
+        "PLTR",
+        "META",
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "AMZN"
+        "AMZN",
+        "META",
+        "NVDA",
+        "PLTR"
       ],
       "sectors": [
         "电商",
-        "云计算"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的8,846股亚马逊股票，仓位占比仅0.04%，属于常规再平衡。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-21 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKK 11,451 股（最大单只 ETF 占比 0.04%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-21T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0407,
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "软件"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的11,451股Palantir股票，仓位占比仅0.04%，属于常规再平衡。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-21 调仓：Meta Platforms, Inc.(META) 卖出 ARKK 3,270 股（最大单只 ETF 占比 0.04%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-21T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0405,
-      "tickers": [
-        "META"
-      ],
-      "held": [],
-      "new_ideas": [
-        "META"
-      ],
-      "sectors": [
+        "AI软件",
         "社交媒体",
-        "AI"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的3,270股Meta股票，仓位占比仅0.04%，属于常规再平衡。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-21 调仓：Nvidia Corp(NVDA) 卖出 ARKK 10,500 股（最大单只 ETF 占比 0.03%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-21T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0254,
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
         "半导体"
       ],
-      "sector_holdings": [
-        "07709"
-      ],
+      "sector_holdings": [],
       "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的10,500股英伟达股票，仓位占比仅0.03%，属于常规再平衡。",
+      "relevance": 55,
+      "summary_cn": "ARK Invest 在同日从 ARKK 小幅卖出亚马逊、Palantir、Meta 和英伟达，单只占 ETF 约0.03%至0.04%，属于常规规模减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "What's Going On With Apple Stock Tuesday?",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOWEhEM2F6ZDUweFZQT0lCVDBIcDVGeHJIdDNyT192NFoxTVJmRUlGbF9MWnVqX1pScUNMaTBxYlBhNDRuVDFKYnlYV2o1clJjVVdmQmpyS1pVZ09XRWlkUUNSbmFiVW9EVVlUUF93YkVqY0ZxLUREVVo1VkxjdUN1MXRBRTFwb2hMYmhnREJxenJETURxNVBtSGRkTVQ?oc=5",
+      "published": "2026-12-22T12:37:44+00:00",
+      "origin": "gnews-rss",
+      "source": "NewsBreak: Local News & Alerts",
+      "tickers": [
+        "AAPL"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AAPL"
+      ],
+      "sectors": [
+        "消费电子",
+        "科技股"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 45,
+      "summary_cn": "媒体报道聚焦苹果股价当日异动，但标题未提供具体催化因素或方向，暂按中性资讯处理。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -410,79 +232,15 @@
       "new_ideas": [],
       "sectors": [
         "AI",
-        "美股",
+        "科技股",
         "做空"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry加倍看空AI相关股票，并称AI泡沫已经破裂。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：流動性決定一切、2027年二季度後半段或迎轉機，看好AI不代表看漲半導體",
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNQVBCeFJiYi15VmdFbjAzQjRpbmxGd3BiNU43elZOUGV3MDRfekFUeDlGbnBBb2hnU0VMNGhnUUc1Y1AteGRjX1hRck0tY0tJdWVmR00wcFg4UXBzX3AzWERjZUxBcGRzUlNFbmlhU3Z1THJmT1V6bzJZNmZiQ1VnRHFsOVl3M2Y0QzhLb3ZadVVqZ3dVS1pFak1fdlJlSjhodmN3UHN1a2VBd2VKTFZ3?oc=5",
-      "published": "2026-12-22T06:04:00+00:00",
-      "origin": "gnews-rss",
-      "source": "富途牛牛",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "流动性",
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据报道，洪灏认为流动性决定市场转折、2027年第二季度后半段可能迎来转机，并强调看好AI不代表看涨半导体。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "SpaceX scores its first double catch of Starship in Elon Musk’s drive for full rocket reusability",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 20:09:51 GMT",
-      "origin": "gnews-rss",
-      "source": "NBC News",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "火箭",
-        "可重复使用技术"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
       "relevance": 76,
-      "summary_cn": "据报道，SpaceX首次完成Starship双飞船回收，标志着其火箭完全可重复使用目标取得进展。",
+      "summary_cn": "据报道，Michael Burry 加码 AI 股票空头并认为 AI 泡沫已经破裂，对高估值 AI 资产构成明显负面信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -502,16 +260,16 @@
       "sectors": [
         "港股",
         "流动性",
-        "宏观"
+        "科技股"
       ],
       "sector_holdings": [
         "03032",
         "03033",
         "07226"
       ],
-      "stance": "buy",
-      "relevance": 74,
-      "summary_cn": "据报道，洪灏预计流动性收紧可能持续至2027年第二季度，并判断港股将率先见底。",
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，洪灏判断流动性收紧可能持续至2027年第二季度，但港股将率先见底，整体偏积极。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -520,26 +278,54 @@
     },
     {
       "author": "Musk",
-      "text": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+      "text": "Elon Musk and SpaceX Donate $20 Billion to Trump Accounts for Children",
       "url": "",
-      "published": "Tue, 22 Dec 2026 03:30:59 GMT",
+      "published": "Tue, 22 Dec 2026 14:40:00 GMT",
       "origin": "gnews-rss",
-      "source": "BBC",
+      "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
         "航天",
-        "慈善"
+        "私募股权"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "据报道，SpaceX向数百万个特朗普儿童账户赠送两股SpaceX股票，强化了其与特朗普的资本及政治联系，但SpaceX本身未上市。",
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据媒体报道，Musk 将价值约200亿美元的 SpaceX 股份捐给儿童账户，因 SpaceX 未上市，不列为可直接交易标的。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：流動性決定一切、2027年二季度後半段或迎轉機，看好AI不代表看漲半導體",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNQVBCeFJiYi15VmdFbjAzQjRpbmxGd3BiNU43elZOUGV3MDRfekFUeDlGbnBBb2hnU0VMNGhnUUc1Y1AteGRjX1hRck0tY0tJdWVmR00wcFg4UXBzX3AzWERjZUxBcGRzUlNFbmlhU3Z1THJmT1V6bzJZNmZiQ1VnRHFsOVl3M2Y0QzhLb3ZadVVqZ3dVS1pFak1fdlJlSjhodmN3UHN1a2VBd2VKTFZ3?oc=5",
+      "published": "2026-12-22T06:04:00+00:00",
+      "origin": "gnews-rss",
+      "source": "富途牛牛",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "半导体",
+        "流动性",
+        "港股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，洪灏认为流动性决定市场转折，并强调看好 AI 不等于看涨半导体，相关观点对 AI 与芯片持仓构成重要区分。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -556,105 +342,16 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
+        "AI算力",
         "数据中心",
-        "电力",
-        "基础设施"
+        "电力基础设施"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "特朗普鼓励计划建设数据中心的公司赴阿拉巴马州、路易斯安那州和西弗吉尼亚州投资，显示其对AI数据中心建设地点的明确背书。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Can the US leash Elon Musk before SpaceX eats the Pentagon?",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 18:59:01 GMT",
-      "origin": "gnews-rss",
-      "source": "Defense One",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "国防",
-        "政府合同"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "媒体质疑SpaceX对五角大楼的潜在影响，显示美国政府合同与航天巨头之间的监管及政治风险正在上升。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Why Jim Cramer is warming up to the idea of owning Elon Musk’s SpaceX",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 17:52:32 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "散户投资"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
+      "stance": "neutral",
       "relevance": 58,
-      "summary_cn": "据报道，Jim Cramer开始接受个人持有SpaceX股票的想法，反映公众投资者对未上市航天资产的关注升温。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Witness Bombshell: Political bias kept spy agencies from giving intel on China meddling to Trump: https://justthenews.com/accountability/watchdogs/witness-bombshell-political-bias-kept-spy-agencies-giving-trump-china",
-      "url": "https://www.trumpstruth.org/statuses/44037",
-      "published": "2026-12-22T13:23:10+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中美关系",
-        "科技监管"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "特朗普转发有关情报机构因政治倾向未向其提供中国干预情报的内容，涉及中美关系及科技监管风险。",
+      "summary_cn": "Trump 鼓励数据中心开发者前往阿拉巴马、路易斯安那和西弗吉尼亚，反映其对 AI 数据中心及配套基础设施招商的推动。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -671,15 +368,16 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "伊朗",
         "能源",
-        "核政策",
-        "国防"
+        "原油",
+        "军工",
+        "核能",
+        "地缘政治"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "特朗普称伊朗正考虑投降或达成协议、不会拥有核武器，并指国防授权法案受阻将影响战事。",
+      "stance": "attack",
+      "relevance": 70,
+      "summary_cn": "Trump 称伊朗正走向投降或协议，并指责民主党阻碍国防拨款，显示其继续对伊朗采取强硬军事立场。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -696,63 +394,16 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "地缘政治",
         "能源",
-        "军事"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "特朗普称伊朗和委内瑞拉局势取得军事胜利，并强调对伊朗实施海上封锁，可能影响能源价格与避险资产。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry makes bold call on the stock market in 2027",
-      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNWlc1VE5YSzNPNkFka0tjcW5sUWZWeTdOUDFfVVFQQ2ZuNlo4bk1IN2dzY0hSNmtmRUgwQ2gtZWFKTHlhdDU4UUZHcmtGeEVvUFpVcHBRUWduMGluREFvdUVXQ25JczFlenlCajlmSlgwZUpicS1pcngycXJQVEZxVlFWSF9DY3lBdmZ4ZUNMX0Nod0Z3b3VnaWpLQXBzY2pyanRTdw?oc=5",
-      "published": "2026-12-22T12:17:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TheStreet",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美股",
-        "宏观",
-        "估值"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据报道，Michael Burry就2027年股票市场作出大胆判断，涉及市场方向及估值风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "We’re about to win the war with Iran, and the Democrats want to stop all military funding. How does that work??? President DONALD J. TRUMP",
-      "url": "https://www.trumpstruth.org/statuses/44031",
-      "published": "2026-12-21T16:30:19+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
+        "原油",
+        "军工",
         "地缘政治",
-        "能源",
-        "国防"
+        "航运"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "特朗普称美国即将赢得对伊朗战争并批评民主党阻挠国防拨款，可能影响能源、国防及地缘风险定价。",
+      "stance": "attack",
+      "relevance": 68,
+      "summary_cn": "Trump 称对伊朗的军事行动和封锁取得成功并否认伊朗将拥有核武器，短线强化能源与军工方向的地缘风险溢价。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -762,7 +413,7 @@
     {
       "author": "洪灏",
       "text": "財金戰報｜多隻機械人股見月高 仲有冇得炒？",
-      "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQWWpjVHJfV0NBNk12MGtFMW0tRzlTVkFrWEZ3WU9RMDlhNFRyMnFHOTQtZWM4clRuYjhJeDRXY2F5ckEzSHFiM3poN1UwRFpOU18wcVRzY0x4aVJyaTRfR2NhcEhRSlI0dktISndPVW1ONFZvaXJwSDM1NGl1eVpJRENLVGdFZ3JFQ3ZBdWNlZ1ZubFQ2VldPOVVBZlBPRU4tZEdhZklTaW1TbmduLUV3MTRSNVdveTVnVEptVXphYmtHNUFDNWNXcDA5WkpnQWdfTXdFcGNLak05RlltSDVqT2llQW9BaUthWl9fdkxZa28zeFMzdDJ6Z0dCMTNlM2JBUElSWmpRM2JQbERoX3hnM0d6RHZPNjZ2bHFUdlo4bw?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQbklZeWlsa09qNDBWbS0wNERHSi1wQmhKNVBia1RaYi1MS3kwWHNTcUdKQ0VxMGllT2N0Y2FsMERuN3RESFdIUTRidHNFVmR4TGFiM1dUcHA3b3NkdmJhODM3d1hZZWh0YTQtam9MS2FpMzZvUTViS1ZZLVpmTVYxR3FUNUMyRWlJTlpQTjd6djFldEd3SVk1MjhwN3pVQVpnbUZIWWNYQzIxa1B5Sl9CWHZHRWo3bWRfWV9hWVhfSDJWQ0EyRjI2NXlYMGJESUV6Umt2ZUhGS2pwV0JNRF9SWmppOEJtYTIxbHlkR0JQQ3FPcXVsdnBVMlFDbzRHMTdFUGFiNjFDYWZ0QzBwX3NhaDdNdURYRm9heXFUOVFhTQ?oc=5",
       "published": "2026-12-22T06:24:00+00:00",
       "origin": "gnews-rss",
       "source": "TVB",
@@ -770,38 +421,13 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "港股",
-        "机器人"
+        "机器人",
+        "港股"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 54,
-      "summary_cn": "据报道，多只港股机器人股升至月度高位，机器人板块的追涨空间与交易拥挤度受到关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "開市話你知(21/12/2026) 恒指高開30點 老鋪黃金升3%領跑藍籌",
-      "url": "https://news.google.com/rss/articles/CBMi7wJBVV95cUxQZlJ3OHRQS0tzY3QydEM2OG1tLVd5NWRkVkU0TjRRTE9yajJ2OXdpSkpLZVktaGVhV2JGVm5YWTlPbWVHY3ViRVd6ZW5vQURxbUpUTUduMnlza1NuV1V1dU1NMFJyUmoxNG5ySWJjaGhITHJ2VW0yX1pWREVjTExNTW9kSXpQS19wWk5FeUtpX19jTGFqVVE0VnVMajhISlJLM1FFeF92OGItaTRjNEs0Sl9RdVh3RWdGRTZKQmg5MzM3V2VGSVNjTXdqdzRGdHl1cUlsZE4xaVFRbUJESGJRMlR0eVZNRHgyN3NCV2ZTZ3oyZmNSRVFRcThTVzBIbFZBS09IZXlza05MVGpsdDNJQVN4M0IxRTg2d0JxYlJlbURkY2dFSy1GdVZ0WXJzUU85VVJJcWJrTEhmcEdiX1pFYmJ2QUd6b1RZanlmSGRRbGhWT2UyNXFJbEM4SnQ4TjE4ZnpvUTk0aFllaHEzRjRr?oc=5",
-      "published": "2026-12-21T02:20:42+00:00",
-      "origin": "gnews-rss",
-      "source": "i-CABLE",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "黄金",
-        "贵金属"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 48,
-      "summary_cn": "据报道，港股开市时段恒指高开30点且老铺黄金领涨蓝筹，反映港股及黄金板块当日表现。",
+      "relevance": 56,
+      "summary_cn": "据报道，多只机器人股升至月度高位，显示港股机器人主题交易热度仍高，但报道未给出具体标的。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -811,38 +437,6 @@
   ],
   "held_hits": [],
   "new_ideas": [
-    {
-      "author": "Burry",
-      "text": "Michael Burry Ditched His NVIDIA Calls in Less Than a Week. Today It’s Sliding 4% as Congress Sends China Chip Curbs to Trump",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNEJGdGhhSnVzX0U2VWJwMmR2d05rLTRlM2wwMHE1Zm5xeENOMUNHTWZsMVY4enU4aGd0UEs2QU5Vb1ZZNmN2RjZZRE1qNHRHcWdVSmtmUlNFenBoSXV2NkdoV3VuSDkzUEplaUt0cWtCbTJ5UWJQZGduR05rLUZfU1ktT2JVcEVONHhtemowT0xSaWNrZkZtb2ZVU2NvT2tS?oc=5",
-      "published": "2026-12-22T16:54:45+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "中美关系",
-        "芯片出口管制"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，Michael Burry放弃看多英伟达不到一周便遭到看空表达，同时美国国会向特朗普提交限制中国芯片的方案。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
     {
       "author": "Burry",
       "text": "Michael Burry Sounds the Alarm on Oracle as AI Risks Mount",
@@ -860,12 +454,15 @@
       "sectors": [
         "AI",
         "云计算",
-        "数据库"
+        "数据库",
+        "企业软件"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100"
+      ],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry就Oracle面临的AI风险发出警报，质疑其估值与业务前景。",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry 对 Oracle 发出警告，认为其 AI 业务相关风险正在上升，观点偏空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -891,44 +488,15 @@
         "LULU"
       ],
       "sectors": [
-        "消费",
+        "可选消费",
+        "服饰",
         "零售",
-        "服装",
         "玩具"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 76,
-      "summary_cn": "据报道，Michael Burry买入Lululemon、Birkenstock和Build-A-Bear三只消费股。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "懶理浮虧10億！「中國巴菲特」同框王寧 力撐泡泡瑪特紐約旗艦店",
-      "url": "https://news.google.com/rss/articles/CBMiqANBVV95cUxNNEM4V0tGMVp3MTdHTGVtdzdPYWl6WDByM296SThJdDRVLV9Cc0diMG9senhJU1BtMUIydTRaVktjUjJMTmdBQ3hOaVl3WFlzdk9LUF9TWVVFOUVwcng0Qld3NlN0bjRMUnJoNUJYd19XNGw4R21aQzI3UXNsUk9EcHdqdTBEaUl2RVliNVhWdG5fVUxaMWRRX0w2MlZvUm1ZUkgxSk1oSXppVHRxVmhydHZBbWtYc3lJVUthNzZjSTRtQlZiU3NBYjZ0dU93SlkyZXdweV8tUnZNcTlCd21BVkxCeW9rNXlHMjV2NHI5elNXR2VKZGF3MDZ3MzRSRWhHSVk0UHJJVEdzQXYyZWNIQTdRVFdVQzlQMDQwbk5hd18wWk9DaEQwTGtDaEF2cUNCUDB4RHNvbTJJc1FvREJVSmtzcWpEUkFzYXhfNkxXdDdWakI0eTJPWmFkUm40NzVoVnA5WVY5ZmNMNmt3MXFLU1k3Y0xNQ2dUMkZfcXBhZkh0aTJmY29nRExEejZoT3ZFcXp2UHNBQU5NT25fSF9QWmFrMmM4NUh0?oc=5",
-      "published": "2026-12-21T03:02:13+00:00",
-      "origin": "gnews-rss",
-      "source": "香港01",
-      "tickers": [
-        "9992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "9992.HK"
-      ],
-      "sectors": [
-        "消费",
-        "潮玩",
-        "IP经济"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 73,
-      "summary_cn": "据报道，段永平在泡泡玛特账面亏损约10亿港元的情况下仍出席纽约旗舰店活动并支持王宁，显示其未放弃该投资。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry 买入 Lululemon、Birkenstock 和 Build-A-Bear，释放其资金转向部分消费及零售龙头的信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -943,87 +511,21 @@
       "origin": "gnews-rss",
       "source": "Yahoo 財經",
       "tickers": [
-        "9992.HK"
+        "09992.HK"
       ],
       "held": [],
       "new_ideas": [
-        "9992.HK"
+        "09992.HK"
       ],
       "sectors": [
         "消费",
         "潮玩",
-        "IP经济"
+        "零售"
       ],
       "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，段永平在泡泡玛特投资亏损约10亿港元后仍出席其美国首间旗舰店开幕式，被视为继续给予支持。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "泡泡瑪特(09992.HK)紐約旗艦店開業王寧：LABUBU短期波動未必是壞事財經新聞Financial News",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOeTZhSGREQnJEemoxN09MclU3Nl9mejFPNVQwWEt2NUdsb0w3RFBTZmlxTWJvVExwYW1mai11ZWN3bjRhOWpmc2NDR2NJR3lRMDdyTllXNGJ3SWw1NGExQ1ZaX1ZHYlBsSVI3dFNPSTR0TUNyRU5MeHFMWm9zREtIcjZVTUtOQQ?oc=5",
-      "published": "2026-12-21T04:43:00+00:00",
-      "origin": "gnews-rss",
-      "source": "AAstocks",
-      "tickers": [
-        "9992.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "9992.HK"
-      ],
-      "sectors": [
-        "消费",
-        "潮玩",
-        "IP经济"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 69,
-      "summary_cn": "据报道，段永平在泡泡玛特纽约旗舰店开业之际出席支持，并认为LABUBU短期波动未必是坏事。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "Nvidia Rose 1%, but Amazon’s 20-Year Nuclear Power Deal Sent Vistra Stock Up 6%",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxNQkVScGxGZGtnR0RBcFRIUk9TRTRPNWFBSkxtdThIbWNKNkNYSk9fNUJHb2szekNXUW1TWWlTTGRxcm85cUVWblc0N1U2ckM5SVN1WlRjVFpmcHNYWDVqRVcwQkp1Nm5NR2JmR1ExYzY3NXpVRG1hRWpiZUtON0x1ZjJ3SzktV09ndGxoYmIwQkliYjljaC13X00yckJFbzVONElqR1k0ZXRleHpiNExkTW1RdE9EQl9qMmNr?oc=5",
-      "published": "2026-12-21T17:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "NVDA",
-        "AMZN",
-        "VST"
-      ],
-      "held": [],
-      "new_ideas": [
-        "AMZN",
-        "NVDA",
-        "VST"
-      ],
-      "sectors": [
-        "AI",
-        "半导体",
-        "云计算",
-        "核电",
-        "电力"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "据报道，亚马逊与Vistra的20年核电协议推动Vistra股价上涨6%，同时英伟达股价上涨1%，凸显AI算力对电力及半导体需求的支持。",
+      "stance": "endorse",
+      "relevance": 65,
+      "summary_cn": "据港媒报道，段永平现身支持泡泡玛特纽约旗舰店开业、力挺公司发展，但其相关投资账面浮亏约10亿港元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1047,13 +549,12 @@
       ],
       "sectors": [
         "电动车",
-        "航空出行",
-        "无人机"
+        "航空出行"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 54,
-      "summary_cn": "ARK Invest于2026年12月21日买入ARKK中的570,260股Archer Aviation股票，仓位占比为0.03%，属于小规模常规加仓。",
+      "relevance": 58,
+      "summary_cn": "ARK Invest 买入57.026万股 Archer Aviation，但单只仅占 ARKK 约0.03%，属于规模较小的机构加仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -1069,20 +570,28 @@
       "source": "ARK Invest 日度调仓",
       "etf_percent": 0.0408,
       "tickers": [
-        "AMZN"
+        "AMZN",
+        "PLTR",
+        "META",
+        "NVDA"
       ],
       "held": [],
       "new_ideas": [
-        "AMZN"
+        "AMZN",
+        "META",
+        "NVDA",
+        "PLTR"
       ],
       "sectors": [
         "电商",
-        "云计算"
+        "AI软件",
+        "社交媒体",
+        "半导体"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的8,846股亚马逊股票，仓位占比仅0.04%，属于常规再平衡。",
+      "relevance": 55,
+      "summary_cn": "ARK Invest 在同日从 ARKK 小幅卖出亚马逊、Palantir、Meta 和英伟达，单只占 ETF 约0.03%至0.04%，属于常规规模减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -1090,30 +599,29 @@
       }
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-21 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKK 11,451 股（最大单只 ETF 占比 0.04%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-21T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0407,
+      "author": "Pelosi",
+      "text": "What's Going On With Apple Stock Tuesday?",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOWEhEM2F6ZDUweFZQT0lCVDBIcDVGeHJIdDNyT192NFoxTVJmRUlGbF9MWnVqX1pScUNMaTBxYlBhNDRuVDFKYnlYV2o1clJjVVdmQmpyS1pVZ09XRWlkUUNSbmFiVW9EVVlUUF93YkVqY0ZxLUREVVo1VkxjdUN1MXRBRTFwb2hMYmhnREJxenJETURxNVBtSGRkTVQ?oc=5",
+      "published": "2026-12-22T12:37:44+00:00",
+      "origin": "gnews-rss",
+      "source": "NewsBreak: Local News & Alerts",
       "tickers": [
-        "PLTR"
+        "AAPL"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "AAPL"
       ],
       "sectors": [
-        "AI",
-        "软件"
+        "消费电子",
+        "科技股"
       ],
       "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 52,
-      "summary_cn": "ARK Invest于2026年12月21日卖出ARKK中的11,451股Palantir股票，仓位占比仅0.04%，属于常规再平衡。",
+      "stance": "neutral",
+      "relevance": 45,
+      "summary_cn": "媒体报道聚焦苹果股价当日异动，但标题未提供具体催化因素或方向，暂按中性资讯处理。",
       "news_facts": {
-        "source_type": "ark_daily_trade",
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -1132,79 +640,15 @@
       "new_ideas": [],
       "sectors": [
         "AI",
-        "美股",
+        "科技股",
         "做空"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "据报道，Michael Burry加倍看空AI相关股票，并称AI泡沫已经破裂。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "洪灝：流動性決定一切、2027年二季度後半段或迎轉機，看好AI不代表看漲半導體",
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNQVBCeFJiYi15VmdFbjAzQjRpbmxGd3BiNU43elZOUGV3MDRfekFUeDlGbnBBb2hnU0VMNGhnUUc1Y1AteGRjX1hRck0tY0tJdWVmR00wcFg4UXBzX3AzWERjZUxBcGRzUlNFbmlhU3Z1THJmT1V6bzJZNmZiQ1VnRHFsOVl3M2Y0QzhLb3ZadVVqZ3dVS1pFak1fdlJlSjhodmN3UHN1a2VBd2VKTFZ3?oc=5",
-      "published": "2026-12-22T06:04:00+00:00",
-      "origin": "gnews-rss",
-      "source": "富途牛牛",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股",
-        "流动性",
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "据报道，洪灏认为流动性决定市场转折、2027年第二季度后半段可能迎来转机，并强调看好AI不代表看涨半导体。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "SpaceX scores its first double catch of Starship in Elon Musk’s drive for full rocket reusability",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 20:09:51 GMT",
-      "origin": "gnews-rss",
-      "source": "NBC News",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "火箭",
-        "可重复使用技术"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
       "relevance": 76,
-      "summary_cn": "据报道，SpaceX首次完成Starship双飞船回收，标志着其火箭完全可重复使用目标取得进展。",
+      "summary_cn": "据报道，Michael Burry 加码 AI 股票空头并认为 AI 泡沫已经破裂，对高估值 AI 资产构成明显负面信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1224,16 +668,16 @@
       "sectors": [
         "港股",
         "流动性",
-        "宏观"
+        "科技股"
       ],
       "sector_holdings": [
         "03032",
         "03033",
         "07226"
       ],
-      "stance": "buy",
-      "relevance": 74,
-      "summary_cn": "据报道，洪灏预计流动性收紧可能持续至2027年第二季度，并判断港股将率先见底。",
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，洪灏判断流动性收紧可能持续至2027年第二季度，但港股将率先见底，整体偏积极。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1242,26 +686,54 @@
     },
     {
       "author": "Musk",
-      "text": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+      "text": "Elon Musk and SpaceX Donate $20 Billion to Trump Accounts for Children",
       "url": "",
-      "published": "Tue, 22 Dec 2026 03:30:59 GMT",
+      "published": "Tue, 22 Dec 2026 14:40:00 GMT",
       "origin": "gnews-rss",
-      "source": "BBC",
+      "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
         "航天",
-        "慈善"
+        "私募股权"
       ],
       "sector_holdings": [
         "RKLX",
-        "SPCH",
-        "SPCX"
+        "SPCH"
       ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "据报道，SpaceX向数百万个特朗普儿童账户赠送两股SpaceX股票，强化了其与特朗普的资本及政治联系，但SpaceX本身未上市。",
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据媒体报道，Musk 将价值约200亿美元的 SpaceX 股份捐给儿童账户，因 SpaceX 未上市，不列为可直接交易标的。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "洪灝：流動性決定一切、2027年二季度後半段或迎轉機，看好AI不代表看漲半導體",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNQVBCeFJiYi15VmdFbjAzQjRpbmxGd3BiNU43elZOUGV3MDRfekFUeDlGbnBBb2hnU0VMNGhnUUc1Y1AteGRjX1hRck0tY0tJdWVmR00wcFg4UXBzX3AzWERjZUxBcGRzUlNFbmlhU3Z1THJmT1V6bzJZNmZiQ1VnRHFsOVl3M2Y0QzhLb3ZadVVqZ3dVS1pFak1fdlJlSjhodmN3UHN1a2VBd2VKTFZ3?oc=5",
+      "published": "2026-12-22T06:04:00+00:00",
+      "origin": "gnews-rss",
+      "source": "富途牛牛",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI",
+        "半导体",
+        "流动性",
+        "港股"
+      ],
+      "sector_holdings": [
+        "00100",
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 70,
+      "summary_cn": "据报道，洪灏认为流动性决定市场转折，并强调看好 AI 不等于看涨半导体，相关观点对 AI 与芯片持仓构成重要区分。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1278,105 +750,16 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
+        "AI算力",
         "数据中心",
-        "电力",
-        "基础设施"
+        "电力基础设施"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "特朗普鼓励计划建设数据中心的公司赴阿拉巴马州、路易斯安那州和西弗吉尼亚州投资，显示其对AI数据中心建设地点的明确背书。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Can the US leash Elon Musk before SpaceX eats the Pentagon?",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 18:59:01 GMT",
-      "origin": "gnews-rss",
-      "source": "Defense One",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "国防",
-        "政府合同"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "媒体质疑SpaceX对五角大楼的潜在影响，显示美国政府合同与航天巨头之间的监管及政治风险正在上升。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Why Jim Cramer is warming up to the idea of owning Elon Musk’s SpaceX",
-      "url": "",
-      "published": "Tue, 22 Dec 2026 17:52:32 GMT",
-      "origin": "gnews-rss",
-      "source": "CNBC",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "散户投资"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
+      "stance": "neutral",
       "relevance": 58,
-      "summary_cn": "据报道，Jim Cramer开始接受个人持有SpaceX股票的想法，反映公众投资者对未上市航天资产的关注升温。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Witness Bombshell: Political bias kept spy agencies from giving intel on China meddling to Trump: https://justthenews.com/accountability/watchdogs/witness-bombshell-political-bias-kept-spy-agencies-giving-trump-china",
-      "url": "https://www.trumpstruth.org/statuses/44037",
-      "published": "2026-12-22T13:23:10+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中美关系",
-        "科技监管"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "特朗普转发有关情报机构因政治倾向未向其提供中国干预情报的内容，涉及中美关系及科技监管风险。",
+      "summary_cn": "Trump 鼓励数据中心开发者前往阿拉巴马、路易斯安那和西弗吉尼亚，反映其对 AI 数据中心及配套基础设施招商的推动。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
