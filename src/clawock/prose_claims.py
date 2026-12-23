@@ -11,7 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from clawock import research_records
 from clawock.portfolio.breakeven_claims import DRAG_FIELD, DRAG_SUM_FIELD, priced_drag_total, validate_drag
-from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
+from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, bare_scalar_line, check_storytelling
 
 FORCED_DEBT_RULE = {'hard_stop': '硬止损', 'leveraged_hard_stop': '硬止损',
                      'regime_delever': '降杠杆'}
@@ -866,6 +866,23 @@ def line_receipt(source, display, resolved):
     return display.strip().removesuffix('。').rstrip()
 
 
+# Standalone measurements are not whole-line claims. Only suppress facts
+# already owned by the structured plan/risk tables; keep trigger evidence.
+_REPORT_MEASUREMENTS = {
+    ('plan_context', 'open'): {
+        'condition_price': ('计划触发价', 'action'),
+        'shares': ('计划数量', 'action'),
+        'pct': ('计划仓位比例', None),
+    },
+    ('plan_triggers',): {
+        'last': ('现价', None),
+        'through_pct': ('穿越幅度', None),
+        'restated_count': ('计划重述次数', None),
+    },
+    ('risk_debts',): {'days_open': ('风险挂账时间', 'risk')},
+}
+
+
 class ClaimRenderer:
     """Read exact paths from trusted inputs and collect authoring errors."""
 
@@ -1146,6 +1163,16 @@ class ClaimRenderer:
                             self.section_claim_lines['anomaly_headings'].add(heading)
                             return heading
                         segs = _segments(pointer)
+                        if measurement and len(segs) >= 4 and segs[0] == 'ctx' and segs[-2].isdecimal():
+                            fields = _REPORT_MEASUREMENTS.get(tuple(segs[1:-2]), {})
+                            row = _resolve(roots, segs[:-1])
+                            code = row.get('ticker') if isinstance(row, dict) else None
+                            if segs[-1] in fields and isinstance(code, str) and _ID_VALUE.fullmatch(code):
+                                name, echo = fields[segs[-1]]
+                                display = f'{code} {name}为 {value}。'
+                                if echo:
+                                    self.section_claim_lines[echo].add(display.removesuffix('。'))
+                                return display
                         if (len(segs) == 6 and segs[:2] == ['ctx', 'peer_scan']
                                 and segs[3] == 'top_3' and segs[5] == 'pct_1d'):
                             subject = segs[2]
@@ -1191,6 +1218,10 @@ class ClaimRenderer:
         result = TOKEN.sub(replace, text)
         if dup_cite_sentinel in result:
             result = re.sub(rf'[、，,;；/ \t]*{dup_cite_sentinel}', '', result)
+        if report_labels:
+            for number, line in enumerate(result.splitlines(), 1):
+                if bare_scalar_line(line):
+                    self.issues.append(f'{ISSUE} {label} 第 {number} 行：数值须放入表格或含指标名的句子，不能独占一行')
         if not typed(roots['ctx']) and not narrative and roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
             holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'

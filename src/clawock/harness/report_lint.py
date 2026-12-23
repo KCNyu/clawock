@@ -42,6 +42,7 @@ import re
 import sys
 
 from clawock.harness import chat_card
+from clawock.prose_validation import bare_scalar_line
 
 # ── Data types ───────────────────────────────────────────────────────────────
 
@@ -1130,7 +1131,6 @@ def lint_intraday_market_parity(hk_text: str, us_text: str) -> list[LintFinding]
 
 # ── Rule 7: No standalone number-only lines or duplicate lines/facts ─────────
 
-_NUMBER_ONLY_RE = re.compile(r'^[+\-−]?\d[\d,.]*(?:\s*[%％])?$')
 _PROSE_QUOTE_ECHO_RE = re.compile(r'^(?:>\s*|-\s+)?([A-Z0-9.-]{2,10})\s+报价\s+([\d.]+)，当日涨跌\s+([+-]?[\d.]+)%$')
 _TOP_RISK_DAYS_RE = re.compile(r'^-\s+\*\*([A-Z0-9.-]{2,10})\*\*\s+([^ ·]+).*?·\s+(\d+)\s+天未结')
 
@@ -1192,13 +1192,7 @@ def _lint_orphans_and_duplicates(text: str, tables: list[MarkdownTable], *, kind
                 continue
 
             # 1. No standalone number-only lines.
-            payload = stripped
-            if payload.startswith('>'):
-                payload = payload.lstrip('>').strip()
-            if payload.startswith(('- ', '* ', '• ')):
-                payload = payload[2:].strip()
-            payload = _strip_bold(payload).strip('`')
-            if payload and _NUMBER_ONLY_RE.fullmatch(payload):
+            if bare_scalar_line(stripped):
                 findings.append(LintFinding(
                     rule='no-orphan-numbers-or-duplicates',
                     location=f'L{lineno}',

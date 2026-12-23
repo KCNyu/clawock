@@ -426,7 +426,9 @@ def test_rule6_rejects_stray_signal_bullet_and_column_mismatch():
 # ── Rule 7: No standalone number-only lines or duplicate facts ───────────────
 
 
-@pytest.mark.parametrize('orphan_line', ['00100', '> 00100', '6', '46.38', '+5.06%', '-325'])
+@pytest.mark.parametrize('orphan_line', ['00100', '> 00100', '6', '46.38', '+5.06%', '-325',
+                                         '4200.0 股', '132 天', '> - **3 次**', '1.2 倍',
+                                         '1.5 个百分点', '12 USD', '- 42 HKD', '1e-05'])
 def test_rule7_rejects_standalone_number_lines(orphan_line):
     card = (
         '**🇭🇰 港股盯盘 · 12/21 11:03 HKT**\n\n'

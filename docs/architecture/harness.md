@@ -473,7 +473,11 @@ cards. They run locally via `python3 -m clawock lint-reports` and
    4-column schema (`代码 | 变化/风险 | 前高/距% | z`) with zero stray signal
    or soft-change bullets outside the table.
 7. **No standalone number lines or duplicate facts
-   (`no-orphan-numbers-or-duplicates`)**: rejects number-only lines,
+   (`no-orphan-numbers-or-duplicates`)**: rejects number-only lines including
+   quantities with units. Scheduled and intraday claim rendering applies the
+   same check before publication. Standalone plan, trigger and risk fields
+   with known labels carry their subject and metric. Other bare readings
+   require revision. The linter also rejects
    intra-section duplicate lines, holding quotes repeated verbatim in prose,
    top risk-review ages repeated verbatim in the merged table, and raw
    plan/risk claims echoed inside intraday judgment blocks.
