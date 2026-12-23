@@ -79,9 +79,17 @@ def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
     assert "当日盈亏" in RENDER and "当日盈亏 ${bookMoney(h.today_change, ccy, true)}" in RENDER
 
 
-def test_holdings_filter_track_and_status_badges_are_consistent():
-    assert "#book-filters { flex-wrap:nowrap; overflow-x:auto; max-width:100%; background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1); scrollbar-width:none; }" in CSS
-    assert "#book-filters button { flex:none; min-width:var(--btn-h-touch); min-height:var(--btn-h-touch); padding:0 var(--btn-pad-x-sm); flex-direction:row; font-size:var(--fs-xs); }" in CSS
+def test_holdings_filter_pills_and_status_badges_follow_r64_c28():
+    assert "#book-filters { flex-wrap:wrap; max-width:100%; }" in CSS
+    assert "#book-filters button { flex:none; min-width:var(--btn-h-touch); padding:0 var(--btn-pad-x-sm); flex-direction:row; }" in CSS
+    assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
+    assert "#book-filters::-webkit-scrollbar" not in CSS
+    assert "#book-filters.is-scrolled" not in CSS and ".has-more,#book-filters" not in CSS
+    assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:color-mix(in srgb,var(--fill-inset-2) 60%,transparent);}" in CSS
+    assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
+    assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
+    assert ".dashboard .panel :is(.mkt-seg-btn.active, .filter-tab[aria-pressed=\"true\"]" in CSS
+    assert "background: var(--glass-lens);" in CSS
     assert "#book-result:empty,#book-meta:empty{display:none;}" in CSS
     assert "background:none; border-radius:0; padding:4px; margin:-4px" not in CSS
     assert ".book-tools{gap:0;margin-bottom:0;}" not in CSS
@@ -97,6 +105,25 @@ def test_holdings_filter_track_and_status_badges_are_consistent():
     assert "const statusHint = v.fullLabel !== v.label" in RENDER
     assert 'title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"' in RENDER
     assert "mapped.full" in RENDER and "mapped.short" in RENDER
+
+
+def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
+    assert "--sort-space" not in CSS and "--sort-space" not in UI and "sort-space" not in RENDER
+    assert "padding-top:var(--sort-space" not in CSS
+    assert "#book-card{position:relative;}" in CSS
+    assert "#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));border-color:var(--border-strong);}" in CSS
+    sheet = CSS.split('#book-sort-menu[data-placement="sheet"]{', 1)[1].split("}", 1)[0]
+    for token in ("position:fixed", "left:var(--gutter)", "right:var(--gutter)", "top:auto",
+                  "bottom:var(--space-4)", "min-width:0", "transform-origin:bottom center"):
+        assert token in sheet, token
+    assert "#book-sort-menu { width:100vw; }" not in CSS and "@media(max-width:600px){ #book-sort-menu" not in CSS
+    assert ".overview-jump, #book-sort, .mkt-seg-btn" not in CSS
+    assert "#book-sort { min-height: var(--btn-h-touch); box-shadow: none; }" in CSS
+    assert 'window.matchMedia("(max-width: 600px)").matches' in UI
+    assert 'menu.dataset.placement = "sheet"' in UI
+    assert 'document.querySelectorAll(".table-wrap").forEach' in UI
+    assert "#book-card .has-more {" in CSS
+    assert "mask-image:linear-gradient(90deg,transparent,#000 0,#000 calc(100% - var(--end,0px)),transparent);" in CSS
 
 
 def test_sort_label_and_default_result_no_longer_carry_hints():

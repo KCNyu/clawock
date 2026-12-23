@@ -23,6 +23,7 @@ async function holdings(page, key, width, verify) {
       edges: [...document.querySelectorAll("#book-filters,#book-card .table-wrap")].map(w => ({
         id: w.id || w.firstElementChild.id, overflow: w.scrollWidth - w.clientWidth,
         radius: getComputedStyle(w).borderRadius, mask: getComputedStyle(w).maskImage,
+        background: getComputedStyle(w).backgroundColor,
         first: getComputedStyle(w.querySelector(".bh-tk,td,button") || w).backgroundColor,
       })),
       canvas: getComputedStyle(group).backgroundColor,
@@ -117,12 +118,13 @@ async function holdings(page, key, width, verify) {
       for (const edge of styles.edges)
         if (edge.overflow <= 1) assert.equal(edge.mask, "none", key + edge.id);
       if (styles.heatHeight) assert.equal(styles.edges[2].first, "rgba(0, 0, 0, 0)", key);
-      if (width <= 600) assert.equal(styles.edges[0].radius, "10px", key);
+      assert.equal(styles.edges[0].radius, "0px", key);
+      assert.equal(styles.edges[0].background, "rgba(0, 0, 0, 0)", key);
     }
     // Exercise real scrollports even when the published data fits in full.
-    for (const id of width <= 600 ? ["book-filters", "book-heat"] : ["book-table"]) {
+    for (const id of width <= 600 ? ["book-heat"] : ["book-table"]) {
       const port = page.locator("#" + id);
-      const wrap = id === "book-filters" ? port : port.locator("..");
+      const wrap = port.locator("..");
       if (id === "book-heat") await port.evaluate(el => { el.style.minWidth = "360px"; });
       await wrap.evaluate(w => { w.style.maxWidth = "210px"; });
       await wrap.scrollIntoViewIfNeeded();
@@ -142,7 +144,7 @@ async function holdings(page, key, width, verify) {
             w.classList.contains("has-more"), getComputedStyle(w).maskImage !== "none"];
         }, fraction);
         if (verify) assert.deepEqual(state, [true, fraction > 0, fraction < 1,
-          fraction < 1 || id === "book-filters"], key + id + fraction);
+          fraction < 1], key + id + fraction);
         if (fraction === .5) await shot(id + "-narrow");
       }
       await wrap.evaluate(w => { w.scrollLeft = 0; w.style.removeProperty("max-width"); });
@@ -164,10 +166,20 @@ async function holdings(page, key, width, verify) {
     const meta = page.locator("#book-meta");
     if (width < 400) await meta.evaluate(el => { el.style.flexBasis = "100%"; });
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const layoutState = () => page.evaluate(() => {
+      const wrap = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
+      const tools = document.querySelector(".book-tools").getBoundingClientRect();
+      return { wrapTop: Math.round(wrap.top), toolsTop: Math.round(tools.top),
+        toolsHeight: Math.round(tools.height), scrollY: Math.round(scrollY) };
+    });
+    const layoutBefore = await layoutState();
     await trigger.click();
     const menu = page.locator("#book-sort-menu");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await shot("more-sort");
+    const layoutAfterOpen = await layoutState();
+    results[key + "-sort-layout"] = { before: layoutBefore, afterOpen: layoutAfterOpen };
+    if (verify) assert.deepEqual(layoutAfterOpen, layoutBefore, key + " sort menu reflowed the page");
     const options = menu.locator('[role="option"]');
     const last = await options.count() - 1;
     if (verify) {
@@ -186,14 +198,15 @@ async function holdings(page, key, width, verify) {
       return {
         left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
         triggerLeft: button.left, width: r.width, height: r.height, anchorGap: button.right - r.right,
+        placement: el.dataset.placement,
         fits: [...el.querySelectorAll('[role="option"]')].every(o =>
           o.offsetHeight >= 44 && o.scrollWidth <= o.clientWidth + 1),
-        clearsFilters: r.bottom <= document.querySelector("#book-filters").getBoundingClientRect().top,
         separate: r.bottom <= button.top || r.top >= button.bottom,
         overflow: el.scrollWidth - el.clientWidth,
       };
     });
     const wrapped = results[key + "-more-sort"] = await measure();
+    if (verify) assert.deepEqual(await layoutState(), layoutBefore, key + " open sort menu moved layout");
     await menu.locator('[data-value="current_price"]').click();
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -210,9 +223,18 @@ async function holdings(page, key, width, verify) {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
       for (const g of [wrapped, selected]) {
         assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
-          g.fits && (width < 400 ? Math.max(g.left, g.right) <= g.gutter + 1 :
-            Math.abs(g.anchorGap) <= 1 && g.width === 230) &&
-          g.clearsFilters && g.separate && g.overflow <= 1, key + JSON.stringify(g));
+          g.fits && g.overflow <= 1, key + JSON.stringify(g));
+        if (width < 400) {
+          assert.equal(g.placement, "sheet", key + JSON.stringify(g));
+          assert(Math.abs(g.left - g.gutter) <= 1 && Math.abs(g.right - g.gutter) <= 1,
+            key + JSON.stringify(g));
+          assert(g.bottom <= g.gutter + 8, key + JSON.stringify(g));
+        } else {
+          assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
+          assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
+            key + JSON.stringify(g));
+          assert(g.separate, key + JSON.stringify(g));
+        }
       }
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });
@@ -526,7 +548,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         chip: variants(".infl-chip,.infl-tag,.infl-who,.tier,.outcome,.mkt-chip,.tr-chip,.dbt-lbl,.bear-lbl",
           s => [s.fontSize, s.borderRadius, s.borderTopWidth].join("/")),
         filter: variants(".filter-tab", (s, node) =>
-          [node.offsetHeight, node.offsetHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth)].join("/")),
+          [node.offsetHeight, node.offsetHeight - parseFloat(s.borderTopWidth) - parseFloat(s.borderBottomWidth),
+            s.fontSize, s.borderRadius].join("/")),
         dot: variants(".risk-alert .icon", s => s.width + "/" + s.height),
         muted: variants(".muted", s => s.color),
       };
@@ -750,7 +773,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
       for (const [role, expected] of Object.entries({
-        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30",
+        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30/13px/999px",
       })) {
         const values = metrics.roles[role];
         assert(values.every(value => value === expected), key + " " + tab + " " + role + " " + values);

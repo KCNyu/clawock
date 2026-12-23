@@ -6027,9 +6027,19 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 
   // Keyboard open -> ArrowDown -> Enter selects option, sorts table, and returns focus to trigger.
   await btn.focus();
+  const wrapTopBefore = await page.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top);
   await page.keyboard.press("ArrowDown");
   assert.equal(await btn.getAttribute("aria-expanded"), "true");
   assert.equal(await menu.isVisible(), true);
+  assert.equal(await page.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top),
+    wrapTopBefore, "opening the sort menu must not reflow the page");
+  const menuTiming = await menu.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return { duration: parseFloat(cs.animationDuration), placement: el.dataset.placement };
+  });
+  assert(menuTiming.duration > 0 && menuTiming.duration <= 0.15,
+    `sort menu fade must stay <=150ms: ${JSON.stringify(menuTiming)}`);
+  assert(["top", "bottom"].includes(menuTiming.placement), JSON.stringify(menuTiming));
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "ticker");
   await page.keyboard.press("End");
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "pnl_percent");
@@ -6099,8 +6109,21 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   const mBtn = mpage.locator("#book-sort");
   const mBox = await mBtn.boundingBox();
   assert(mBox && mBox.height >= 44 && mBox.width >= 44, `mobile #book-sort must reserve a 44px target, got ${mBox?.height}`);
+  const mSortBorder = await mBtn.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return [cs.borderTopWidth, cs.borderBottomWidth, cs.borderLeftWidth, cs.borderRightWidth,
+      cs.borderTopColor, cs.borderLeftColor, cs.backgroundClip].join("|");
+  });
+  const [btw, bbw, blw, brw, btc, blc, clip] = mSortBorder.split("|");
+  assert([btw, bbw, blw, brw].every(w => w === "1px") && btc === blc &&
+    !/rgba\(0, 0, 0, 0\)|transparent/.test(btc) && !clip.includes("padding-box"),
+  `mobile #book-sort must draw a closed 1px border, got ${mSortBorder}`);
+  const wrapTopMobile = await mpage.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top);
   await mBtn.click();
   await mpage.waitForTimeout(220);
+  assert.equal(await mpage.locator("#book-card .table-wrap").evaluate(el => el.getBoundingClientRect().top),
+    wrapTopMobile, "opening the mobile sort sheet must not reflow the page");
+  assert.equal(await mpage.locator("#book-sort-menu").getAttribute("data-placement"), "sheet");
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
   assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
   const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
@@ -6167,6 +6190,17 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       const filters = document.getElementById("book-filters");
       const fs = getComputedStyle(filters);
       const chips = [...filters.querySelectorAll("button")];
+      const chipStyle = b => {
+        const cs = getComputedStyle(b);
+        const n = b.querySelector(".n");
+        return {
+          height: b.offsetHeight,
+          visual: b.offsetHeight - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth),
+          fontSize: cs.fontSize, radius: cs.borderRadius, background: cs.backgroundColor,
+          numberSize: n ? getComputedStyle(n).fontSize : null,
+          numberColor: n ? getComputedStyle(n).color : null,
+        };
+      };
       const card = document.getElementById("book-card");
       const head = card.querySelector(".card-head");
       const title = head.querySelector("h3");
@@ -6177,6 +6211,10 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       return {
         filtersRadius: fs.borderRadius,
         filtersWrap: fs.flexWrap,
+        filtersBackground: fs.backgroundColor,
+        filtersPaddingLeft: fs.paddingLeft,
+        chipStyles: chips.map(chipStyle),
+        selectedChip: chips.find(b => b.getAttribute("aria-pressed") === "true") ? chipStyle(chips.find(b => b.getAttribute("aria-pressed") === "true")) : null,
         chipHeights: [...new Set(chips.map(b => b.offsetHeight))],
         chipWidths: chips.map(b => b.offsetWidth),
         cardHeadHeight: Math.round(head.getBoundingClientRect().height),
@@ -6199,10 +6237,21 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         cardText: card.innerText,
       };
     });
-    assert.equal(drill.filtersRadius, "10px", label);
-    assert.equal(drill.filtersWrap, "nowrap", label);
-    assert.deepEqual(drill.chipHeights.length, 1, `${label}: filter chips differ in height`);
-    assert(drill.chipHeights[0] >= 44, `${label}: filter chip below 44px`);
+    assert.equal(drill.filtersRadius, "0px", label);
+    assert.equal(drill.filtersWrap, "wrap", label);
+    assert.equal(drill.filtersBackground, "rgba(0, 0, 0, 0)", `${label}: filter track has a background`);
+    assert.equal(drill.filtersPaddingLeft, "0px", `${label}: filter track has padding`);
+    assert.deepEqual(drill.chipHeights.length, 1, `${label}: filter chips differ in hit height`);
+    assert(drill.chipHeights[0] >= 44, `${label}: filter chip below 44px hit`);
+    assert(drill.chipStyles.every(c => c.visual === 30 && c.height === 44),
+      `${label}: filter chip must paint 30px inside a 44px hit area: ${JSON.stringify(drill.chipStyles)}`);
+    assert(drill.chipStyles.every(c => c.fontSize === "13px" && c.numberSize === "13px" && c.radius === "999px"),
+      `${label}: filter chip typography/radius drifted: ${JSON.stringify(drill.chipStyles)}`);
+    assert(drill.selectedChip && drill.selectedChip.background !== "rgba(0, 0, 0, 0)", label);
+    const unselected = drill.chipStyles.filter(c => c.background !== drill.selectedChip.background);
+    assert(unselected.length === drill.chipStyles.length - 1 &&
+      unselected.every(c => c.background !== "rgba(0, 0, 0, 0)" && c.background === unselected[0].background),
+      `${label}: unselected chips need one visible shared button fill: ${JSON.stringify(drill.chipStyles)}`);
     assert(Math.min(...drill.chipWidths) >= 44, `${label}: filter chip narrower than 44px`);
     assert(drill.cardHeadHeight <= 52,
       `${label}: sort control wrapped off the heading row (${drill.cardHeadHeight}px)`);

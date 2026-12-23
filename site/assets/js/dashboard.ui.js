@@ -1418,7 +1418,7 @@
   document.getElementById("refresh-btn").addEventListener("click", () => loadData(true));
 
   (function wireTableScrollEdge() {
-    document.querySelectorAll(".table-wrap, #book-filters").forEach(w => {
+    document.querySelectorAll(".table-wrap").forEach(w => {
       const book = w.closest("#book-card");
       const sync = () => {
         // Rubber-band scrolling can report offsets beyond either edge.
@@ -1897,23 +1897,30 @@
       let activeDir = "";
 
       const isOpen = () => !menu.hidden;
-      const book = root.closest("#book-card");
+      const isBook = !!root.closest("#book-card");
 
       function position() {
         const r = root.getBoundingClientRect();
         const bounds = floatBounds();
         const panel = root.closest(".panel")?.getBoundingClientRect();
         const bar = document.querySelector(".topbar")?.getBoundingClientRect();
+        menu.style.removeProperty("left");
+        menu.style.removeProperty("right");
+        menu.style.removeProperty("maxWidth");
+        menu.style.removeProperty("minWidth");
+        if (isBook && window.matchMedia("(max-width: 600px)").matches) {
+          menu.style.maxHeight = "min(60dvh, 360px)";
+          menu.dataset.placement = "sheet";
+          return;
+        }
         const above = r.top - Math.max(bounds.top, panel?.top || 0, bar?.bottom || 0) - 6;
         const below = Math.min(bounds.bottom, panel?.bottom ?? Infinity) - r.bottom - 6;
         alignFloat(menu, r, bounds);
         menu.style.maxHeight = "";
-        // Prefer the free space above Holdings to leave its filters accessible.
         const height = menu.offsetHeight;
-        const placeAbove = (book && above >= height) || (below < height && above > below);
+        const placeAbove = (isBook && above >= height) || (below < height && above > below);
         const limit = Math.max(0, Math.min(height, placeAbove ? above : below));
         menu.style.maxHeight = limit + "px";
-        book?.style.setProperty("--sort-space", placeAbove ? "0px" : (limit + 6) + "px");
         menu.dataset.placement = placeAbove ? "top" : "bottom";
       }
 
@@ -1978,7 +1985,6 @@
       function close(restoreFocus = false) {
         if (menu.hidden) return;
         menu.hidden = true;
-        book?.style.removeProperty("--sort-space");
         trigger.setAttribute("aria-expanded", "false");
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
       }
