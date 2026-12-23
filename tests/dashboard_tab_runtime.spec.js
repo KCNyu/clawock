@@ -2368,7 +2368,8 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       .getAttribute("data-ticker");
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.getElementById("cw-drawer")?.classList.contains("is-open"));
-    await page.click("table.book-table thead button");
+    if (width <= 900) await page.evaluate(() => document.querySelector("table.book-table thead button").click());
+    else await page.click("table.book-table thead button");
     // A re-render must not drop keyboard focus off the row it rebuilds (#1624).
     const refocused = await page.evaluate((ticker) => {
       const row = document.querySelector(`table.book-table tbody tr.book-row[data-ticker="${ticker}"]`);
@@ -2392,7 +2393,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
         };
       });
       assert.deepEqual(layout, {
-        overflow: 0, clipped: [], visible: 4, background: "rgba(0, 0, 0, 0)",
+        overflow: 0, clipped: [], visible: 5, background: "rgba(0, 0, 0, 0)",
       }, `compact holdings at ${width}px`);
       await context.close();
       continue;
@@ -6086,8 +6087,10 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   assert.equal(await page.locator("#book-table .arr").count(), 0);
   await page.locator('#book-table th[data-sort="today_change_pct"] button').click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForSelector('#book-table .active-sort', { state: "detached" });
-  assert.equal(await menu.locator('[data-value="today_change_pct"]').count(), 0);
+  await page.waitForTimeout(200);
+  assert.equal(await menu.locator('[data-value="today_change_pct"]').count(), 1);
+  assert.equal(await page.locator('#book-table th[data-sort="today_change_pct"]').getAttribute("aria-sort"),
+    "descending");
   await page.setViewportSize({ width: 1440, height: 900 });
 
   // Cmd+K search input suppresses native appearance.
@@ -6227,7 +6230,12 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         statusWidths: statuses.map(s => [s.clientWidth, s.scrollWidth]),
         statusLabels: statuses.map(s => s.innerText.trim()),
         statusHints: statuses.map(s => s.getAttribute("title")),
+        statusFulls: statuses.map(s => {
+          const full = s.parentElement.querySelector(".book-status-full");
+          return full ? { text: full.textContent.trim(), visible: full.offsetWidth > 0 } : null;
+        }).filter(Boolean),
         rowHeights: rows.map(r => r.offsetHeight),
+        tbodyText: document.getElementById("book-tbody").innerText,
         metaText: document.getElementById("book-meta").textContent.trim(),
         heatMeta: document.getElementById("book-heat-meta").textContent.trim(),
         legend: [...document.querySelectorAll(".wc-legend span")]
@@ -6268,8 +6276,16 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: a long verdict label survived in the table: ${JSON.stringify(drill.statusLabels)}`);
     assert(drill.statusLabels.every((t, i) => !drill.statusHints[i] || drill.statusHints[i].length >= t.length),
       `${label}: shortened verdict lost its full title`);
-    assert(drill.rowHeights.every(h => h <= (width <= 430 ? 64 : 52)),
-      `${label}: row height grew: ${JSON.stringify(drill.rowHeights)}`);
+    assert(drill.rowHeights.every(h => h === (width <= 430 ? 76 : 44)),
+      `${label}: row heights are not the fixed tier height: ${JSON.stringify(drill.rowHeights)}`);
+    if (width <= 430) {
+      assert.match(drill.tbodyText, /市值\s*[\d,]+/, `${label}: market value missing on mobile`);
+      assert.match(drill.tbodyText, /当日\s*[+−-]?[\d,.]+%/, `${label}: today move missing on mobile`);
+      assert.match(drill.tbodyText, /累计\s*[+−-]?[\d,.]+%/, `${label}: cumulative P&L missing on mobile`);
+      assert(drill.statusFulls.length > 0 &&
+        drill.statusFulls.every(s => s.visible && drill.tbodyText.includes(s.text)),
+        `${label}: full verdict is not visible on mobile: ${JSON.stringify(drill.statusFulls)}`);
+    }
     assert(drill.heatMeta.startsWith("±") && !drill.heatMeta.includes("色阶参考"),
       `${label}: heat caption still explains the scale: ${drill.heatMeta}`);
     assert.deepEqual(drill.legend.map(x => x.text),

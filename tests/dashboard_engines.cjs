@@ -158,7 +158,8 @@ async function holdings(page, key, width, verify) {
     await page.mouse.move(0, 0);
   }
   const price = page.locator('#book-table th[data-sort="current_price"]');
-  await price.locator("button").click();
+  if (width <= 900) await price.locator("button").evaluate(el => el.click());
+  else await price.locator("button").click();
   await shot("sort");
   if ([375, 390, 1440].includes(width)) {
     const trigger = page.locator("#book-sort");
@@ -183,13 +184,15 @@ async function holdings(page, key, width, verify) {
     const options = menu.locator('[role="option"]');
     const last = await options.count() - 1;
     if (verify) {
-      const visible = page.locator("#book-table th[data-sort]:visible");
+      const visible = page.locator("#book-table thead th[data-sort]");
       assert.deepEqual(await options.evaluateAll(os => os.map(o => o.dataset.value)),
-        await visible.evaluateAll(hs => hs.map(h => h.dataset.sort)), key);
+        await visible.evaluateAll(hs => hs.filter(h => getComputedStyle(h).display !== "none")
+          .map(h => h.dataset.sort)), key);
       assert.equal(await price.getAttribute("aria-sort"), "descending");
       assert.equal(await trigger.innerText(), "价格 / 市值 ↓");
       assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
-      assert(await price.locator(".arr").isVisible());
+      if (width <= 900) assert.equal(await price.locator(".arr").count(), 1, key);
+      else assert(await price.locator(".arr").isVisible(), key);
     }
     const measure = () => menu.evaluate(el => {
       const r = el.getBoundingClientRect();
@@ -255,7 +258,8 @@ async function holdings(page, key, width, verify) {
     if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
     if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
     // Restore the price sort for the row and drawer checks below.
-    await price.locator("button").click();
+    if (width <= 900) await price.locator("button").evaluate(el => el.click());
+    else await price.locator("button").click();
   }
   if (verify) {
     const target = row.locator(".book-status");
@@ -335,17 +339,20 @@ async function holdings(page, key, width, verify) {
       return new Set(colors).size === 4;
     }), key);
     const geometry = await page.locator("#book-table").evaluate(table => {
-      const rect = selector => table.querySelector(selector).getBoundingClientRect();
-      const status = rect("th.book-status"), price = rect('th[data-sort="current_price"] button');
+      const row = table.querySelector(".book-row");
+      const cells = [...row.cells].filter(el => el.offsetWidth);
+      const heads = [...table.querySelectorAll("thead th")].filter(el => el.offsetWidth);
       const center = box => box.y + box.height / 2;
       const right = el => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
-      const cells = [...table.querySelector(".book-row").cells].filter(el => el.offsetWidth);
-      const heads = [...table.querySelectorAll("th")].filter(el => el.offsetWidth);
+      const statusHead = heads.find(th => th.matches(".book-status"));
+      const priceBtn = heads.find(th => th.matches('th[data-sort="current_price"]'))?.querySelector("button");
       return {
-        baseline: Math.abs(center(status) - center(price)),
-        edge: Math.max(...heads.map((th, i) => th.matches(".num[data-sort]")
+        baseline: heads.length && statusHead && priceBtn
+          ? Math.abs(center(statusHead.getBoundingClientRect()) - center(priceBtn.getBoundingClientRect())) : 0,
+        edge: Math.max(0, ...heads.map((th, i) => th.matches(".num[data-sort]") && cells[i]
           ? Math.abs(right(th.querySelector("button")) - right(cells[i])) : 0)),
-        statusWidth: status.width, tickerWidth: cells[0].offsetWidth,
+        statusWidth: heads.length ? statusHead.getBoundingClientRect().width : cells[1].offsetWidth,
+        tickerWidth: cells[0].offsetWidth,
         chipHeight: Math.max(...Array.from(table.querySelectorAll(".matrix-status"), el => el.offsetHeight)),
       };
     });
@@ -356,8 +363,36 @@ async function holdings(page, key, width, verify) {
     assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
     if (width <= 600) {
       assert(styles.filtersInline && styles.names, key);
-      assert(geometry.statusWidth <= 92 && geometry.tickerWidth > geometry.statusWidth, key);
+      assert(geometry.statusWidth >= 120 && geometry.tickerWidth >= 120, key + " " + JSON.stringify(geometry));
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
+    }
+    assert.deepEqual(styles.table.rowHeightSet, [width >= 1024 ? 44 : 76],
+      key + " row heights " + JSON.stringify(styles.table));
+    if (width <= 900) {
+      const card = await page.locator("#book-card").evaluate(card => {
+        const tbody = card.querySelector("#book-tbody");
+        const rows = [...tbody.querySelectorAll(".book-row")];
+        const fields = [".col-price", ".col-session", ".col-pnl"].map(sel => {
+          const el = rows[0]?.querySelector(sel);
+          return el ? { visible: el.offsetWidth > 0, text: el.innerText.replace(/\s+/g, " ").trim() } : null;
+        });
+        const full = [...tbody.querySelectorAll(".book-status-full")].map(el => ({
+          text: el.textContent.trim(), visible: el.offsetWidth > 0 }));
+        return {
+          thead: getComputedStyle(card.querySelector("#book-table thead")).display,
+          text: tbody.innerText, fields, full,
+        };
+      });
+      results[key + "-holdings-card"] = card;
+      assert.equal(card.thead, "none", key);
+      assert(card.fields.every(f => f && f.visible), key + " missing mobile field " + JSON.stringify(card.fields));
+      assert.match(card.fields[0].text, /市值\s*[\d,]+/, key);
+      assert.match(card.fields[1].text, /当日\s*[+−-]?[\d,.]+%/, key);
+      assert.match(card.fields[2].text, /累计\s*[+−-]?[\d,.]+%/, key);
+      assert(card.full.every(f => f.visible && card.text.includes(f.text)),
+        key + " hidden full verdict " + JSON.stringify(card.full));
+      assert.match(card.text, /市值\s*[\d,]+/);
+      assert.match(card.text, /当日\s*[+−-]?[\d,.]+%/);
     }
     if (width >= 1024) {
       assert(styles.table.width <= 960 && styles.table.width <= styles.table.cardWidth + 1,
@@ -366,21 +401,23 @@ async function holdings(page, key, width, verify) {
         key + " header width " + JSON.stringify(styles.table));
       assert(styles.table.inkRatio >= 0.65, key + " ink ratio " + JSON.stringify(styles.table));
       assert(styles.table.headerDataEdge <= 1, key + " header/data edge " + JSON.stringify(styles.table));
-      assert.deepEqual(styles.table.rowHeightSet, [44], key + " row heights " + JSON.stringify(styles.table));
     }
     assert.equal(styles.radius, "14px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
     assert.equal(styles.rule, "1px", key);
     assert(styles.groupInset === 0 && styles.status >= 24, key);
-    assert.equal(styles.session > 0, width >= 1024, key);
-    assert(styles.maxHeight <= (width >= 1024 ? 52 : width >= 768 ? 56 : 64), JSON.stringify(styles));
+    assert(styles.session > 0, key);
     assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.resultHidden, key);
     if (styles.heatHeight) {
       assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
     }
-    assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    if (width <= 900) {
+      assert(await page.locator("#book-sort").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    } else {
+      assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+    }
     assert.equal(styles.chip, "6px", key);
     assert(parseFloat(styles.inset) >= 8 && parseFloat(styles.end) >= 8, key);
     assert.equal(styles.align, "right", key);
