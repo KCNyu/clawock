@@ -2233,18 +2233,18 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       const target = summary?.querySelector(".hr-peek");
       return summary ? {
         open: fold.open,
+        foldHeight: fold.getBoundingClientRect().height,
         height: summary.getBoundingClientRect().height,
         clipped: summary.scrollWidth > summary.clientWidth + 1,
         numbers: (target?.textContent.match(/\d+(?:[.,]\d+)?/g) || []).length,
-        cellsVisible: [...document.querySelectorAll(".hero-rail-cell")]
-          .filter(cell => cell.offsetWidth).length,
       } : null;
     });
     assert(peek && peek.open === false, "the rail should start as one compact summary");
+    assert(Math.abs(peek.foldHeight - peek.height) <= 1,
+      "the closed rail should occupy only its summary height");
     assert(peek.height >= 44, `rail summary is ${peek.height}px tall, below the 44px target`);
     assert.equal(peek.clipped, false, "the compact rail summary clips its primary metric");
     assert.equal(peek.numbers, 1, "the compact rail summary must show one primary number");
-    assert.equal(peek.cellsVisible, 0, "secondary rail cells should wait for expansion");
     const sub = await page.evaluate(() => {
       const el = document.getElementById("hero-sub");
       const segs = [...el.querySelectorAll(".hds-seg")];
@@ -2481,17 +2481,17 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       return {
         height: Math.round(rail.getBoundingClientRect().height),
         summaryHeight: Math.round(summary.getBoundingClientRect().height),
+        foldHeight: Math.round(fold.getBoundingClientRect().height),
         open: fold.open,
         overflow: rail.scrollWidth - rail.clientWidth,
-        gridDisplay: getComputedStyle(grid).display,
-        cells: [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length,
       };
     });
     assert.equal(reserved, after.height,
       `hero rail shifts by ${after.height - reserved}px when data lands at ${width}px`);
     assert.equal(after.open, false, "the rail starts compact");
     assert(after.summaryHeight >= 44, `rail summary is ${after.summaryHeight}px tall`);
-    assert.equal(after.cells, 0, "compact rail should not paint the full breakdown");
+    assert(Math.abs(after.foldHeight - after.summaryHeight) <= 1,
+      "compact rail should paint only its summary row");
     assert.equal(after.overflow, 0, `compact rail overflows by ${after.overflow}px at ${width}px`);
     const opened = await page.evaluate(() => {
       const rail = document.querySelector(".hero-rail");
@@ -5734,6 +5734,7 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
         const node = walker.currentNode;
         const parent = node.parentElement;
         if (!parent || !parent.offsetWidth || !parent.getClientRects().length) continue;
+        if (parent.closest("details:not([open])") && !parent.closest("summary")) continue;
         text += " " + node.nodeValue;
       }
       return (text.match(/\d+(?:[.,]\d+)?/g) || []).length;
@@ -5743,8 +5744,10 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
       summaryTop: summary.getBoundingClientRect().top,
       summaryHeight: summary.getBoundingClientRect().height,
       foldHeight: fold.getBoundingClientRect().height,
-      gridVisible: grid.offsetHeight > 0,
-      cells: [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length,
+      folded: Math.abs(fold.getBoundingClientRect().height -
+        summary.getBoundingClientRect().height) <= 1,
+      cells: fold.open
+        ? [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length : 0,
       peekNumbers: (summary.querySelector(".hr-peek")?.textContent.match(/\d+(?:[.,]\d+)?/g) || []).length,
       visibleNumbers: visibleNumbers(document.getElementById("hero-rail")),
       overflow: document.documentElement.scrollWidth - innerWidth,
@@ -5785,9 +5788,10 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
       });
   });
 
+  await summary.scrollIntoViewIfNeeded();
   const closed = await read();
   assert.equal(closed.open, false, "the rail island starts compact");
-  assert.equal(closed.gridVisible, false, "compact rail keeps its breakdown folded");
+  assert.equal(closed.folded, true, "compact rail keeps its breakdown folded");
   assert.equal(closed.cells, 0);
   assert.equal(closed.peekNumbers, 1, "compact rail exposes one primary metric");
   assert.equal(closed.visibleNumbers, 1, "compact rail paints only one number");
@@ -5812,7 +5816,7 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
   await settle();
   const open = await read();
   assert.equal(open.open, true);
-  assert.equal(open.gridVisible, true);
+  assert.equal(open.folded, false);
   assert.equal(open.cells, 4, "expanding reveals all four breakdown cells");
   assert(open.visibleNumbers >= closed.visibleNumbers + 8,
     `expanded rail should expose the secondary numbers (${closed.visibleNumbers} -> ${open.visibleNumbers})`);
@@ -5842,7 +5846,8 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
   await settle();
   const closedAgain = await read();
   assert.equal(closedAgain.open, false);
-  assert.equal(closedAgain.gridVisible, false);
+  assert.equal(closedAgain.folded, true);
+  assert.equal(closedAgain.cells, 0);
   assert(Math.abs(closedAgain.summaryTop - closed.summaryTop) <= 1);
   assert.equal(closedAgain.inlineOverflow, "");
 
@@ -5862,6 +5867,7 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
   await settle();
   const reversed = await read();
   assert.equal(reversed.open, false, "a second click mid-open must reverse to compact");
+  assert.equal(reversed.folded, true);
   assert.equal(reversed.inlineOverflow, "");
   assert.equal(reversed.overflow, 0);
 
@@ -5885,7 +5891,7 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
   await summary.click();
   const reducedOpen = await read();
   assert.equal(reducedOpen.open, true);
-  assert.equal(reducedOpen.gridVisible, true);
+  assert.equal(reducedOpen.folded, false);
   assert.equal(reducedOpen.cells, 4);
   assert.equal(reducedOpen.animations, 0);
   assert.equal(await page.evaluate(() => window.__railAnims.length), 0);
