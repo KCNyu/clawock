@@ -475,14 +475,21 @@ cards. They run locally via `python3 -m clawock lint-reports` and
 7. **No standalone number lines or duplicate facts
    (`no-orphan-numbers-or-duplicates`)**: rejects number-only lines including
    quantities with units. This is a secondary check on the finished card.
-   Its units come from `report_metrics.SCHEMA`. For scheduled market reports
-   and intraday judgments, the same schema binds exact paths to subjects,
-   metric names, units, formats and table ownership. Only registered numeric
-   references reach the writer. ClaimRenderer checks direct references too,
-   including inline and table uses, list counts and text-backed trigger prices.
-   A missing declaration or subject blocks the claim before expansion and
-   earns no receipt. A standalone reference produces a labeled statement.
-   Whole-line snapshots, citations and action claims use their own contracts.
+   Its units come from `report_metrics.SCHEMA`. The same schema binds exact
+   paths to subjects, metric names, units, formats and table ownership across
+   scheduled market reports, intraday judgments, the morning decision brief
+   and weekly review. Display formats are declared under `/display`; the
+   morning and card renderers consume those declarations instead of local
+   numeric formatters. Whole-line snapshots, action claims and citation-source
+   readings use the same declarations, and handwritten literal detection
+   derives its unit vocabulary from them. A missing declaration or subject
+   blocks the claim before expansion and earns no receipt. Only registered
+   numeric references reach the writer; citation text cannot embed reference
+   tokens. A standalone reference produces a labeled statement.
+   Hand-written decimals, currency amounts, unit-bearing numbers and bare
+   scalar lines are blocked, but plain un-unitized integers or Chinese
+   numerals embedded in a sentence remain outside the structural gate and rely
+   on the writer citing a declared field.
    The linter also rejects
    intra-section duplicate lines, holding quotes repeated verbatim in prose,
    top risk-review ages repeated verbatim in the merged table, and raw

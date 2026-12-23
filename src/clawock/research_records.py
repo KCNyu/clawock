@@ -17,6 +17,8 @@ import json
 import math
 import re
 from pathlib import Path
+
+from clawock import report_metrics
 from urllib.parse import urlsplit, urlunsplit
 
 _SLUG = re.compile(r"[^a-z0-9_-]+")
@@ -171,38 +173,42 @@ def _pct_conflict(claimed: float, actual: float) -> bool:
 def _ctx_tape_subjects(ctx: dict) -> tuple[dict[str, float], dict[str, dict]]:
     """Audited index and holding percentage moves available in `ctx`."""
     indices: dict[str, float] = {}
-    idx = ctx.get("index_direction") or {}
-    if isinstance(idx, dict):
-        for key in ("hstech_pct", "hsi_pct", "spx_pct", "ndx_pct", "dji_pct"):
-            val = idx.get(key)
-            if isinstance(val, (int, float)) and not isinstance(val, bool):
-                indices[key] = float(val)
-
     holdings: dict[str, dict] = {}
     raw_block = str(ctx.get("raw_wechat_block") or "")
     peer_scan = ctx.get("peer_scan") or {}
-    for ticker, row in (ctx.get("holdings") or {}).items():
-        if not isinstance(row, dict):
+    for pointer, measurement in report_metrics.catalog(ctx).items():
+        if not measurement.metric.reading:
             continue
-        pct = row.get("today_change_pct")
-        if not isinstance(pct, (int, float)) or isinstance(pct, bool):
-            continue
-        theme = str(((peer_scan.get(ticker) or {}).get("theme") or ""))
-        name = str(row.get("name") or "")
-        leveraged = any(
-            token in (name + " " + theme + " " + raw_block).lower()
-            for token in ("2x", "2倍", "两倍", "兩倍")
-        ) and (
-            "2倍" in name or "两倍" in name or "2x" in name.lower()
-            or f"**{ticker}**" in raw_block and ("2倍" in raw_block or "两倍" in raw_block)
-            or ticker in {"07226", "07709", "07552", "07200"}
-        )
-        holdings[str(ticker)] = {
-            "pct": float(pct),
-            "name": name,
-            "theme": theme,
-            "leveraged": leveraged,
-        }
+        field = pointer.removeprefix("/ctx/")
+        parts = field.split("/")
+        if parts[0] == "index_direction" and len(parts) == 2:
+            val = (ctx.get("index_direction") or {}).get(parts[1])
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                indices[parts[1]] = float(val)
+        elif parts[0] == "holdings" and len(parts) == 3:
+            ticker = parts[1]
+            row = (ctx.get("holdings") or {}).get(ticker)
+            if not isinstance(row, dict):
+                continue
+            pct = row.get(parts[2])
+            if not isinstance(pct, (int, float)) or isinstance(pct, bool):
+                continue
+            theme = str(((peer_scan.get(ticker) or {}).get("theme") or ""))
+            name = str(row.get("name") or "")
+            leveraged = any(
+                token in (name + " " + theme + " " + raw_block).lower()
+                for token in ("2x", "2倍", "两倍", "兩倍")
+            ) and (
+                "2倍" in name or "两倍" in name or "2x" in name.lower()
+                or f"**{ticker}**" in raw_block and ("2倍" in raw_block or "两倍" in raw_block)
+                or ticker in {"07226", "07709", "07552", "07200"}
+            )
+            holdings[str(ticker)] = {
+                "pct": float(pct),
+                "name": name,
+                "theme": theme,
+                "leveraged": leveraged,
+            }
     for row in ctx.get("anomalies") or []:
         if not isinstance(row, dict) or not row.get("ticker"):
             continue
@@ -312,11 +318,17 @@ def reading_conflicts(record, ctx):
     readings = record.get("readings")
     if not isinstance(readings, list):
         return ["missing_readings: research.readings must be an array"]
-    tape = {f"index_direction/{k}": v for k, v in (ctx.get("index_direction") or {}).items()
-            if k.endswith("_pct")}
-    for ticker, row in (ctx.get("holdings") or {}).items():
-        if isinstance(row, dict) and row.get("ticker", ticker) == ticker and row.get("quote_fresh") is not False:
-            tape[f"holdings/{ticker}/today_change_pct"] = row.get("today_change_pct")
+    tape = {}
+    for pointer, measurement in report_metrics.catalog(ctx).items():
+        if not measurement.metric.reading:
+            continue
+        field = pointer.removeprefix("/ctx/")
+        parent, leaf = field.rsplit("/", 1)
+        row = ctx
+        for part in parent.split("/"):
+            row = row[part]
+        if row.get("ticker", measurement.subject) == measurement.subject and row.get("quote_fresh") is not False:
+            tape[field] = row[leaf]
     seen = set()
     for reading in readings:
         if not isinstance(reading, dict) or set(reading) != {"field", "session", "value_pct"}:

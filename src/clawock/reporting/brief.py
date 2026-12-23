@@ -22,6 +22,9 @@ from __future__ import annotations
 import re
 
 from clawock import prose_claims, report_metrics, research_records
+from clawock.report_metrics import (
+    preview_num as _num, preview_pct as _pct, preview_scalar as _scalar,
+)
 from clawock.harness import report as report_contract
 from clawock.harness.validation import action_scope, mentions_ticker
 
@@ -66,30 +69,6 @@ def _research_matches_ticker(ident: str, row: dict, ticker: str, context: dict) 
     return False
 
 
-def _scalar(value) -> str:
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, float):
-        text = f"{value:.6f}".rstrip("0").rstrip(".")
-        return text or "0"
-    return str(value)
-
-
-def _num(value) -> str:
-    try:
-        return f"{float(value):.6g}"
-    except (TypeError, ValueError):
-        return _scalar(value)
-
-
-def _pct(value, *, signed: bool = True) -> str:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return _scalar(value)
-    return f"{number:+.6g}%" if signed else f"{number:.6g}%"
-
-
 def _confidence_label(value) -> str:
     """Render a [0, 1] model confidence as reader-facing Chinese with unit, never a bare float."""
     try:
@@ -98,14 +77,14 @@ def _confidence_label(value) -> str:
         return ""
     if not (0 <= number <= 1):
         return ""
-    pct = round(number * 100)
+    pct = report_metrics.confidence_pct(number)
     if number >= 0.70:
         band = "信心较高"
     elif number >= 0.50:
         band = "信心中等"
     else:
         band = "信心偏低"
-    return f"{band}（{pct}%）"
+    return f"{band}（{pct}）"
 
 
 def _trim(text, limit: int = 120) -> str:
@@ -478,10 +457,10 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
             )
         if row.get("shares") is not None:
             parts.append(
-                f"{_num(row['shares'])} 股 {refs.token(base + '/shares')}"
+                f"{_num(row['shares'])}{report_metrics.SHARES} {refs.token(base + '/shares')}"
             )
         if row.get("pct") is not None:
-            parts.append(f"{_pct(row['pct'], signed=False)} 仓位 "
+            parts.append(f"{_pct(row['pct'], sign=False)} 仓位 "
                          f"{refs.token(base + '/pct')}")
         if row.get("confidence") is not None:
             conf = _confidence_label(row["confidence"])
@@ -512,7 +491,7 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
         out.append(_join(parts))
     if plan.get("carried_over"):
         out.append(
-            f"- 沿用旧计划 {_num(plan['carried_over'])} 条 "
+            f"- 沿用旧计划 {_num(plan['carried_over'])}{report_metrics.fields_for('plan_context')['carried_over'].unit} "
             f"{refs.token('/ctx/plan_context/carried_over')}"
         )
     return out
@@ -527,7 +506,7 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
         parts = [
             f"- {_scalar(row.get('ticker') or '—')}："
             f"{_RISK_LABELS.get(row.get('type'), '风险')}，已 "
-            f"{_num(row.get('days_open', '—'))} 天 "
+            f"{_num(row.get('days_open', '—'))}{report_metrics.DAYS} "
             f"{refs.token(base + '/days_open')}"
         ]
         for target, ticker in enumerate(row.get("targets") or []):
@@ -549,7 +528,7 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
             f"- 复查 {_scalar(row.get('ticker') or '—')}{why}："
             f"{_scalar(row.get('review_at') or '未定')} "
             f"{refs.token(f'/ctx/risk_followups/rows/{index}/review_at')}，累计 "
-            f"{_num(row.get('recurrence_count', '—'))} 次 "
+            f"{_num(row.get('recurrence_count', '—'))}{report_metrics.TIMES} "
             f"{refs.token(f'/ctx/risk_followups/rows/{index}/recurrence_count')}"
         )
     if not out:

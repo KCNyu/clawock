@@ -55,8 +55,8 @@ def test_structured_plan_and_judgment_check_same_ticker_and_repeat_across_fields
 
 
 def test_structured_drag_rejects_same_number_from_another_field():
-    renderer = prose_claims.ClaimRenderer({**CTX, 'unrelated_pct': 4.4})
-    renderer.render('SPCH 的横盘衰减为每月 [[/ctx/unrelated_pct]]。', '简报')
+    renderer = prose_claims.ClaimRenderer({**CTX, 'move': {'today_change_pct': 4.4}})
+    renderer.render('SPCH 的横盘衰减为每月 [[/ctx/move/today_change_pct]]。', '简报')
     assert any('须引用同票测算字段' in i for i in renderer.issues)
 
 

@@ -1126,21 +1126,7 @@ def lint_intraday_market_parity(hk_text: str, us_text: str) -> list[LintFinding]
 # ── Rule 7: No standalone number-only lines or duplicate lines/facts ─────────
 
 # Secondary check for final cards, including hand-written text. No business inference.
-def bare_scalar_line(line: str) -> bool:
-    payload = line.strip().lstrip('>').strip()
-    if payload.startswith(('- ', '* ', '• ')):
-        payload = payload[2:].strip()
-    payload = payload.strip('*`。 \t').replace('％', '%').replace('−', '-')
-    if not payload or not (payload[0].isdigit() or payload[0] in '+-.'):
-        return False
-    for unit in sorted(report_metrics.units(), key=len, reverse=True):
-        if payload.endswith(unit):
-            payload = payload.removesuffix(unit).rstrip()
-            break
-    try:
-        return Decimal(payload.replace(',', '')).is_finite()
-    except InvalidOperation:
-        return False
+bare_scalar_line = report_metrics.bare_scalar_line
 
 
 _PROSE_QUOTE_ECHO_RE = re.compile(r'^(?:>\s*|-\s+)?([A-Z0-9.-]{2,10})\s+报价\s+([\d.]+)，当日涨跌\s+([+-]?[\d.]+)%$')
