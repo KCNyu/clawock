@@ -31,9 +31,9 @@ for (const weight of [0, 57, 86.64, 100]) {
     const tip = option.tooltip.formatter({data: point, value: point.value});
     assert.ok(tip.includes(ticker === 'TEST' ? '<b>TEST</b>' : '&lt;img onerror=&quot;x&quot;&gt;'));
     assert.ok(!tip.includes('<img'));
-    assert.ok(tip.includes(confidence == null ? 'conf: n/a' : 'conf: 71.0%'));
+    assert.ok(tip.includes(confidence == null ? '信心 —' : '信心 71.0%'));
     assert.equal(point.value[1], confidence == null ? 50 : 71);
-    assert.ok(tip.includes(confidence == null ? 'n_actions: 0' : 'n_actions: 6'));
+    assert.ok(tip.includes(confidence == null ? 'n=0' : 'n=6'));
     assert.ok(option.xAxis.max >= weight / 0.8);
     assert.equal(option.series[0].markArea.data[0][1].xAxis, option.xAxis.max);
   }

@@ -1395,8 +1395,8 @@
         summary.hidden = false;
       } else if (brief.judgment_status === "invalid" || brief.judgment_status === "missing") {
         summary.textContent = brief.judgment_status === "invalid"
-          ? "当日组合判断未通过校验，没有可显示的摘要；简报的数据部分照常。"
-          : "当日组合判断缺失，没有可显示的摘要；简报的数据部分照常。";
+          ? "摘要未通过校验"
+          : "摘要缺失";
         summary.hidden = false;
       }
       if (asOf) {
@@ -1949,7 +1949,7 @@
         if (matchedLabel) {
           const arrow = activeDir === "asc" ? "↑" : "↓";
           const dirText = activeDir === "asc" ? "升序" : "降序";
-          if (labelEl) labelEl.textContent = `${book ? "排序：" : ""}${matchedLabel} ${arrow}`;
+          if (labelEl) labelEl.textContent = `${matchedLabel} ${arrow}`;
           trigger.dataset.active = "true";
           trigger.setAttribute("aria-label", `${fallbackAria}：当前按${matchedLabel}${dirText}`);
         } else {

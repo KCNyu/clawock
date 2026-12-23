@@ -218,7 +218,7 @@ layout: null
       <div class="card hero-deck">
         <div class="hero-deck-lead">
           <div class="hero-deck-copy">
-          <div class="overview-card-kicker">总盈亏 · USD 等值</div>
+          <div class="overview-card-kicker">总盈亏 · USD</div>
           <div class="hero-deck-pnl" id="hero-pnl">—</div>
           <!-- 拆解行与出处行在宽屏共用一行：主数左对齐后，卡片右侧本来是一大片
                空白，读起来像「没填满的表格格子」而不是留白。出处行靠右锚住右缘，
@@ -298,7 +298,7 @@ layout: null
         </div>
         <p class="latest-brief-summary" id="latest-brief-summary" hidden></p>
         <div class="latest-brief-links">
-          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">阅读最新简报 →</a>
+          <a class="latest-brief-primary" id="latest-brief-link" href="briefs.html">最新简报 →</a>
           <a href="briefs.html">全部简报</a>
         </div>
       </section>
@@ -330,13 +330,13 @@ layout: null
       </div>
 
       <div class="workflow-rail" aria-label="决策闭环">
-        <div class="wf-node" data-step="evidence"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-layers"/></svg><span>证据</span><em>来源留痕</em></div>
+        <div class="wf-node" data-step="evidence"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-layers"/></svg><span>证据</span></div>
         <span class="wf-link" aria-hidden="true"></span>
-        <div class="wf-node" data-step="oppose"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-scale"/></svg><span>反方</span><em>多空对辩</em></div>
+        <div class="wf-node" data-step="oppose"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-scale"/></svg><span>反方</span></div>
         <span class="wf-link" aria-hidden="true"></span>
-        <div class="wf-node" data-step="reconcile"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-ledger"/></svg><span>对账</span><em>代码结算</em></div>
+        <div class="wf-node" data-step="reconcile"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-ledger"/></svg><span>对账</span></div>
         <span class="wf-link" aria-hidden="true"></span>
-        <div class="wf-node" data-step="improve"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-spark"/></svg><span>改进</span><em>校准闭环</em></div>
+        <div class="wf-node" data-step="improve"><svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-spark"/></svg><span>改进</span></div>
       </div>
 
       <!-- 系统与站点健康：数据健康（数据面/体检/成品/定时任务）与搜索可见性同属运行可观测面，
@@ -374,7 +374,7 @@ layout: null
 
     </div>
 
-    <details class="reading-fold"><summary>组合账本、历史盈亏与黄金定投</summary>
+    <details class="reading-fold"><summary>账本与黄金定投</summary>
       <section class="hero-section" id="portfolio-review">
       <div class="card-head"><h3>组合账本</h3></div>
       <div id="portfolio-legs"></div>
@@ -409,7 +409,7 @@ layout: null
         <span class="muted u-type-xs" id="book-meta"></span>
         <div class="cw-select" data-select="book-sort">
           <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
-            <span class="cw-select-label">排序：需处理优先</span>
+            <span class="cw-select-label">需处理优先</span>
             <svg class="cw-select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
           </button>
           <ul id="book-sort-menu" class="cw-select-menu" role="listbox" aria-label="持仓排序" hidden></ul>
@@ -459,34 +459,34 @@ layout: null
     <!-- 仓位 × 信心散点图默认可见（不再藏进折叠），点选气泡或表格行从右侧抽屉展开证据 -->
     <div id="book-structure-card">
       <div class="card-head">
-        <h3>仓位 × 信心 <span class="muted card-head-note">市场内权重</span></h3>
+        <h3>仓位 × 信心</h3>
       </div>
       <div class="sub-block">
         <div id="chart-weight-conf" class="wc-chart-box"></div>
         <p class="chart-hint" id="wc-unlabelled" hidden></p>
         <div class="wc-legend">
-          <span class="lg-high">高风险（仓位 ≥20%，信心 &lt;0.65）</span>
-          <span class="lg-conv">高信心重仓（仓位 ≥20%，信心 ≥0.65）</span>
-          <span class="lg-low">低信心轻仓（仓位 &lt;20%，信心 &lt;0.65）</span>
-          <span class="lg-com">高信心轻仓（仓位 &lt;20%，信心 ≥0.65）</span>
-          <span class="lg-nod">暂无已结算决策</span>
+          <span class="lg-high" title="仓位 ≥20%，信心 &lt;0.65" aria-label="高风险：仓位 ≥20%，信心 &lt;0.65">高风险</span>
+          <span class="lg-conv" title="仓位 ≥20%，信心 ≥0.65" aria-label="高信心重仓：仓位 ≥20%，信心 ≥0.65">高信心重仓</span>
+          <span class="lg-low" title="仓位 &lt;20%，信心 &lt;0.65" aria-label="低信心轻仓：仓位 &lt;20%，信心 &lt;0.65">低信心轻仓</span>
+          <span class="lg-com" title="仓位 &lt;20%，信心 ≥0.65" aria-label="高信心轻仓：仓位 &lt;20%，信心 ≥0.65">高信心轻仓</span>
+          <span class="lg-nod" title="暂无已结算决策" aria-label="未结算：暂无已结算决策">未结算</span>
         </div>
       </div>
     </div>
 
-    <details class="reading-fold" id="changes"><summary>今日异动、加仓进度与政策模拟</summary>
+    <details class="reading-fold" id="changes"><summary>异动 · 加仓 · 模拟</summary>
       <div class="reading-section" id="today-action-card">
           <div class="card-head"><h3>今日异动</h3></div>
           <div class="sub-block" id="movers-card">
             <div class="sub-block-head">涨跌 ≥3%</div>
             <div class="movers-scroll" id="movers-scroll">
-              <div class="empty-state">今日暂无涨跌达到 3% 的标的。</div>
+              <div class="empty-state">无</div>
             </div>
           </div>
           <div class="sub-block" id="anomalies-card">
             <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
             <div class="anomaly-list" id="anomaly-list">
-              <div class="empty-state">未发现异常。</div>
+              <div class="empty-state">无</div>
             </div>
           </div>
         </div>
@@ -498,7 +498,7 @@ layout: null
         <div class="card-head">
           <h3>加仓进度 <span class="badge muted" id="add-campaign-status">—</span></h3>
         </div>
-        <div id="add-campaign-body"><div class="empty-state">简报待更新</div></div>
+        <div id="add-campaign-body"><div class="empty-state">待更新</div></div>
         <div id="add-campaign-evidence"></div>
       </div>
 
@@ -506,12 +506,11 @@ layout: null
         <button type="button" class="shadow-toggle btn btn--secondary btn--block" id="shadow-portfolio-toggle"
                 aria-expanded="false" aria-controls="shadow-portfolio-expanded">
           <span class="shadow-toggle-title">政策模拟</span>
-          <span class="shadow-summary" id="shadow-portfolio-summary">模拟·非实盘 · USD差 — · HKD差 — · real — / assumed — / skipped —</span>
+          <span class="shadow-summary" id="shadow-portfolio-summary">USD差 — · HKD差 —</span>
         </button>
         <div class="shadow-expanded disclosure-tray" id="shadow-portfolio-expanded" hidden inert>
-          <div class="shadow-sim-label">模拟·非实盘</div>
-          <p class="shadow-estimand"><b id="shadow-estimand-headline">跟随全部已触发建议的政策模拟 vs 同起点买入持有；累计差=模拟 timing alpha（毛）</b></p>
-          <p class="shadow-estimand">毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 <code>config/cost-model.json</code>。</p>
+          <p class="shadow-estimand"><b id="shadow-estimand-headline">累计差=模拟 timing alpha（毛）</b></p>
+          <p class="shadow-estimand" title="毛额按数量 × 成交价计算，不计成本。净额在同一回放中扣除预设佣金与半点差，未计冲击成本。预注册假设见随每个净值发布的 config/cost-model.json。">毛额不计成本；净额扣佣金与点差。</p>
           <div class="empty-state" id="shadow-portfolio-empty">策略回测样本不足</div>
           <div class="shadow-coverage-note" id="shadow-coverage-note" style="display:none"></div>
           <div id="shadow-portfolio-content" style="display:none">
@@ -535,25 +534,25 @@ layout: null
             </div>
             <div class="shadow-fill-grid">
               <div class="shadow-stat">
-                <div class="lbl">real_trade</div>
+                <div class="lbl">真实成交</div>
                 <div class="val" id="shadow-fill-real">0</div>
               </div>
               <div class="shadow-stat">
-                <div class="lbl">ohlc_assumption</div>
+                <div class="lbl">OHLC 假设</div>
                 <div class="val" id="shadow-fill-ohlc">0</div>
               </div>
               <div class="shadow-stat">
-                <div class="lbl">canonical_close_fallback</div>
+                <div class="lbl">收盘兜底</div>
                 <div class="val" id="shadow-fill-close">0</div>
               </div>
               <div class="shadow-stat skipped">
-                <div class="lbl">skipped</div>
+                <div class="lbl">跳过</div>
                 <div class="val" id="shadow-fill-skipped">0</div>
               </div>
             </div>
             <div class="shadow-constraint-note" id="shadow-constraint-note"></div>
-            <div class="shadow-limitations">
-              USD 与 HKD 分图展示，不合并、不做跨币种裸加。政策模拟并非真实账户业绩；未执行建议也会按库存、现金和成交价约束进入模拟。Canonical 行情为不复权，缺少权威拆股/股息调整，长期买入持有基线可能有偏。
+            <div class="shadow-limitations" title="USD 与 HKD 分图展示，不合并、不做跨币种裸加。政策模拟并非真实账户业绩；未执行建议也会按库存、现金和成交价约束进入模拟。Canonical 行情为不复权，缺少权威拆股/股息调整，长期买入持有基线可能有偏。">
+              USD/HKD 分图；模拟非实盘；canonical 未复权。
               <span id="shadow-asof"></span>
             </div>
           </div>
