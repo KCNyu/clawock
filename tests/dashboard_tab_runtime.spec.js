@@ -2227,6 +2227,24 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await stubLiveOrigin(page);
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
+    const peek = await page.evaluate(() => {
+      const summary = document.querySelector("#hero-rail summary");
+      const fold = summary?.closest("details");
+      const target = summary?.querySelector(".hr-peek");
+      return summary ? {
+        open: fold.open,
+        height: summary.getBoundingClientRect().height,
+        clipped: summary.scrollWidth > summary.clientWidth + 1,
+        numbers: (target?.textContent.match(/\d+(?:[.,]\d+)?/g) || []).length,
+        cellsVisible: [...document.querySelectorAll(".hero-rail-cell")]
+          .filter(cell => cell.offsetWidth).length,
+      } : null;
+    });
+    assert(peek && peek.open === false, "the rail should start as one compact summary");
+    assert(peek.height >= 44, `rail summary is ${peek.height}px tall, below the 44px target`);
+    assert.equal(peek.clipped, false, "the compact rail summary clips its primary metric");
+    assert.equal(peek.numbers, 1, "the compact rail summary must show one primary number");
+    assert.equal(peek.cellsVisible, 0, "secondary rail cells should wait for expansion");
     const sub = await page.evaluate(() => {
       const el = document.getElementById("hero-sub");
       const segs = [...el.querySelectorAll(".hds-seg")];
@@ -2296,6 +2314,11 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
 
     // 统计轨每一格的说明行同理：它们带着样本量和「未能核验」的条数，
     // nowrap + ellipsis 一挤就把这些数字整段吃掉。
+    await page.locator("#hero-rail summary").click();
+    await page.waitForFunction(() => {
+      const fold = document.querySelector("#hero-rail details");
+      return fold?.open && fold.getAnimations().length === 0 && fold.style.overflow === "";
+    });
     const caps = await page.evaluate(() => [...document.querySelectorAll(".hero-rail .rc-cap, .hero-today .rc-cap")]
       .filter(c => c.scrollWidth > c.clientWidth + 1).map(c => c.textContent));
     assert.deepEqual(caps, [], "a hero rail caption is truncated at 390px");
@@ -2437,7 +2460,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
   // (0.26 -> 0.04)。这里量的是「预留 == 实测」，比断言一个 CLS 数字稳。
   // 六格 → 四格 → 今日搬进自己那一行后是美股/港股/距峰值/遵守率四格。
   // 这条闸量的从来不是格数本身，而是「预留 == 实测」，格数只是用来钉住
-  // 某次改版没有把断点改塌。
+  // 某次改版没有把断点改塌。紧凑态只占一行，展开后才显示四格。
   for (const [width, expectCols] of [[390, 2], [900, 4], [1440, 4]]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
@@ -2452,14 +2475,44 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
       null, { timeout: 5000 });
     const after = await page.evaluate(() => {
       const rail = document.querySelector(".hero-rail");
+      const fold = rail.querySelector("details");
+      const summary = rail.querySelector("summary");
+      const grid = rail.querySelector(".hero-rail-grid");
       return {
         height: Math.round(rail.getBoundingClientRect().height),
-        cols: getComputedStyle(rail).gridTemplateColumns.split(" ").length,
+        summaryHeight: Math.round(summary.getBoundingClientRect().height),
+        open: fold.open,
+        overflow: rail.scrollWidth - rail.clientWidth,
+        gridDisplay: getComputedStyle(grid).display,
+        cells: [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length,
       };
     });
-    assert.equal(after.cols, expectCols, `hero rail column count changed at ${width}px`);
     assert.equal(reserved, after.height,
       `hero rail shifts by ${after.height - reserved}px when data lands at ${width}px`);
+    assert.equal(after.open, false, "the rail starts compact");
+    assert(after.summaryHeight >= 44, `rail summary is ${after.summaryHeight}px tall`);
+    assert.equal(after.cells, 0, "compact rail should not paint the full breakdown");
+    assert.equal(after.overflow, 0, `compact rail overflows by ${after.overflow}px at ${width}px`);
+    const opened = await page.evaluate(() => {
+      const rail = document.querySelector(".hero-rail");
+      const fold = rail.querySelector("details");
+      const grid = rail.querySelector(".hero-rail-grid");
+      fold.open = true;
+      return {
+        cols: getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+        cells: [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length,
+        height: Math.round(rail.getBoundingClientRect().height),
+        overflow: rail.scrollWidth - rail.clientWidth,
+        clipped: [...grid.querySelectorAll(".hero-rail-cell, .hero-rail-d, .rc-cap")]
+          .filter(el => el.offsetWidth && el.scrollWidth > el.clientWidth + 1)
+          .map(el => el.textContent.trim()),
+      };
+    });
+    assert.equal(opened.cols, expectCols, `hero rail column count changed at ${width}px`);
+    assert.equal(opened.cells, 4, "expanding the rail should reveal all four breakdowns");
+    assert(opened.height > after.height, `expanding the rail should reveal more than the ${after.height}px summary`);
+    assert.equal(opened.overflow, 0, `expanded rail overflows by ${opened.overflow}px at ${width}px`);
+    assert.deepEqual(opened.clipped, [], `expanded rail truncates at ${width}px`);
 
     // 每日盈亏柱必须整体落在自己的槽位容器里：柱子按槽位中心对齐后，首末
     // 柱两侧各留半个槽位。此前 left:i/n 把第一根柱的中心压在容器左缘，
@@ -5659,6 +5712,212 @@ async function testPeerDivergenceNamesEachQuoteSession(browser, base) {
   await page.close();
 }
 
+async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
+  const errors = [];
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, reducedMotion: "no-preference",
+  });
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  await stubLiveOrigin(page);
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  const summary = page.locator("#hero-rail summary");
+  const read = () => page.evaluate(() => {
+    const fold = document.querySelector("#hero-rail details");
+    const summary = fold.querySelector("summary");
+    const grid = fold.querySelector(".hero-rail-grid");
+    const visibleNumbers = root => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let text = "";
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const parent = node.parentElement;
+        if (!parent || !parent.offsetWidth || !parent.getClientRects().length) continue;
+        text += " " + node.nodeValue;
+      }
+      return (text.match(/\d+(?:[.,]\d+)?/g) || []).length;
+    };
+    return {
+      open: fold.open,
+      summaryTop: summary.getBoundingClientRect().top,
+      summaryHeight: summary.getBoundingClientRect().height,
+      foldHeight: fold.getBoundingClientRect().height,
+      gridVisible: grid.offsetHeight > 0,
+      cells: [...grid.querySelectorAll(".hero-rail-cell")].filter(cell => cell.offsetWidth).length,
+      peekNumbers: (summary.querySelector(".hr-peek")?.textContent.match(/\d+(?:[.,]\d+)?/g) || []).length,
+      visibleNumbers: visibleNumbers(document.getElementById("hero-rail")),
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      animations: fold.getAnimations().length,
+      inlineOverflow: fold.style.overflow,
+      focus: document.activeElement === summary,
+    };
+  });
+  const settle = () => page.waitForFunction(() => {
+    const fold = document.querySelector("#hero-rail details");
+    return fold && fold.getAnimations().length === 0 && fold.style.overflow === "";
+  });
+  const summaryContrast = () => page.evaluate(() => {
+    const parse = value => {
+      const match = value.match(/rgba?\(([^)]+)\)/);
+      if (!match) return null;
+      const parts = match[1].split(",").map(Number);
+      return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+    };
+    const luminance = ([r, g, b]) => {
+      const channel = value => {
+        value /= 255;
+        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    };
+    const summary = document.querySelector("#hero-rail summary");
+    const background = parse(getComputedStyle(summary).backgroundColor);
+    return [...summary.querySelectorAll("*")]
+      .filter(el => el.children.length === 0 && el.textContent.trim() && el.offsetWidth)
+      .map(el => {
+        const foreground = parse(getComputedStyle(el).color);
+        const la = luminance(foreground), lb = luminance(background);
+        return {
+          text: el.textContent.trim(),
+          ratio: (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05),
+        };
+      });
+  });
+
+  const closed = await read();
+  assert.equal(closed.open, false, "the rail island starts compact");
+  assert.equal(closed.gridVisible, false, "compact rail keeps its breakdown folded");
+  assert.equal(closed.cells, 0);
+  assert.equal(closed.peekNumbers, 1, "compact rail exposes one primary metric");
+  assert.equal(closed.visibleNumbers, 1, "compact rail paints only one number");
+  assert(closed.summaryHeight >= 44, `rail summary is ${closed.summaryHeight}px tall`);
+  let ratios = await summaryContrast();
+  assert(ratios.length >= 3 && ratios.every(row => row.ratio >= 4.5),
+    "dark rail summary contrast: " + JSON.stringify(ratios));
+
+  // Keyboard opens it. Instrument the WAAPI call so the morph is measured,
+  // not inferred from a class name.
+  await page.evaluate(() => {
+    const fold = document.querySelector("#hero-rail details");
+    window.__railAnims = [];
+    const native = fold.animate.bind(fold);
+    fold.animate = (frames, options) => {
+      window.__railAnims.push({ frames, options });
+      return native(frames, options);
+    };
+  });
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await settle();
+  const open = await read();
+  assert.equal(open.open, true);
+  assert.equal(open.gridVisible, true);
+  assert.equal(open.cells, 4, "expanding reveals all four breakdown cells");
+  assert(open.visibleNumbers >= closed.visibleNumbers + 8,
+    `expanded rail should expose the secondary numbers (${closed.visibleNumbers} -> ${open.visibleNumbers})`);
+  assert.equal(open.focus, true, "focus stays on the summary after keyboard open");
+  assert(Math.abs(open.summaryTop - closed.summaryTop) <= 1, "expanding moves the summary");
+  assert(open.foldHeight > closed.foldHeight);
+  assert.equal(open.overflow, 0);
+  assert.equal(open.inlineOverflow, "");
+  const anims = await page.evaluate(() => window.__railAnims);
+  assert.equal(anims.length, 1, "the morph runs one in-place height animation");
+  assert(anims[0].options.duration <= 250, "morph duration exceeds the 250ms cap");
+  assert(/linear\(|cubic-bezier/.test(anims[0].options.easing), "morph must read an easing token");
+  ratios = await summaryContrast();
+  assert(ratios.length >= 2 && ratios.every(row => row.ratio >= 4.5),
+    "dark open summary contrast: " + JSON.stringify(ratios));
+
+  // A refresh re-render keeps the open state and the summary focus.
+  await summary.focus();
+  await page.evaluate(() => { refreshTab("hero"); });
+  await settle();
+  const persisted = await read();
+  assert.equal(persisted.open, true, "re-render collapses the rail");
+  assert.equal(persisted.gridVisible, true);
+  assert.equal(persisted.focus, true, "re-render drops focus from the rail summary");
+
+  await summary.click();
+  await settle();
+  const closedAgain = await read();
+  assert.equal(closedAgain.open, false);
+  assert.equal(closedAgain.gridVisible, false);
+  assert(Math.abs(closedAgain.summaryTop - closed.summaryTop) <= 1);
+  assert.equal(closedAgain.inlineOverflow, "");
+
+  // Reversing mid-morph ends in the compact state without a stuck inline height.
+  await page.evaluate(() => {
+    const fold = document.querySelector("#hero-rail details");
+    window.__railAnims = [];
+    const native = fold.animate.bind(fold);
+    fold.animate = (frames, options) => {
+      window.__railAnims.push(options);
+      return native(frames, options);
+    };
+    const button = document.querySelector("#hero-rail summary");
+    button.click();
+    button.click();
+  });
+  await settle();
+  const reversed = await read();
+  assert.equal(reversed.open, false, "a second click mid-open must reverse to compact");
+  assert.equal(reversed.inlineOverflow, "");
+  assert.equal(reversed.overflow, 0);
+
+  // Light theme contrast for the summary.
+  await page.emulateMedia({ colorScheme: "light" });
+  ratios = await summaryContrast();
+  assert(ratios.length >= 3 && ratios.every(row => row.ratio >= 4.5),
+    "light rail summary contrast: " + JSON.stringify(ratios));
+
+  // Reduced motion: no animation, information still reachable.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => {
+    const fold = document.querySelector("#hero-rail details");
+    window.__railAnims = [];
+    const native = fold.animate.bind(fold);
+    fold.animate = (frames, options) => {
+      window.__railAnims.push(options);
+      return native(frames, options);
+    };
+  });
+  await summary.click();
+  const reducedOpen = await read();
+  assert.equal(reducedOpen.open, true);
+  assert.equal(reducedOpen.gridVisible, true);
+  assert.equal(reducedOpen.cells, 4);
+  assert.equal(reducedOpen.animations, 0);
+  assert.equal(await page.evaluate(() => window.__railAnims.length), 0);
+  await summary.click();
+  assert.equal((await read()).open, false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  // Without WAAPI (or our binding), the native details element still toggles.
+  const fallback = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await fallback.addInitScript(() => { Element.prototype.animate = undefined; });
+  await stubLiveOrigin(fallback);
+  await fallback.goto(base, { waitUntil: "networkidle" });
+  await waitForData(fallback);
+  await fallback.locator("#hero-rail summary").click();
+  const nativeOpen = await fallback.evaluate(() => {
+    const fold = document.querySelector("#hero-rail details");
+    return {
+      open: fold.open,
+      visible: fold.querySelector(".hero-rail-grid").offsetHeight > 0,
+      overflow: document.documentElement.scrollWidth - innerWidth,
+    };
+  });
+  assert.equal(nativeOpen.open, true);
+  assert.equal(nativeOpen.visible, true);
+  assert.equal(nativeOpen.overflow, 0);
+  await fallback.locator("#hero-rail summary").click();
+  assert.equal(await fallback.locator("#hero-rail details").evaluate(fold => fold.open), false);
+  await fallback.close();
+}
+
 async function testDashboardTraysKeepTheirSummariesAnchored(browser, base) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await stubLiveOrigin(page);
@@ -5861,6 +6120,8 @@ async function main() {
   try {
     await run("testDashboardTraysKeepTheirSummariesAnchored", () =>
       testDashboardTraysKeepTheirSummariesAnchored(browser, base));
+    await run("testOverviewRailIslandMorphsCompactAndExpanded", () =>
+      testOverviewRailIslandMorphsCompactAndExpanded(browser, base));
     await run("testGoldHistoryDetailsExpandFromOneLine", () => testGoldHistoryDetailsExpandFromOneLine(browser, base));
     await run("testSessionMoneyAndPassiveCoverageAreExplicit", () => testSessionMoneyAndPassiveCoverageAreExplicit(browser, base));
     await run("testBenchmarkScoresShowBothDenominators", () => testBenchmarkScoresShowBothDenominators(browser, base));

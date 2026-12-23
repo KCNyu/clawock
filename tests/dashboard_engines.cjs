@@ -532,6 +532,103 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       document.scrollingElement.scrollTop = 0;
       document.querySelector(".panel.active").scrollTop = 0;
     });
+    if (tab === "hero") {
+    const countNumbers = await page.evaluate(() => {
+      const panel = document.getElementById("panel-hero");
+      const count = (root, firstScreenOnly) => {
+        let total = 0;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const el = node.parentElement;
+          if (!el || !el.offsetWidth || !el.getClientRects().length) continue;
+          if (el.closest("details:not([open])") && !el.closest("summary")) continue;
+          if (firstScreenOnly) {
+            const rect = el.getBoundingClientRect();
+            if (rect.bottom <= 0 || rect.top >= innerHeight) continue;
+          }
+          total += (node.nodeValue.match(/\d[\d,.]*/g) || []).length;
+        }
+        return total;
+      };
+      const rail = document.getElementById("hero-rail");
+      return {
+        viewport: count(panel, true),
+        heroDeck: count(panel.querySelector(".hero-deck"), false),
+        rail: count(rail, false),
+      };
+    });
+    results[key + "-hero-numbers"] = countNumbers;
+    if (tab === "hero" && phase === "after") {
+      assert(countNumbers.rail <= 2,
+        `${key} compact rail still paints ${countNumbers.rail} numbers`);
+      await page.locator("#hero-rail summary").scrollIntoViewIfNeeded();
+      const closed = await page.evaluate(() => {
+        const fold = document.querySelector("#hero-rail details");
+        const summary = fold.querySelector("summary");
+        return {
+          top: summary.getBoundingClientRect().top,
+          summaryHeight: summary.getBoundingClientRect().height,
+          height: fold.getBoundingClientRect().height,
+          open: fold.open,
+        };
+      });
+      assert.equal(closed.open, false, `${key} rail starts collapsed`);
+      assert(closed.summaryHeight >= 44, `${key} rail summary target ${closed.summaryHeight}px`);
+      await page.locator("#hero-rail summary").click();
+      await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const expanded = await page.evaluate(() => {
+        const fold = document.querySelector("#hero-rail details");
+        const summary = fold.querySelector("summary");
+        const grid = fold.querySelector(".hero-rail-grid");
+        let numbers = 0;
+        const walker = document.createTreeWalker(
+          document.getElementById("hero-rail"), NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const el = node.parentElement;
+          if (!el || !el.offsetWidth || !el.getClientRects().length) continue;
+          if (el.closest("details:not([open])") && !el.closest("summary")) continue;
+          numbers += (node.nodeValue.match(/\d[\d,.]*/g) || []).length;
+        }
+        return {
+          open: fold.open,
+          top: summary.getBoundingClientRect().top,
+          height: fold.getBoundingClientRect().height,
+          cells: [...grid.querySelectorAll(".hero-rail-cell")]
+            .filter(cell => cell.offsetWidth).length,
+          numbers,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      results[key + "-hero-expanded"] = {
+        closed,
+        expanded,
+        deltaNumbers: expanded.numbers - countNumbers.rail,
+      };
+      if ([375, 390, 1440].includes(width)) {
+        await page.screenshot({
+          path: out + "/" + key + "-hero-expanded.png", animations: "disabled",
+        });
+      }
+      assert(expanded.open && expanded.cells === 4, `${key} rail did not expand`);
+      assert(expanded.height > closed.height, `${key} rail did not grow`);
+      assert(Math.abs(expanded.top - closed.top) <= 1, `${key} rail summary moved on expand`);
+      assert(expanded.overflow <= 1, `${key} expanded rail overflows`);
+      assert(expanded.numbers > countNumbers.rail + 8,
+        `${key} expanded rail kept too few numbers`);
+      await page.locator("#hero-rail summary").click();
+      await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert(await page.locator("#hero-rail details").evaluate(fold => !fold.open),
+        `${key} rail did not close`);
+      await page.evaluate(() => {
+        document.scrollingElement.scrollTop = 0;
+        document.querySelector(".panel.active").scrollTop = 0;
+      });
+    }
+    }
     if (phase === "before") continue;
     if (["risk", "market", "plan", "reflect"].includes(tab)) {
       const groups = page.locator("#panel-" + tab + " .section-group");

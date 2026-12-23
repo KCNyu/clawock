@@ -810,6 +810,7 @@
     const shareHk = (has(hk.value_hkd) && has(bookUsd) && fx && bookUsd > 0)
       ? (hk.value_hkd / fx) / bookUsd * 100 : null;
     let peakCell = null;
+    let peakDd = null;
     if (ptsAll.length >= 3) {
       let hi = -Infinity, hiAt = "", lo = Infinity;
       ptsAll.forEach(p => {
@@ -818,6 +819,7 @@
       });
       const nowV = ptsAll[ptsAll.length - 1].v;
       const dd = nowV - hi;
+      peakDd = dd;
       const span = hi - lo;
       const recov = span > 0 ? Math.max(0, Math.min(100, (nowV - lo) / span * 100)) : null;
       const recovTxt = recov == null ? "" : ` · 修复 ${fixed(recov, 0)}%`;
@@ -826,7 +828,7 @@
         metaLine(`峰值 ${heroMoney(hi, "USD")}`),
         railMeter(recov, `峰值日 ${String(hiAt || "").slice(5)}${recovTxt}`), "", pnlClass(dd));
     }
-    railEl.innerHTML = `<h4>分项指标</h4>` + [
+    const railCells = [
       cell("美股", "USD", fmtMoney(us.value_usd, "USD"),
         deltaLine(heroMoney(us.pnl_usd, "USD"), fmtPct(us.pnl_pct, 1), pnlClass(us.pnl_usd)),
         railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us", pnlClass(us.pnl_usd)),
@@ -840,7 +842,28 @@
           `主动 call · n=${activeExec.known == null ? DASH : activeExec.known}`
           + (activeExec.stranded ? ` · ${activeExec.stranded} 未能核验` : "")
           + (activeExec.pending ? ` · ${activeExec.pending} 待核验` : "")), "", "accent"),
-    ].filter(Boolean).join("");
+    ].filter(Boolean);
+    const peek = peakCell
+      ? { label: "距峰值", unit: "USD", value: heroMoney(peakDd, "USD"), tone: pnlClass(peakDd) }
+      : { label: "美股", unit: "USD", value: fmtMoney(us.value_usd, "USD"), tone: pnlClass(us.pnl_usd) };
+    const prevFold = railEl.querySelector("details.hero-rail-island");
+    const railWasOpen = prevFold
+      ? (prevFold._railAnim ? prevFold.dataset.railOpen === "1" : prevFold.open) : false;
+    const railHadFocus = !!prevFold && document.activeElement === prevFold.querySelector("summary");
+    railEl.innerHTML =
+      `<details class="hero-rail-island"${railWasOpen ? " open" : ""}>`
+      + `<summary><span class="hero-rail-k">分项指标</span>`
+      + `<span class="hr-peek"><span class="hero-rail-k">${peek.label}</span>`
+      + `<span class="hero-rail-v ${peek.tone}">${peek.value}</span>`
+      + `<span class="hero-rail-u">${peek.unit}</span></span>`
+      + `<span class="hr-open">展开</span><span class="hr-close">收起</span></summary>`
+      + `<div class="hero-rail-grid">${railCells.join("")}</div></details>`;
+    const fold = railEl.querySelector("details.hero-rail-island");
+    if (fold) {
+      fold.open = railWasOpen;
+      hydrateHeroRailIsland(fold);
+      if (railHadFocus) fold.querySelector("summary")?.focus({ preventScroll: true });
+    }
 
     const todayEl = document.getElementById("hero-today");
     if (todayEl) {
@@ -868,6 +891,62 @@
     }
 
     renderHeroSpark(totalUsd, ptsAll);
+  }
+
+  function hydrateHeroRailIsland(fold) {
+    if (!fold || fold.dataset.bound) return;
+    fold.dataset.bound = "1";
+    const summary = fold.querySelector("summary");
+    if (!summary) return;
+    const sync = () => { fold.dataset.railOpen = fold.open ? "1" : "0"; };
+    sync();
+    fold.addEventListener("toggle", () => { if (!fold._railAnim) sync(); });
+    summary.addEventListener("click", e => {
+      if (e.target.closest("a,button")) return;
+      if (!fold.animate) return;
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const cs = getComputedStyle(fold);
+      const duration = parseFloat(cs.getPropertyValue("--duration-fold"));
+      const easing = cs.getPropertyValue("--ease-spring").trim().replace(/\s+/g, " ");
+      if (!duration || !easing) return;
+      e.preventDefault();
+      const wantOpen = fold.dataset.railOpen !== "1";
+      if (fold._railAnim) { fold._railAnim.cancel(); fold._railAnim = null; }
+      const startH = fold.getBoundingClientRect().height;
+      if (wantOpen) fold.open = true;
+      const summaryH = summary.getBoundingClientRect().height;
+      const endH = wantOpen ? fold.getBoundingClientRect().height : summaryH;
+      fold.dataset.railOpen = wantOpen ? "1" : "0";
+      fold.style.overflow = "hidden";
+      fold.removeAttribute("data-opening");
+      if (wantOpen) {
+        fold.setAttribute("data-opening", "");
+        setTimeout(() => fold.removeAttribute("data-opening"), 400);
+      }
+      let anim;
+      try {
+        anim = fold.animate(
+          [{ height: startH + "px" }, { height: endH + "px" }],
+          { duration, easing }
+        );
+      } catch (_) {
+        fold.style.overflow = "";
+        fold.removeAttribute("data-opening");
+        fold.open = wantOpen;
+        return;
+      }
+      fold._railAnim = anim;
+      anim.addEventListener("finish", () => {
+        if (fold._railAnim !== anim) return;
+        fold._railAnim = null;
+        fold.style.overflow = "";
+        fold.removeAttribute("data-opening");
+        if (!wantOpen) fold.open = false;
+      });
+      anim.addEventListener("cancel", () => {
+        if (fold._railAnim === anim) fold._railAnim = null;
+      });
+    });
   }
 
   function renderPortfolioReview() {
@@ -2106,4 +2185,3 @@
           hour: "2-digit", minute: "2-digit", timeZone: "Asia/Hong_Kong",
         }) + " HKT" : "";
   }
-

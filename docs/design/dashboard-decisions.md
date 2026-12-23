@@ -4,7 +4,7 @@ Read each row from left to right. The section index jumps directly to the named 
 
 | View and question | Previous friction | Reading order and access |
 | --- | --- | --- |
-| Overview · What changed and can I trust it? | Market context interrupted the verdict and its dated brief. | Total P&L, FX, valuation, daily split, spark and statistics → verdict, changes and movers (second slide for active gates) → brief date, summary and archive → market indices, relative strength and anomalies → health and jobs (select domain or job) → gold cost, quotes and schedule → search visibility |
+| Overview · What changed and can I trust it? | Market context interrupted the verdict and its dated brief. | Total P&L, FX, valuation, daily split, spark and one primary statistics metric (expand the rail for the full four-cell breakdown) → verdict, changes and movers (second slide for active gates) → brief date, summary and archive → market indices, relative strength and anomalies → health and jobs (select domain or job) → gold cost, quotes and schedule → search visibility |
 | Holdings · Which name needs review? | Movers followed the entire book, campaign and confidence plot. | Movers alongside anomalies → book, count, filters, daily heat (select a row for technicals, range, limits, recovery, peers, intraday setup, plan, fills and bear thesis) → weight vs confidence → campaign state and evidence → simulation differences (expand for policy charts) |
 | Risk · Which limit binds? | Exposure separated the breach from its policy. The 30-day measures were buried under both regions. | Hard limits, trend, directive and breaches → leverage cap, rationale, trigger, time, re-entry capacity and list → US/HK beta, volatility, Sharpe, margin and alerts → US/HK exposure and source note (expand valuation basis per market) → recovery levels and combined/US/HK extremes |
 | Signals · Is the move broad or specific? | Factor tables preceded the regime. Peer evidence followed the news feed. | Regime, warning, freshness, macro and sentiment → factors, RSI, z20, distances, volatility weight and T+0 range, gap and ATR → sector narrative and peers side by side → 14-day calendar, influence feed and 48-hour news. Each source keeps its time. |
@@ -24,5 +24,7 @@ The outer edges are the page gutter pair. Index controls, headings, tables and c
 | --fill-inset / --accent-ink | Index actions. Neutral supporting text uses --text-secondary. Positive, negative and amber retain direction and warning semantics with signs or labels. |
 
 Tables keep numeric alignment and local scrolling. Chart boxes retain lazy sizing and legends. Badges carry state, empty rows carry source availability, and disclosures keep provenance adjacent to the value. Index activation moves focus immediately. No entrance sequence or animated reordering competes with a lookup.
+
+The Overview statistics rail is a single disclosure: its compact summary shows one primary metric and expands in place to the full four-cell breakdown without reordering the page.
 
 The browser contract compares the same published inputs against the parent template and stylesheet. The dashboard-guides artifact contains viewport-labelled screenshots, guide ranges, overflow, visible destinations and formatted field samples.
