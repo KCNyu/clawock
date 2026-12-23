@@ -19,6 +19,7 @@ from __future__ import annotations
 from math import isfinite
 import re
 
+from clawock import report_metrics
 from clawock.market_data.analysis_text import clean_headline
 
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
@@ -53,7 +54,9 @@ def bullet(text: str) -> str:
 
 def level(price) -> str:
     """A price the reader acts on, set off as inline code."""
-    return f'`{price:g}`' if isinstance(price, (int, float)) else f'`{price}`'
+    return (f'`{report_metrics.compact_num(price)}`'
+            if isinstance(price, (int, float)) and not isinstance(price, bool)
+            else f'`{price}`')
 
 
 def ticker(name: str) -> str:
@@ -124,12 +127,6 @@ def _is_finite_num(value) -> bool:
     return type(value) in (int, float) and isfinite(value)
 
 
-def _fmt_summary_money(value, *, signed: bool = False) -> str:
-    if not _is_finite_num(value):
-        return '—'
-    return f'{value:+,.0f}' if signed else f'{value:,.0f}'
-
-
 def summary_lines(summary=None, risk='') -> list[str]:
     """Render structured account summary dict as a one-row Markdown table, today first.
 
@@ -145,25 +142,27 @@ def summary_lines(summary=None, risk='') -> list[str]:
     header, row = [], []
     if 'today_pnl' in summary:
         header.append(f'今日 {currency}'.strip())
-        row.append(_fmt_summary_money(summary.get('today_pnl'), signed=True))
+        today = summary.get('today_pnl')
+        row.append(report_metrics.money(today, digits=0, sign=True)
+                   if _is_finite_num(today) else '—')
     if 'market_value' in summary and _is_finite_num(summary.get('market_value')):
         header.append('市值')
-        row.append(_fmt_summary_money(summary.get('market_value'), signed=False))
+        row.append(report_metrics.money(summary.get('market_value'), digits=0))
     if 'total_pnl' in summary and summary.get('total_pnl') is not None:
         pnl = summary.get('total_pnl')
         pnl_pct = summary.get('total_pnl_pct')
         if _is_finite_num(pnl):
             label = '浮亏' if pnl < 0 else '浮盈'
-            val = _fmt_summary_money(pnl, signed=True)
+            val = report_metrics.money(pnl, digits=0, sign=True)
             if _is_finite_num(pnl_pct):
-                val += f'（{pnl_pct:+.1f}%）'
+                val += f'（{report_metrics.pct(pnl_pct, digits=1)}）'
             header.append(label)
             row.append(val)
     if summary.get('realized_pnl') is not None:
         real = summary.get('realized_pnl')
         if _is_finite_num(real):
             header.append('已实现')
-            row.append(_fmt_summary_money(real, signed=True))
+            row.append(report_metrics.money(real, digits=0, sign=True))
     loss_count = summary.get('loss_count')
     active_count = summary.get('active_count')
     if _is_nonneg_int(loss_count) and _is_nonneg_int(active_count):
@@ -173,7 +172,7 @@ def summary_lines(summary=None, risk='') -> list[str]:
     if _is_finite_num(lev_pct):
         lev_label = _safe_str(summary.get('leverage_label')) or '杠杆'
         header.append(_SUMMARY_LABELS.get(lev_label, lev_label))
-        row.append(f'{lev_pct:.0f}%')
+        row.append(report_metrics.pct(lev_pct, digits=0, sign=False))
     return ['', *table(header, [row])] if header else []
 
 
@@ -262,16 +261,18 @@ def mover_rows(movers, legs, news) -> list[str]:
     legs = {leg['ticker']: leg for leg in legs or []}
     rows = []
     for name, pct in movers:
-        bits = [f'**{name} {pct:+.1f}%**' if pct is not None else ticker(name)]
+        bits = [f'**{name} {report_metrics.pct(pct, digits=1)}**'
+                if pct is not None else ticker(name)]
         leg = legs.get(name)
         if leg:
             if leg.get('underlying_pct') is None:
                 under = f"{leg['underlying']} 今日涨跌本档未取到"
             else:
-                under = f"{leg['underlying']} {leg['underlying_pct']:+.{leg.get('decimals', 1)}f}%"
+                under = (f"{leg['underlying']} "
+                         f"{report_metrics.pct(leg['underlying_pct'], digits=leg.get('decimals', 1))}")
                 gap = leg.get('gap_pp')
                 if gap is not None and abs(gap) >= LEVERAGE_GAP_PP:
-                    under += f"（偏离 {gap:+.1f}pp）"
+                    under += f"（偏离 {report_metrics.points(gap, digits=1)}）"
             bits.append(under)
         status = ((news or {}).get(name) or {}).get('status')
         if status in ('no_recent_filing', 'no_recent_disclosure'):
@@ -335,10 +336,10 @@ def _mover_note(leg, news_entry, *, short_underlying=False) -> str:
             elif type(pct) in (int, float) and isfinite(pct):
                 raw_dec = leg.get('decimals', 1)
                 decimals = raw_dec if type(raw_dec) is int and 0 <= raw_dec <= 6 else 1
-                under = f'{underlying} {pct:+.{decimals}f}%'
+                under = f'{underlying} {report_metrics.pct(pct, digits=decimals)}'
                 gap = leg.get('gap_pp')
                 if type(gap) in (int, float) and isfinite(gap) and abs(gap) >= LEVERAGE_GAP_PP:
-                    under += f'（偏离 {gap:+.1f}pp）'
+                    under += f'（偏离 {report_metrics.points(gap, digits=1)}）'
                 bits.append(under)
     status = (news_entry or {}).get('status') if isinstance(news_entry, dict) else None
     if status in ('no_recent_filing', 'no_recent_disclosure'):
@@ -353,7 +354,8 @@ def _format_soft_event(event: dict) -> tuple[str | None, str]:
     kind = _safe_str(event.get('kind'))
     if kind == 'soft_move':
         pct = event.get('pct_1d')
-        pct_str = f'{pct:+.1f}%' if type(pct) in (int, float) and isfinite(pct) else None
+        pct_str = (report_metrics.pct(pct, digits=1)
+                   if type(pct) in (int, float) and isfinite(pct) else None)
         label = '区间变档' if event.get('prior_bands') else '首入区间'
         return pct_str, label
     if kind == 't0_grade':
@@ -368,11 +370,13 @@ def _format_soft_event(event: dict) -> tuple[str | None, str]:
         return None, (f'T+0 首入观察·{grade}' if grade else 'T+0 首入观察')
     if kind == 'near_20d_high':
         pct_h = event.get('pct_from_high')
-        suffix = f'（{pct_h:+.1f}%）' if type(pct_h) in (int, float) and isfinite(pct_h) else ''
+        suffix = (f'（{report_metrics.pct(pct_h, digits=1)}）'
+                  if type(pct_h) in (int, float) and isfinite(pct_h) else '')
         return None, f'首次进入距20日高 3% 内{suffix}'
     if kind == 'zscore_watch':
         z = event.get('zscore20')
-        suffix = f'（{z:g}）' if type(z) in (int, float) and isfinite(z) else ''
+        suffix = (f'（{report_metrics.compact_num(z)}）'
+                  if type(z) in (int, float) and isfinite(z) else '')
         return None, f'20日z值首次到观察线{suffix}'
     if kind == 'add_side':
         label = _safe_str(event.get('label')) or _safe_str(event.get('band'))
@@ -406,7 +410,8 @@ def change_groups(movers, legs, news, soft_changes=(), *, soft_events=None, sign
         code = _safe_str(name)
         if not code:
             continue
-        pct_str = f'{pct:+.1f}%' if type(pct) in (int, float) and isfinite(pct) else '—'
+        pct_str = (report_metrics.pct(pct, digits=1)
+                   if type(pct) in (int, float) and isfinite(pct) else '—')
         note = _mover_note(legs_by_ticker.get(code), news_map.get(code), short_underlying=True)
         groups[code] = [pct_str, [], note]
 
@@ -441,9 +446,10 @@ OBSERVATION_HEADER = '变化/风险'
 
 
 def _format_radar_pair(high, pct) -> str:
-    prior = f'{high:g}' if type(high) in (int, float) and isfinite(high) else '—'
+    prior = (report_metrics.compact_num(high)
+             if type(high) in (int, float) and isfinite(high) else '—')
     if type(pct) in (int, float) and isfinite(pct):
-        distance = f'{pct:+.1f}' if pct > 0 else f'{abs(pct):.1f}'
+        distance = report_metrics.distance(pct, digits=1)
     else:
         distance = '—'
     return '—' if prior == distance == '—' else f'{prior}/{distance}'
@@ -491,12 +497,14 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
                 return False
             price, pct_1d = structured_quotes[name]
             if field == '今日':
-                return type(pct_1d) in (int, float) and isfinite(pct_1d) and f'{pct_1d:+.1f}%' == expected
+                return (type(pct_1d) in (int, float) and isfinite(pct_1d)
+                        and report_metrics.pct(pct_1d, digits=1) == expected)
             return type(price) in (int, float) and isfinite(price) and float(price) == expected
         value = quotes.get(name, {}).get(field, '')
         try:
             if field == '今日':
-                return value.endswith('%') and f'{float(value[:-1]):+.1f}%' == expected
+                return (value.endswith('%')
+                        and report_metrics.pct(float(value[:-1]), digits=1) == expected)
             return float(value) == expected
         except ValueError:
             return False
@@ -528,8 +536,10 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
         if held:
             info.insert(0, '⚠️' + ('' if held == [name] else '/'.join(held)))
         if price is None or not matches(name, '现价', price):
-            info.append(f'@{price:g}' if price is not None else '@—')
-        score = f'{z:.2f}' if type(z) in (int, float) and isfinite(z) else '—'
+            info.append(f'@{report_metrics.compact_num(price)}'
+                        if price is not None else '@—')
+        score = (report_metrics.plain_num(z, digits=2)
+                 if type(z) in (int, float) and isfinite(z) else '—')
         pair = _format_radar_pair(high, pct)
         readings.setdefault(name, []).append((' '.join(info) or '—', pair, score))
 
@@ -994,18 +1004,6 @@ def _is_nonneg_int(value) -> bool:
     return type(value) is int and value >= 0
 
 
-def _positive_shares(value) -> str:
-    if type(value) not in (int, float) or not isfinite(value) or value <= 0:
-        return ''
-    return str(int(value)) if int(value) == value else f'{value:g}'
-
-
-def _fmt_price(value) -> str:
-    if type(value) not in (int, float) or not isfinite(value) or value <= 0:
-        return ''
-    return str(int(value)) if int(value) == value else str(value)
-
-
 def _iter_dicts(items):
     if not isinstance(items, (list, tuple)):
         return
@@ -1102,7 +1100,7 @@ def _format_plan_condition(row: dict) -> str:
     detail = _safe_str(row.get('condition_detail'))
     if cond in ('price_above', 'price_below'):
         prefix = _PLAN_CONDITIONS[cond]
-        price = _fmt_price(row.get('condition_price'))
+        price = report_metrics.positive_price(row.get('condition_price'))
         if price:
             return prefix + price
         return detail or prefix
@@ -1171,7 +1169,7 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
         if action == 'watch':
             add_entry(code, '今日保留现金，观察不下单')
             continue
-        shares = _positive_shares(row.get('shares'))
+        shares = report_metrics.positive_shares(row.get('shares'))
         cond = _format_plan_condition(row)
         exec_status = _format_execution_status(row)
         row_date = _safe_str(row.get('plan_date'))
@@ -1387,7 +1385,7 @@ def _structured_claim_echoes(plan_context, holding_policies, risk_followups,
             elif action == 'watch':
                 action_echoes.add(f'{code} 今日保留现金，观察不下单')
             elif action in ('cut', 'trim_on_rebound', 'reduce'):
-                shares = _positive_shares(row.get('shares'))
+                shares = report_metrics.positive_shares(row.get('shares'))
                 conds = []
                 cond = _format_plan_condition(row)
                 if cond:
@@ -1396,7 +1394,7 @@ def _structured_claim_echoes(plan_context, holding_policies, risk_followups,
                 raw_price = row.get('condition_price')
                 if (raw_cond in ('price_above', 'price_below')
                         and type(raw_price) in (int, float) and isfinite(raw_price) and raw_price > 0):
-                    raw_str = _PLAN_CONDITIONS[raw_cond] + str(raw_price)
+                    raw_str = _PLAN_CONDITIONS[raw_cond] + report_metrics.positive_price(raw_price)
                     if raw_str not in conds:
                         conds.append(raw_str)
                 if shares and conds:
@@ -1827,15 +1825,6 @@ def _is_prose_bullet(line: str) -> bool:
             and not any(tag in line for tag in _PEER_TAGS))
 
 
-def _pct_claim_text(value) -> str:
-    if isinstance(value, float):
-        rounded = round(value, 2)
-        if rounded == 0:
-            rounded = 0.0
-        return str(rounded)
-    return str(value)
-
-
 def _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines) -> dict[str, dict]:
     """Build exact `display_line -> {ticker, price, change_pct}` from structured sources."""
     claims: dict[str, dict] = {}
@@ -1847,18 +1836,22 @@ def _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines) ->
             price = row.get('current_price')
             move = row.get('today_change_pct')
             if code and _is_finite_num(price) and price > 0 and _is_finite_num(move):
-                change_str = _pct_claim_text(move)
-                claims[f'{code} 报价 {price}，当日涨跌 {change_str}%'] = {
-                    'ticker': code, 'price': str(price), 'change_pct': change_str,
+                quote = report_metrics.snapshot_value('holdings/$', 'current_price', price)
+                change = report_metrics.snapshot_value('holdings/$', 'today_change_pct', move)
+                claims[f'{code} 报价 {quote}，当日涨跌 {change}'] = {
+                    'ticker': code, 'price': quote,
+                    'change_pct': change.removesuffix(report_metrics.PERCENT),
                 }
     for row in _iter_dicts(full_holdings):
         code = _safe_str(row.get('ticker'))
         price = row.get('price')
         move = row.get('pct_1d')
         if code and _is_finite_num(price) and price > 0 and _is_finite_num(move):
-            change_str = _pct_claim_text(move)
-            claims[f'{code} 报价 {price}，当日涨跌 {change_str}%'] = {
-                'ticker': code, 'price': str(price), 'change_pct': change_str,
+            quote = report_metrics.snapshot_value('full_holdings/#', 'price', price)
+            change = report_metrics.snapshot_value('full_holdings/#', 'pct_1d', move)
+            claims[f'{code} 报价 {quote}，当日涨跌 {change}'] = {
+                'ticker': code, 'price': quote,
+                'change_pct': change.removesuffix(report_metrics.PERCENT),
             }
     if isinstance(suppressed_claim_lines, dict):
         raw_quotes = suppressed_claim_lines.get('quotes')
@@ -2031,9 +2024,9 @@ def _structured_signal_detail(sig: dict, holding_ret: tuple[float, float] | None
         bits.append(name)
     quote_parts = []
     if has_day:
-        quote_parts.append(f'今日{float(s_day):+.1f}%')
+        quote_parts.append(f'今日{report_metrics.pct(float(s_day), digits=1)}')
     if has_pnl:
-        quote_parts.append(f'浮{float(s_pnl):+.1f}%')
+        quote_parts.append(f'浮{report_metrics.pct(float(s_pnl), digits=1)}')
     if quote_parts:
         bits.append(' '.join(quote_parts))
     return ' | '.join(bits)
@@ -2192,14 +2185,6 @@ def usage_meter(value, width: int = USAGE_METER_WIDTH) -> str:
     return ''.join(cells[:width])
 
 
-def _usd(value, digits: int) -> str | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    if value != value or value in (float('inf'), float('-inf')) or value < 0:
-        return None
-    return f'{value:.{digits}f}'
-
-
 def usage_footer(usage=None, *, model=None, context_pct=None, turn_usd=None,
                  day_usd=None, cache_hit_pct=None) -> str:
     """The same two-line block the reply footer shows, for a delivered card.
@@ -2220,16 +2205,21 @@ def usage_footer(usage=None, *, model=None, context_pct=None, turn_usd=None,
     first = model.strip() if isinstance(model, str) and model.strip() else ''
     if first and isinstance(context_pct, (int, float)) and not isinstance(context_pct, bool):
         pct = _js_round(max(0.0, min(100.0, float(context_pct))))
-        first = f'{first}  [{usage_meter(pct)}] {pct}%'
+        first = f'{first}  [{usage_meter(pct)}] {report_metrics.pct(pct, digits=0, sign=False)}'
     second = []
-    turn = _usd(turn_usd, 4)
+    turn = (report_metrics.plain_num(turn_usd, digits=4)
+            if (isinstance(turn_usd, (int, float)) and not isinstance(turn_usd, bool)
+                and isfinite(turn_usd) and turn_usd >= 0) else None)
     if turn is not None:
         second.append(f'↑{turn}$')
-    day = _usd(day_usd, 3)
+    day = (report_metrics.plain_num(day_usd, digits=3)
+           if (isinstance(day_usd, (int, float)) and not isinstance(day_usd, bool)
+               and isfinite(day_usd) and day_usd >= 0) else None)
     if day is not None:
         second.append(f'Σ{day}$')
     if (isinstance(cache_hit_pct, (int, float)) and not isinstance(cache_hit_pct, bool)):
-        second.append(f'hit {_js_round(max(0.0, min(100.0, float(cache_hit_pct))))}%')
+        second.append('hit ' + report_metrics.pct(
+            _js_round(max(0.0, min(100.0, float(cache_hit_pct)))), digits=0, sign=False))
     lines = ([first] if first else []) + (['  '.join(second)] if second else [])
     if not lines:
         return ''

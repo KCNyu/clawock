@@ -14,6 +14,7 @@ manifest, Pages contract); no network, no send.
 """
 import json
 
+from clawock import report_metrics
 from clawock.scheduling import BRIEF_SLOT_HKT
 from clawock.decision.packet import preposition_limits
 from clawock.decision.book import plan_totals
@@ -268,11 +269,13 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 shares = entry['shares']
                 conf = a.get('confidence')
                 try:
-                    conf = f"信心 {round(float(conf) * 100)}%" if conf is not None else ''
+                    conf = (f"信心 {report_metrics.confidence_pct(float(conf))}"
+                            if conf is not None else '')
                 except (TypeError, ValueError, OverflowError):
                     conf = ''
                 bits = [f"**{a.get('ticker', '?')}** {ORDER_ACTION_WORDS.get(a.get('action'), a.get('action', ''))}"
-                        + (f' {shares:g} 股' if isinstance(shares, (int, float)) else ''), when, conf]
+                        + (f' {report_metrics.compact_num(shares)}{report_metrics.SHARES}'
+                           if isinstance(shares, (int, float)) else ''), when, conf]
                 lines.append('- ' + ' · '.join(b for b in bits if b))
     except Exception:
         pass  # link-only fallback

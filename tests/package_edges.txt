@@ -221,3 +221,4 @@ portfolio -> paths
 publish -> paths
 strategies -> paths
 strategy_lab -> paths
+research_records -> report_metrics

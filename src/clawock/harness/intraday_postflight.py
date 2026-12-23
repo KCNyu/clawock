@@ -45,6 +45,7 @@ from functools import partial
 from pathlib import Path
 from time import monotonic
 
+from clawock import report_metrics
 from clawock.harness.intraday_recommendations import checked_message
 from clawock.context.intraday_packet import packet_dir
 from clawock.harness import risk_notices
@@ -686,7 +687,8 @@ def validate(text, ctx, model_text, *, action_lines=()):
     trigger_rows = ctx.get('plan_triggers') or []
     if trigger_rows and not any(mentions_ticker(prose_only, row.get('ticker')) for row in trigger_rows):
         named = '/'.join(
-            f"{row['ticker']} {row['condition_price']:g}" for row in trigger_rows[:3])
+            f"{row['ticker']} {report_metrics.compact_num(row['condition_price'])}"
+            for row in trigger_rows[:3])
         issues.append(Advisory(f'计划触发线已破但报告一个都没写 ({named})'))
 
     add_rows = (ctx.get('add_side_reads') or {}).get('rows') or []

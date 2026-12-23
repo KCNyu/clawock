@@ -509,7 +509,8 @@ def build_user_prompt(payload):
         "若上面 JSON 含 `_omitted`，对应 section 因 prompt 预算被整体省略——"
         "相关小节必须如实写数据缺口，禁止编造。\n\n"
         "标题之外用 [[/ctx/字段/...]] 引用包内事实，数组从零编号。数字、股数、金额、占比、"
-        "日期、时间、标的与决策编号都由程序从字段生成；状态用 |status，列表计数用 |count。"
+        "日期、时间、标的与决策编号都由程序从字段生成；令牌已带出的数值、符号或单位不要重复写；"
+        "状态用 |status，列表计数用 |count。"
         "正文用交易语言。只有确实需要列项时才用列表。\n\n"
 
         "直接出 markdown, 不要客套."
@@ -535,7 +536,7 @@ def _chain_deadline():
 def _render_review(draft, evidence):
     if evidence is None:
         return draft
-    renderer = prose_claims.ClaimRenderer(evidence)
+    renderer = prose_claims.ClaimRenderer(evidence, strict_literals=True)
     rendered = '\n'.join(
         line if line.strip() in WEEKLY_SECTION_HEADINGS else
         renderer.render(line, '周复盘', scope='weekly-review', dense_measurements=False)

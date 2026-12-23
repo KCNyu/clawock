@@ -39,6 +39,11 @@ from clawock.harness import brief_sidecars
 from clawock.market_data.sentiment import news_headline_is_usable
 from clawock.portfolio.breakeven_claims import DRAG_SUM_FIELD, drag_by_ticker
 from clawock import prose_claims
+from clawock.report_metrics import (
+    CURRENCIES, PERCENT, SHARES, basis_points, compact_num, compact_pct,
+    confidence_pct, money, num, numeric as _numeric, pct, points, ratio_pct,
+    snapshot_value,
+)
 from clawock import sessions as _cal, instruments as instrument_registry
 from clawock.portfolio.math import (
     book_session_asof, ledger_rows, session_change_pct, today_pnl_for_session,
@@ -79,64 +84,6 @@ VERDICT_LABELS = {
     "mixed": {"label": "分歧", "glyph": "🟠"},
 }
 MISSING = "—"
-
-
-# --- formatting primitives -------------------------------------------------
-# Every number in the brief goes through one of these, so a percentage looks the
-# same in the header as it does in the last table.  That consistency is the
-# whole point of moving rendering out of the model.
-
-def confidence_pct(value):
-    number = _numeric(value)
-    return pct(number * 100 if number is not None else None, digits=0, sign=False)
-
-
-def _numeric(value):
-    """A number, or None when the field is absent or is not one.
-
-    Context and plan fields are producer-owned and occasionally arrive as text
-    ("4500" for a watch level, or a note where a level was expected). Rendering
-    is the wrong place to reject that: the brief still has to go out, so a
-    non-number falls through to its own string rather than raising.
-    """
-    if isinstance(value, bool) or value is None:
-        return None
-    if not isinstance(value, (int, float)):
-        value = str(value).replace(",", "").strip()
-    try:
-        return float(value)
-    except OverflowError:
-        return math.inf
-    except (TypeError, ValueError):
-        return None
-
-
-def pct(value, digits=2, sign=True):
-    number = _numeric(value)
-    if number is None:
-        return MISSING if value is None else str(value)
-    if not math.isfinite(number):
-        return MISSING
-    return f"{number:+.{digits}f}%" if sign else f"{number:.{digits}f}%"
-
-
-def money(value, currency="", digits=0):
-    number = _numeric(value)
-    if number is None:
-        return MISSING if value is None else str(value)
-    if not math.isfinite(number):
-        return MISSING
-    body = f"{number:,.{digits}f}"
-    return f"{currency}{body}" if currency else body
-
-
-def num(value, digits=2):
-    number = _numeric(value)
-    if number is None:
-        return MISSING if value is None else str(value)
-    if not math.isfinite(number):
-        return MISSING
-    return f"{number:,.{digits}f}"
 
 
 def text(value):
@@ -302,8 +249,8 @@ def header_section(context, judgment):
                  f"  ({pct(hk_book.get('total_pnl_percent'))})")
     lines.append(f"  └─ US 段: USD${money(book.get('us_pnl_usd'), digits=2)}"
                  f"  ({pct(us_book.get('total_pnl_percent'))})")
-    lines.append(f"HK 现金: {money(hk_book.get('cash_hkd'))} HKD"
-                 f" | US 现金: {money(us_book.get('cash_usd'), digits=2)} USD")
+    lines.append(f"HK 现金: {money(hk_book.get('cash_hkd'))}{CURRENCIES['hk']}"
+                 f" | US 现金: {money(us_book.get('cash_usd'), digits=2)}{CURRENCIES['us']}")
     lines.append("```")
     return "\n".join(lines)
 
@@ -318,7 +265,7 @@ def valuation_notes(context):
         carried = valuation.get("cost_count", 0)
         missing = valuation.get("unavailable_count", 0)
         share = valuation.get("cost_carried_pct")
-        share_text = f"{share:g}%" if share is not None else "不可计算"
+        share_text = compact_pct(share) if share is not None else "不可计算"
         lines.append(f"{leg.upper()} 估值依据：成本结转 {carried} 只，占可计值合计 {share_text}；无法估值 {missing} 只。"
                      + ("权重含成本结转或缺口，请按混合/不完整口径解读。" if carried or missing else "均为账本报价估值。"))
         for row in rows:
@@ -357,7 +304,7 @@ def _track_record_line(context, actions):
         seat = record.get(action) or {}
         if not seat.get("settled"):
             continue
-        parts.append(f"`{action}` {seat['hit_rate'] * 100:.1f}% "
+        parts.append(f"`{action}` {ratio_pct(seat['hit_rate'], digits=1)} "
                      f"({seat['win']}胜/{seat['loss']}负, n={seat['settled']}"
                      + (f", 持平 {seat['flat']}" if seat.get("flat") else "")
                      + (f", 未触发 {seat['not_triggered']}" if seat.get("not_triggered") else "")
@@ -396,7 +343,7 @@ def opportunity_section(context):
         level = evidence.get("prior_20d_high") or evidence.get("proxy_prior_20d_high")
         rows.append([text(row.get("ticker")), text(row.get("verdict")),
                      text(row.get("why")), text(row.get("needs")),
-                     text(f"{level:g}" if isinstance(level, (int, float)) else "—")])
+                     text(compact_num(level) if isinstance(level, (int, float)) else "—")])
     if rows:
         lines.append(table(["标的", "判定", "为什么", "要什么才算数", "前20日高"], rows))
     else:
@@ -450,7 +397,7 @@ def market_trend_section(context):
     rows.append([
         f"HK · {text(regime.get('index') or 'HSTECH')}",
         f"{regime.get('ma_window', 200)}日线",
-        f"{dist:+.1f}%" if isinstance(dist, (int, float)) else "—",
+        pct(dist, digits=1) if isinstance(dist, (int, float)) else "—",
         "ON" if regime.get("trend_on") else "OFF",
         text(regime.get("label")),
     ])
@@ -463,8 +410,9 @@ def market_trend_section(context):
         f"US · {text(meta.get('us_index') or '—')}",
         (f"{meta.get('ma_window', 200)}日线" if trend_on is not None
          else f"近{meta.get('mom_window', 10)}日动量"),
-        (f"{us_dist:+.1f}%" if isinstance(us_dist, (int, float))
-         else (f"{latest['mom_pct']:+.1f}%" if isinstance(latest.get("mom_pct"), (int, float)) else "—")),
+        (pct(us_dist, digits=1) if isinstance(us_dist, (int, float))
+         else (pct(latest['mom_pct'], digits=1)
+               if isinstance(latest.get("mom_pct"), (int, float)) else "—")),
         ("ON" if trend_on else "OFF") if trend_on is not None else "未知",
         text(latest.get("regime3") or "—"),
     ])
@@ -518,14 +466,15 @@ def risk_section(context, plan=None):
         lines += ["", "**长期未执行 · 自适应**（证据由账本算，今天提不提由模型判断，护栏到了必须提）",
                   "", entries(standing)]
     for row in plan_trim_projections(context, plan):
-        pct = row['post_trim_weight_pct']
-        result = (f"{pct:.2f}%" if pct is not None else "空腿，无占比")
-        relation = ("仍高于" if pct is not None and pct > row['target_pct'] else "不高于")
+        projected = row['post_trim_weight_pct']
+        result = (pct(projected, digits=2, sign=False)
+                  if projected is not None else "空腿，无占比")
+        relation = ("仍高于" if projected is not None and projected > row['target_pct'] else "不高于")
         price = ("计划触发价" if row.get('price_basis') == 'plan_trigger' else "简报时现价")
-        lines += ["", f"{row['ticker']}：按{price} {row['price']:g} {row['currency']} 卖 {row['shares']:g} 股，"
-                  f"减仓后 {row['leg']} 腿支配度 {result}，{relation} {row['target_pct']:g}% 复核线；"
-                  f"达到该线需卖 {row['shares_to_review_line']:g} 股，"
-                  f"卖后剩 {row['remaining_shares_at_review_line']:g} 股。"
+        lines += ["", f"{row['ticker']}：按{price} {compact_num(row['price'])} {row['currency']} 卖 {compact_num(row['shares'])}{SHARES}，"
+                  f"减仓后 {row['leg']} 腿支配度 {result}，{relation} {compact_pct(row['target_pct'])} 复核线；"
+                  f"达到该线需卖 {compact_num(row['shares_to_review_line'])}{SHARES}，"
+                  f"卖后剩 {compact_num(row['remaining_shares_at_review_line'])}{SHARES}。"
                   "（账本取本次简报生成时，其余持仓价格不变，卖出款留现金；仅情景计算，不强制减仓。）"]
     return "\n".join(lines)
 
@@ -996,7 +945,7 @@ def peer_section(context, judgment):
         change_label = "竞价涨跌" if ticker in auction_tickers else "上一场收盘"
         rows.append({
             "title": (f"**{ticker}** · {change_label} {pct(row.get('self_pct_1d'))} · "
-                      f"差距 {f'{gap:+.2f}pp' if gap is not None else MISSING}"),
+                      f"差距 {points(gap) if gap is not None else MISSING}"),
             "meta": [text(row.get("theme")), f"最强同行 {strongest}"],
             "fields": [("判断", text((judgments.get(ticker) or {}).get("peer_read")))],
         })
@@ -1032,7 +981,7 @@ def macro_section(context, judgment):
         parts.append(f"10Y **{pct(macro.get('treasury_10y_yield_pct'), sign=False)}**")
     curve = macro.get('treasury_curve') or {}
     if curve.get('spread_10y_2y_bps') is not None:
-        parts.append(f"美债 10Y−2Y **{num(curve['spread_10y_2y_bps'])} bp**（{text(curve.get('as_of'))}）")
+        parts.append(f"美债 10Y−2Y **{basis_points(curve['spread_10y_2y_bps'])}**（{text(curve.get('as_of'))}）")
     volatility = macro.get('volatility') or {}
     for key, label in (('vix9d', 'VIX9D'), ('vix3m', 'VIX3M'), ('skew', 'SKEW')):
         row = volatility.get(key)
@@ -1184,7 +1133,7 @@ def _interval(bounds):
     low, high = (_numeric(bound) for bound in bounds)
     if not all(bound is not None and math.isfinite(bound) for bound in (low, high)):
         return MISSING
-    return f"[{low:+.2f}%, {high:+.2f}%]"
+    return f"[{pct(low)}, {pct(high)}]"
 
 
 def calibration_section(context, judgment):
@@ -1198,18 +1147,20 @@ def calibration_section(context, judgment):
             f"{num(metrics.get('brier_baseline_loo'), 4)}")
     active_rate = to_finite_number((metrics.get("active") or {}).get("win_rate"))
     if active_rate is not None:
-        head += f"；主动胜率 {active_rate:.2%}"
+        head += f"；主动胜率 {ratio_pct(active_rate)}"
     execution = (metrics.get("execution_by_kind") or {}).get("active") or {}
     if all(type(execution.get(key)) is int for key in ("followed", "not_followed", "unknown")):
-        head += (f"；主动建议执行 {execution['followed']} 次、未执行 "
-                 f"{execution['not_followed']} 次、判不了 {execution['unknown']} 次")
+        done, skipped, unknown = (
+            snapshot_value('decision_metrics/execution_by_kind/active', key, execution[key])
+            for key in ("followed", "not_followed", "unknown"))
+        head += f"；主动建议执行 {done}、未执行 {skipped}、判不了 {unknown}"
     rows = []
     for driver, row in sorted((metrics.get("by_driver") or {}).items()):
         rate = to_finite_number(row.get("win_rate"))
         rows.append([
             driver,
             row.get("n_episodes", MISSING),
-            f"{rate:.2%}" if rate is not None else MISSING,
+            ratio_pct(rate) if rate is not None else MISSING,
             pct(row.get("avg_benefit_pct")) if row.get("avg_benefit_pct") is not None else MISSING,
             _interval(row.get("cluster_ci95")),
             "✅" if row.get("edge_significant") else "—",
@@ -1476,8 +1427,8 @@ def _level_value(key, value):
         return str(value)
     if not math.isfinite(number):
         return MISSING
-    shown = f"{number:,.0f}" if number.is_integer() else f"{number:,.2f}"
-    return shown + ("%" if str(key).lower().endswith("pct") else "")
+    shown = num(number, digits=0 if number.is_integer() else 2)
+    return shown + (PERCENT if str(key).lower().endswith("pct") else "")
 
 
 _DRIVER_WORDS = {"risk_rule": "风控纪律", "technical": "技术面", "catalyst": "催化",
@@ -1608,7 +1559,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     fx = context.get("fx") or {}
     short_date = date[5:].replace("-", "/") if len(date) == 10 else date
     lines = [title_line(f"📊 盘前简报 · {short_date} {BRIEF_SLOT_HKT} HKT"),
-             f"**合计盈亏 {money(book.get('usd_base_total'))} USD**",
+             f"**合计盈亏 {money(book.get('usd_base_total'))}{CURRENCIES['us']}**",
              *market_summary_lines(context, date),
              "", f"USDHKD {num(fx.get('rate'), 4)}", ""]
     gold_notice = _gold_history_notice(context)
@@ -1624,7 +1575,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
         when = condition_words(entry)
         bits = [f"**{text(decision.get('ticker'))}** "
                 f"{ORDER_ACTION_WORDS.get(decision.get('action'), text(decision.get('action')))}"
-                f"{f' {num(size, 0)} 股' if size else ''}",
+                f"{f' {num(size, 0)}{SHARES}' if size else ''}",
                 when, _DRIVER_WORDS.get(decision.get("driven_by")),
                 f"信心 {confidence_pct(decision.get('confidence'))}"]
         lines.append(bullet(" · ".join(bit for bit in bits if bit)))

@@ -46,7 +46,7 @@ timeout 180 clawock brief render --dry-run
 
 计划每条理由还可用 `[[/decision/size/shares]]`、`[[/decision/condition/price]]`、`[[/decision/trim_at_trigger/post_trim_weight_pct]]`、`[[/decision/trim_at_mark/shares_to_review_line]]` 引用本条已登记的尺寸、条件和对应卖出情景。股数、百分比及带币种字段的单位随值渲染。`[[/ctx/...]]` 与 `[[/packet/...]]` 为行内替换占位符，切勿在令牌前后重复写代码、数字、正负号或单位。散文中不手写数字、股数、金额、占比、来源或时间；缺字段时说明缺口。机器字段仍按 schema 写 JSON 数字，例如 `size.shares`、`condition.price`、`confidence`。
 
-提交前快速核对三项高频硬闸：① `watch_levels` 仅放价格位，不放股数/金额（避免触发 10x 量级闸 `[WATCH_LEVEL_SCALE]`）；② 谈月衰减须独立成句并引用 `context.authoring.drag_refs` 中同票测算字段，未测算标的不写月衰减数字；③ 可见正文与理由字段不出现带下划线的内部标识（如 `price_above`、`risk_rule`）。
+提交前快速核对三项高频硬闸：① `watch_levels` 仅放价格位，不放股数/金额（避免触发 10x 量级闸 `[WATCH_LEVEL_SCALE]`）；价格位可用本代已声明的价格字段令牌（例如 `/packet/tickers/代码/facts/current_price`），未声明路径或非价格指标会被拒绝；② 谈月衰减须独立成句并引用 `context.authoring.drag_refs` 中同票测算字段，未测算标的不写月衰减数字；③ 可见正文与理由字段不出现带下划线的内部标识（如 `price_above`、`risk_rule`）。
 
 <a id="output-plan"></a>
 

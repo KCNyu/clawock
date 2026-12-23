@@ -237,7 +237,7 @@ def test_invalid_brief_reference_suggests_resolvable_same_generation_path():
     suggestion = '[[/ctx/risk_metrics/correlation/diversification_ratio]]'
     assert suggestion in issue
     assert '/other/' not in issue
-    assert renderer.render(suggestion, 'judgment narrative.bear') == '1.25'
+    assert renderer.render(suggestion, 'judgment narrative.bear') == '组合 分散比为 1.25。'
 
 
 @pytest.mark.parametrize('draft', [
@@ -259,7 +259,7 @@ def test_measurement_cannot_be_resigned_rescaled_or_relabelled(draft):
 @pytest.mark.parametrize('draft, expected', [
     ('涨 [[/ctx/pct_1d]]%', '涨 5.0%'),
     ('跌 [[/ctx/pct_1d]]', '跌 -5.0%'),
-    ('- [[/ctx/pct_1d]]', '- 5.0%'),
+    ('- [[/ctx/pct_1d]]', '- 本期 当日涨跌幅为 5.0%。'),
     ('共[[/ctx/items|count]]条', '共1条'),
     ('回报 [[/ctx/pct_1d]]\n百日另记', '回报 5.0%\n百日另记'),
 ])

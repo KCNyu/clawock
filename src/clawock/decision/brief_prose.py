@@ -34,6 +34,11 @@ def _decision_facts(context, row):
 
 def render_plan(plan, renderer):
     out = deepcopy(plan)
+    levels = out.get('watch_levels')
+    if isinstance(levels, dict):
+        for key, value in levels.items():
+            if isinstance(value, str) and ('[[' in value or ']]' in value):
+                levels[key] = renderer.watch_price(value)
     for index, row in enumerate(out.get('decisions') or []):
         if not isinstance(row, dict):
             continue

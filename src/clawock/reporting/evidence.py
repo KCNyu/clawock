@@ -22,11 +22,7 @@ from clawock import prose_claims, research_records
 from clawock.harness.validation import line_catalog
 
 PLACEHOLDER = re.compile(r"\{\{([A-Za-z0-9_.\-]+)\}\}")
-CITE_ROOTS = {
-    "active_information_candidates", "anomaly_search", "catalysts", "em_news",
-    "information", "information_full", "known_catalysts", "live_information",
-    "mover_news", "news_evidence_graph", "research",
-}
+CITE_ROOTS = prose_claims.CITE_ROOTS
 
 # Internal ledger identifiers and bare model confidence floats are never
 # reader-facing display tokens: exposing them in the catalog invites writers
