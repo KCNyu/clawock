@@ -4038,7 +4038,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 #book-filters::-webkit-scrollbar{display:none;}
 #book-filters button { flex:none; min-width:var(--btn-h-touch); min-height:var(--btn-h-touch); padding:0 var(--btn-pad-x-sm); flex-direction:row; font-size:var(--fs-xs); }
 #book-result{color:var(--text-secondary);font-size:var(--fs-xs);}
-#book-result:empty{display:none;}
+#book-result:empty,#book-meta:empty{display:none;}
 @media(max-width:600px){
   #book-table .cell-stack > div:first-of-type{font-weight:600;}
   #book-table .cell-stack .cell-sub{color:var(--text-secondary);}

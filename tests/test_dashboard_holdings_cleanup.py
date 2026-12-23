@@ -40,7 +40,7 @@ assert.equal(bookMoney(null, "USD"), "—");
 def test_holdings_filter_track_and_status_badges_are_consistent():
     assert "#book-filters { flex-wrap:nowrap; overflow-x:auto; max-width:100%; background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1); scrollbar-width:none; }" in CSS
     assert "#book-filters button { flex:none; min-width:var(--btn-h-touch); min-height:var(--btn-h-touch); padding:0 var(--btn-pad-x-sm); flex-direction:row; font-size:var(--fs-xs); }" in CSS
-    assert "#book-result:empty{display:none;}" in CSS
+    assert "#book-result:empty,#book-meta:empty{display:none;}" in CSS
     assert "background:none; border-radius:0; padding:4px; margin:-4px" not in CSS
     assert ".book-tools{gap:0;margin-bottom:0;}" not in CSS
     assert "data-short" not in CSS and "data-short" not in RENDER

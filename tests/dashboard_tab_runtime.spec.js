@@ -6107,7 +6107,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
 // money matches Overview precision, and explanatory copy lives in titles or
 // disclosures instead of the reading surface.
 async function testHoldingsControlsAndCopyStayCompact(browser, base) {
-  for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844]]) {
+  for (const [label, width, height] of [["desktop", 1440, 900], ["phone", 390, 844], ["phone-small", 375, 812]]) {
     const context = await browser.newContext({
       viewport: { width, height },
       ...(width <= 430 ? { isMobile: true, hasTouch: true } : {}),
