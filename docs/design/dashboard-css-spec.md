@@ -67,7 +67,7 @@
 | R-45 | 标题层级唯一 | 卡标题 `--fs-lg`；子块头 `--fs-md`；段落/标签 `--fs-sm`/`--fs-xs` | 全部 | 同一层级出现 `--fs-md` 与 `--fs-lg` 两种标题（现存 Overview 2 个 `h3` 为 14px） | GATE(C-20) |
 | R-46 | 禁止 `text-transform: uppercase` | 标签按原文大小写 | 全部 | 任何大写化 | EXIST `test_no_label_is_uppercased` |
 
-### 2.5 间距与节奏（R-50…R-55）
+### 2.5 间距、节奏与信息结构（R-50…R-59）
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
@@ -76,7 +76,11 @@
 | R-52 | 触控命中区 44px 且占用真实布局 | `--btn-h-touch` 44px，coarse/≤1023px 生效 | 全部可点元素 | 用 `::after` 假扩展到别的元素上 | EXIST `test_every_control_a_finger_can_reach_can_also_be_pressed` |
 | R-53 | 44px 的写法统一为 `var(--btn-h-touch)` | 禁裸 `44px` | 全部 | 12 条规则写裸 44px | GATE(C-22) |
 | R-54 | 数值列右对齐、等宽数字栅格 | `font-variant-numeric: tabular-nums`、`text-align: right` | 全部表格/图表数值 | 左对齐数字列 | 评审 |
-| R-55 | 一张表内行高统一 | 同一张表一种行高（Holdings 44px、Signals 36px 各自内部统一即可） | 表格 | 同表混用 36/50/52px | GATE(C-23) |
+| R-55 | 一张表内行高统一 | 同一张表一种行高（桌面 Holdings 44px、移动端持仓卡片 76px、Signals 36px 各自内部统一即可） | 表格/卡片 | 同表混用 36/50/52/62px | GATE(C-23) |
+| R-56 | **桌面表格定宽并按墨迹预算列宽**：不得 `width:100%` 拉满卡片；表格总宽 ≤ 卡片内衬宽（禁止横向溢出卡片），表头背景与表格同宽；各列墨迹宽度之和 ÷ 表总宽 ≥ 65% | `table-layout:fixed` + 显式列宽/colgroup；列宽按该列内容墨迹 + 固定内边距定 | 桌面持仓等宽表（≥901px） | width:100% 拉伸致大片列内死区；表头比内容宽；横向溢出卡片 | GATE(C-39) |
+| R-57 | **表头与列内容一致**：表头文字必须能自解释该列全部内容；一列装多种口径必须拆列或改表头写明口径；数值列表头文字右缘与该列内容右缘差 ≤ 1px（表头与单元格共用 padding/text-align，排序图标不得把文字推离右缘） | 见左 | 全部表格 | 表头写 A 列里装 A+B；表头/数据右缘系统性错位；排序箭头挤占标签对位 | GATE(C-40) |
+| R-58 | **窄档字段保留清单**：≤900px 持仓视图必须保留 标的 / 状态 / 现价 / 市值 / 当日涨跌 / 累计盈亏（含金额）；字段可换行或改为卡片排布，不得整列删除；完整状态结论与金额不得只存在于 title/aria-label；同档行高统一 | 移动端持仓卡片；固定行高（76px） | ≤900px 持仓 | 删掉市值列；只有百分比没有金额；金额只在 title/aria；同行两种行高 | GATE(C-41) |
+| R-59 | **空位处置与瞬时浮层**：任何可见容器被清空时三选一——保留结构化短值 / 合并到相邻元素 / 移除该容器并重排；禁止把口径或操作说明搬进 title 后删除承载元素。瞬时浮层（排序/筛选菜单）不得撑开文档流或重排页面，宽度按内容收敛，窄屏用底部 sheet | 见左；口径/操作说明可见或直接可触达 | 全部视图 | 允许容器留空；信息只挂在不渲染元素的 title 上；菜单展开把整页推下 | GATE(C-42) |
 ### 2.6 控件规范（R-60…R-70）
 
 > 高度阶梯唯一来源：**sm 26 / md 30 / lg 34 / touch 44**（`--btn-h-sm/md/lg/touch`）。
@@ -86,8 +90,8 @@
 | R-60 | **按钮三型**：primary（填充 `--accent-soft` + `--accent-ink` 文字、无阴影）、secondary（`--surface-2` + 1px `--border-strong`）、ghost（无底无框，hover 才出 `--glass-track`） | 高 30（sm 26 / lg 34）；圆角 `--radius` 10；左右内边距 `--btn-pad-x` 6 | 全部 button | 第四种形态（自造底色/边框/阴影组合） | EXIST `test_dashboard_control_hierarchy` + GATE(C-24) |
 | R-61 | 每视图最多 1 个 primary | Overview 的「查看计划」是唯一 primary | 六页 | 同页两个同权重填充按钮 | GATE(C-25) |
 | R-62 | **卡片不是按钮**：可点击卡片（如 76px 高的 `add-chip`）用 `--radius` 10 + 1px `--border-subtle` + 无阴影，且不带 `.btn` 语义 | 见左 | 卡片式控件 | 76px 元素当按钮（无 44px 命中语义） | GATE(C-26) |
-| R-63 | **分段控件唯一形态**：胶囊 999 + 轨道 `--fill-inset` + 选中 `--glass-lens` + `--selected-ink` + 高 30 | `.mkt-seg`、`.dm-seg`、`--filter-tabs`、`.deck-dots`、`.expo-seg`、`.review-switch`、`.equity-tools` 归一 | 全部分段/切换控件 | 6 套各自实现、44px 与 30px 混用 | GATE(C-27) |
-| R-64 | **筛选 chip 与分段控件区分**：筛选 chip 是独立药丸（999px、无轨道容器）；分段控件是容器内选中项 | 高 30，触控 44 | `.filter-tab` | Holdings 44px 与 Risk 30px 并存 | GATE(C-28) |
+| R-63 | **分段控件唯一形态**：胶囊 999 + 轨道 `--fill-inset` + 选中 `--glass-lens` + `--selected-ink` + 高 30（筛选 chip 不属本型，归 R-64） | `.mkt-seg`、`.dm-seg`、`.deck-dots`、`.expo-seg`、`.review-switch`、`.equity-tools` 归一 | 全部分段/切换控件（不含 `.filter-tab`） | 6 套各自实现、44px 与 30px 混用；把筛选 chip 改造成分段控件 | GATE(C-27) |
+| R-64 | **筛选 chip 与分段控件区分**：筛选 chip 是独立药丸（999px、**无轨道容器底色/圆角/内边距**）；分段控件是容器内选中项。Holdings 筛选**使用**独立药丸、**不用**分段控件形态。未选中 chip 有可辨按钮底（极弱底或细边），选中 chip 用 `--glass-lens` + `--selected-ink`，`.n` 与标签同字号且未选中不贴对比度下限 | 视觉高 30 + 命中 44；字号 `--fs-sm`（`.n` 同级）；圆角 999；Holdings 与 Risk 一致 | `.filter-tab`（Holdings/Risk/其它筛选 chip） | 轨道底色/圆角/内边距；Holdings 44px 与 Risk 30px 并存；12px chip 字号；手搓 17% accent 选中底替代 `--glass-lens`+`--selected-ink`；靠轨道底色暴露 30px 药丸外的透明边框 | GATE(C-28) |
 | R-65 | **静态标签（chip/tag/badge）唯一形态**：`--radius-sm` 6、无描边、底 `--tint-soft`、字 `-ink`、字号 `--fs-xs`、高 20–24 | `.infl-chip`、`.infl-tag`、`.infl-who`、`.tier`、`.outcome`、`.mkt-chip`、`.risk-age`、`.tr-chip`、`.dbt-lbl`、`.bear-lbl` 归一 | 全部标签 | 6 种圆角（0/3/4/6/10/999）并存 | GATE(C-29) |
 | R-66 | 状态点唯一形态 | 直径 7 实心；**仅「限位突破」用 7px 环**；禁止 18px 大点（现存 `.risk-alert.is-elev .icon` 18px 与 7px 混用） | 全部状态标记 | 实心 7px / 实心 18px / 18px 环 三形态并存 | GATE(C-30) |
 | R-67 | 表单控件 | 高 30、圆角 10、底 `--field-bg`、描边 `--border-strong`、focus `--focus-ring` | 全部 input/select | 描边用 `--control-border`（与按钮描边不同色） | EXIST `test_native_controls_audit_contracts` + R-30 |
@@ -95,7 +99,7 @@
 | R-69 | 顶部视图 tab | 文字 + 2px 下划线 `--accent`（或 `--accent-ink` 文字 + 下划线），高 30，触控 44 | `.tabs .tab-btn` | 玻璃透镜 + 内阴影 + 底部色带三种信号叠加 | GATE(C-32) |
 | R-70 | 卡片 | 底 `--surface-1`、1px `--card-border`、圆角 `--radius-lg` 14、内距 `--space-5` `--card-inset`、**无阴影**（除 R-26 的 Overview 抬升块） | 全部 `.card` | 卡内再放带描边的卡（卡套卡） | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33) |
 
-### 2.7 图表（R-75…R-80）
+### 2.7 图表（R-75…R-81）
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
@@ -105,6 +109,7 @@
 | R-78 | 图表色必须经 `getCSS()` 读取 | 见 R-18 | `dashboard.charts.js` | 硬编码 hex（现状 0 处，保持） | EXIST |
 | R-79 | 热力图 | `--heat-up`/`--heat-down` + `--dm-mix-pos/neg`；格内数字用文字色阶梯 | 热力网格 | 深色页用与语义色不同调的暗红暗绿块 | EXIST `test_heatmap_direction_colors_follow_theme_tokens` |
 | R-80 | 图表画布与卡片同面 | 图表底 = `--surface-1`，不额外加框 | 全部图表 | 图表外再套 inset 块 | 评审 |
+| R-81 | **微型走势线（sparkline）可读性**：面积必须贴折线闭合到折线最低点下方 1px（不得写死到底边）；全等值序列不画面积、只画水平线并在 aria/tooltip 标明无变化；面积填充对比度 ≥3:1 或改用 `--fill-inset-2`，不得渲染成实心矩形色块 | 见左 | 全部 sparkline | 固定底线面积；等值序列实心矩形；浅色底几乎不可见 | GATE(C-43) |
 
 ### 2.8 深浅色映射（R-90…R-92）
 
@@ -214,7 +219,7 @@
 | C-25 | 每页 primary 按钮 ≤ 1 |
 | C-26 | 高度 > 44px 的可点元素必须是卡片式控件（不得带 `.btn`） |
 | C-27 | 分段控件统一：同组元素高度、圆角（999px）、选中态底色一致 |
-| C-28 | 筛选 chip 高度跨页一致（30px 视觉 + 44px 命中） |
+| C-28 | 筛选 chip 跨页一致：视觉高 30px + 命中 ≥44px、圆角 999px、字号 `--fs-sm`（`.n` 同级）、选中态 `--glass-lens` + `--selected-ink`、无轨道底色；所有 `.filter-tab` 计算样式（高/font-size/圆角/命中/选中态）跨页集合大小 = 1 |
 | C-29 | 静态标签统一：圆角 `--radius-sm`、无描边、字号 `--fs-xs` |
 | C-30 | 状态点直径集合 = {7px}（环变体除外） |
 | C-31 | 表头样式跨表唯一 |
@@ -225,5 +230,10 @@
 | C-36 | reduced-transparency 下所有玻璃面转实色 |
 | C-37 | 同一角色类（如 `.muted`、`.sub-block`）在六页只允许一种计算样式 |
 | C-38 | JS/HTML 内联样式不含 font-size / color / margin / padding / background / border |
+| C-39 | 桌面表格 `table-layout:fixed` 且总宽 ≤ 卡片内衬宽；列墨迹之和 ÷ 表宽 ≥ 65%；表头背景与表格同宽 |
+| C-40 | 每列表头文字自解释该列内容；数值列表头文字右缘与数据右缘差 ≤ 1px |
+| C-41 | ≤900px 持仓保留标的/状态/现价/市值/当日涨跌/累计盈亏（含金额与可见完整状态），金额与结论不得只在 title/aria；同档行高唯一 |
+| C-42 | 任何可见容器不得留空轨；口径/操作说明不得只挂 title；排序/筛选菜单开合不改变 `.table-wrap` 的 top |
+| C-43 | sparkline 面积贴折线闭合、等值序列无面积、填充对比度达标（或 `--fill-inset-2`） |
 
 ---
