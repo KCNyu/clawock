@@ -1725,7 +1725,7 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.(".site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 0 && (width < 1280 || geometry.triggerGap <= 12) && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 0 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);

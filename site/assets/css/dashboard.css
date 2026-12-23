@@ -2524,7 +2524,9 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 .hero-deck-sub > *{white-space:nowrap;}
 .hero-deck-sub .hds-sep{color:var(--text-tertiary);}
 .hero-deck-sub .hds-seg{display:inline-flex;align-items:baseline;gap:var(--space-1);}
-.hero-deck-sub b{font-weight:650;color:var(--text);}
+.hero-deck-sub b{font-weight:650;}
+.hero-deck-sub b.pos{color:var(--positive);}
+.hero-deck-sub b.neg{color:var(--negative);}
 .hero-deck-line{display:block;}
 .hero-deck-fx {
   margin-top: 10px; color: var(--text-tertiary);
@@ -5435,7 +5437,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard .hero-deck-sub .hds-pill {
   display: inline-flex; align-items: baseline; gap: var(--space-2);
   padding: 4px 10px; border-radius: 999px;
-  background: var(--glass-pill);
+  background: var(--fill-inset);
   box-shadow: none;
   border: 1px solid var(--border-subtle);
 }
@@ -6529,9 +6531,6 @@ body .btn:active:enabled:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(-
 }
 @media (max-width: 1023px) {
   .dashboard .topbar .tabs .tab-btn{min-width:var(--btn-h-touch);min-height:var(--btn-h-touch);}
-  .dashboard .topbar .site-menu-panel {
-    top: max(96px, calc(100dvh - 206px - env(safe-area-inset-bottom)));
-  }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root{--glass-topbar:var(--surface-0);--glass-float:var(--surface-1);}

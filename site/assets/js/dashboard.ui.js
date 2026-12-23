@@ -379,7 +379,8 @@
       const bounds = floatBounds();
       const anchor = siteMenu.getBoundingClientRect();
       alignFloat(panel, anchor, bounds);
-      panel.style.maxHeight = Math.max(0, bounds.bottom - anchor.bottom - 8) + "px";
+      const panelTop = anchor.top + panel.offsetTop;
+      panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
     };
     watchViewport(positionSiteMenu);
     const syncSiteMenuScrim = () => {

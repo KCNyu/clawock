@@ -152,6 +152,27 @@ def test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on():
         "sit on; use var(--fill-inset):\n  " + "\n  ".join(offenders))
 
 
+def test_hero_pnl_pills_sit_on_a_neutral_inset_and_colour_their_sign():
+    """已实现 / 浮动 are the two halves of the hero total.
+
+    They used to sit on a blue-tinted pill with both values forced to
+    `--text`, so a gain and a loss read as the same uncoloured chip. The pill
+    now uses the neutral inset surface and the values keep their `.pos`/`.neg`
+    semantic colour, matching the total above them.
+    """
+    rules = {}
+    for selector, body in RULES:
+        rules.setdefault(selector, []).append(body)
+    pill = rules.get(".dashboard .hero-deck-sub .hds-pill", [])
+    assert any("var(--fill-inset)" in body for body in pill), pill
+    assert not any("var(--glass-pill)" in body for body in pill), pill
+    assert not any(re.search(r"color\s*:\s*var\(--text\)", body)
+                   for body in rules.get(".hero-deck-sub b", [])), (
+        "the hero pill values must not force --text over .pos/.neg")
+    assert any("var(--positive)" in body for body in rules.get(".hero-deck-sub b.pos", []))
+    assert any("var(--negative)" in body for body in rules.get(".hero-deck-sub b.neg", []))
+
+
 def test_status_colours_have_one_name_each():
     """`--amber` and `--warning` are the same colour; using both is how "the
     same warning is orange here and red there" happens. The aliases stay
