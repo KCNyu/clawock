@@ -185,12 +185,13 @@
     if (!el) return;
     const chips = [];
     const chip = (tone, k, v, d, meterPct, title) =>
-      `<span class="hl-chip tone-${tone}"${title ? ` title="${escapeHtml(title)}"` : ""}><span class="hl-k">${k}</span>`
-      + (v ? `<span class="hl-v">${v}</span>` : "")
-      + (d ? `<span class="hl-d">${d}</span>` : "")
+      `<div class="hl-chip tone-${tone}"${title ? ` title="${escapeHtml(title)}"` : ""}>`
+      + `<div class="hl-row"><span class="hl-k">${k}</span>`
+      + (v ? `<span class="hl-v">${v}</span>` : "") + `</div>`
+      + (d ? `<div class="hl-d">${d}</div>` : "")
       + (meterPct == null ? ""
         : `<span class="hl-meter" aria-hidden="true"><i style="width:${meterPct.toFixed(1)}%"></i></span>`)
-      + `</span>`;
+      + `</div>`;
 
     const rg = safe(DATA, "regime");
     if (rg && rg.label) {
@@ -207,8 +208,14 @@
     const newN = dd.new_count || 0;
     const triggeredN = dd.triggered_count || 0;
     if (dd.has_material_change || changedN || newN || triggeredN) {
+      const deltaValue = triggeredN
+        ? `${triggeredN} 触发`
+        : `${newN + changedN} 项变动`;
+      const deltaDetail = triggeredN
+        ? `新增 ${newN} · 调整 ${changedN}`
+        : `新增 ${newN} · 调整 ${changedN} · 无触发`;
       chips.push(chip(triggeredN ? "bad" : changedN || newN ? "warn" : "ok",
-        "决策变化·新/改/触", `${newN}/${changedN}/${triggeredN}`));
+        "决策变化", deltaValue, deltaDetail));
     }
 
     const add = safe(DATA, "add_side");
@@ -300,21 +307,39 @@
     if (mvEl) mvEl.innerHTML = moversRow;
   }
 
+  function formatAnomalyDetail(detail) {
+    const clean = stripEmoji(detail || "").trim();
+    if (!clean) return "";
+    return clean
+      .replace(/\bleveraged ETF:\s*/gi, "杠杆 ETF · ")
+      .replace(/\bweight\s+/gi, "仓位 ")
+      .replace(/\s*\+\s*pnl\s+/gi, " · 盈亏 ")
+      .replace(/\bpnl\s+/gi, "盈亏 ")
+      .replace(/-(?=\d)/g, MINUS);
+  }
+
   function renderOverviewSummaries() {
     const anomalyCount = document.getElementById("overview-anomaly-count");
     const anomalySummary = document.getElementById("overview-anomaly-summary");
     const anomalies = safe(DATA, "anomalies") || [];
     if (anomalyCount) {
-      anomalyCount.textContent = String(anomalies.length);
-      anomalyCount.className = "overview-anomaly-count " +
-        (anomalies.some(a => a.severity === "high") ? "neg" : anomalies.length ? "warn-text" : "pos");
+      const sevClass = anomalies.some(a => a.severity === "high")
+        ? "neg" : anomalies.length ? "warn-text" : "pos";
+      anomalyCount.className = "overview-anomaly-count " + sevClass;
+      anomalyCount.innerHTML = `${anomalies.length}<span class="overview-anomaly-unit">项</span>`;
     }
     if (anomalySummary) {
       const highN = anomalies.filter(a => a.severity === "high").length;
       const top = anomalies.find(a => a.severity === "high") || anomalies[0];
-      anomalySummary.textContent = !anomalies.length
-        ? "No anomalies detected."
-        : `${highN} high · ${top?.ticker || DASH} ${top?.detail || ""}`;
+      if (!anomalies.length) {
+        anomalySummary.textContent = "未发现异常";
+      } else {
+        const detail = formatAnomalyDetail(top?.detail || "");
+        const badge = highN ? `<span class="oa-sev">${highN} 项高危</span>` : "";
+        const lead = `<span class="oa-top"><span class="oa-tk">${escapeHtml(top?.ticker || DASH)}</span>`
+          + (detail ? ` ${escapeHtml(detail)}` : "") + `</span>`;
+        anomalySummary.innerHTML = badge + lead;
+      }
     }
   }
 
@@ -593,11 +618,13 @@
         const benchmark = quote?.change_pct;
         const label = escapeHtml(quote?.is_etf_proxy || key);
         const prefix = `${leg.toUpperCase()} 组合 ${session.text}（${session.date}） vs ${label} ${fmtPct(benchmark)}`;
-        if (!Number.isFinite(session.value) || !Number.isFinite(benchmark)) return prefix;
+        if (!Number.isFinite(session.value) || !Number.isFinite(benchmark)) {
+          return `<span class="rs-leg">${prefix}</span>`;
+        }
         const rs = session.value - benchmark;
-        return `${prefix} → <b class="${rs >= 0 ? "pos" : "neg"}">${rs > 0 ? "+" : ""}${fixed(rs, 2)}pp</b>`;
+        return `<span class="rs-leg">${prefix} → <b class="${rs >= 0 ? "pos" : "neg"}">${rs > 0 ? "+" : ""}${fixed(rs, 2)}pp</b></span>`;
       });
-      rsRow.innerHTML = "RS: " + parts.join(" · ");
+      rsRow.innerHTML = `<span class="rs-k">RS</span>` + parts.join("");
     }
   }
 
@@ -637,6 +664,19 @@
   function heroMoney(v, ccy) {
     if (v == null || !isFinite(v)) return DASH;
     return (v > 0 ? "+" : "") + fmtMoney(v, ccy);
+  }
+
+  function heroSummaryMoney(v, ccy) {
+    const amount = finiteNumber(v);
+    if (amount == null) return DASH;
+    const sym = ccy === "USD" ? "$" : ccy === "HKD" ? "HK$" : "";
+    const abs = Math.abs(amount);
+    const digits = abs >= 1000 || Number.isInteger(abs) ? 0 : 2;
+    const n = abs.toLocaleString("en-US", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    return (amount > 0 ? "+" : amount < 0 ? MINUS : "") + sym + n;
   }
 
   function renderCommandDeck() {
@@ -726,12 +766,16 @@
     }
 
     const activeExec = safe(m, "execution_by_kind", "active") || {};
-    const cell = (k, v, s, market = "", tone = "accent") =>
-      `<div class="hero-rail-cell" data-market="${market}" data-tone="${tone}"><div class="hero-rail-k">${k}</div>`
+    const cell = (k, unit, v, subLine, s, market = "", tone = "accent") =>
+      `<div class="hero-rail-cell" data-market="${market}" data-tone="${tone}">`
+      + `<div class="hero-rail-head"><span class="hero-rail-k">${k}</span>`
+      + (unit ? `<span class="hero-rail-u">${unit}</span>` : "") + `</div>`
       + `<div class="hero-rail-v">${v}</div>`
+      + subLine
       + (s ? `<div class="hero-rail-s">${s}</div>` : "") + `</div>`;
-    const withDelta = (v, delta, cls) =>
-      `${v} <span class="hero-rail-d ${cls || ""}">${delta}</span>`;
+    const deltaLine = (amount, pct, cls) =>
+      `<div class="hero-rail-d ${cls || ""}"><span>${amount}</span><span>${pct}</span></div>`;
+    const metaLine = (text) => `<div class="hero-rail-meta">${text}</div>`;
 
     const railMeter = (pct, caption) => {
       const w = (pct == null || !isFinite(pct)) ? null : Math.max(0, Math.min(100, pct));
@@ -776,19 +820,22 @@
       const dd = nowV - hi;
       const span = hi - lo;
       const recov = span > 0 ? Math.max(0, Math.min(100, (nowV - lo) / span * 100)) : null;
-      peakCell = cell("距峰值",
+      const recovTxt = recov == null ? "" : ` · 修复 ${fixed(recov, 0)}%`;
+      peakCell = cell("距峰值", "USD",
         `<span class="${pnlClass(dd)}">${heroMoney(dd, "USD")}</span>`,
-        railMeter(recov, `峰值 ${heroMoney(hi, "USD")} · ${String(hiAt || "").slice(5)}`), "", pnlClass(dd));
+        metaLine(`峰值 ${heroMoney(hi, "USD")}`),
+        railMeter(recov, `峰值日 ${String(hiAt || "").slice(5)}${recovTxt}`), "", pnlClass(dd));
     }
-    railEl.innerHTML = `<h4>敞口分布</h4>` + [
-      cell("美股", withDelta(fmtMoney(us.value_usd, "USD"),
-        `${heroMoney(us.pnl_usd, "USD")} · ${fmtPct(us.pnl_pct)}`, pnlClass(us.pnl_usd)),
+    railEl.innerHTML = `<h4>分项指标</h4>` + [
+      cell("美股", "USD", fmtMoney(us.value_usd, "USD"),
+        deltaLine(heroMoney(us.pnl_usd, "USD"), fmtPct(us.pnl_pct, 1), pnlClass(us.pnl_usd)),
         railMeter(shareUs, `占账面 ${shareUs == null ? DASH : fixed(shareUs) + "%"}`), "us", pnlClass(us.pnl_usd)),
-      cell("港股", withDelta(fmtMoney(hk.value_hkd, "HKD"),
-        `${heroMoney(hk.pnl_hkd, "HKD")} · ${fmtPct(hk.pnl_pct)}`, pnlClass(hk.pnl_hkd)),
+      cell("港股", "HKD", fmtMoney(hk.value_hkd, "HKD"),
+        deltaLine(heroMoney(hk.pnl_hkd, "HKD"), fmtPct(hk.pnl_pct, 1), pnlClass(hk.pnl_hkd)),
         railMeter(shareHk, `占账面 ${shareHk == null ? DASH : fixed(shareHk) + "%"}`), "hk", pnlClass(hk.pnl_hkd)),
       peakCell,
-      cell("遵守率 30 日", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%",
+      cell("遵守率 30 日", "主动", activeExec.rate == null ? DASH : fixed(activeExec.rate * 100, 1) + "%",
+        metaLine("仅计主动建议"),
         railMeter(activeExec.rate == null ? null : activeExec.rate * 100,
           `主动 call · n=${activeExec.known == null ? DASH : activeExec.known}`
           + (activeExec.stranded ? ` · ${activeExec.stranded} 未能核验` : "")
@@ -798,23 +845,23 @@
     const todayEl = document.getElementById("hero-today");
     if (todayEl) {
       const legName = (name, d) => ((d.today_pct == null || !legIsToday(d)) && d.session_date)
-        ? `${name} ${escapeHtml(String(d.session_date).slice(5))}` : name;
+        ? `${name} <span class="ht-leg-date">${escapeHtml(String(d.session_date).slice(5))}</span>` : name;
       const leg = (k, v, pct, cls) =>
         `<span class="ht-leg"><span class="ht-leg-k">${k}</span>`
         + `<b class="${cls}">${v}</b>`
-        + (pct == null ? "" : ` <span class="${pnlClass(pct)}">${fmtPct(pct)}</span>`)
+        + (pct == null ? "" : ` <span class="ht-leg-pct ${pnlClass(pct)}">${fmtPct(pct)}</span>`)
         + `</span>`;
       todayEl.innerHTML =
         `<div class="ht-nums">`
         + `<div class="overview-card-kicker">${bothToday ? "今日" : "最近交易日"} · USD 等值</div>`
-        + `<div class="ht-total ${pnlClass(todayUsd)}">${heroMoney(todayUsd, "USD")}`
+        + `<div class="ht-total ${pnlClass(todayUsd)}">${heroSummaryMoney(todayUsd, "USD")}`
         + (todayPct == null ? "" : ` <span class="ht-total-pct">${fmtPct(todayPct)}</span>`)
         + `</div>`
         + `<div class="ht-legs">`
-        + leg(legName("美股", legDelta.us), heroMoney(us.today_change_usd, "USD"), usTodayPct,
+        + leg(legName("美股", legDelta.us), heroSummaryMoney(us.today_change_usd, "USD"), usTodayPct,
           pnlClass(us.today_change_usd))
-        + `<span class="hds-sep">·</span>`
-        + leg(legName("港股", legDelta.hk), heroMoney(hk.today_change_hkd, "HKD"), hkTodayPct,
+        + `<span class="hds-sep" aria-hidden="true">·</span>`
+        + leg(legName("港股", legDelta.hk), heroSummaryMoney(hk.today_change_hkd, "HKD"), hkTodayPct,
           pnlClass(hk.today_change_hkd))
         + `</div></div>`
         + `<div class="ht-chart">${dailyBars(20)}</div>`;
@@ -996,7 +1043,7 @@
       + lowGuide
       + `<path class="hs-line" d="${line}"/>`
       + `</svg>`
-      + [...new Set([0, hi, (hi + lo) / 2, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
+      + [...new Set([0, hi, lo])].filter(v => !v || Math.abs(y(v) - zeroY) > 30)
         .map(v => `<span class="hs-axis u-top-data" style="--data-top:${y(v) / H * 100}%">${heroMoney(v, "USD")}</span>`).join("")
       + `<span class="hs-axis end u-top-data" style="--data-top:clamp(12px, calc(${endY} ${y(last) < H / 2 ?"+" : "-"} 20px), 100% - 12px)">${heroMoney(last, "USD")}</span>`
       + `<div class="hs-scrub" role="slider" tabindex="0" aria-label="总盈亏逐日读数"`
@@ -1700,17 +1747,39 @@
       single_name: "单票集中", factor_concentration: "因子集中", leveraged_exposure: "杠杆敞口",
       beta: "组合 Beta", regime_delever: "市场状态降杠杆",
     };
+    const compactGateMeta = (detailText) => {
+      const clean = stripEmoji(detailText || "").trim();
+      if (!clean) return { subject: "", metric: "" };
+      const tickerMatch = clean.match(/^([A-Z]{2,6}|\d{4,5})\b/);
+      const pctMatch = clean.match(/([+-]?\d+(?:\.\d+)?%)/);
+      return {
+        subject: tickerMatch ? tickerMatch[1] : "",
+        metric: pctMatch ? pctMatch[1].replace("-", MINUS) : "",
+      };
+    };
     const SEV_CLASSES = new Set(['critical', 'high', 'medium']);
-    const row = (icon, sev, detail, action) => {
+    const severity = { critical: "紧急", high: "高", medium: "中" };
+    const row = (icon, sev, detail, action, meta) => {
       const cls = SEV_CLASSES.has(sev) ? sev : 'high';
+      const sevLabel = severity[cls] || "高";
       return `<div class="risk-alert ${cls}">
          <span class="icon">${icon}</span>
-         <div><strong>${escapeHtml(detail || '')}</strong>${action ? `<div class="muted u-type-xs u-margin-top-s1">→ ${escapeHtml(action)}</div>` : ''}</div>
+         <div class="og-row">
+           <div class="og-main">
+             <span class="og-sev">${sevLabel}</span>`
+             + (meta.subject ? `<span class="og-subject">${escapeHtml(meta.subject)}</span>` : "")
+             + `<span class="og-kind">${escapeHtml(detail || '')}</span>`
+             + (action ? `<div class="muted u-type-xs u-margin-top-s1">→ ${escapeHtml(action)}</div>` : '')
+           + `</div>`
+           + (meta.metric ? `<span class="og-metric">${escapeHtml(meta.metric)}</span>` : "")
+         + `</div>
        </div>`;
     };
     const rows = [
-      ...breaches.map(b => ({ icon: "", severity: b.severity, detail: category[b.type] || "风险限额" })),
-      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: "止损预警" })),
+      ...breaches.map(b => ({ icon: "", severity: b.severity, detail: category[b.type] || "风险限额",
+        meta: compactGateMeta(b.detail) })),
+      ...stops.map(s => ({ icon: '', severity: s.severity || 'critical', detail: "止损预警",
+        meta: compactGateMeta(s.detail) })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -1734,9 +1803,7 @@
         dirEl.title = dirEl.textContent;
       }
       const visibleRows = compact ? compactRows.slice(0, 3) : rows;
-      const severity = { critical: "紧急", high: "高", medium: "中" };
-      const html = visibleRows.map(r => row(r.icon, r.severity,
-        `${severity[r.severity] || "高"} · ${r.detail}`, "")).join("");
+      const html = visibleRows.map(r => row(r.icon, r.severity, r.detail, "", r.meta)).join("");
       // 牌上只有三个槽位，9 条里剩下的 6 条原来是无声消失的（表头点阵是
       // 严重度密度，读不出「还有几条没列」）。补一行尾注说清被折叠的量。
       const hidden = compact ? Math.max(0, compactRows.length - visibleRows.length) : 0;
