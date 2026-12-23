@@ -109,22 +109,7 @@ def test_catalog_is_semantic_and_renders_to_the_legacy_token(tmp_path, monkeypat
         evidence.render("现价 [[/ctx/holdings/00100/current_price]]", catalog)
 
 
-def test_news_cite_uses_the_record_and_units_are_not_repeated(monkeypatch):
-    monkeypatch.setattr(
-        evidence.prose_claims,
-        "reference_contract",
-        lambda _ctx: (
-            {},
-            {
-                "/ctx/live_information/summary/00100/0/cite": {
-                    "token": "[[/ctx/live_information/summary/00100/0|cite]]"
-                },
-                "/ctx/holdings/00100/shares": {
-                    "token": "[[/ctx/holdings/00100/shares]]"
-                },
-            },
-        ),
-    )
+def test_news_cite_uses_the_record_and_units_are_not_repeated():
     ctx = {
         "live_information": {"summary": {"00100": [{"cite": "标题", "title": "标题"}]}},
         "holdings": {"00100": {"shares": 100}},
@@ -330,24 +315,7 @@ def test_write_prompt_uses_semantic_ids_not_ctx_tokens(tmp_path):
     assert "[[/ctx/" not in prompt
 
 
-def test_catalog_skips_fields_postflight_cannot_display(monkeypatch):
-    monkeypatch.setattr(
-        evidence.prose_claims,
-        "reference_contract",
-        lambda _ctx: (
-            {
-                "text": {"keys": ["ticker"]},
-                "date": {"keys": ["anchor_session"]},
-                "status": {"keys": ["status"], "values": ["active"]},
-            },
-            {
-                "/ctx/live_information/summary/00100/0/cite": {
-                    "token": "[[/ctx/live_information/summary/00100/0|cite]]"
-                },
-                "/ctx/risk_debts/0/decision_overdue": {},
-            },
-        ),
-    )
+def test_catalog_skips_fields_postflight_cannot_display():
     ctx = {
         "holdings": {"00100": {"current_price": 1.0, "shares": 2, "ticker": "00100"}},
         "anomalies": [{"move_pct": 3.0, "severity": "high"}],

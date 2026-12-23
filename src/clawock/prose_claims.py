@@ -9,9 +9,10 @@ from itertools import islice
 from math import isfinite
 from urllib.parse import urlsplit, urlunsplit
 
-from clawock import research_records
+from clawock import report_metrics, research_records
+from clawock.report_metrics import number as _number, percent as _pct_text
 from clawock.portfolio.breakeven_claims import DRAG_FIELD, DRAG_SUM_FIELD, priced_drag_total, validate_drag
-from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, bare_scalar_line, check_storytelling
+from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
 
 FORCED_DEBT_RULE = {'hard_stop': '硬止损', 'leveraged_hard_stop': '硬止损',
                      'regime_delever': '降杠杆'}
@@ -169,7 +170,7 @@ _TIME_VALUE = re.compile(
     r'\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?'
     r'(?:Z|[+-]\d{2}:?\d{2}| HKT| ET)?)?|\d{2}:\d{2}')
 _DECISION_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,127}')
-_ID_VALUE = re.compile(r'[A-Za-z0-9^][A-Za-z0-9.^-]{0,15}')
+_ID_VALUE = report_metrics.TICKER
 
 
 def enabled(context):
@@ -243,48 +244,33 @@ def _inline(value):
     return ' '.join(value.split()).replace('|', '｜')
 
 
-def _number(value):
-    if type(value) not in (int, float) or isinstance(value, float) and not isfinite(value):
-        raise ValueError('缺有限数值')
-    return str(value)
-
-
-def _pct_text(value) -> str:
-    """Render percentage floats cleanly (at most 2 decimal places, matching tables)."""
-    if isinstance(value, float):
-        rounded = round(value, 2)
-        if rounded == 0:
-            rounded = 0.0
-        return str(rounded)
-    return _number(value)
-
-
-def _numeric_display(value, path, roots):
+def _non_report_numeric_display(value, path, roots):
+    """Legacy formatting for decisions, morning brief and weekly analysis only."""
     text = _number(value)
     name = next((part.lower() for part in reversed(path) if not part.isdecimal()), '')
     if name == 'shares' or name.endswith('_shares') or name.startswith('shares_'):
-        return text + ' 股'
+        return text + report_metrics.SHARES
     if name in {'days_open', 'overdue_days'}:
-        return text + ' 天'
+        return text + report_metrics.DAYS
     if name == 'recurrence_count':
-        return text + ' 次'
+        return text + report_metrics.TIMES
     if (name == 'confidence' or name.endswith('_confidence')) and 0 <= float(value) <= 1:
         return f'信心 {round(float(value) * 100)}%'
     if name == 'pct' or name.endswith('_pct') or '_pct_' in name or name.startswith('pct_'):
-        return _pct_text(value) + '%'
+        return _pct_text(value) + report_metrics.PERCENT
     if name in {'pp', 'value_pp'} or name.endswith('_pp'):
-        return text + ' 个百分点'
+        return text + report_metrics.POINTS
     if name in {'value_multiple', 'range_used_atr', 'leverage_multiple'}:
-        return text + ' 倍'
-    for currency in ('HKD', 'USD'):
-        if currency.lower() in name.split('_'):
-            return text + ' ' + currency
+        return text + report_metrics.MULTIPLE
+    for currency in report_metrics.CURRENCIES.values():
+        if currency.strip().lower() in name.split('_'):
+            return text + currency
     if name in {'market_value', 'total_pnl', 'today_pnl', 'cost_value'}:
         market = (roots.get('ctx') or {}).get('market')
         if market == 'hk' or 'hk_stocks' in path:
-            return text + ' HKD'
+            return text + report_metrics.CURRENCIES['hk']
         if market == 'us' or 'us_stocks' in path:
-            return text + ' USD'
+            return text + report_metrics.CURRENCIES['us']
     return text
 
 
@@ -296,10 +282,10 @@ def _measurement_edit(before, after, value, pointer, *, structured=False):
     if not number:
         return None
     unit = _REFERENCE_SCALE.match(after)
-    if not unit and value.endswith(' 天'):
-        unit = re.match(r'\s*天', after)
-    if not unit and value.endswith(' 次'):
-        unit = re.match(r'\s*次', after)
+    if not unit and number.end() < len(value):
+        suffix = value[number.end():].strip()
+        if suffix and after.lstrip().startswith(suffix):
+            return f'请直接使用引用内的数值单位，删去引用后紧邻的「{suffix}」'
     if not unit and number.end() < len(value):
         unit = _REFERENCE_UNIT.match(after)
     if unit:
@@ -866,21 +852,11 @@ def line_receipt(source, display, resolved):
     return display.strip().removesuffix('。').rstrip()
 
 
-# Standalone measurements are not whole-line claims. Only suppress facts
-# already owned by the structured plan/risk tables; keep trigger evidence.
-_REPORT_MEASUREMENTS = {
-    ('plan_context', 'open'): {
-        'condition_price': ('计划触发价', 'action'),
-        'shares': ('计划数量', 'action'),
-        'pct': ('计划仓位比例', None),
-    },
-    ('plan_triggers',): {
-        'last': ('现价', None),
-        'through_pct': ('穿越幅度', None),
-        'restated_count': ('计划重述次数', None),
-    },
-    ('risk_debts',): {'days_open': ('风险挂账时间', 'risk')},
-}
+def _scalar_context(before, after):
+    """Only authored words or a table cell can supply context, never Markdown decoration."""
+    if before.strip().startswith('|') and after.strip().endswith('|'):
+        return True
+    return any(c.isalpha() for c in TOKEN.sub('', before + after))
 
 
 class ClaimRenderer:
@@ -907,7 +883,7 @@ class ClaimRenderer:
     def blocking_issues(self):
         return [issue for issue in self.issues if not isinstance(issue, Advisory)]
 
-    def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False):
+    def _claim(self, token, roots, *, _allow_hint=True, _lenient_status=False, metrics=None):
         pointer, _, mode = token.partition('|')
         path = _segments(pointer)
         if len(path) < 2:
@@ -957,6 +933,17 @@ class ClaimRenderer:
             raise ValueError('确认字段需要本代状态对象或列表')
         if typed(roots['ctx']) and restricted_field(path):
             raise ValueError('外部市场读数用 |cite，统计与风险字段用完整本代事实行')
+        if metrics is not None and (mode == 'count' or not mode and (
+                type(value) in (int, float) or path[:2] == ['ctx', 'trigger_prices'] and field == 'price')):
+            bound = metrics.get(token)
+            if bound is None:
+                raise ValueError('未声明标量指标或缺少有效主体、数值或单位，请使用本代已登记的数值令牌')
+            if mode == 'count':
+                value = len(value)
+            if path[:2] == ['ctx', 'trigger_prices']:
+                _trigger_price(_resolve(roots, path[:-1]))
+                return str(value), bound
+            return bound.metric.format(value), bound
         if mode == 'count':
             if isinstance(value, list):
                 return str(len(value)), True
@@ -980,7 +967,7 @@ class ClaimRenderer:
                 if mode.startswith('cite|'):
                     candidate = f'{pointer}|cite'
                     try:
-                        self._claim(candidate, roots, _allow_hint=False)
+                        self._claim(candidate, roots, _allow_hint=False, metrics=metrics)
                     except ValueError:
                         pass
                     else:
@@ -988,13 +975,13 @@ class ClaimRenderer:
                 elif '/' not in mode and '|' not in mode:
                     candidate = f'{pointer}/{mode}'
                     try:
-                        self._claim(candidate, roots, _allow_hint=False)
+                        self._claim(candidate, roots, _allow_hint=False, metrics=metrics)
                     except ValueError:
                         pass
                     else:
                         raise ValueError(f'未知显示方式；数值字段请用斜杠：[[{candidate}]]')
                 try:
-                    self._claim(pointer, roots, _allow_hint=False)
+                    self._claim(pointer, roots, _allow_hint=False, metrics=metrics)
                 except ValueError:
                     pass
                 else:
@@ -1020,12 +1007,14 @@ class ClaimRenderer:
                 or (field in _TIME_FIELDS and _TIME_VALUE.fullmatch(value))):
             return value, False
         try:
-            return _numeric_display(value, path, roots), True
+            if metrics is not None:
+                raise ValueError('报告中只可引用已登记的指标')
+            return _non_report_numeric_display(value, path, roots), True
         except ValueError:
             if _allow_hint:
                 candidate = f'{pointer}|status'
                 try:
-                    self._claim(candidate, roots, _allow_hint=False)
+                    self._claim(candidate, roots, _allow_hint=False, metrics=metrics)
                 except ValueError:
                     pass
                 else:
@@ -1033,7 +1022,7 @@ class ClaimRenderer:
                 raise ValueError('缺有限数值；请删除该引用并说明证据缺口') from None
             raise
 
-    def _reference_hint(self, token, error, roots):
+    def _reference_hint(self, token, error, roots, metrics):
         pointer, sep, mode = token.partition('|')
         if not error.prefix or not isinstance(error.node, dict) or mode not in ('', 'status', 'count'):
             return ''
@@ -1050,7 +1039,7 @@ class ClaimRenderer:
                     if len(candidate) > 150:
                         continue
                     try:
-                        self._claim(candidate, roots)
+                        self._claim(candidate, roots, metrics=metrics)
                     except ValueError:
                         continue
                     yield f'[[{candidate}]]'
@@ -1071,6 +1060,7 @@ class ClaimRenderer:
             return text
         roots = self.roots if decision is None else {**self.roots, 'decision': decision}
 
+        metrics = report_metrics.catalog(roots['ctx']) if report_labels else None
         measurements = {}
         citations = set()
         expanded_measurements = {}
@@ -1102,7 +1092,7 @@ class ClaimRenderer:
 
         def replace(match):
             try:
-                value, measurement = self._claim(match[1], roots, _lenient_status=True)
+                value, measurement = self._claim(match[1], roots, _lenient_status=True, metrics=metrics)
                 pointer, _, mode = match[1].partition('|')
                 if line_mode(match[1]):
                     before = text[:match.start()].rsplit('\n', 1)[-1]
@@ -1113,12 +1103,24 @@ class ClaimRenderer:
                 if measurement and typed(roots['ctx']):
                     owner = ticker or (decision or {}).get('ticker')
                     value = _bound_measurement(roots, _segments(pointer), owner, text, match, value)
-                self.resolved_tokens.add(match[1])
+                standalone = None
                 if measurement:
-                    measurements[match.start()] = match[1]
-                    numerical_keys.append((match[1], value))
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     after = text[match.end():].split('\n', 1)[0]
+                    if isinstance(measurement, report_metrics.Measurement):
+                        unit = measurement.metric.unit
+                        # Older drafts may supply the unit immediately after the token.
+                        tail = after.lstrip()
+                        duplicate = unit.strip() and tail.startswith(unit.strip())
+                        context_tail = tail[len(unit.strip()):] if duplicate else after
+                        if not _scalar_context(before, context_tail):
+                            if duplicate:
+                                raise ValueError('独行指标由程序提供单位，请删除令牌后缀')
+                            standalone = measurement.sentence(value)
+                        elif duplicate and unit != '%':
+                            value = value.removesuffix(unit)
+                    measurements[match.start()] = match[1]
+                    numerical_keys.append((match[1], value))
                     legacy_percent = value.endswith('%') and after.startswith(('%', '％'))
                     suffix = after[1:] if legacy_percent else after
                     if issue := _measurement_edit(before, suffix, value, match[1], structured=typed(roots['ctx'])):
@@ -1126,6 +1128,11 @@ class ClaimRenderer:
                     if legacy_percent:
                         value = value[:-1]
                     expanded_measurements[match.start()] = value
+                self.resolved_tokens.add(match[1])
+                if standalone:
+                    if echo := measurement.metric.echo:
+                        self.section_claim_lines[echo].add(standalone.removesuffix('。'))
+                    return standalone
                 if pointer.endswith('/ticker'):
                     before = text[:match.start()].rsplit('\n', 1)[-1]
                     if (value and _ID_VALUE.fullmatch(value)
@@ -1146,54 +1153,17 @@ class ClaimRenderer:
                     seen.update(cite_keys)
                 if match[1].startswith(('/decision/trim_at_mark/', '/decision/trim_at_trigger/')):
                     self.references.append(match[1].partition('|')[0])
-                # Name scalar fields at expansion, before recording the verified
-                # line. Inline references already have author-supplied context.
-                if report_labels and not mode:
-                    before = text[:match.start()].rsplit('\n', 1)[-1]
+                if report_labels and not mode and pointer.endswith('/ticker'):
                     after = text[match.end():].split('\n', 1)[0]
-                    if not before.strip() and not after.strip():
-                        if pointer == '/ctx/plan_context/carried_over':
-                            return f'沿用旧计划 {value} 条'
-                        if pointer == '/ctx/quote_coverage/refreshed':
-                            return f'已刷新行情 {value} 只'
-                        if pointer == '/ctx/quote_coverage/active':
-                            return f'在场持仓 {value} 只'
-                        if pointer.startswith('/ctx/anomalies/') and pointer.endswith('/ticker'):
+                    if not _scalar_context(before, after):
+                        if pointer.startswith('/ctx/anomalies/'):
                             heading = f'异动标的 {value}'
                             self.section_claim_lines['anomaly_headings'].add(heading)
                             return heading
-                        segs = _segments(pointer)
-                        if measurement and len(segs) >= 4 and segs[0] == 'ctx' and segs[-2].isdecimal():
-                            fields = _REPORT_MEASUREMENTS.get(tuple(segs[1:-2]), {})
-                            row = _resolve(roots, segs[:-1])
-                            code = row.get('ticker') if isinstance(row, dict) else None
-                            if segs[-1] in fields and isinstance(code, str) and _ID_VALUE.fullmatch(code):
-                                name, echo = fields[segs[-1]]
-                                display = f'{code} {name}为 {value}。'
-                                if echo:
-                                    self.section_claim_lines[echo].add(display.removesuffix('。'))
-                                return display
-                        if (len(segs) == 6 and segs[:2] == ['ctx', 'peer_scan']
-                                and segs[3] == 'top_3' and segs[5] == 'pct_1d'):
-                            subject = segs[2]
-                            scan_row = (roots['ctx'].get('peer_scan') or {}).get(subject)
-                            top_row = _resolve(roots, segs[:5]) if isinstance(scan_row, dict) else None
-                            if isinstance(top_row, dict) and _ID_VALUE.fullmatch(subject):
-                                peer_code = top_row.get('ticker')
-                                signed = value
-                                if value.endswith('%') and not value.startswith(('+', '-')):
-                                    try:
-                                        if float(value[:-1]) > 0:
-                                            signed = '+' + value
-                                    except ValueError:
-                                        pass
-                                if peer_code == subject and scan_row.get('rank_size') == 1:
-                                    return f'{subject} 同业仅自身：{signed}'
-                                if isinstance(peer_code, str) and _ID_VALUE.fullmatch(peer_code):
-                                    return f'{subject} 同业参考：{peer_code} {signed}'
+                        return f'标的 {value}'
                 return value
             except ValueError as exc:
-                hint = self._reference_hint(match[1], exc, roots) if isinstance(exc, MissingField) else ''
+                hint = self._reference_hint(match[1], exc, roots, metrics) if isinstance(exc, MissingField) else ''
                 self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{exc}{hint}')
                 return '—'
 
@@ -1218,10 +1188,6 @@ class ClaimRenderer:
         result = TOKEN.sub(replace, text)
         if dup_cite_sentinel in result:
             result = re.sub(rf'[、，,;；/ \t]*{dup_cite_sentinel}', '', result)
-        if report_labels:
-            for number, line in enumerate(result.splitlines(), 1):
-                if bare_scalar_line(line):
-                    self.issues.append(f'{ISSUE} {label} 第 {number} 行：数值须放入表格或含指标名的句子，不能独占一行')
         if not typed(roots['ctx']) and not narrative and roots['ctx'].get('market') in ('hk', 'us'):
             holdings = {ticker: f'/ctx/holdings/{ticker}/' for ticker in roots['ctx'].get('holdings') or {}}
             holdings.update({row['ticker']: f'/ctx/full_holdings/{index}/'
@@ -1322,17 +1288,17 @@ def trigger_references(context):
 def reference_contract(context):
     """Compact type/mode schema and exact references for ambiguous fields.
 
-    Structural rules cover every leaf without repeating a schema for each
-    quote or headline. Registered exceptions travel with their actual paths.
+    Measurements travel with their exact paths, display units and subjects.
+    Source records, dates and statuses keep their existing modes.
     """
     modes = {
-        'number': {'display': [''], 'rule': '数值字段属于路径：[[/ctx/full_holdings/0/pct_1d]]，不加竖线；触发价行加 /price'},
+        'number': {'display': [''], 'rule': '仅使用 reference_fields 登记的数值令牌，单位由程序提供'},
         'date': {'display': [''], 'keys': sorted(_TIME_FIELDS), 'rule': '仅有效日期、时刻'},
         'text': {'display': [''], 'keys': sorted(_SOURCE_FIELDS | _ID_FIELDS),
                  'rule': '仅列出的标识和来源；其余文字从证据转述，无显示令牌'},
         'status': {'display': ['status'], 'keys': list(_STATUS_FIELDS),
                    'values': sorted(_STATUS_WORDS), 'rule': '仅登记值或 reference_fields 明示的路径'},
-        'list': {'display': ['count'], 'rule': '按列表计数'},
+        'list': {'display': ['count'], 'rule': '只用 reference_fields 已登记的计数'},
         'ack': {'display': ['ack'], 'keys': sorted(_ACK_FIELDS), 'rule': '仅 /ctx 根字段，不输出文字'},
         'cite': {'display': ['cite'], 'roots': sorted(_CITE_ROOTS),
                  'rule': '引用有出处的资讯记录本身；合格 cite 叶字段也可用裸路径'},
@@ -1342,6 +1308,17 @@ def reference_contract(context):
     }
     renderer = ClaimRenderer(context)
     fields = {}
+    metrics = report_metrics.catalog(context)
+    for token, bound in metrics.items():
+        pointer, _, mode = token.partition('|')
+        if typed(context) and restricted_field(_segments(pointer)):
+            continue
+        try:
+            renderer._claim(token, renderer.roots, metrics=metrics)
+        except ValueError:
+            continue
+        fields[pointer] = dict(type='number', display=[mode], token=f'[[{token}]]',
+                               subject=bound.subject, metric=bound.metric.name, unit=bound.metric.unit.strip())
 
     def visit(node, path, pattern, kind, mode):
         if not pattern:
@@ -1350,7 +1327,7 @@ def reference_contract(context):
             entry = {'type': kind, 'display': []}
             if mode is not None:
                 try:
-                    renderer._claim(token, renderer.roots)
+                    renderer._claim(token, renderer.roots, metrics=metrics)
                 except ValueError:
                     pass
                 else:

@@ -28,11 +28,6 @@ CITE_ROOTS = {
     "mover_news", "news_evidence_graph", "research",
 }
 
-# The legacy tokens carry their own unit; a model that writes `…股` after the
-# placeholder would expand to `123 股股`. Drop the immediate duplicate unit.
-_DUP_UNIT = re.compile(r"(\[\[/ctx/[^\]]+\]\])\s*(?:股|%|倍|港元|个百分点)")
-_DUP_DAYS_UNIT = re.compile(r"(\[\[/ctx/[^\]]+/(?:days_open|overdue_days)\]\])\s*天")
-_DUP_COUNT_UNIT = re.compile(r"(\[\[/ctx/[^\]]+/recurrence_count\]\])\s*次")
 # Internal ledger identifiers and bare model confidence floats are never
 # reader-facing display tokens: exposing them in the catalog invites writers
 # to drop `dec-*` or trailing `0.55` straight into visible prose.
@@ -55,9 +50,8 @@ def build_catalog(context: dict) -> dict[str, dict]:
     """Return `semantic id -> {pointer, value, token}` for displayable fields.
 
     `prose_claims.reference_contract` enumerates the special tokens (cite,
-    status, dates) and the allowed text keys; plain numeric fields are displayable
-    by construction. Everything else is narrative: exposing it as a data ID
-    would invite the writer to cite a field postflight rejects.
+    status, dates), registered measurements and the allowed text keys.
+    Exposing other values as data IDs would invite the writer to cite a field postflight rejects.
     """
     research = context.get("research")
     walkable = (
@@ -139,6 +133,8 @@ def build_catalog(context: dict) -> dict[str, dict]:
                 "value": value,
                 "token": token,
             }
+            if item.get("unit"):
+                out[pointer.replace("/", ".")]["unit"] = item["unit"]
             return
         if keys[-1] == "cite" and any(part in CITE_ROOTS for part in keys[:-1]):
             parent = "/".join(keys[:-1])
@@ -159,9 +155,7 @@ def build_catalog(context: dict) -> dict[str, dict]:
             return
         if isinstance(value, bool):
             return
-        if isinstance(value, (int, float)):
-            token = f"[[/ctx/{pointer}]]"
-        elif isinstance(value, str) and key in text_keys:
+        if isinstance(value, str) and key in text_keys:
             token = f"[[/ctx/{pointer}]]"
         elif isinstance(value, str) and key in date_keys:
             token = f"[[/ctx/{pointer}]]"
@@ -199,21 +193,26 @@ def render(prose: str, catalog: dict[str, dict]) -> tuple[str, list[str]]:
     used: list[str] = []
     missing: list[str] = []
 
-    def replace(match: re.Match[str]) -> str:
+    pieces = []
+    start = 0
+    for match in PLACEHOLDER.finditer(prose):
         ident = match.group(1)
         item = catalog.get(ident)
         if item is None:
             missing.append(ident)
-            return match.group(0)
+            continue
         used.append(ident)
-        return str(item["token"])
-
-    rendered = PLACEHOLDER.sub(replace, prose)
+        pieces.extend((prose[start:match.start()], str(item["token"])))
+        start = match.end()
+        # Only consume the unit this exact measurement supplies, never a newline.
+        if unit := item.get("unit"):
+            tail = prose[start:].lstrip(" \t")
+            if tail.startswith(unit):
+                start = len(prose) - len(tail) + len(unit)
     if missing:
         raise UnknownReference(missing)
-    rendered = _DUP_UNIT.sub(r"\1", rendered)
-    rendered = _DUP_DAYS_UNIT.sub(r"\1", rendered)
-    return _DUP_COUNT_UNIT.sub(r"\1", rendered), used
+    pieces.append(prose[start:])
+    return "".join(pieces), used
 
 
 def read_refs(path: Path) -> list[str]:
