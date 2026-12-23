@@ -92,24 +92,28 @@
       return `<svg width="${w}" height="${h}" class="spark muted-spark" aria-hidden="true"><line x1="2" y1="${h/2}" x2="${w-2}" y2="${h/2}" stroke="currentColor" stroke-width="1" opacity="0.3"/></svg>`;
     }
     const min = Math.min(...pts), max = Math.max(...pts);
+    const flat = min === max;
     const range = max - min || 1;
     const padX = 2.5, padY = 2.5;
     const stepX = (w - padX * 2) / (pts.length - 1);
     const coords = pts.map((v, i) => [
       padX + i * stepX,
-      h - padY - ((v - min) / range) * (h - padY * 2),
+      flat ? h / 2 : h - padY - ((v - min) / range) * (h - padY * 2),
     ]);
     const path = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
     const first = pts[0], last = pts[pts.length - 1];
     const cls = last > first ? "spark-up" : (last < first ? "spark-down" : "spark-flat");
     const [lastX, lastY] = coords[coords.length - 1];
     const [firstX] = coords[0];
-    const area = `${path} L${lastX.toFixed(1)},${(h - 1).toFixed(1)} L${firstX.toFixed(1)},${(h - 1).toFixed(1)} Z`;
+    const base = Math.min(h - 1, Math.max(...coords.map(c => c[1])) + 1);
+    const area = flat ? "" : `<path class="spark-area" d="${path} L${lastX.toFixed(1)},${base.toFixed(1)} L${firstX.toFixed(1)},${base.toFixed(1)} Z"/>`;
     const label = opts && opts.label ? escapeHtml(opts.label) : "近期走势";
     const unit = opts && opts.unit ? escapeHtml(opts.unit) : "";
+    const flatNote = flat ? escapeHtml((opts && opts.flatNote) || "无变化") : "";
     const ptsAttr = pts.map(v => Number(v).toFixed(3)).join(",");
-    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" aria-label="${label}走势" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}" viewBox="0 0 ${w} ${h}">
-      <path d="${area}" fill="currentColor" fill-opacity="0.12" stroke="none"/>
+    const aria = flat ? `${label}走势（${flatNote}）` : `${label}走势`;
+    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" aria-label="${aria}" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}"${flat ? ` data-spark-flat="${flatNote}"` : ""} viewBox="0 0 ${w} ${h}">
+      ${area}
       <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
       <line class="spark-xhair" x1="${lastX.toFixed(1)}" y1="1" x2="${lastX.toFixed(1)}" y2="${(h - 1).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>
       <circle class="spark-hover-dot" cx="${lastX.toFixed(1)}" cy="${lastY.toFixed(1)}" r="2.6" fill="currentColor" opacity="0"/>

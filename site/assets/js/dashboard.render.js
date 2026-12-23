@@ -618,7 +618,7 @@
     const wrap = document.getElementById("anomaly-list");
     document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
     if (!list.length) {
-      wrap.innerHTML = '<div class="empty-state">无</div>';
+      wrap.innerHTML = '<div class="empty-state">暂无异常</div>';
       return;
     }
     wrap.innerHTML = list.map(a => {
@@ -718,7 +718,7 @@
       Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
     );
     if (!movers.length) {
-      wrap.innerHTML = '<div class="empty-state">无</div>';
+      wrap.innerHTML = '<div class="empty-state">今日无异动</div>';
       return;
     }
     wrap.innerHTML = movers.map(m => {
@@ -1736,16 +1736,16 @@
       return bv - av;
     });
     if (meta) {
-      const colTxt = heatFocusCol == null ? "" : ` · ${heatFocusCol === n - 1 ? "最新" : "T" + MINUS + (n - 1 - heatFocusCol)}`;
-      meta.textContent = `±${fixed(full, 1)}%${colTxt}`;
-      meta.title = "点击列头按当日收益排序";
+      const colTxt = heatFocusCol == null ? "" : ` · 已按${heatFocusCol === n - 1 ? "最新" : "T" + MINUS + (n - 1 - heatFocusCol)}列`;
+      meta.textContent = `色阶 ±${fixed(full, 1)}%${colTxt}`;
+      meta.title = "";
     }
 
     const head = `<div class="bh-row bh-head"><div class="bh-tk">标的</div>`
       + Array.from({ length: n }, (_, i) => {
         const lbl = i === n - 1 ? "最新" : MINUS + (n - 1 - i);
         const pressed = heatFocusCol === i ? "true" : "false";
-        return `<div class="bh-c"><button type="button" class="bh-col-btn btn btn--ghost btn--sm" data-heat-col="${i}" aria-pressed="${pressed}">${lbl}</button></div>`;
+        return `<div class="bh-c"><button type="button" class="bh-col-btn btn btn--ghost btn--sm" data-heat-col="${i}" aria-pressed="${pressed}" title="点击按当日收益排序">${lbl}</button></div>`;
       }).join("")
       + `<div class="bh-v">8 日</div><div class="bh-s">走势</div></div>`;
 
@@ -1767,7 +1767,7 @@
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
         + blanks + heat
         + `<div class="bh-v ${pnlClass(c.total)}">${fmtPct(c.total)}</div>`
-        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit })}</div></div>`;
+        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, flatNote: "8 日无变化" })}</div></div>`;
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));
@@ -1832,7 +1832,7 @@
     if (!tbody) return;
     const holds = flatHoldings();
     const countEl = document.getElementById("book-count");
-    if (countEl) countEl.textContent = holds.length ? `(${holds.length})` : "";
+    if (countEl) countEl.textContent = String(holds.length);
 
     const ev = bookEvidence();
     const rgAction = Object.create(null);
@@ -1869,6 +1869,7 @@
       const mapped = statusLabels.get(label);
       const fullLabel = mapped ? mapped.full : (label || DASH);
       const v = { ...status, label: mapped ? mapped.short : fullLabel, fullLabel };
+      if (v.state === "neutral" && /观望/.test(v.fullLabel)) v.state = "elevated";
       return { h, e, q, action, v };
     });
 
@@ -2017,8 +2018,8 @@
         result.toggleAttribute("data-warning", Boolean(warning));
         const activeLabel = FILTERS.find(([key]) => key === filter.value)[1];
         result.textContent = warning ? "需处理 · 风控数据不可用"
-          : (filter.value === "all" ? "" : `${count}/${rows.length}`);
-        result.title = filter.value === "all" || warning ? "" : activeLabel;
+          : (filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`);
+        result.removeAttribute("title");
         if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
           button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
         });
@@ -2041,8 +2042,8 @@
       const sortNote = bookSort && ["current_value", "cost_basis", "current_price"].includes(bookSort.key)
         ? (Number(safe(DATA, "fx", "usdhkd")) > 0 ? "按 USD 等值排序（显示本币）" : "无汇率，按币种分组排序")
         : "";
-      meta.textContent = "";
-      meta.title = sortNote;
+      meta.textContent = sortNote || "金额按本币显示";
+      meta.title = "";
     }
 
     const openHoldingDrawer = (ticker, trigger) => {
@@ -2064,7 +2065,7 @@
       const regionTxt = metaInfo?.h?.region === "hk" ? "港股 HKD" : "美股 USD";
       const subName = metaInfo?.h?.name ? ` · ${metaInfo.h.name}` : "";
       window.ClawockDrawer.open({
-        kicker: regionTxt,
+        kicker: `持仓证据 · ${regionTxt}`,
         title: `${ticker}${subName}`,
         html,
         trigger: trigger || tbody.querySelector(`tr.book-row[data-ticker="${ticker}"]`),

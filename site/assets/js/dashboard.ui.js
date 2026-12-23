@@ -2079,9 +2079,10 @@
       const ratio = clientX == null ? 1 : Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const idx = Math.round(ratio * (pts.length - 1));
       const min = Math.min(...pts), max = Math.max(...pts), range = max - min || 1;
+      const flat = min === max;
       const padX = 2.5, padY = 2.5;
       const x = padX + (idx / (pts.length - 1)) * (w - padX * 2);
-      const y = h - padY - ((pts[idx] - min) / range) * (h - padY * 2);
+      const y = flat ? h / 2 : h - padY - ((pts[idx] - min) / range) * (h - padY * 2);
       const line = svg.querySelector(".spark-xhair");
       const dot = svg.querySelector(".spark-hover-dot");
       if (line) { line.setAttribute("x1", x.toFixed(1)); line.setAttribute("x2", x.toFixed(1)); line.setAttribute("opacity", "0.75"); }
@@ -2116,7 +2117,7 @@
 
       const rangeRow = document.createElement("div");
       rangeRow.className = "sp-range";
-      rangeRow.textContent = `区间 ${fmtV(min)} – ${fmtV(max)}`;
+      rangeRow.textContent = svg.getAttribute("data-spark-flat") || `区间 ${fmtV(min)} – ${fmtV(max)}`;
 
       tip.replaceChildren(head, valRow, rangeRow);
       tip.hidden = false;

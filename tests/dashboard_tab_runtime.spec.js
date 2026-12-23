@@ -2028,8 +2028,12 @@ async function testDashboardGuides(browser, base) {
             "risk-vol", "risk-sharpe", "risk-margin", "plan-total", "brier-val"]
             .map(id => [id, document.getElementById(id).textContent.trim()])));
         fs.writeFileSync(path.join(dir, phase + "-samples-" + width + ".json"), JSON.stringify(samples, null, 2));
-        if (phase === "before") beforeSamples = samples;
-        else assert.deepEqual(samples, beforeSamples, "same published numbers and formatting");
+        // The Holdings count became an independent badge (10 instead of (10));
+        // compare the same published number, not the retired parentheses.
+        const comparable = Object.fromEntries(Object.entries(samples).map(([id, text]) =>
+          [id, id === "book-count" ? text.replace(/[()]/g, "") : text]));
+        if (phase === "before") beforeSamples = comparable;
+        else assert.deepEqual(comparable, beforeSamples, "same published numbers and formatting");
       }
       if (dir && width === 390) {
         await page.setViewportSize({ width, height: 844 });
@@ -6056,6 +6060,12 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   assert.equal(await btn.getAttribute("data-active"), "true");
   assert.match((await btn.textContent()).trim(), /价格 \/ 市值\s*↓/);
   assert.equal(await page.locator('#book-table thead th[data-sort="current_price"]').getAttribute("aria-sort"), "descending");
+  const basis = await page.locator("#book-meta").evaluate(el => ({
+    text: el.textContent.trim(), title: el.title, width: el.offsetWidth,
+  }));
+  assert(basis.width > 0 && basis.title === "" &&
+    /^(按 USD 等值排序（显示本币）|无汇率，按币种分组排序)$/.test(basis.text),
+  `sort basis note must stay visible text: ${JSON.stringify(basis)}`);
 
   // Re-open with Space -> Enter toggles ascending; Escape closes and returns focus.
   await page.keyboard.press(" ");
@@ -6211,6 +6221,14 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       const result = document.getElementById("book-result");
       const statuses = [...document.querySelectorAll("#book-table .matrix-status")];
       const rows = [...document.querySelectorAll("#book-table .book-row")];
+      const probe = document.createElement("span");
+      document.body.append(probe);
+      const allowedFonts = [...new Set(["--fs-display", "--fs-xxl", "--fs-xl", "--fs-lg",
+        "--fs-md", "--fs-sm", "--fs-xs"].map(token => {
+        probe.style.fontSize = `var(${token})`;
+        return getComputedStyle(probe).fontSize;
+      }))];
+      probe.remove();
       return {
         filtersRadius: fs.borderRadius,
         filtersWrap: fs.flexWrap,
@@ -6226,6 +6244,20 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         sortText: sort.textContent.trim(),
         resultDisplay: getComputedStyle(result).display,
         resultText: result.textContent,
+        resultTitle: result.title,
+        metaTitle: document.getElementById("book-meta").title,
+        titleFonts: {
+          h3: getComputedStyle(title).fontSize,
+          count: getComputedStyle(document.getElementById("book-count")).fontSize,
+          date: getComputedStyle(document.getElementById("book-date")).fontSize,
+          countText: document.getElementById("book-count").textContent.trim(),
+        },
+        fonts: [...new Set([...card.querySelectorAll("*")]
+          .filter(el => el.offsetWidth && el.textContent.trim())
+          .map(el => getComputedStyle(el).fontSize))],
+        allowedFonts,
+        heatTitles: [...document.querySelectorAll("#book-heat .bh-col-btn")].map(b => b.title),
+        statusClasses: statuses.map(s => ({ label: s.innerText.trim(), cls: s.className })),
         statusHeights: [...new Set(statuses.map(s => s.offsetHeight))],
         statusWidths: statuses.map(s => [s.clientWidth, s.scrollWidth]),
         statusLabels: statuses.map(s => s.innerText.trim()),
@@ -6265,9 +6297,22 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: sort control wrapped off the heading row (${drill.cardHeadHeight}px)`);
     assert(Math.abs(drill.titleMid - drill.sortMid) <= 8, `${label}: title and sort not aligned`);
     assert.equal(drill.sortText, "需处理优先", label);
-    assert.equal(drill.resultDisplay, "none", `${label}: default result hint is still taking space`);
-    assert.equal(drill.resultText, "", label);
-    assert.equal(drill.metaText, "", `${label}: sort metadata is still visible`);
+    assert.notEqual(drill.resultDisplay, "none", `${label}: result line is hidden`);
+    assert.match(drill.resultText, /^全部 · \d+$/, `${label}: result line is not a structural count: ${drill.resultText}`);
+    assert.equal(drill.resultTitle, "", label);
+    assert.equal(drill.metaText, "金额按本币显示", label);
+    assert.equal(drill.metaTitle, "", `${label}: basis note must be visible text, not a title`);
+    assert.deepEqual(drill.titleFonts.h3, "17px", label);
+    assert.deepEqual([drill.titleFonts.count, drill.titleFonts.date], ["13px", "13px"], label);
+    assert.match(drill.titleFonts.countText, /^\d+$/, `${label}: count is not a structured badge: ${drill.titleFonts.countText}`);
+    assert(drill.fonts.every(size => drill.allowedFonts.includes(size)),
+      `${label}: computed font-size outside --fs-* tokens: ${JSON.stringify({ fonts: drill.fonts, allowed: drill.allowedFonts })}`);
+    assert(drill.heatTitles.length > 0 && drill.heatTitles.every(t => t.includes("点击按当日收益排序")),
+      `${label}: heat column headers lost their sort hint: ${JSON.stringify(drill.heatTitles)}`);
+    assert(drill.statusClasses.every(s => !/观望/.test(s.label) || /elevated/.test(s.cls)),
+      `${label}: 观望 must be visually distinct from neutral: ${JSON.stringify(drill.statusClasses)}`);
+    assert(drill.statusClasses.every(s => !/数据不足/.test(s.label) || /neutral/.test(s.cls)),
+      `${label}: 数据不足 must stay neutral: ${JSON.stringify(drill.statusClasses)}`);
     assert.deepEqual(drill.statusHeights.length, 1, `${label}: status badges differ in height`);
     assert(drill.statusHeights[0] <= 28, `${label}: status badge wrapped vertically`);
     assert(drill.statusWidths.every(([cw, sw]) => sw <= cw + 1),
@@ -6286,8 +6331,8 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         drill.statusFulls.every(s => s.visible && drill.tbodyText.includes(s.text)),
         `${label}: full verdict is not visible on mobile: ${JSON.stringify(drill.statusFulls)}`);
     }
-    assert(drill.heatMeta.startsWith("±") && !drill.heatMeta.includes("色阶参考"),
-      `${label}: heat caption still explains the scale: ${drill.heatMeta}`);
+    assert(drill.heatMeta.startsWith("色阶 ±") && !drill.heatMeta.includes("色阶参考"),
+      `${label}: heat caption lost its scale subject: ${drill.heatMeta}`);
     assert.deepEqual(drill.legend.map(x => x.text),
       ["高风险", "高信心重仓", "低信心轻仓", "高信心轻仓", "未结算"],
       `${label}: legend labels not shortened`);
@@ -6306,11 +6351,16 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       return { display: getComputedStyle(result).display, text: result.textContent, title: result.title };
     });
     assert.notEqual(active.display, "none", `${label}: active filter has no result line`);
-    assert(/^\d+\/\d+$/.test(active.text) ? active.title === "需处理" : active.text.includes("风控数据不可用"),
-      `${label}: active filter result is not the compact count: ${JSON.stringify(active)}`);
+    assert(/^需处理 · \d+\/\d+$/.test(active.text) || active.text === "需处理 · 风控数据不可用",
+      `${label}: active filter result is not the structured count: ${JSON.stringify(active)}`);
+    assert.equal(active.title, "", label);
     await page.locator('#book-filters [data-filter="all"]').click();
-    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("book-result")).display),
-      "none", `${label}: result hint did not return to empty`);
+    const all = await page.evaluate(() => {
+      const result = document.getElementById("book-result");
+      return { display: getComputedStyle(result).display, text: result.textContent };
+    });
+    assert.notEqual(all.display, "none", label);
+    assert.match(all.text, /^全部 · \d+$/, `${label}: all-filter result not restored: ${JSON.stringify(all)}`);
     await context.close();
   }
 }

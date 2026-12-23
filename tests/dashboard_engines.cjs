@@ -42,7 +42,14 @@ async function holdings(page, key, width, verify) {
       heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
       heatHeight: heatCell?.offsetHeight,
       filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
-      resultHidden: getComputedStyle(document.querySelector("#book-result")).display === "none",
+      result: {
+        display: getComputedStyle(document.querySelector("#book-result")).display,
+        text: document.querySelector("#book-result").textContent.trim(),
+      },
+      meta: {
+        text: document.querySelector("#book-meta").textContent.trim(),
+        title: document.querySelector("#book-meta").title,
+      },
       maxHeight: Math.max(...Array.from(tr.parentElement.querySelectorAll(".book-row"), r => r.offsetHeight)),
       rowHeights: [...new Set(Array.from(tr.parentElement.querySelectorAll(".book-row"), r => Math.round(r.offsetHeight)))],
       table: (() => {
@@ -408,7 +415,12 @@ async function holdings(page, key, width, verify) {
     assert.equal(styles.rule, "1px", key);
     assert(styles.groupInset === 0 && styles.status >= 24, key);
     assert(styles.session > 0, key);
-    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44) && styles.resultHidden, key);
+    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44), key);
+    assert(styles.result.display !== "none" && /^全部 · \d+$/.test(styles.result.text),
+      key + " result " + JSON.stringify(styles.result));
+    assert(styles.meta.text.length > 0 && styles.meta.title === "", key + " meta " + JSON.stringify(styles.meta));
+    if (width >= 1024) assert(styles.table.toolsDeadRight <= 200,
+      key + " tools dead right " + styles.table.toolsDeadRight);
     if (styles.heatHeight) {
       assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
       assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);

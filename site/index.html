@@ -404,9 +404,8 @@ layout: null
     <section id="book-card">
       <div class="card-head">
         <div>
-          <h3>持仓 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500" id="book-count"></span> <small id="book-date" class="muted"></small></h3>
+          <h3>持仓 <span class="book-count" id="book-count"></span> <span class="book-date muted" id="book-date"></span></h3>
         </div>
-        <span class="muted u-type-xs" id="book-meta"></span>
         <div class="cw-select" data-select="book-sort">
           <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
             <span class="cw-select-label">需处理优先</span>
@@ -428,7 +427,10 @@ layout: null
           <option value="loss">浮亏</option>
           <option value="gain">浮盈</option>
         </select>
-        <span id="book-result" role="status"></span>
+        <span class="book-tools-right">
+          <span class="muted u-type-xs" id="book-meta"></span>
+          <span id="book-result" role="status"></span>
+        </span>
       </div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，选择标的展开依据">
         <table class="holdings-table book-table" id="book-table">

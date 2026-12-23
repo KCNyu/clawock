@@ -90,7 +90,6 @@ def test_holdings_filter_pills_and_status_badges_follow_r64_c28():
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
     assert ".dashboard .panel :is(.mkt-seg-btn.active, .filter-tab[aria-pressed=\"true\"]" in CSS
     assert "background: var(--glass-lens);" in CSS
-    assert "#book-result:empty,#book-meta:empty{display:none;}" in CSS
     assert "background:none; border-radius:0; padding:4px; margin:-4px" not in CSS
     assert ".book-tools{gap:0;margin-bottom:0;}" not in CSS
     assert "data-short" not in CSS and "data-short" not in RENDER
@@ -126,13 +125,17 @@ def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
     assert "mask-image:linear-gradient(90deg,transparent,#000 0,#000 calc(100% - var(--end,0px)),transparent);" in CSS
 
 
-def test_sort_label_and_default_result_no_longer_carry_hints():
+def test_sort_label_result_line_and_basis_note_are_structured_and_visible():
     assert '<span class="cw-select-label">需处理优先</span>' in HTML
     assert "排序：" not in HTML.split('id="book-sort"', 1)[1].split("</button>", 1)[0]
     assert '"排序："' not in UI
-    assert 'filter.value === "all" ? "" : `${count}/${rows.length}`' in RENDER
-    assert 'meta.textContent = ""' in RENDER
-    assert 'meta.title = sortNote' in RENDER
+    assert 'filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`' in RENDER
+    assert 'result.removeAttribute("title")' in RENDER
+    assert 'meta.textContent = sortNote || "金额按本币显示"' in RENDER and 'meta.title = ""' in RENDER
+    assert "#book-result:empty" not in CSS and "#book-meta:empty" not in CSS
+    assert '<span class="book-tools-right">' in HTML
+    assert '<span class="muted u-type-xs" id="book-meta"></span>' in HTML
+    assert '<span id="book-result" role="status"></span>' in HTML
     assert "点击行看依据" not in HTML and "点击行看依据" not in ALL_JS
 
 
@@ -157,7 +160,15 @@ def test_holdings_explanatory_copy_lives_in_titles_or_disclosures():
     assert 'note.setAttribute("aria-label", detail);' in CHARTS
     assert "色阶参考" not in ALL_JS and "已按「" not in ALL_JS
     assert "当日收益：" not in RENDER
-    assert 'meta.textContent = `±${fixed(full, 1)}%${colTxt}`;' in RENDER
+    assert 'meta.textContent = `色阶 ±${fixed(full, 1)}%${colTxt}`;' in RENDER
+    assert 'meta.title = "";' in RENDER
+    assert 'title="点击按当日收益排序"' in RENDER
+    assert 'kicker: `持仓证据 · ${regionTxt}`' in RENDER
+    assert 'if (v.state === "neutral" && /观望/.test(v.fullLabel)) v.state = "elevated";' in RENDER
+    assert '<span class="book-count" id="book-count"></span> <span class="book-date muted" id="book-date"></span>' in HTML
+    assert '<small id="book-date"' not in HTML
+    assert "#book-count{display:inline-flex" in CSS and "#book-date{font-size:var(--fs-sm)" in CSS
+    assert "暂无异常" in RENDER and "今日无异动" in RENDER
     assert 'title="毛额按数量' in HTML and 'title="USD 与 HKD 分图展示' in HTML
     for field in ("真实成交", "OHLC 假设", "收盘兜底", "跳过"):
         assert f'<div class="lbl">{field}</div>' in HTML
@@ -177,6 +188,32 @@ def test_holdings_explanatory_copy_lives_in_titles_or_disclosures():
     assert "阅读最新简报" not in HTML
     assert "<em>来源留痕</em>" not in HTML and "<em>多空对辩</em>" not in HTML
     assert "<em>代码结算</em>" not in HTML and "<em>校准闭环</em>" not in HTML
+
+
+def test_sparkline_area_follows_series_and_flat_series_draw_no_area():
+    core = (ROOT / "site/assets/js/dashboard.core.js").read_text(encoding="utf-8")
+    body = _body(core, "sparklineSVG")
+    js = """
+const assert = require('node:assert/strict');
+const escapeHtml = s => String(s);
+""" + body + r"""
+const flat = sparklineSVG([2, 2, 2, 2, 2, 2, 2, 2], 56, 16,
+  { label: "AAA", unit: "HK$", flatNote: "8 日无变化" });
+assert.match(flat, /spark-flat/);
+assert.doesNotMatch(flat, /spark-area/);
+assert.match(flat, /data-spark-flat="8 日无变化"/);
+assert.match(flat, /aria-label="AAA走势（8 日无变化）"/);
+assert.match(flat, /M2\.5,8\.0 L/);
+const up = sparklineSVG([1, 2, 3], 56, 18, { label: "BBB" });
+assert.match(up, /class="spark-area"/);
+assert.match(up, /L53\.5,16\.5 L2\.5,16\.5 Z/);
+assert.doesNotMatch(up, /L53\.5,17\.0/);
+assert.doesNotMatch(up, /fill="currentColor" fill-opacity="0\.12"/);
+"""
+    subprocess.run(["node", "-e", js], check=True)
+    assert ".spark-area{fill:var(--fill-inset-2);}" in CSS
+    assert "data-spark-flat" in UI and "svg.getAttribute(\"data-spark-flat\")" in UI
+    assert 'flatNote: "8 日无变化"' in RENDER
 
 
 def test_overview_visible_copy_is_short_and_detail_stays_in_titles():
