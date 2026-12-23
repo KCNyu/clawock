@@ -336,8 +336,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert.equal(await panel.locator(".card:is(.hero-deck,.latest-brief-card)").count(), 2, key);
         const deltas = page.locator("#hero-rail .hero-rail-d");
         assert.equal(await deltas.count(), 2);
-        assert(await deltas.evaluateAll(rows => rows.every(el =>
-          el.scrollWidth <= el.clientWidth + 1)), key + " exposure change overflow");
+        if (phase === "before") {
+          assert(await deltas.evaluateAll(rows => rows.every(el =>
+            el.scrollWidth <= el.clientWidth + 1)), key + " exposure change overflow");
+        }
       }
       if (tab === "market") {
         for (const id of ["catalysts-list", "infl-feed", "news-digest"]) {
@@ -598,6 +600,9 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           height: fold.getBoundingClientRect().height,
           cells: [...grid.querySelectorAll(".hero-rail-cell")]
             .filter(cell => cell.offsetWidth).length,
+          clipped: [...grid.querySelectorAll(".hero-rail-d, .hero-rail-cell, .rc-cap")]
+            .filter(el => el.offsetWidth && el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.textContent.trim().slice(0, 40)),
           numbers,
           overflow: document.documentElement.scrollWidth - innerWidth,
         };
@@ -613,6 +618,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         });
       }
       assert(expanded.open && expanded.cells === 4, `${key} rail did not expand`);
+      assert.deepEqual(expanded.clipped, [], `${key} expanded rail truncates a cell`);
       assert(expanded.height > closed.height, `${key} rail did not grow`);
       assert(Math.abs(expanded.top - closed.top) <= 1, `${key} rail summary moved on expand`);
       assert(expanded.overflow <= 1, `${key} expanded rail overflows`);
