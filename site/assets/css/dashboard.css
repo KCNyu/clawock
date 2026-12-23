@@ -4006,7 +4006,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   #book-table,#book-table :is(thead,tbody){display:block;min-width:0;width:100%;}
   #book-table colgroup{display:none;}
   #book-table thead tr,#book-table .book-row {
-    display:grid; grid-template-columns:minmax(0,1fr) clamp(74px,21.5%,92px) 27% 24%; align-items:center;
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(74px,21.5%,92px) 25% 28%; align-items:center;
     height:auto; min-height:48px;
   }
   #book-table .book-row{background-image:linear-gradient(var(--border-subtle),var(--border-subtle));background-size:calc(100% - 2 * var(--card-inset)) 1px;background-position:center bottom;background-repeat:no-repeat;}
