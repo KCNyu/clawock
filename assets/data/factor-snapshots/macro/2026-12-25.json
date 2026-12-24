@@ -1,0 +1,142 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 14.82,
+    "prev": 15.68,
+    "change_pct": -5.48,
+    "source": "yahoo",
+    "as_of": 1798136100
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.028,
+    "prev": 5.028,
+    "change_pct": null,
+    "source": "yahoo",
+    "as_of": 1798142394,
+    "yield_pct": 5.028
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.064,
+    "prev": 106.365,
+    "change_pct": -0.28,
+    "source": "yahoo",
+    "as_of": 1798153474
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22697.41,
+    "prev": 22593.49,
+    "change_pct": 0.46,
+    "source": "tencent",
+    "as_of": "2026-12-24"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3621.78,
+    "prev": 3592.58,
+    "change_pct": 0.81,
+    "source": "tencent",
+    "as_of": "2026-12-24"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7430.93,
+    "prev": 7378.44,
+    "change_pct": 0.71,
+    "source": "tencent",
+    "as_of": "2026-12-24"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 25187.15,
+    "prev": 25028.96,
+    "change_pct": 0.63,
+    "source": "tencent",
+    "as_of": "2026-12-24"
+  },
+  "fear_greed": {
+    "score": 54.3,
+    "rating": "neutral",
+    "prev_close": 48.7,
+    "prev_1_week": 37.4,
+    "as_of": "2026-12-24T23:04:52+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-21",
+      "title": "Federal Reserve Board announces that its additional capital requirement for the largest and most complex banks will be maintained at 2026 levels through December 31, 2027, until its final rule revisin",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261221a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-24",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.35,
+      "1.5m": 4.44,
+      "2m": 4.48,
+      "3m": 4.46,
+      "4m": 4.57,
+      "6m": 4.66,
+      "1y": 4.77,
+      "2y": 4.85,
+      "3y": 4.85,
+      "5y": 4.86,
+      "7y": 4.93,
+      "10y": 5.04,
+      "20y": 5.46,
+      "30y": 5.43
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 19.0,
+    "spread_10y_3m_bps": 58.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 11.71,
+      "prev": 12.75,
+      "change_pct": -8.16,
+      "source": "cboe",
+      "as_of": "2026-12-24",
+      "previous_as_of": "2026-12-23",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 18.71,
+      "prev": 19.16,
+      "change_pct": -2.35,
+      "source": "cboe",
+      "as_of": "2026-12-24",
+      "previous_as_of": "2026-12-23",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-24T23:20:44.451809+00:00"
+}
