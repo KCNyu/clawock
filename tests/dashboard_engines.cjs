@@ -848,7 +848,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         const css = getComputedStyle(node);
         return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
           css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "14px" &&
-          css.borderTopWidth === "1px" && css.boxShadow === "none" &&
+          css.borderTopWidth === "0px" && css.boxShadow === "none" &&
           css.backgroundColor === (css.getPropertyValue("--surface-1").trim().toLowerCase() === "#fafcff"
             ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)");
       })), key + " " + tab);
