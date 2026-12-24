@@ -1308,8 +1308,8 @@ async function testTopbarFitsWhenRefreshLabelSwaps(browser, base) {
       // The four destinations are one disclosure in the top-right now. Its
       // panel is measured (it is where the four live), and the trigger is what
       // must not collide with the wordmark when the row is squeezed to 320px.
-      const links = [...document.querySelectorAll(".site-menu-item")];
-      const nav = document.querySelector(".site-menu-btn");
+      const links = [...document.querySelectorAll("#site-menu .site-menu-item")];
+      const nav = document.querySelector("#site-menu .site-menu-btn");
       const h1Box = rect(h1);
       const overlapsBrand = links.some(item => {
         const box = rect(item);
@@ -1532,7 +1532,7 @@ async function testDashboardGuides(browser, base) {
             const beam = document.querySelector(".tab-lens");
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
-              buttons: [...document.querySelectorAll(".overview-jump, .mkt-seg-btn, #book-sort, #book-filters button, #book-table .sort-btn, .site-menu-btn")]
+              buttons: [...document.querySelectorAll(".overview-jump, .mkt-seg-btn, #book-view-trigger, #book-view-panel .site-menu-item, #book-table .sort-btn, .site-menu-btn")]
                 .filter(el => el.offsetWidth).map(el => {
                   const css = getComputedStyle(el);
                   return [el.id || el.textContent.trim(), el.offsetWidth, el.offsetHeight,
@@ -1682,24 +1682,24 @@ async function testDashboardGuides(browser, base) {
               };
             });
             const closed = await snapshot();
-            await page.locator(".site-menu-btn").click();
-            await page.locator(".site-menu-panel").waitFor({ state: "visible" });
+            await page.locator("#site-menu .site-menu-btn").click();
+            await page.locator("#site-menu-panel").waitFor({ state: "visible" });
             await capture("menu");
             const geometry = await page.evaluate(() => {
               const rect = selector => document.querySelector(selector).getBoundingClientRect();
               const round = el => ({ x: +el.x.toFixed(2), y: +el.y.toFixed(2),
                                      w: +el.width.toFixed(2), h: +el.height.toFixed(2) });
-              const menu = rect(".site-menu-panel");
+              const menu = rect("#site-menu-panel");
               const scrim = document.getElementById("site-menu-scrim");
               const scrimStyle = scrim ? getComputedStyle(scrim) : null;
               return {
-                triggerGap: menu.top - Math.max(rect(".site-menu-btn").bottom, rect(".tabs").bottom),
-                aligned: Math.abs(menu.right - rect(".site-menu-btn").right) < 1,
+                triggerGap: menu.top - Math.max(rect("#site-menu .site-menu-btn").bottom, rect(".tabs").bottom),
+                aligned: Math.abs(menu.right - rect("#site-menu .site-menu-btn").right) < 1,
                 inViewport: menu.left >= 0 && menu.right <= innerWidth + 1
                   && menu.top >= 0 && menu.bottom <= innerHeight + 1,
                 menuBottom: menu.bottom,
                 tabsBottom: rect(".tabs").bottom,
-                items: [...document.querySelectorAll(".site-menu-item")].map(el => {
+                items: [...document.querySelectorAll("#site-menu .site-menu-item")].map(el => {
                   const { top, bottom, left, height } = el.getBoundingClientRect();
                   return { top, bottom, left, height };
                 }),
@@ -1711,7 +1711,7 @@ async function testDashboardGuides(browser, base) {
                     && scrimStyle.visibility !== "hidden" && parseFloat(scrimStyle.opacity) > 0
                     && scrimStyle.backgroundColor !== "rgba(0, 0, 0, 0)",
                 },
-                clipped: [...document.querySelectorAll(".site-menu-panel, .site-menu-item, #book-table th")]
+                clipped: [...document.querySelectorAll("#site-menu-panel, #site-menu .site-menu-item, #book-table th")]
                   .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
                   .map(el => el.textContent.trim()),
                 overflow: document.documentElement.scrollWidth - innerWidth,
@@ -1720,10 +1720,10 @@ async function testDashboardGuides(browser, base) {
             fs.writeFileSync(path.join(dir, `${phase}-menu-${colorScheme}-${width}.json`),
               JSON.stringify({ ...geometry, closed }, null, 2));
             await page.keyboard.press("Escape");
-            await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+            await page.locator("#site-menu-panel").waitFor({ state: "hidden" });
             const afterClose = await snapshot();
             afterClose.activeOnTrigger = await page.evaluate(() =>
-              document.activeElement?.matches?.(".site-menu-btn"));
+              document.activeElement?.matches?.("#site-menu .site-menu-btn"));
             if (phase === "after") {
               assert(geometry.triggerGap >= 0 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
               assert.equal(geometry.items.length, 4);
@@ -1747,10 +1747,10 @@ async function testDashboardGuides(browser, base) {
                 { ...closed, scrimHidden: true, activeOnTrigger: true });
             }
             if (phase === "after" && width === 390) {
-              await page.locator(".site-menu-btn").click();
-              await page.locator(".site-menu-panel").waitFor({ state: "visible" });
+              await page.locator("#site-menu .site-menu-btn").click();
+              await page.locator("#site-menu-panel").waitFor({ state: "visible" });
               await page.mouse.click(12, height - 12);
-              await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+              await page.locator("#site-menu-panel").waitFor({ state: "hidden" });
               assert.equal(await page.evaluate(() =>
                 document.getElementById("site-menu-scrim").hidden), true,
                 "clicking the scrim did not close the menu");
@@ -2096,8 +2096,7 @@ async function testDashboardShellAndFilters(browser, base) {
         titleHeight: h2 ? h2.getBoundingClientRect().height : 0,
         metaVisible: !!meta && getComputedStyle(meta).display !== "none",
         deskVisible: !!desk && getComputedStyle(desk).display !== "none",
-        filtersVisible: [...document.querySelectorAll("#book-filters [data-filter]")]
-          .some(button => button.getBoundingClientRect().height > 0),
+        viewVisible: !!document.querySelector("#book-view-trigger")?.offsetWidth,
         active: document.querySelector(".tab-btn.active")?.dataset.tab,
         hash: location.hash,
       };
@@ -2105,7 +2104,7 @@ async function testDashboardShellAndFilters(browser, base) {
     assert(state.titleHeight <= 2, `${tab}: the page title is still visible`);
     assert.equal(state.metaVisible, false, `${tab}: the page meta is still visible`);
     assert.equal(state.deskVisible, false, `${tab}: the desk pulse is still visible`);
-    assert.equal(state.filtersVisible, tab === "drill", `${tab}: filter visibility`);
+    assert.equal(state.viewVisible, tab === "drill", `${tab}: view menu visibility`);
     assert.equal(state.active, tab, `${tab}: the active tab did not follow the click`);
     assert.equal(state.hash, tab === "hero" ? "" : "#" + tab, `${tab}: URL did not follow the tab`);
   }
@@ -2141,11 +2140,11 @@ async function testHeaderSharesTheContentColumn(browser, base) {
         tabsLeft: box(document.querySelector(".tab-btn")).left,
         tabsRight: box([...document.querySelectorAll(".tab-btn")].at(-1)).right,
         brandRight: box(document.querySelector(".brand")).right,
-        menuLeft: box(document.querySelector(".site-menu-btn")).left,
+        menuLeft: box(document.querySelector("#site-menu .site-menu-btn")).left,
         rowGap: Math.abs(box(document.querySelector(".tab-btn")).top -
-          box(document.querySelector(".site-menu-btn")).top),
+          box(document.querySelector("#site-menu .site-menu-btn")).top),
         tabsPadding: parseFloat(getComputedStyle(document.querySelector(".tabs")).paddingLeft),
-        menuRight: box(document.querySelector(".site-menu-btn")).right,
+        menuRight: box(document.querySelector("#site-menu .site-menu-btn")).right,
         refreshLeft: box(document.getElementById("refresh-btn")).left,
         refreshRight: box(document.getElementById("refresh-btn")).right,
       };
@@ -4547,7 +4546,6 @@ async function testEveryControlAnswersAPress(browser, base) {
     "button.dbt-more",
     "button.tr-row-btn",
     "button.cw-cmdk-item",
-    "button.cw-select-opt",
   ]);
 
   const scan = () => page.evaluate(() => {
@@ -4604,7 +4602,7 @@ async function testEveryControlAnswersAPress(browser, base) {
       else if (!row.pressed) missing.add(`${tab} ${row.name}`);
     }
   }
-  await page.locator(".site-menu-btn").click();
+  await page.locator("#site-menu .site-menu-btn").click();
   await page.waitForTimeout(300);
   for (const row of await scan()) {
     if (!row.pressed && !row.excused) missing.add(`site-menu-open ${row.name}`);
@@ -4704,7 +4702,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
   // The menu and drawer do not exist in the painted interaction tree until a
   // reader opens them. Scan those overlay targets directly (the scrim covers
   // background controls while the overlay is open).
-  await page.locator(".site-menu-btn").click();
+  await page.locator("#site-menu .site-menu-btn").click();
   await page.waitForTimeout(300);
   await collect("site-menu-open", ".site-menu[open] .site-menu-item");
   await page.keyboard.press("Escape");
@@ -4946,7 +4944,7 @@ async function testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base) {
     await page.waitForTimeout(300);
     for (const row of await page.evaluate(scan)) invisible.add(`${tab} ${row}`);
   }
-  await page.locator(".site-menu-btn").click();
+  await page.locator("#site-menu .site-menu-btn").click();
   await page.waitForTimeout(300);
   for (const row of await page.evaluate(scan)) invisible.add(`site-menu-open ${row}`);
   await page.keyboard.press("Escape");
@@ -6002,8 +6000,9 @@ async function testDashboardTraysKeepTheirSummariesAnchored(browser, base) {
   await page.close();
 }
 
-async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
-  // Desktop keyboard + click + ARIA + focus return + active state sync.
+async function testBookViewMenuAndHeaderSort(browser, base) {
+  // Desktop: one anchored view popover modelled on .site-menu; column sorting
+  // lives in the table headers with a conditional restore-default ghost action.
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await desktop.newPage();
   await stubLiveOrigin(page);
@@ -6012,13 +6011,42 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await clickTab(page, "drill");
   await page.waitForTimeout(300);
 
-  const btn = page.locator("#book-sort");
-  const menu = page.locator("#book-sort-menu");
-  assert.equal(await btn.getAttribute("aria-haspopup"), "listbox");
-  assert.equal(await btn.getAttribute("aria-expanded"), "false");
-  assert.equal(await menu.isHidden(), true);
+  // Legacy chip row / custom sort select / bottom sheet are gone.
+  assert.equal(await page.locator("#book-filters").count(), 0);
+  assert.equal(await page.locator("#book-sort").count(), 0);
+  assert.equal(await page.locator("#book-sort-menu").count(), 0);
+  assert.equal(await page.locator(".cw-select").count(), 0);
+  assert.equal(await page.locator(".cw-select-scrim").count(), 0);
+  assert.equal(await page.locator("#book-card .filter-tab").count(), 0);
 
-  // sr-only bridge selects stay hidden (display:none, 0x0).
+  const trigger = page.locator("#book-view-trigger");
+  const details = page.locator("#book-view");
+  const panel = page.locator("#book-view-panel");
+  assert.equal(await trigger.getAttribute("aria-haspopup"), "listbox");
+  assert.equal(await trigger.getAttribute("aria-controls"), "book-view-panel");
+  assert.equal(await trigger.getAttribute("aria-label"), "持仓显示范围");
+  assert.equal(await details.evaluate(el => el.open), false);
+  assert.equal(await panel.isHidden(), true);
+  assert.equal((await page.locator("#book-view-label").textContent()).trim(), "全部持仓");
+  assert.equal(await page.locator("#book-card .card-head details.site-menu").count(), 1,
+    "the card head holds one popover trigger");
+  assert.equal(await page.locator("#book-card .card-head .site-menu-panel").count(), 1);
+
+  const closedTrigger = await trigger.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return {
+      background: cs.backgroundColor, borderWidth: cs.borderTopWidth,
+      borderColor: cs.borderTopColor, radius: cs.borderRadius,
+      display: cs.display, height: el.offsetHeight,
+    };
+  });
+  assert(closedTrigger.background !== "rgba(0, 0, 0, 0)" &&
+    closedTrigger.borderWidth === "1px" &&
+    !/rgba\(0, 0, 0, 0\)|transparent/.test(closedTrigger.borderColor) &&
+    closedTrigger.radius === "10px" && closedTrigger.height >= 30,
+  `closed view trigger must keep the secondary button form: ${JSON.stringify(closedTrigger)}`);
+
+  // sr-only bridge selects stay hidden (display:none, 0x0) and keep only all/alert.
   const hiddenSelects = await page.evaluate(() => ["book-filter", "dm-ticker"].map(id => {
     const el = document.getElementById(id);
     const cs = getComputedStyle(el);
@@ -6030,79 +6058,206 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
     assert.equal(s.w, 0);
     assert.equal(s.h, 0);
   }
+  const filterOptions = await page.locator("#book-filter option").evaluateAll(opts =>
+    opts.map(opt => [opt.value, opt.textContent.trim()]));
+  assert.deepEqual(filterOptions, [["all", "全部持仓"], ["alert", "需处理"]]);
 
-  // Keyboard open -> ArrowDown -> Enter selects option, sorts table, and returns focus to trigger.
-  await btn.focus();
-  const wrapTopBefore = await page.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top);
-  await page.keyboard.press("ArrowDown");
-  assert.equal(await btn.getAttribute("aria-expanded"), "true");
-  assert.equal(await menu.isVisible(), true);
-  assert.equal(await page.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
-    wrapTopBefore, "opening the sort menu must not reflow the page");
-  const menuTiming = await menu.evaluate(el => {
-    const cs = getComputedStyle(el);
-    return { duration: parseFloat(cs.animationDuration), placement: el.dataset.placement };
-  });
-  assert(menuTiming.duration > 0 && menuTiming.duration <= 0.15,
-    `sort menu fade must stay <=150ms: ${JSON.stringify(menuTiming)}`);
-  assert(["top", "bottom"].includes(menuTiming.placement), JSON.stringify(menuTiming));
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "ticker");
-  await page.keyboard.press("End");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "pnl_percent");
-  await page.keyboard.press("ArrowUp");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "today_change_pct");
-  await page.keyboard.press("ArrowUp");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "current_price");
+  const optionState = () => page.evaluate(() =>
+    [...document.querySelectorAll("#book-view-panel [data-view]")].map(opt => ({
+      view: opt.dataset.view,
+      label: opt.querySelector(".view-menu-label")?.textContent.trim(),
+      n: opt.querySelector(".n")?.textContent.trim(),
+      selected: opt.getAttribute("aria-selected"),
+      current: opt.classList.contains("is-current"),
+      disabled: opt.disabled,
+    })));
+  const initialOptions = await optionState();
+  assert.equal(initialOptions.length, 2);
+  assert.deepEqual(initialOptions.map(o => o.label), ["全部持仓", "需处理"]);
+  assert.deepEqual(initialOptions.map(o => o.selected), ["true", "false"]);
+  assert.deepEqual(initialOptions.map(o => o.current), [true, false]);
+  const totalRows = await page.locator("#book-tbody .book-row").count();
+  assert.match(initialOptions[0].n, /^\d+$/);
+  assert.equal(Number(initialOptions[0].n), totalRows);
+  assert.match(initialOptions[1].n, /^\d+$/);
+  assert.equal(await page.locator("#book-result").textContent(), `全部 · ${totalRows}`);
+
+  // Keyboard opens onto the selected option and anchors the panel to its trigger.
+  await trigger.focus();
+  const wrapTopBefore = await page.locator("#book-table").evaluate(el =>
+    el.closest(".table-wrap").getBoundingClientRect().top);
+  const layoutState = () => page.evaluate(() => ({
+    wrapTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
+    toolsTop: Math.round(document.querySelector(".book-tools").getBoundingClientRect().top),
+    toolsHeight: Math.round(document.querySelector(".book-tools").getBoundingClientRect().height),
+    scrollY: Math.round(scrollY),
+    bodyClass: document.body.className,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+  }));
+  const layoutBefore = await layoutState();
   await page.keyboard.press("Enter");
-  assert.equal(await menu.isHidden(), true);
-  assert.equal(await btn.getAttribute("aria-expanded"), "false");
-  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-sort",
-    "focus must return to #book-sort after keyboard selection");
-  assert.equal(await btn.getAttribute("data-active"), "true");
-  assert.match((await btn.textContent()).trim(), /价格 \/ 市值\s*↓/);
-  assert.equal(await page.locator('#book-table thead th[data-sort="current_price"]').getAttribute("aria-sort"), "descending");
+  await page.waitForTimeout(120);
+  assert.equal(await details.evaluate(el => el.open), true);
+  assert.equal(await panel.isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all",
+    "Enter opens the view menu on the selected option");
+  assert.equal(await page.locator("#book-table").evaluate(el =>
+    el.closest(".table-wrap").getBoundingClientRect().top), wrapTopBefore,
+  "opening the view menu must not reflow the page");
+  assert.deepEqual(await layoutState(), layoutBefore, "the anchored view menu must float above static layout");
+
+  const menuPaint = await page.evaluate(() => {
+    const panel = document.getElementById("book-view-panel");
+    const trigger = document.getElementById("book-view-trigger");
+    const p = panel.getBoundingClientRect();
+    const t = trigger.getBoundingClientRect();
+    const pcs = getComputedStyle(panel);
+    const tcs = getComputedStyle(trigger);
+    const options = [...panel.querySelectorAll('[role="option"]')].map(opt => {
+      const r = opt.getBoundingClientRect();
+      const cs = getComputedStyle(opt);
+      const after = getComputedStyle(opt, "::after");
+      return {
+        view: opt.dataset.view, left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+        height: r.height, background: cs.backgroundColor, after: after.content,
+        scrollWidth: opt.scrollWidth, clientWidth: opt.clientWidth,
+      };
+    });
+    return {
+      panel: { left: p.left, right: p.right, top: p.top, bottom: p.bottom,
+        width: p.width, height: p.height, position: pcs.position,
+        background: pcs.backgroundColor, blur: pcs.backdropFilter,
+        borderWidth: pcs.borderTopWidth, borderColor: pcs.borderTopColor,
+        radius: pcs.borderRadius, shadow: pcs.boxShadow,
+        placement: panel.getAttribute("data-placement") },
+      trigger: { right: t.right, bottom: t.bottom, background: tcs.backgroundColor,
+        color: tcs.color, border: tcs.borderTopColor,
+        chevron: getComputedStyle(trigger.querySelector(".site-menu-chevron")).transform },
+      gap: p.top - t.bottom, align: Math.abs(p.right - t.right),
+      options,
+      scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+    };
+  });
+  assert.equal(menuPaint.panel.position, "absolute", "view menu must anchor to the trigger");
+  assert.equal(menuPaint.panel.placement, null, "view menu has no data-placement sheet/top state");
+  assert.notEqual(menuPaint.panel.background, "rgba(0, 0, 0, 0)");
+  assert.equal(menuPaint.panel.borderWidth, "1px");
+  assert.equal(menuPaint.panel.radius, "12px");
+  assert.match(menuPaint.panel.blur, /blur\(10px\).*saturate\(1\.4\)/);
+  assert(menuPaint.align <= 1, `view menu must right-align to its trigger: ${JSON.stringify(menuPaint)}`);
+  assert(menuPaint.gap >= 0 && menuPaint.gap <= 12, `view menu anchor gap: ${JSON.stringify(menuPaint)}`);
+  assert(menuPaint.panel.left >= 0 && menuPaint.panel.right <= 1440 && menuPaint.panel.bottom <= 900);
+  assert.equal(menuPaint.scrims, 0, "the view menu must not mount a scrim or sheet");
+  assert.notEqual(menuPaint.trigger.background, closedTrigger.background,
+    "open trigger uses the --glass-lens state");
+  assert.notEqual(menuPaint.trigger.chevron, "none", "open trigger rotates its chevron");
+  assert.equal(menuPaint.options.length, 2);
+  for (const opt of menuPaint.options) {
+    assert(opt.height >= 44, `view option is ${opt.height}px tall`);
+    assert(opt.scrollWidth <= opt.clientWidth + 1, "view option clipped");
+    if (opt.view === "all") {
+      assert.equal(opt.after.replaceAll('"', ""), "✓", "current option shows the accent check");
+      assert.notEqual(opt.background, "rgba(0, 0, 0, 0)");
+    }
+  }
+
+  // Arrow navigation and Escape keep focus inside the listbox and return it.
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "alert");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all");
+  await page.keyboard.press("End");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "alert");
+  await page.keyboard.press("Home");
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(150);
+  assert.equal(await details.evaluate(el => el.open), false);
+  assert.equal(await panel.isHidden(), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-view-trigger",
+    "focus returns to the trigger after selecting a view");
+  assert.equal((await page.locator("#book-view-label").textContent()).trim(), "需处理");
+  assert.equal(await page.locator("#book-filter").inputValue(), "alert");
+  assert.match(await page.locator("#book-result").textContent(), /^需处理 · \d+\/\d+$/);
+  const alertState = await optionState();
+  assert.deepEqual(alertState.map(o => o.selected), ["false", "true"]);
+  assert.deepEqual(alertState.map(o => o.current), [false, true]);
+  const alertCount = Number(alertState.find(o => o.view === "alert").n);
+  const visibleAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length);
+  assert.equal(visibleAfterAlert, alertCount, "visible rows must match the alert count");
+  const heatAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-heat .bh-row:not(.bh-head) .bh-tk")]
+      .map(el => el.textContent.trim()).filter(Boolean));
+  const tickersAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).map(r => r.dataset.ticker));
+  assert(heatAfterAlert.every(t => tickersAfterAlert.includes(t)),
+    "heat map must follow the alert filter");
+
+  // Space opens on the current selection; Escape closes and restores focus.
+  await page.keyboard.press(" ");
+  await page.waitForTimeout(120);
+  assert.equal(await details.evaluate(el => el.open), true);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "alert");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(100);
+  assert.equal(await details.evaluate(el => el.open), false);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-view-trigger",
+    "Escape closes the view menu and focuses the trigger");
+
+  // Mouse click outside closes without changing the selection.
+  await trigger.click();
+  await page.waitForTimeout(100);
+  assert.equal(await panel.isVisible(), true);
+  await page.locator("#book-card h3").click();
+  await page.waitForTimeout(100);
+  assert.equal(await panel.isHidden(), true);
+  assert.equal(await page.locator("#book-filter").inputValue(), "alert");
+
+  // Return to all through the menu.
+  await trigger.click();
+  await panel.locator('[data-view="all"]').click();
+  await page.waitForTimeout(150);
+  assert.equal((await page.locator("#book-view-label").textContent()).trim(), "全部持仓");
+  assert.equal(await page.locator("#book-filter").inputValue(), "all");
+  assert.equal(await page.locator("#book-result").textContent(), `全部 · ${totalRows}`);
+
+  // Column sorting (table headers) shows the restore ghost only while active.
+  const defaultSort = page.locator("#book-default-sort");
+  assert.equal(await defaultSort.isHidden(), true);
+  assert.equal((await defaultSort.textContent()).trim(), "恢复默认排序（需动作优先）");
+  const defaultOrder = await page.locator("#book-tbody .book-row").evaluateAll(rows =>
+    rows.map(row => row.dataset.ticker));
+  const priceHead = page.locator('#book-table thead th[data-sort="current_price"]');
+  await priceHead.locator("button").click();
+  await page.waitForTimeout(150);
+  assert.equal(await priceHead.getAttribute("aria-sort"), "descending");
+  assert.equal(await defaultSort.isVisible(), true);
+  assert.equal(await priceHead.locator(".arr").innerText(), "▼");
   const basis = await page.locator("#book-meta").evaluate(el => ({
     text: el.textContent.trim(), title: el.title, width: el.offsetWidth,
   }));
   assert(basis.width > 0 && basis.title === "" &&
     /^(按 USD 等值排序（显示本币）|无汇率，按币种分组排序)$/.test(basis.text),
   `sort basis note must stay visible text: ${JSON.stringify(basis)}`);
-
-  // Re-open with Space -> Enter toggles ascending; Escape closes and returns focus.
-  await page.keyboard.press(" ");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.value), "current_price");
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-selected")), "true");
-  await page.keyboard.press("Enter");
-  assert.match((await btn.textContent()).trim(), /价格 \/ 市值\s*↑/);
-  assert.equal(await page.locator('#book-table thead th[data-sort="current_price"]').getAttribute("aria-sort"), "ascending");
-
-  await btn.click();
-  assert.equal(await menu.isVisible(), true);
-  await page.keyboard.press("Escape");
-  assert.equal(await menu.isHidden(), true);
-  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-sort",
-    "focus must return to #book-sort on Escape");
-
-  // Click outside closes menu cleanly.
-  await btn.click();
-  assert.equal(await menu.isVisible(), true);
-  await page.locator("#book-card h3").click();
-  assert.equal(await menu.isHidden(), true);
-
-  // Both entry points share the same sort and reset action.
-  await page.locator('#book-table thead th[data-sort="current_price"] button').click();
-  assert.equal((await btn.textContent()).trim(), "价格 / 市值 ↓");
-  assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
-  await page.locator("#book-clear-sort").click();
-  assert.equal(await btn.getAttribute("data-active"), null);
+  await priceHead.locator("button").click();
+  await page.waitForTimeout(150);
+  assert.equal(await priceHead.getAttribute("aria-sort"), "ascending");
+  assert.equal(await priceHead.locator(".arr").innerText(), "▲");
+  assert.match(await page.locator("#book-meta").textContent(),
+    /^(按 USD 等值排序（显示本币）|无汇率，按币种分组排序)$/);
+  await defaultSort.click();
+  await page.waitForTimeout(150);
+  assert.equal(await priceHead.getAttribute("aria-sort"), "none");
   assert.equal(await page.locator("#book-table .arr").count(), 0);
-  await page.locator('#book-table th[data-sort="today_change_pct"] button').click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(200);
-  assert.equal(await menu.locator('[data-value="today_change_pct"]').count(), 1);
-  assert.equal(await page.locator('#book-table th[data-sort="today_change_pct"]').getAttribute("aria-sort"),
-    "descending");
-  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await defaultSort.isHidden(), true);
+  assert.equal((await page.locator("#book-meta").textContent()).trim(), "金额按本币显示");
+  assert.equal(await page.evaluate(() => document.activeElement?.closest("th")?.dataset?.sort),
+    "current_price", "restoring the default sort moves focus to the sorted header");
+  assert.deepEqual(await page.locator("#book-tbody .book-row").evaluateAll(rows =>
+    rows.map(row => row.dataset.ticker)), defaultOrder,
+  "restoring the default sort restores the needs-action-first order");
 
   // Cmd+K search input suppresses native appearance.
   await page.keyboard.press("Control+k");
@@ -6111,7 +6266,7 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await page.keyboard.press("Escape");
   await desktop.close();
 
-  // Mobile 390px: visible target >=44px, menu options >=44px, sr-only hidden.
+  // Mobile 390px: the same anchored glass popover, never a bottom sheet or scrim.
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const mpage = await mobile.newPage();
   await stubLiveOrigin(mpage);
@@ -6120,42 +6275,121 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await mpage.evaluate(() => document.getElementById("tab-drill")?.click());
   await mpage.waitForTimeout(300);
 
-  const mBtn = mpage.locator("#book-sort");
-  const mBox = await mBtn.boundingBox();
-  assert(mBox && mBox.height >= 44 && mBox.width >= 44, `mobile #book-sort must reserve a 44px target, got ${mBox?.height}`);
-  const mSortBorder = await mBtn.evaluate(el => {
+  const mTrigger = mpage.locator("#book-view-trigger");
+  const mPanel = mpage.locator("#book-view-panel");
+  const mBox = await mTrigger.boundingBox();
+  assert(mBox && mBox.height >= 44 && mBox.width >= 44,
+    `mobile #book-view-trigger must reserve a 44px target, got ${mBox?.height}`);
+  const mClosed = await mTrigger.evaluate(el => {
     const cs = getComputedStyle(el);
     return [cs.borderTopWidth, cs.borderBottomWidth, cs.borderLeftWidth, cs.borderRightWidth,
-      cs.borderTopColor, cs.borderLeftColor, cs.backgroundClip].join("|");
+      cs.borderTopColor, cs.borderLeftColor, cs.backgroundColor, cs.backgroundClip].join("|");
   });
-  const [btw, bbw, blw, brw, btc, blc, clip] = mSortBorder.split("|");
+  const [btw, bbw, blw, brw, btc, blc, mbg, clip] = mClosed.split("|");
   assert([btw, bbw, blw, brw].every(w => w === "1px") && btc === blc &&
-    !/rgba\(0, 0, 0, 0\)|transparent/.test(btc) && !clip.includes("padding-box"),
-  `mobile #book-sort must draw a closed 1px border, got ${mSortBorder}`);
-  const wrapTopMobile = await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top);
-  await mBtn.click();
+    !/rgba\(0, 0, 0, 0\)|transparent/.test(btc) && mbg !== "rgba(0, 0, 0, 0)" &&
+    !clip.includes("padding-box"),
+  `mobile view trigger must draw a closed 1px secondary border, got ${mClosed}`);
+  const mobileLayout = () => mpage.evaluate(() => ({
+    wrapTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
+    bodyClass: document.body.className,
+    bodyOverflow: getComputedStyle(document.body).overflow,
+    htmlOverflow: getComputedStyle(document.documentElement).overflow,
+  }));
+  const mobileLayoutBefore = await mobileLayout();
+  await mTrigger.click();
   await mpage.waitForTimeout(220);
-  assert.equal(await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
-    wrapTopMobile, "opening the mobile sort sheet must not reflow the page");
-  const mobilePlacement = await mpage.locator("#book-sort-menu").getAttribute("data-placement");
-  assert.equal(mobilePlacement, "sheet", "mobile sort menu must be the bottom sheet");
-  const mobileSheet = await mpage.locator("#book-sort-menu").evaluate(el => {
+  assert.deepEqual(await mobileLayout(), mobileLayoutBefore,
+    "opening the mobile view menu must not reflow or lock scrolling");
+  const mobileMenu = await mPanel.evaluate(el => {
     const r = el.getBoundingClientRect();
+    const trigger = document.getElementById("book-view-trigger").getBoundingClientRect();
     const cs = getComputedStyle(el);
-    const scrim = document.querySelector(".cw-select-scrim");
-    return { fixed: cs.position === "fixed", bottom: Math.abs(r.bottom - innerHeight) <= 1,
-      opaque: cs.backgroundColor !== "rgba(0, 0, 0, 0)" && !cs.backgroundColor.includes("0."),
-      scrim: !!scrim && !scrim.hidden };
+    const opts = [...el.querySelectorAll('[role="option"]')].map(opt => {
+      const box = opt.getBoundingClientRect();
+      return { view: opt.dataset.view, height: box.height, width: box.width,
+        scrollWidth: opt.scrollWidth, clientWidth: opt.clientWidth };
+    });
+    return {
+      position: cs.position, fixed: cs.position === "fixed", background: cs.backgroundColor,
+      blur: cs.backdropFilter, radius: cs.borderRadius, placement: el.getAttribute("data-placement"),
+      left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width,
+      triggerRight: trigger.right, triggerBottom: trigger.bottom,
+      aligned: Math.abs(r.right - trigger.right) <= 1,
+      gap: r.top - trigger.bottom,
+      bottomPinned: Math.abs(r.bottom - innerHeight) <= 1,
+      fits: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight,
+      overflow: el.scrollWidth - el.clientWidth,
+      scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+      options: opts,
+    };
   });
-  assert(mobileSheet.fixed && mobileSheet.bottom && mobileSheet.opaque && mobileSheet.scrim,
-    `mobile sort sheet contract: ${JSON.stringify(mobileSheet)}`);
-  const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
-  assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
-  const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
-  assert(mMenuRight && mMenuRight.x >= 0 && mMenuRight.x + mMenuRight.width <= 390,
-    `mobile #book-sort-menu overflows viewport: ${JSON.stringify(mMenuRight)}`);
+  assert.equal(mobileMenu.position, "absolute", "mobile uses the anchored popover, not fixed positioning");
+  assert.equal(mobileMenu.fixed, false);
+  assert.equal(mobileMenu.placement, null, "mobile view menu must not enter data-placement sheet");
+  assert.equal(mobileMenu.bottomPinned, false, "mobile view menu must not dock to the viewport bottom");
+  assert.equal(mobileMenu.scrims, 0, "mobile view menu must not mount a scrim or sheet");
+  assert.equal(mobileMenu.aligned, true, "mobile view menu must right-align to the trigger");
+  assert(mobileMenu.gap >= 0 && mobileMenu.gap <= 12, `mobile menu gap: ${JSON.stringify(mobileMenu)}`);
+  assert(mobileMenu.fits && mobileMenu.overflow <= 1, `mobile view menu out of bounds: ${JSON.stringify(mobileMenu)}`);
+  assert(mobileMenu.width <= 220, `mobile view menu width: ${JSON.stringify(mobileMenu)}`);
+  assert.notEqual(mobileMenu.background, "rgba(0, 0, 0, 0)");
+  assert.match(mobileMenu.blur, /blur\(10px\).*saturate\(1\.4\)/);
+  assert.equal(mobileMenu.radius, "12px");
+  assert.equal(mobileMenu.options.length, 2);
+  for (const opt of mobileMenu.options) {
+    assert(opt.height >= 44, `mobile view option must be >=44px, got ${opt.height}`);
+    assert(opt.scrollWidth <= opt.clientWidth + 1, "mobile view option clipped");
+  }
+  await mPanel.locator('[data-view="alert"]').click();
+  await mpage.waitForTimeout(150);
+  assert.equal(await mPanel.isHidden(), true);
+  assert.equal((await mpage.locator("#book-view-label").textContent()).trim(), "需处理");
+  assert.match(await mpage.locator("#book-result").textContent(), /^需处理 · \d+\/\d+$/);
+  await mTrigger.click();
+  await mpage.waitForTimeout(120);
   await mpage.keyboard.press("Escape");
+  await mpage.waitForTimeout(100);
+  assert.equal(await mPanel.isHidden(), true);
+  assert.equal(await mpage.evaluate(() => document.activeElement?.id), "book-view-trigger",
+    "mobile Escape returns focus to the trigger");
   await mobile.close();
+
+  // Risk data unavailable: 需处理 is disabled with the muted unavailable note, and
+  // the trigger stays on 全部持仓 (no invalid selected state).
+  const unavailable = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const upage = await unavailable.newPage();
+  await stubLiveOrigin(upage, {
+    patch: (name, json) => {
+      if (name !== "dashboard.json") return null;
+      json.risk_guardrail = { ...(json.risk_guardrail || {}), computed: false, error: "unavailable" };
+      return json;
+    },
+  });
+  await upage.goto(base, { waitUntil: "networkidle" });
+  await waitForData(upage);
+  await upage.evaluate(() => document.getElementById("tab-drill")?.click());
+  await upage.waitForTimeout(300);
+  await upage.locator("#book-view-trigger").click();
+  await upage.waitForTimeout(150);
+  const unavailableState = await upage.evaluate(() => {
+    const alertOpt = document.querySelector('#book-view-panel [data-view="alert"]');
+    return {
+      label: document.getElementById("book-view-label").textContent.trim(),
+      filter: document.getElementById("book-filter").value,
+      disabled: alertOpt.disabled,
+      ariaDisabled: alertOpt.getAttribute("aria-disabled"),
+      text: alertOpt.querySelector(".view-menu-label")?.textContent.trim(),
+      n: alertOpt.querySelector(".n")?.textContent,
+      selected: alertOpt.getAttribute("aria-selected"),
+      warning: document.getElementById("book-result").hasAttribute("data-warning"),
+    };
+  });
+  assert.deepEqual(unavailableState, {
+    label: "全部持仓", filter: "all", disabled: true, ariaDisabled: "true",
+    text: "需处理 · 风控数据不可用", n: "", selected: "false", warning: false,
+  }, "risk-unavailable state");
+  await unavailable.close();
 }
 
 // Holdings controls stay on one compact track, verdict badges stay on one line,
@@ -6212,24 +6446,11 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     await waitForTab(page, "drill");
     await page.waitForSelector("#book-table .book-row");
     const drill = await page.evaluate(() => {
-      const filters = document.getElementById("book-filters");
-      const fs = getComputedStyle(filters);
-      const chips = [...filters.querySelectorAll("button")];
-      const chipStyle = b => {
-        const cs = getComputedStyle(b);
-        const n = b.querySelector(".n");
-        return {
-          height: b.offsetHeight,
-          visual: b.offsetHeight - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth),
-          fontSize: cs.fontSize, radius: cs.borderRadius, background: cs.backgroundColor,
-          numberSize: n ? getComputedStyle(n).fontSize : null,
-          numberColor: n ? getComputedStyle(n).color : null,
-        };
-      };
       const card = document.getElementById("book-card");
       const head = card.querySelector(".card-head");
       const title = head.querySelector("h3");
-      const sort = document.getElementById("book-sort");
+      const trigger = document.getElementById("book-view-trigger");
+      const options = [...document.querySelectorAll("#book-view-panel [data-view]")];
       const result = document.getElementById("book-result");
       const statuses = [...document.querySelectorAll("#book-table .matrix-status")];
       const rows = [...document.querySelectorAll("#book-table .book-row")];
@@ -6241,19 +6462,43 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         return getComputedStyle(probe).fontSize;
       }))];
       probe.remove();
+      const triggerCss = getComputedStyle(trigger);
       return {
-        filtersRadius: fs.borderRadius,
-        filtersWrap: fs.flexWrap,
-        filtersBackground: fs.backgroundColor,
-        filtersPaddingLeft: fs.paddingLeft,
-        chipStyles: chips.map(chipStyle),
-        selectedChip: chips.find(b => b.getAttribute("aria-pressed") === "true") ? chipStyle(chips.find(b => b.getAttribute("aria-pressed") === "true")) : null,
-        chipHeights: [...new Set(chips.map(b => b.offsetHeight))],
-        chipWidths: chips.map(b => b.offsetWidth),
+        legacySelectors: {
+          filters: !!document.getElementById("book-filters"),
+          sort: !!document.getElementById("book-sort") || !!document.getElementById("book-sort-menu"),
+          chips: card.querySelectorAll(".filter-tab").length,
+          customSelect: document.querySelectorAll(".cw-select, .cw-select-scrim, [data-placement='sheet']").length,
+        },
+        cardHeadPopovers: head.querySelectorAll("details.site-menu").length,
+        cardHeadPanels: head.querySelectorAll(".site-menu-panel").length,
+        closedTriggerStyle: {
+          height: trigger.offsetHeight,
+          width: trigger.offsetWidth,
+          background: triggerCss.backgroundColor,
+          borderWidth: triggerCss.borderTopWidth,
+          borderColor: triggerCss.borderTopColor,
+          radius: triggerCss.borderRadius,
+          label: document.getElementById("book-view-label").textContent.trim(),
+          chevronWidth: trigger.querySelector(".site-menu-chevron")?.getBoundingClientRect().width || 0,
+          chevronHeight: trigger.querySelector(".site-menu-chevron")?.getBoundingClientRect().height || 0,
+        },
+        viewOptions: options.map(opt => ({
+          view: opt.dataset.view,
+          label: opt.querySelector(".view-menu-label")?.textContent.trim(),
+          n: opt.querySelector(".n")?.textContent.trim(),
+          selected: opt.getAttribute("aria-selected"),
+          current: opt.classList.contains("is-current"),
+        })),
+        openDetails: document.getElementById("book-view").open,
+        panelDisplay: getComputedStyle(document.getElementById("book-view-panel")).display,
         cardHeadHeight: Math.round(head.getBoundingClientRect().height),
         titleMid: title.getBoundingClientRect().top + title.getBoundingClientRect().height / 2,
-        sortMid: sort.getBoundingClientRect().top + sort.getBoundingClientRect().height / 2,
-        sortText: sort.textContent.trim(),
+        triggerMid: trigger.getBoundingClientRect().top + trigger.getBoundingClientRect().height / 2,
+        tableTop: Math.round(card.querySelector(".table-wrap").getBoundingClientRect().top),
+        triggerText: trigger.textContent.trim(),
+        defaultSortHidden: document.getElementById("book-default-sort").hidden,
+        defaultSortText: document.getElementById("book-default-sort").textContent.trim(),
         resultDisplay: getComputedStyle(result).display,
         resultText: result.textContent,
         resultTitle: result.title,
@@ -6286,26 +6531,37 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         cardText: card.innerText,
       };
     });
-    assert.equal(drill.filtersRadius, "0px", label);
-    assert.equal(drill.filtersWrap, "wrap", label);
-    assert.equal(drill.filtersBackground, "rgba(0, 0, 0, 0)", `${label}: filter track has a background`);
-    assert.equal(drill.filtersPaddingLeft, "0px", `${label}: filter track has padding`);
-    assert.deepEqual(drill.chipHeights.length, 1, `${label}: filter chips differ in hit height`);
-    assert(drill.chipHeights[0] >= 44, `${label}: filter chip below 44px hit`);
-    assert(drill.chipStyles.every(c => c.visual === 30 && c.height === 44),
-      `${label}: filter chip must paint 30px inside a 44px hit area: ${JSON.stringify(drill.chipStyles)}`);
-    assert(drill.chipStyles.every(c => c.fontSize === "13px" && c.numberSize === "13px" && c.radius === "999px"),
-      `${label}: filter chip typography/radius drifted: ${JSON.stringify(drill.chipStyles)}`);
-    assert(drill.selectedChip && drill.selectedChip.background !== "rgba(0, 0, 0, 0)", label);
-    const unselected = drill.chipStyles.filter(c => c.background !== drill.selectedChip.background);
-    assert(unselected.length === drill.chipStyles.length - 1 &&
-      unselected.every(c => c.background !== "rgba(0, 0, 0, 0)" && c.background === unselected[0].background),
-      `${label}: unselected chips need one visible shared button fill: ${JSON.stringify(drill.chipStyles)}`);
-    assert(Math.min(...drill.chipWidths) >= 44, `${label}: filter chip narrower than 44px`);
+    assert.deepEqual(drill.legacySelectors,
+      { filters: false, sort: false, chips: 0, customSelect: 0 }, label);
+    assert.equal(drill.cardHeadPopovers, 1, `${label}: card head must hold one popover trigger`);
+    assert.equal(drill.cardHeadPanels, 1, label);
+    assert.equal(drill.openDetails, false, label);
+    assert.equal(drill.panelDisplay, "none", `${label}: closed view menu must be hidden`);
+    assert.equal(drill.closedTriggerStyle.label, "全部持仓", label);
+    assert.equal(drill.triggerText, "全部持仓", label);
+    assert.equal(drill.defaultSortHidden, true, label);
+    assert.equal(drill.defaultSortText, "恢复默认排序（需动作优先）", label);
+    const triggerStyle = drill.closedTriggerStyle;
+    assert(triggerStyle.background !== "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
+      !/rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
+      triggerStyle.radius === "10px",
+    `${label}: view trigger must keep the secondary button form: ${JSON.stringify(triggerStyle)}`);
+    assert.equal(triggerStyle.chevronWidth, 12, label);
+    assert.equal(triggerStyle.chevronHeight, 12, label);
+    assert(triggerStyle.width >= 44 && (width <= 430 ? triggerStyle.height >= 44 : triggerStyle.height >= 30),
+      `${label}: view trigger target too small: ${JSON.stringify(triggerStyle)}`);
+    assert.deepEqual(drill.viewOptions.map(o => o.view), ["all", "alert"], label);
+    assert.deepEqual(drill.viewOptions.map(o => o.label), ["全部持仓", "需处理"], label);
+    assert.deepEqual(drill.viewOptions.map(o => o.selected), ["true", "false"], label);
+    assert.deepEqual(drill.viewOptions.map(o => o.current), [true, false], label);
+    assert.match(drill.viewOptions[0].n, /^\d+$/, label);
+    assert.equal(Number(drill.viewOptions[0].n), drill.rowHeights.length,
+      `${label}: all count drifted`);
+    assert.match(drill.viewOptions[1].n, /^\d+$/, label);
     assert(drill.cardHeadHeight <= 52,
-      `${label}: sort control wrapped off the heading row (${drill.cardHeadHeight}px)`);
-    assert(Math.abs(drill.titleMid - drill.sortMid) <= 8, `${label}: title and sort not aligned`);
-    assert.equal(drill.sortText, "需处理优先", label);
+      `${label}: view trigger wrapped off the heading row (${drill.cardHeadHeight}px)`);
+    assert(Math.abs(drill.titleMid - drill.triggerMid) <= 8,
+      `${label}: title and view trigger not aligned`);
     assert.notEqual(drill.resultDisplay, "none", `${label}: result line is hidden`);
     assert.match(drill.resultText, /^全部 · \d+$/, `${label}: result line is not a structural count: ${drill.resultText}`);
     assert.equal(drill.resultTitle, "", label);
@@ -6355,15 +6611,86 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert(!/点击行看依据|色阶参考|市场内权重|当日收益：|高风险（仓位/.test(drill.cardText),
       `${label}: explanatory copy still in Holdings`);
 
-    await page.locator('#book-filters [data-filter="alert"]').click();
+    const viewTrigger = page.locator("#book-view-trigger");
+    await viewTrigger.click();
+    await page.waitForTimeout(160);
+    const openState = await page.evaluate(() => {
+      const trigger = document.getElementById("book-view-trigger");
+      const panel = document.getElementById("book-view-panel");
+      const tr = trigger.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+      const tcs = getComputedStyle(trigger), pcs = getComputedStyle(panel);
+      const current = panel.querySelector('[data-view="all"]');
+      return {
+        open: document.getElementById("book-view").open,
+        label: document.getElementById("book-view-label").textContent.trim(),
+        panelPosition: pcs.position,
+        blur: pcs.backdropFilter,
+        borderWidth: pcs.borderTopWidth,
+        radius: pcs.borderRadius,
+        align: Math.abs(pr.right - tr.right),
+        gap: pr.top - tr.bottom,
+        fits: pr.left >= 0 && pr.right <= innerWidth + 1 && pr.bottom <= innerHeight,
+        triggerBackground: tcs.backgroundColor,
+        chevron: getComputedStyle(trigger.querySelector(".site-menu-chevron")).transform,
+        currentBackground: current ? getComputedStyle(current).backgroundColor : "",
+        currentCheck: current ? getComputedStyle(current, "::after").content : "",
+        currentHeight: current ? current.getBoundingClientRect().height : 0,
+        optionsHeight: [...panel.querySelectorAll('[role="option"]')].map(o => o.getBoundingClientRect().height),
+        optionsWidth: [...panel.querySelectorAll('[role="option"]')].map(o => [o.scrollWidth, o.clientWidth]),
+        panelBg: pcs.backgroundColor,
+        panelPlacement: panel.getAttribute("data-placement"),
+        fixed: pcs.position === "fixed",
+        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+        tableTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
+      };
+    });
+    assert.equal(openState.open, true, label);
+    assert.equal(openState.label, "全部持仓", label);
+    assert.equal(openState.panelPosition, "absolute", `${label}: view popover must anchor`);
+    assert.equal(openState.fixed, false, label);
+    assert.equal(openState.panelPlacement, null, label);
+    assert.equal(openState.scrims, 0, `${label}: view popover must not add a scrim`);
+    assert.match(openState.blur, /blur\(10px\).*saturate\(1\.4\)/, `${label}: view popover blur`);
+    assert.equal(openState.borderWidth, "1px", label);
+    assert.equal(openState.radius, "12px", label);
+    assert(openState.align <= 1 && openState.gap >= 0 && openState.gap <= 12,
+      `${label}: view popover not anchored to trigger: ${JSON.stringify(openState)}`);
+    assert(openState.fits, `${label}: view popover leaves viewport`);
+    assert.notEqual(openState.triggerBackground, triggerStyle.background,
+      `${label}: open trigger must change background`);
+    assert(openState.chevron !== "none", `${label}: open trigger rotates its chevron`);
+    assert.notEqual(openState.currentBackground, "rgba(0, 0, 0, 0)",
+      `${label}: current option needs --glass-lens fill`);
+    assert.equal(openState.currentCheck.replaceAll('"', ""), "✓", `${label}: current option check`);
+    assert(openState.currentHeight >= 44, label);
+    assert(openState.optionsHeight.every(h => h >= 44), `${label}: view options under 44px`);
+    assert(openState.optionsWidth.every(([sw, cw]) => sw <= cw + 1), `${label}: view option clipped`);
+    assert.notEqual(openState.panelBg, "rgba(0, 0, 0, 0)", label);
+    assert(Math.abs(openState.tableTop - drill.tableTop) <= 1, `${label}: opening view popover reflowed`);
+    await page.locator('#book-view-panel [data-view="alert"]').click();
     const active = await page.evaluate(() => {
       const result = document.getElementById("book-result");
-      return { display: getComputedStyle(result).display, text: result.textContent, title: result.title };
+      return {
+        display: getComputedStyle(result).display, text: result.textContent, title: result.title,
+        label: document.getElementById("book-view-label").textContent.trim(),
+        panelHidden: !document.getElementById("book-view").open &&
+          getComputedStyle(document.getElementById("book-view-panel")).display === "none",
+        state: [...document.querySelectorAll("#book-view-panel [data-view]")].map(opt => ({
+          view: opt.dataset.view, selected: opt.getAttribute("aria-selected"),
+          current: opt.classList.contains("is-current"),
+        })),
+        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+      };
     });
     assert.notEqual(active.display, "none", `${label}: active filter has no result line`);
     assert(/^需处理 · \d+\/\d+$/.test(active.text) || active.text === "需处理 · 风控数据不可用",
       `${label}: active filter result is not the structured count: ${JSON.stringify(active)}`);
     assert.equal(active.title, "", label);
+    assert.equal(active.label, "需处理", label);
+    assert.equal(active.panelHidden, true, `${label}: selecting a view closes the popover`);
+    assert.deepEqual(active.state.map(o => o.selected), ["false", "true"], label);
+    assert.deepEqual(active.state.map(o => o.current), [false, true], label);
+    assert.equal(active.scrims, 0, `${label}: no scrim/sheet after selecting a view`);
     const heatAfterFilter = await page.evaluate(() => ({
       table: [...document.querySelectorAll("#book-table tbody tr.book-row")]
         .filter(tr => tr.getBoundingClientRect().height > 1).map(tr => tr.dataset.ticker),
@@ -6372,13 +6699,20 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     }));
     assert(heatAfterFilter.heat.every(t => heatAfterFilter.table.includes(t)),
       `${label}: the heat map still lists filtered-out holdings: ${JSON.stringify(heatAfterFilter)}`);
-    await page.locator('#book-filters [data-filter="all"]').click();
+    await viewTrigger.click();
+    await page.locator('#book-view-panel [data-view="all"]').click();
     const all = await page.evaluate(() => {
       const result = document.getElementById("book-result");
-      return { display: getComputedStyle(result).display, text: result.textContent };
+      return {
+        display: getComputedStyle(result).display, text: result.textContent,
+        label: document.getElementById("book-view-label").textContent.trim(),
+        rows: [...document.querySelectorAll("#book-table tbody tr.book-row")].filter(r => !r.hidden).length,
+      };
     });
     assert.notEqual(all.display, "none", label);
     assert.match(all.text, /^全部 · \d+$/, `${label}: all-filter result not restored: ${JSON.stringify(all)}`);
+    assert.equal(all.label, "全部持仓", label);
+    assert.equal(all.rows, drill.rowHeights.length, `${label}: all view must restore every row`);
     await context.close();
   }
 }
@@ -6486,7 +6820,7 @@ async function main() {
     await run("testRelativeAgeLabelsKeepTheirGlyphsApart", () => testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base));
     await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
-    await run("testBookSortCustomSelectAndNativeControlAudit", () => testBookSortCustomSelectAndNativeControlAudit(browser, base));
+    await run("testBookViewMenuAndHeaderSort", () => testBookViewMenuAndHeaderSort(browser, base));
     await run("testHoldingsControlsAndCopyStayCompact", () => testHoldingsControlsAndCopyStayCompact(browser, base));
   } finally {
     await browser.close();

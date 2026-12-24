@@ -410,6 +410,108 @@
     });
   }
 
+  // Holdings view menu: the same anchored glass popover as the site switcher,
+  // with a two-item listbox (all holdings / needs action) over the bridge select.
+  const bookView = document.getElementById("book-view");
+  if (bookView) {
+    const viewPanel = bookView.querySelector(".site-menu-panel");
+    const viewTrigger = bookView.querySelector("summary");
+    const viewFilter = document.getElementById("book-filter");
+    const viewOptions = () =>
+      [...bookView.querySelectorAll('.site-menu-panel [role="option"]')].filter(opt => !opt.disabled);
+    const positionBookView = () => {
+      if (!bookView.open || !viewPanel) return;
+      const bounds = floatBounds();
+      const anchor = bookView.getBoundingClientRect();
+      alignFloat(viewPanel, anchor, bounds);
+      const panelTop = anchor.top + viewPanel.offsetTop;
+      viewPanel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
+    };
+    const focusViewOption = index => {
+      const list = viewOptions();
+      if (!list.length) return;
+      const target = list[((index % list.length) + list.length) % list.length];
+      target.focus({ preventScroll: true });
+      const delta = target.offsetTop - viewPanel.scrollTop;
+      if (delta < 0) viewPanel.scrollTop = target.offsetTop;
+      else if (delta + target.offsetHeight > viewPanel.clientHeight)
+        viewPanel.scrollTop += delta + target.offsetHeight - viewPanel.clientHeight;
+    };
+    const focusCurrentView = mode => {
+      const list = viewOptions();
+      if (!list.length) return;
+      if (mode === "last") return focusViewOption(list.length - 1);
+      const selected = list.findIndex(opt => opt.getAttribute("aria-selected") === "true");
+      focusViewOption(selected >= 0 ? selected : 0);
+    };
+    const closeBookView = restoreFocus => {
+      if (!bookView.open) return;
+      bookView.open = false;
+      if (restoreFocus && viewTrigger?.isConnected) viewTrigger.focus({ preventScroll: true });
+    };
+    const chooseView = opt => {
+      if (!opt || opt.disabled) return;
+      if (viewFilter) {
+        viewFilter.value = opt.dataset.view || "all";
+        viewFilter.dispatchEvent(new Event("change"));
+      }
+      closeBookView(true);
+    };
+    let focusOnOpen = false;
+    watchViewport(positionBookView);
+    bookView.addEventListener("toggle", () => {
+      if (!bookView.open) { focusOnOpen = false; return; }
+      positionBookView();
+      if (focusOnOpen) {
+        focusOnOpen = false;
+        focusCurrentView("selected");
+      }
+    });
+    document.addEventListener("click", e => {
+      if (bookView.open && !bookView.contains(e.target)) closeBookView(false);
+    });
+    viewTrigger.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!bookView.open) {
+          bookView.open = true;
+          positionBookView();
+        }
+        focusCurrentView(e.key === "ArrowDown" ? "selected" : "last");
+      } else if (e.key === "Escape" && bookView.open) {
+        e.preventDefault();
+        closeBookView(true);
+      } else if ((e.key === "Enter" || e.key === " ") && !bookView.open) {
+        focusOnOpen = true;
+      }
+    });
+    viewPanel.addEventListener("click", e => {
+      const opt = e.target.closest('[role="option"]');
+      if (!opt || !viewPanel.contains(opt)) return;
+      chooseView(opt);
+    });
+    viewPanel.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      const list = viewOptions();
+      const at = list.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); focusViewOption(at < 0 ? 0 : at + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); focusViewOption(at < 0 ? list.length - 1 : at - 1); }
+      else if (e.key === "Home") { e.preventDefault(); focusViewOption(0); }
+      else if (e.key === "End") { e.preventDefault(); focusViewOption(list.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (at >= 0) chooseView(list[at]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeBookView(true);
+      } else if (e.key === "Tab") {
+        closeBookView(false);
+      }
+    });
+  }
+
   if (pager) {
     let settleTimer = 0, chartTimer = 0;
     let gestureActive = false;
@@ -511,8 +613,8 @@
         text("#hero-pnl") ? `总盈亏 ${text("#hero-pnl")}` : "",
       ].filter(Boolean).join(" · ") || "组合 · 今日异动");
     } else if (tab === "drill") {
-      const filters = document.getElementById("book-filters");
-      set("drill", filters?.dataset.meta || "持仓 · 今日异动");
+      const count = text("#book-count");
+      set("drill", count ? `持仓 ${count}` : "持仓 · 今日异动");
     } else if (tab === "risk") {
       const n = document.querySelectorAll("#panel-risk #guardrail-list .risk-alert").length;
       set("risk", [
@@ -1850,218 +1952,6 @@
     return { show, hide };
   })();
   window.ClawockPopover = ClawockPopover;
-
-  // Reusable custom select listbox (zero deps, keyboard + touch + ARIA + focus return)
-  const ClawockSelect = (function () {
-    const instances = new Set();
-    let globalWired = false;
-
-    function closeAll(except) {
-      instances.forEach(inst => { if (inst !== except) inst.close(false); });
-    }
-    function ensureGlobal() {
-      if (globalWired) return;
-      globalWired = true;
-      watchViewport(event => {
-        for (const inst of instances)
-          if (inst.isOpen() && !inst.root.contains(event.target instanceof Node ? event.target : null))
-            inst.position();
-      });
-      document.addEventListener("pointerdown", e => {
-        instances.forEach(inst => {
-          if (inst.isOpen() && !inst.root.contains(e.target)) inst.close(false);
-        });
-      });
-      document.addEventListener("keydown", e => {
-        if (e.isComposing || e.keyCode === 229 || e.key !== "Escape") return;
-        instances.forEach(inst => {
-          if (inst.isOpen()) {
-            e.preventDefault();
-            e.stopPropagation();
-            inst.close(true);
-          }
-        });
-      });
-    }
-
-    function bind(root, { onSelect, defaultLabel, baseAriaLabel } = {}) {
-      if (!root) return null;
-      if (root._cwSelectCtrl) return root._cwSelectCtrl;
-      const trigger = root.querySelector(".cw-select-btn");
-      const menu = root.querySelector(".cw-select-menu");
-      if (!trigger || !menu) return null;
-      const labelEl = trigger.querySelector(".cw-select-label");
-      const opts = () => [...menu.querySelectorAll('.cw-select-opt[role="option"]')];
-      const fallbackLabel = defaultLabel || (labelEl ? labelEl.textContent.trim() : "");
-      const fallbackAria = baseAriaLabel || trigger.getAttribute("aria-label") || fallbackLabel;
-      let activeValue = "";
-      let activeDir = "";
-
-      const isOpen = () => !menu.hidden;
-      const isBook = !!root.closest("#book-card");
-      const sheetScrim = isBook ? (() => {
-        const scrim = document.createElement("div");
-        scrim.className = "cw-select-scrim";
-        scrim.hidden = true;
-        scrim.addEventListener("click", () => close());
-        root.appendChild(scrim);
-        return scrim;
-      })() : null;
-
-      function position() {
-        const r = root.getBoundingClientRect();
-        const bounds = floatBounds();
-        const panel = root.closest(".panel")?.getBoundingClientRect();
-        const bar = document.querySelector(".topbar")?.getBoundingClientRect();
-        menu.style.removeProperty("left");
-        menu.style.removeProperty("right");
-        menu.style.removeProperty("maxWidth");
-        menu.style.removeProperty("minWidth");
-        if (isBook && window.matchMedia("(max-width: 600px)").matches) {
-          menu.style.maxHeight = "min(60dvh, 360px)";
-          menu.dataset.placement = "sheet";
-          if (sheetScrim) sheetScrim.hidden = false;
-          return;
-        }
-        if (sheetScrim) sheetScrim.hidden = true;
-        const above = r.top - Math.max(bounds.top, panel?.top || 0, bar?.bottom || 0) - 6;
-        const below = Math.min(bounds.bottom, panel?.bottom ?? Infinity) - r.bottom - 6;
-        alignFloat(menu, r, bounds);
-        menu.style.maxHeight = "";
-        const height = menu.offsetHeight;
-        const placeAbove = (isBook && above >= height) || (below < height && above > below);
-        const limit = Math.max(0, Math.min(height, placeAbove ? above : below));
-        menu.style.maxHeight = limit + "px";
-        menu.dataset.placement = placeAbove ? "top" : "bottom";
-      }
-
-      function focusAt(index) {
-        const list = opts();
-        if (!list.length) return;
-        const target = list[((index % list.length) + list.length) % list.length];
-        target.focus({ preventScroll: true });
-        const delta = target.offsetTop - menu.scrollTop;
-        if (delta < 0) menu.scrollTop = target.offsetTop;
-        else if (delta + target.offsetHeight > menu.clientHeight)
-          menu.scrollTop += delta + target.offsetHeight - menu.clientHeight;
-      }
-
-      function sync(value = "", dir = "") {
-        activeValue = value || "";
-        activeDir = dir || "";
-        let matchedLabel = "";
-        opts().forEach(opt => {
-          const isMatch = !!activeValue && opt.dataset.value === activeValue;
-          opt.setAttribute("aria-selected", String(isMatch));
-          const oldMark = opt.querySelector(".cw-select-mark");
-          if (oldMark) oldMark.remove();
-          if (isMatch) {
-            matchedLabel = (opt.querySelector("span")?.textContent || opt.textContent || "").trim();
-            const mark = document.createElement("span");
-            mark.className = "cw-select-mark";
-            mark.setAttribute("aria-hidden", "true");
-            mark.textContent = (activeDir === "asc" ? "↑" : "↓");
-            opt.append(mark);
-          }
-        });
-        if (matchedLabel) {
-          const arrow = activeDir === "asc" ? "↑" : "↓";
-          const dirText = activeDir === "asc" ? "升序" : "降序";
-          if (labelEl) labelEl.textContent = `${matchedLabel} ${arrow}`;
-          trigger.dataset.active = "true";
-          trigger.setAttribute("aria-label", `${fallbackAria}：当前按${matchedLabel}${dirText}`);
-        } else {
-          if (labelEl) labelEl.textContent = fallbackLabel;
-          delete trigger.dataset.active;
-          trigger.setAttribute("aria-label", fallbackAria);
-        }
-      }
-
-      function open(mode = "selected") {
-        closeAll(ctrl);
-        if (window.ClawockPopover) window.ClawockPopover.hide();
-        menu.hidden = false;
-        trigger.setAttribute("aria-expanded", "true");
-        position();
-        const list = opts();
-        let idx = 0;
-        if (mode === "last") idx = Math.max(0, list.length - 1);
-        else if (mode === "selected") {
-          const selIdx = list.findIndex(o => o.getAttribute("aria-selected") === "true");
-          idx = selIdx >= 0 ? selIdx : 0;
-        }
-        focusAt(idx);
-      }
-
-      function close(restoreFocus = false) {
-        if (menu.hidden) return;
-        menu.hidden = true;
-        if (sheetScrim) sheetScrim.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-        if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
-      }
-
-      function choose(opt, restoreFocus = true) {
-        if (!opt) return;
-        const val = opt.dataset.value || "";
-        close(restoreFocus);
-        if (typeof onSelect === "function") onSelect(val);
-      }
-
-      trigger.addEventListener("click", () => {
-        if (isOpen()) close(false);
-        else open("selected");
-      });
-      trigger.addEventListener("keydown", e => {
-        if (e.isComposing || e.keyCode === 229) return;
-        if (e.key === "ArrowDown") { e.preventDefault(); open(activeValue ? "selected" : "first"); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); open("last"); }
-        else if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (isOpen()) close(true);
-          else open("selected");
-        } else if (e.key === "Escape" && isOpen()) {
-          e.preventDefault();
-          close(true);
-        }
-      });
-      menu.addEventListener("click", e => {
-        const opt = e.target.closest('.cw-select-opt[role="option"]');
-        if (opt && menu.contains(opt)) choose(opt, true);
-      });
-      menu.addEventListener("keydown", e => {
-        if (e.isComposing || e.keyCode === 229) return;
-        const list = opts();
-        const at = list.indexOf(document.activeElement);
-        if (e.key === "ArrowDown") { e.preventDefault(); focusAt(at < 0 ? 0 : at + 1); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); focusAt(at < 0 ? list.length - 1 : at - 1); }
-        else if (e.key === "Home") { e.preventDefault(); focusAt(0); }
-        else if (e.key === "End") { e.preventDefault(); focusAt(list.length - 1); }
-        else if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (at >= 0) choose(list[at], true);
-        } else if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          close(true);
-        } else if (e.key === "Tab") {
-          close(false);
-        }
-      });
-      root.addEventListener("focusout", e => {
-        if (isOpen() && e.relatedTarget && !root.contains(e.relatedTarget)) close(false);
-      });
-
-      const ctrl = { root, open, close, isOpen, sync, position };
-      root._cwSelectCtrl = ctrl;
-      instances.add(ctrl);
-      ensureGlobal();
-      return ctrl;
-    }
-
-    return { bind, closeAll };
-  })();
-  window.ClawockSelect = ClawockSelect;
 
   // Shared delegated Sparkline Crosshair Scrub (Holdings 20 sparklines + Signals)
   (function wireSparkHover() {

@@ -9,7 +9,8 @@ JS = (SITE / "assets/js/dashboard.render.js").read_text()
 
 def test_filters():
     assert ".book-tools, .dm-ticker-row" not in CSS
-    assert "#book-filters" in CSS
+    assert "#book-filters" not in CSS and "#book-filters" not in HTML
+    assert 'id="book-view"' in HTML and "#book-filters" not in JS
 
 
 def test_group():
