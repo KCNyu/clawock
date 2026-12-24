@@ -67,6 +67,11 @@ async function replay(browser, viewport, base) {
       // Application readiness proxy: first frame after the existing overview
       // readiness check. Capture initial resources before exercising controls.
       const interactiveMs = performance.now();
+      // The detail warmup starts after readiness; "eager" means what was fetched
+      // by the time the page became ready, not what arrives during this 600ms wait.
+      const eagerDetail = performance.getEntriesByType("resource")
+        .filter(e => /(dashboard\.render\.js|echarts\.min\.js)$/.test(new URL(e.name).pathname))
+        .reduce((sum, e) => sum + e.transferSize, 0);
       await new Promise(resolve => setTimeout(resolve, 600));
       const resources = performance.getEntriesByType("resource");
       const bytes = re => resources.filter(e => re.test(new URL(e.name).pathname))
@@ -79,7 +84,7 @@ async function replay(browser, viewport, base) {
           return count;
         })(),
         cssBytes: bytes(/\.css$/), jsBytes: bytes(/\.js$/), dataBytes: bytes(/\.json$/),
-        fontBytes: bytes(/\.woff2?$/), eagerDetail: bytes(/(dashboard\.render\.js|echarts\.min\.js)$/) };
+        fontBytes: bytes(/\.woff2?$/), eagerDetail };
     });
     const cold = await metrics();
     const frames = await page.evaluate(async () => {
