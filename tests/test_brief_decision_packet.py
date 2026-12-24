@@ -1103,9 +1103,9 @@ def test_pages_prefers_projection_and_keeps_a_backward_fallback():
     # The compiled status schema is {rank, label, state}; keep the Pages
     # consumer on the same key so a populated projection cannot print
     # JavaScript's literal "undefined" in the 综合 column.
-    # 消费的仍是 {rank,label,state} 里的 label（不是 txt），且现在还过了转义：
-    # 合并前这一格是原样插进模板的。
-    assert "escapeHtml(v.label)" in renderer
+    # 消费的仍是 {rank,label,state} 的结论（不是 txt），且现在还过了转义：
+    # 状态徽标直接写完整结论（v.fullLabel），不再另起一行重复短标签。
+    assert "escapeHtml(v.fullLabel)" in renderer
     assert "v.txt" not in renderer
     # Both reads go through package-owned tool contracts; neither requires a
     # Python source file in the KCNyu workspace.
