@@ -57,6 +57,7 @@ async function holdings(page, key, width, verify) {
       heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
       heatHeight: heatCell?.offsetHeight,
       result: {
+        hidden: document.querySelector("#book-result").hidden,
         display: getComputedStyle(document.querySelector("#book-result")).display,
         text: document.querySelector("#book-result").textContent.trim(),
       },
@@ -188,7 +189,9 @@ async function holdings(page, key, width, verify) {
     assert.equal(await price.getAttribute("aria-sort"), "descending", key);
     assert(await price.locator(".arr").isVisible() || await price.locator(".arr").count() === 1, key);
     assert.equal(await defaultSort.isVisible(), true, key);
-    assert.equal((await defaultSort.innerText()).trim(), "恢复默认排序（需动作优先）", key);
+    assert.equal((await defaultSort.innerText()).trim(), "恢复默认排序", key);
+    assert.equal(await defaultSort.getAttribute("title"), "恢复默认排序（需动作优先）", key);
+    assert.equal(await defaultSort.getAttribute("aria-label"), "恢复默认排序（需动作优先）", key);
     assert.equal(await page.locator("#book-sort, #book-sort-menu, .cw-select, .cw-select-scrim, [data-placement='sheet']").count(), 0, key);
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const layoutState = () => page.evaluate(() => {
@@ -283,8 +286,8 @@ async function holdings(page, key, width, verify) {
       await page.waitForTimeout(120);
       if (verify) {
         assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
-        assert.equal((await page.locator("#book-result").innerText()).trim(),
-          `全部 · ${await page.locator("#book-tbody .book-row").count()}`, key);
+        assert.equal(await page.locator("#book-result").isHidden(), true, key);
+        assert.equal((await page.locator("#book-result").textContent()).trim(), "", key);
       }
     }
     await defaultSort.click();
@@ -293,7 +296,8 @@ async function holdings(page, key, width, verify) {
       assert.equal(await price.getAttribute("aria-sort"), "none", key);
       assert.equal(await page.locator("#book-table .arr").count(), 0, key);
       assert.equal(await defaultSort.isHidden(), true, key);
-      assert.equal((await page.locator("#book-meta").innerText()).trim(), "金额按本币显示", key);
+      assert.equal((await page.locator("#book-meta").innerText()).trim(), "本币", key);
+      assert.equal(await page.locator("#book-meta").getAttribute("title"), "金额按本币显示", key);
     }
     // Keep a column sort active for the column-alignment checks below.
     if (width <= 900) await price.locator("button").evaluate(el => el.click());
@@ -473,9 +477,10 @@ async function holdings(page, key, width, verify) {
     assert.deepEqual(styles.viewOptions.map(o => o.selected), ["true", "false"], key);
     assert(styles.viewOptions.every(o => /^\d+$/.test(o.count)),
       key + " view counts " + JSON.stringify(styles.viewOptions));
-    assert(styles.result.display !== "none" && /^全部 · \d+$/.test(styles.result.text),
+    assert(styles.result.hidden && styles.result.display === "none" && styles.result.text === "",
       key + " result " + JSON.stringify(styles.result));
-    assert(styles.meta.text.length > 0 && styles.meta.title === "", key + " meta " + JSON.stringify(styles.meta));
+    assert(styles.meta.text === "本币" && styles.meta.title === "金额按本币显示",
+      key + " meta " + JSON.stringify(styles.meta));
     if (width >= 1024) assert(styles.table.toolsDeadRight <= 200,
       key + " tools dead right " + styles.table.toolsDeadRight);
     if (styles.heatHeight) {
@@ -610,18 +615,20 @@ async function capture(browser, base, width, height, colorScheme, phase) {
           const box = panel.getBoundingClientRect();
           const pnl = el("#hero-pnl")?.getBoundingClientRect();
           const items = [...panel.querySelectorAll("a")];
-          const gap = box.top - Math.max(trigger.bottom, el(".tabs").getBoundingClientRect().bottom);
+          const tabsBottom = el(".tabs").getBoundingClientRect().bottom;
+          const gap = box.top - trigger.bottom;
           return {
             tabs: getComputedStyle(el(".tabs")).visibility,
             blur: getComputedStyle(panel).backdropFilter,
-            fills: [panel, el("#site-menu-scrim"), ...items]
+            fills: [panel, ...items]
               .map(node => getComputedStyle(node).backgroundColor),
             triggerFill: getComputedStyle(el("#site-menu .site-menu-btn")).backgroundColor,
             triggerBorder: getComputedStyle(el("#site-menu .site-menu-btn")).borderTopColor,
             gap,
+            coversTabs: box.top < tabsBottom && box.top >= trigger.bottom + 4,
             aligned: Math.abs(box.right - trigger.right) <= 1,
             clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top || box.top >= pnl.bottom,
-            fits: gap >= 0 && (innerWidth < 1280 || gap <= 12) && box.left >= 0 && box.right <= innerWidth + 1 &&
+            fits: gap >= 4 && gap <= 12 && box.left >= 0 && box.right <= innerWidth + 1 &&
               box.bottom <= innerHeight &&
               panel.scrollWidth <= panel.clientWidth && panel.scrollHeight <= panel.clientHeight,
             targets: items.filter(node => node.offsetWidth >= 44 && node.offsetHeight >= 44).length,
@@ -634,7 +641,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
         assert.notEqual(menu.triggerFill, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert.notEqual(menu.triggerBorder, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
-        assert(menu.aligned && menu.clearsHeroPnl && menu.fits && menu.targets === 4, JSON.stringify(menu));
+        assert(menu.aligned && menu.coversTabs && menu.clearsHeroPnl && menu.fits && menu.targets === 4,
+          JSON.stringify(menu));
       }
       await page.keyboard.press("Escape");
       await page.locator("#site-menu-panel").waitFor({ state: "hidden" });

@@ -29,7 +29,6 @@ PANELS = re.findall(r'<section class="panel[^"]*"[^>]*>', HTML)
 #: twin, because nothing focusable ever wears them. `test_non_focusable_hover_
 #: classes_are_really_not_focusable` re-checks that claim against the markup.
 NON_FOCUSABLE_HOVER = {
-    "card": "面板里的容器 div，没有 tabindex；里面的按钮各自有焦点环",
     "dm-signal": "决策地图的 <tr>；可聚焦的是单元格 .dm-cell（tabindex=0，已有 :focus-visible）",
 }
 
@@ -349,6 +348,8 @@ def test_signal_sector_context_is_visible_and_drawer_status_spans_both_columns()
     market = HTML.split('id="panel-market"', 1)[1].split('id="panel-plan"', 1)[0]
     assert 'id="relative-market"' in market and 'id="peer-div-list"' in market
     assert 'id="market-sectors-fold"' not in market
-    assert '短条颜色表示涨跌' in market
+    assert 'id="macro-hint"' in market
+    assert 'data-pop-body="短条颜色表示涨跌' in market
+    assert 'class="chart-hint">短条颜色表示涨跌' not in market
     assert '.sig-drawer-grid { grid-template-columns: repeat(2,' in CSS
     assert '.sig-drawer-status { grid-column: 1 / -1;' in CSS

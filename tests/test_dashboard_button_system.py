@@ -264,11 +264,54 @@ def test_no_bottom_sheet_or_scrim_controls_remain():
         'data-placement="sheet"', "cw-select-scrim", "dataset.placement",
         "cw-select-menu", "cw-select-opt", "ClawockSelect", "inset:auto 0 0",
         "#book-sort", "#book-sort-menu", "#book-clear-sort", "#book-filters",
+        "site-menu-scrim",
     )
     for label, source in sources.items():
         for token in banned:
             assert token not in source, f"{label} still carries {token}"
     assert "恢复默认排序（需动作优先）" in sources["site/index.html"]
+
+
+def test_floating_layers_use_one_width_real_top_gap_and_clean_animation():
+    """R-119..R-121 / C-50..C-52: one width rule, 8/10px trigger gap, no scrim,
+    single non-scaling entrance and no redundant card/header rules."""
+    assert "calc(100% + 52px)" not in CSS
+    assert "calc(100dvh - 102px)" not in CSS
+    assert "site-menu-scrim" not in CSS
+    width_rules = [
+        (sel, body) for sel, body in RULES
+        if ".site-menu-panel" in sel and "::" not in sel
+        and re.search(r"(?<![-\w])width\s*:", body)
+    ]
+    assert len(width_rules) == 1, width_rules
+    panel_width = width_rules[0][1]
+    for token in ("width: max-content;", "min-width: 140px;",
+                  "max-width: min(220px, calc(100dvw - 2 * var(--gutter)));"):
+        assert token in panel_width, token
+    tops = re.findall(r"top:\s*calc\(100%\s*\+\s*(\d+)px\)", CSS)
+    assert set(tops) == {"8", "10"}, tops
+    assert "top: calc(100% + 8px); max-height: min(60dvh, 380px); overflow-y: auto;" in CSS
+    keyframes = CSS.split("@keyframes site-menu-in", 1)[1].split("}", 1)[0]
+    assert "scale(" not in keyframes and "translateY(-4px)" in keyframes
+    assert "details[data-opening][open] > :not(summary):not(.site-menu-panel)" in CSS
+    assert re.search(
+        r"@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.site-menu-panel,\s*\.site-menu-item",
+        CSS,
+    )
+    card_rule = next(
+        body for sel, body in RULES
+        if sel == ".card, .dashboard .panel :is(.section-group, .book-group)"
+    )
+    assert "border: 0;" in card_rule
+    assert "border: 1px solid var(--card-border)" not in card_rule
+    d1 = CSS.split("#book-heat-block,#book-structure-card,#changes {", 1)[1].split("}", 1)[0]
+    assert "border-top" not in d1
+    thead = CSS.split("#book-table thead th {", 1)[1].split("}", 1)[0]
+    assert "border-bottom:1px solid var(--border-subtle);" in thead
+    assert "--border-strong" not in thead
+    topbar = CSS.split(".topbar {", 1)[1].split("}", 1)[0]
+    assert "env(safe-area-inset-right)" in topbar
+    assert "env(safe-area-inset-left)" in topbar
 
 
 def test_eleven_design_principles_contracts():

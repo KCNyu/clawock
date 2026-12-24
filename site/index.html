@@ -189,7 +189,6 @@ layout: null
   </nav>
   <div class="swipe-hint" aria-hidden="true"></div>
 </header>
-<div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
 
 <main id="main">
   <div id="load-notice" role="alert" hidden><span></span><button type="button" class="panel-load-retry btn btn--secondary btn--sm">重试</button></div>
@@ -407,7 +406,7 @@ layout: null
           <h3>持仓 <span class="book-count" id="book-count"></span> <span class="book-date muted" id="book-date"></span></h3>
         </div>
         <div class="book-head-actions">
-          <button type="button" id="book-default-sort" class="btn btn--ghost" hidden>恢复默认排序（需动作优先）</button>
+          <button type="button" id="book-default-sort" class="btn btn--ghost" hidden title="恢复默认排序（需动作优先）" aria-label="恢复默认排序（需动作优先）">恢复默认排序</button>
           <details class="site-menu view-menu" id="book-view">
             <summary class="site-menu-btn btn btn--secondary" id="book-view-trigger" aria-label="持仓显示范围" aria-haspopup="listbox" aria-controls="book-view-panel">
               <span class="site-menu-label" id="book-view-label">全部持仓</span>
@@ -426,8 +425,8 @@ layout: null
           <option value="alert">需处理</option>
         </select>
         <span class="book-tools-right">
-          <span class="muted u-type-xs" id="book-meta"></span>
-          <span id="book-result" role="status"></span>
+          <span class="muted u-type-xs" id="book-meta" title="金额按本币显示" aria-label="金额按本币显示"></span>
+          <span id="book-result" role="status" hidden></span>
         </span>
       </div>
       <div class="table-wrap" tabindex="0" role="region" aria-label="持仓明细，选择标的展开依据">
@@ -568,7 +567,7 @@ layout: null
     <div class="section-group lead reading-group">
       <div class="reading-section" id="guardrail-card">
         <div class="card-head">
-          <h3>仓位与杠杆限制 <span class="badge muted" id="guardrail-count"></span></h3>
+          <h3>仓位与杠杆限制 <span class="badge muted" id="guardrail-count"></span><span class="muted card-head-note">以下为规则触发，非择时</span></h3>
           <div class="filter-tabs" id="guardrail-filters" role="group" aria-label="按风险等级筛选预警"></div>
         </div>
         <div class="gt-trend" id="guardrail-trend" hidden></div>
@@ -600,7 +599,7 @@ layout: null
 
       </div>
       <div class="sub-block" id="reentry-card" style="display:none">
-        <div class="sub-block-head">再入场雷达</div>
+        <div class="sub-block-head">再入场雷达 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="reentry-asof"></span></div>
 
       <div id="reentry-powder" class="u-margin-bottom-s2"></div>
       <div id="reentry-list"></div>
@@ -725,7 +724,12 @@ layout: null
     <div class="section-group desktop-wide reading-group market-context-group">
       <div class="reading-section" id="macro-card">
         <div class="card-head">
-          <h3>信号矩阵与风险偏好</h3>
+          <div class="card-head-title">
+            <h3>信号矩阵与风险偏好</h3>
+            <button type="button" class="pop-trigger btn btn--icon btn--ghost btn--sm" id="macro-hint" data-pop-title="信号矩阵说明" data-pop-body="短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。" aria-label="查看信号矩阵说明" title="短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。">
+              <svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-info"/></svg>
+            </button>
+          </div>
           <div class="mkt-seg" id="signal-cat-seg" role="group" aria-label="信号分类筛选">
             <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-sig-cat="all" aria-pressed="true">全部</button>
             <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-sig-cat="pref" aria-pressed="false">风险偏好</button>
@@ -736,7 +740,6 @@ layout: null
           <div id="regime-badge" class="regime-badge" style="display:none"></div>
           <div id="risk-banner" class="risk-banner" style="display:none"></div>
           <p id="macro-freshness" class="chart-note" hidden></p>
-          <p class="chart-hint">短条颜色表示涨跌，长度表示变动幅度。状态反映风险偏好，VIX 下跌时可显示偏强。</p>
           <div class="macro-row" id="macro-row">
             <div class="empty-state">宏观数据待更新</div>
           </div>
@@ -774,6 +777,7 @@ layout: null
       <div class="card-head"><h3>行业与同行</h3></div>
       <div class="sub-block">
         <div class="sub-block-head">板块全景<span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="sector-context-asof">—</span></div>
+        <p class="chart-hint u-ink-warning" id="sector-context-behind" hidden></p>
         <p class="chart-hint" id="sector-narrative" style="display:none"></p>
         <div class="sector-context" id="sector-context">
           <div class="empty-state">板块待更新 · 08:03 HKT · <a href="briefs.html">盘前简报</a></div>
@@ -827,13 +831,12 @@ layout: null
         <div class="watch-levels" id="watch-levels-list"></div>
       </div>
       <div class="reading-section" id="add-side-card" style="display:none">
-        <h3>加仓候选</h3>
+        <h3>加仓候选 <span class="muted card-head-note" title="历史命中率按假设成交统计">假设成交</span></h3>
         <div id="add-side-body"></div>
       </div>
       <div class="reading-section" id="plan-bucket-section">
         <div class="card-head">
-          <h3>各类操作 · 30 日胜率</h3>
-          <span class="muted card-head-note">已结算决策样本</span>
+          <h3 title="已结算决策样本">各类操作 · 30 日胜率</h3>
         </div>
         <div id="plan-bucket-bars"><div class="empty-state">近 30 日暂无已结算的操作</div></div>
       </div>

@@ -44,5 +44,5 @@ def test_loading_and_sort():
     assert "仅排序" not in HTML and "按列排序" not in JS
     assert "点击行看依据" not in JS and "点击行看依据" not in HTML
     assert "从右侧抽屉" not in JS
-    assert 'filter.value === "all" ? `全部 · ${rows.length}`' in JS
+    assert 'filter.value === "all" ? "" : `${activeLabel} · ${count}/${rows.length}`' in JS
     assert len(CSS.encode()) <= 285200

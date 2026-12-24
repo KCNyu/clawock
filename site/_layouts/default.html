@@ -501,8 +501,6 @@
     </details>
   </div>
 </header>
-<div class="site-menu-scrim" id="site-menu-scrim" hidden></div>
-
 <main id="main">
   <article>
     {% if page.url contains '/memory/' %}<a class="page-back btn btn--ghost btn--sm" href="{{ '/briefs.html' | relative_url }}">← Briefs</a>{% endif %}
@@ -534,11 +532,7 @@
   (function () {
     var menu = document.getElementById("site-menu");
     if (!menu) return;
-    var scrim = document.getElementById("site-menu-scrim");
-    function syncScrim() { if (scrim) scrim.hidden = !menu.open; }
-    menu.addEventListener("toggle", syncScrim);
-    syncScrim();
-    function closeMenu() { menu.open = false; syncScrim(); }
+    function closeMenu() { menu.open = false; }
     document.addEventListener("click", function (e) {
       if (menu.open && !menu.contains(e.target)) closeMenu();
     });

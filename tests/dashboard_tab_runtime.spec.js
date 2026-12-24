@@ -1678,7 +1678,6 @@ async function testDashboardGuides(browser, base) {
               return {
                 topbar: r(".topbar"), tabs: r(".tabs"),
                 main: r("#main"), panel: r(".panel.active"),
-                scrimHidden: document.getElementById("site-menu-scrim")?.hidden,
               };
             });
             const closed = await snapshot();
@@ -1690,15 +1689,17 @@ async function testDashboardGuides(browser, base) {
               const round = el => ({ x: +el.x.toFixed(2), y: +el.y.toFixed(2),
                                      w: +el.width.toFixed(2), h: +el.height.toFixed(2) });
               const menu = rect("#site-menu-panel");
-              const scrim = document.getElementById("site-menu-scrim");
-              const scrimStyle = scrim ? getComputedStyle(scrim) : null;
+              const trigger = rect("#site-menu .site-menu-btn");
+              const tabs = rect(".tabs");
               return {
-                triggerGap: menu.top - Math.max(rect("#site-menu .site-menu-btn").bottom, rect(".tabs").bottom),
-                aligned: Math.abs(menu.right - rect("#site-menu .site-menu-btn").right) < 1,
+                triggerGap: menu.top - trigger.bottom,
+                triggerBottom: trigger.bottom,
+                menuTop: menu.top,
+                aligned: Math.abs(menu.right - trigger.right) < 1,
                 inViewport: menu.left >= 0 && menu.right <= innerWidth + 1
                   && menu.top >= 0 && menu.bottom <= innerHeight + 1,
                 menuBottom: menu.bottom,
-                tabsBottom: rect(".tabs").bottom,
+                tabsBottom: tabs.bottom,
                 items: [...document.querySelectorAll("#site-menu .site-menu-item")].map(el => {
                   const { top, bottom, left, height } = el.getBoundingClientRect();
                   return { top, bottom, left, height };
@@ -1706,10 +1707,6 @@ async function testDashboardGuides(browser, base) {
                 open: {
                   topbar: round(rect(".topbar")), tabs: round(rect(".tabs")),
                   main: round(rect("#main")), panel: round(rect(".panel.active")),
-                  scrimHidden: scrim?.hidden,
-                  scrimPainted: !!scrim && !scrim.hidden && scrimStyle.display !== "none"
-                    && scrimStyle.visibility !== "hidden" && parseFloat(scrimStyle.opacity) > 0
-                    && scrimStyle.backgroundColor !== "rgba(0, 0, 0, 0)",
                 },
                 clipped: [...document.querySelectorAll("#site-menu-panel, #site-menu .site-menu-item, #book-table th")]
                   .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
@@ -1725,7 +1722,13 @@ async function testDashboardGuides(browser, base) {
             afterClose.activeOnTrigger = await page.evaluate(() =>
               document.activeElement?.matches?.("#site-menu .site-menu-btn"));
             if (phase === "after") {
-              assert(geometry.triggerGap >= 0 && geometry.triggerGap <= 12 && geometry.aligned, JSON.stringify(geometry));
+              assert(geometry.triggerGap >= 4 && geometry.triggerGap <= 12 && geometry.aligned,
+                JSON.stringify(geometry));
+              if (width < 1280) {
+                assert(geometry.menuTop < geometry.tabsBottom &&
+                  geometry.menuTop >= geometry.triggerBottom + 4,
+                `narrow menu must cover the tab strip from below its trigger: ${JSON.stringify(geometry)}`);
+              }
               assert.equal(geometry.items.length, 4);
               for (const [i, item] of geometry.items.entries()) {
                 assert.equal(item.left, geometry.items[0].left);
@@ -1734,8 +1737,6 @@ async function testDashboardGuides(browser, base) {
               }
               assert(geometry.inViewport, JSON.stringify(geometry));
               assert(geometry.menuBottom > geometry.tabsBottom);
-              assert.equal(geometry.open.scrimHidden, false, "the scrim did not show");
-              assert.equal(geometry.open.scrimPainted, false, "outside dismissal must not dim content");
               for (const key of ["topbar", "tabs", "main", "panel"]) {
                 assert.deepEqual(geometry.open[key], closed[key],
                   `${key} moved when the menu opened: `
@@ -1743,17 +1744,15 @@ async function testDashboardGuides(browser, base) {
               }
               assert.deepEqual(geometry.clipped, []);
               assert.equal(geometry.overflow, 0);
-              assert.deepEqual(afterClose,
-                { ...closed, scrimHidden: true, activeOnTrigger: true });
+              assert.deepEqual(afterClose, { ...closed, activeOnTrigger: true });
             }
             if (phase === "after" && width === 390) {
               await page.locator("#site-menu .site-menu-btn").click();
               await page.locator("#site-menu-panel").waitFor({ state: "visible" });
               await page.mouse.click(12, height - 12);
               await page.locator("#site-menu-panel").waitFor({ state: "hidden" });
-              assert.equal(await page.evaluate(() =>
-                document.getElementById("site-menu-scrim").hidden), true,
-                "clicking the scrim did not close the menu");
+              assert.equal(await page.locator("#site-menu-panel").isHidden(), true,
+                "clicking outside did not close the menu");
             }
           }
         }
@@ -2908,7 +2907,7 @@ async function testAddSideCardExplainsWhyThereIsNoAdd(browser, base) {
   // 47 天里 48 次收盘突破对 0 条加仓建议，而面板上没有任何地方能问「为什么」。
   // 这张牌就是那个答案，它有三部分且三部分都是数字：证据族开机到哪了、今天的
   // 读数是什么、每种入场形态历史上值多少。这里钉住的是最容易被做丢的那两样：
-  // 「没有候选的原因」必须显示出来（静默的零就是当初那 47 天），以及形态表必须
+  // 无候选的读数必须直接显示（原因说明保留在 title；静默的零就是当初那 47 天），以及形态表必须
   // 带基线行（命中 50% 在基线也是 50% 的地方毫无意义）。
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -2952,9 +2951,13 @@ async function testAddSideCardExplainsWhyThereIsNoAdd(browser, base) {
   await card.waitFor({ state: "visible" });
   for (const summary of await card.locator(".reading-fold > summary").all()) await summary.click();
   const text = await card.innerText();
-  assert.match(text, /没有候选的原因/,
+  assert.match(text, /3 只已收盘站上前 20 日高，但 z≥2 判为追高：ROBN z=2\.96/,
     "a silent zero add side is exactly the 47 days this card exists to end");
-  assert.match(text, /ROBN z=2\.96/, "the reason lost the names and numbers behind it");
+  assert(!text.includes("今天没有候选的原因"),
+    "the self-describing prefix should live in the title, not the reading surface");
+  assert.equal(await card.locator(".add-why").getAttribute("title"), "今天没有候选的原因");
+  assert.match(text, /假设成交/, "the assumed-fill basis should appear once at card level");
+  assert.match(text, /历史命中率（T\+1）：砍仓 36\.4%/, "the shortened track-record line lost its data");
   assert.match(text, /基线 · 随便哪一天/,
     "the shape table lost its baseline row — every hit rate now reads as better than it is");
   assert.match(text, /12胜\/20负\/持平1, n=33/);
@@ -6080,7 +6083,9 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.match(initialOptions[0].n, /^\d+$/);
   assert.equal(Number(initialOptions[0].n), totalRows);
   assert.match(initialOptions[1].n, /^\d+$/);
-  assert.equal(await page.locator("#book-result").textContent(), `全部 · ${totalRows}`);
+  assert.equal(await page.locator("#book-result").textContent(), "");
+  assert.equal(await page.locator("#book-result").isHidden(), true,
+    "the all-holdings view hides the duplicate tool-row count");
 
   // Keyboard opens onto the selected option and anchors the panel to its trigger.
   await trigger.focus();
@@ -6221,12 +6226,15 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   await page.waitForTimeout(150);
   assert.equal((await page.locator("#book-view-label").textContent()).trim(), "全部持仓");
   assert.equal(await page.locator("#book-filter").inputValue(), "all");
-  assert.equal(await page.locator("#book-result").textContent(), `全部 · ${totalRows}`);
+  assert.equal(await page.locator("#book-result").textContent(), "");
+  assert.equal(await page.locator("#book-result").isHidden(), true);
 
   // Column sorting (table headers) shows the restore ghost only while active.
   const defaultSort = page.locator("#book-default-sort");
   assert.equal(await defaultSort.isHidden(), true);
-  assert.equal((await defaultSort.textContent()).trim(), "恢复默认排序（需动作优先）");
+  assert.equal((await defaultSort.textContent()).trim(), "恢复默认排序");
+  assert.equal(await defaultSort.getAttribute("title"), "恢复默认排序（需动作优先）");
+  assert.equal(await defaultSort.getAttribute("aria-label"), "恢复默认排序（需动作优先）");
   const defaultOrder = await page.locator("#book-tbody .book-row").evaluateAll(rows =>
     rows.map(row => row.dataset.ticker));
   const priceHead = page.locator('#book-table thead th[data-sort="current_price"]');
@@ -6238,9 +6246,9 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   const basis = await page.locator("#book-meta").evaluate(el => ({
     text: el.textContent.trim(), title: el.title, width: el.offsetWidth,
   }));
-  assert(basis.width > 0 && basis.title === "" &&
+  assert(basis.width > 0 && basis.title === "金额按本币显示" &&
     /^(按 USD 等值排序（显示本币）|无汇率，按币种分组排序)$/.test(basis.text),
-  `sort basis note must stay visible text: ${JSON.stringify(basis)}`);
+  `sort basis note must stay visible text with the full currency basis in title: ${JSON.stringify(basis)}`);
   await priceHead.locator("button").click();
   await page.waitForTimeout(150);
   assert.equal(await priceHead.getAttribute("aria-sort"), "ascending");
@@ -6252,7 +6260,9 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await priceHead.getAttribute("aria-sort"), "none");
   assert.equal(await page.locator("#book-table .arr").count(), 0);
   assert.equal(await defaultSort.isHidden(), true);
-  assert.equal((await page.locator("#book-meta").textContent()).trim(), "金额按本币显示");
+  assert.equal((await page.locator("#book-meta").textContent()).trim(), "本币");
+  assert.equal(await page.locator("#book-meta").getAttribute("title"), "金额按本币显示");
+  assert.equal(await page.locator("#book-meta").getAttribute("aria-label"), "金额按本币显示");
   assert.equal(await page.evaluate(() => document.activeElement?.closest("th")?.dataset?.sort),
     "current_price", "restoring the default sort moves focus to the sorted header");
   assert.deepEqual(await page.locator("#book-tbody .book-row").evaluateAll(rows =>
@@ -6330,7 +6340,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(mobileMenu.bottomPinned, false, "mobile view menu must not dock to the viewport bottom");
   assert.equal(mobileMenu.scrims, 0, "mobile view menu must not mount a scrim or sheet");
   assert.equal(mobileMenu.aligned, true, "mobile view menu must right-align to the trigger");
-  assert(mobileMenu.gap >= 0 && mobileMenu.gap <= 12, `mobile menu gap: ${JSON.stringify(mobileMenu)}`);
+  assert(mobileMenu.gap >= 4 && mobileMenu.gap <= 12, `mobile menu gap: ${JSON.stringify(mobileMenu)}`);
   assert(mobileMenu.fits && mobileMenu.overflow <= 1, `mobile view menu out of bounds: ${JSON.stringify(mobileMenu)}`);
   assert(mobileMenu.width <= 220, `mobile view menu width: ${JSON.stringify(mobileMenu)}`);
   assert.notEqual(mobileMenu.background, "rgba(0, 0, 0, 0)");
@@ -6387,7 +6397,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   });
   assert.deepEqual(unavailableState, {
     label: "全部持仓", filter: "all", disabled: true, ariaDisabled: "true",
-    text: "需处理 · 风控数据不可用", n: "", selected: "false", warning: false,
+    text: "需处理 · 风控数据不可用", n: "", selected: "false", warning: true,
   }, "risk-unavailable state");
   await unavailable.close();
 }
@@ -6499,10 +6509,14 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         triggerText: trigger.textContent.trim(),
         defaultSortHidden: document.getElementById("book-default-sort").hidden,
         defaultSortText: document.getElementById("book-default-sort").textContent.trim(),
+        defaultSortTitle: document.getElementById("book-default-sort").title,
+        defaultSortAria: document.getElementById("book-default-sort").getAttribute("aria-label"),
+        resultHidden: result.hidden,
         resultDisplay: getComputedStyle(result).display,
         resultText: result.textContent,
         resultTitle: result.title,
         metaTitle: document.getElementById("book-meta").title,
+        metaAria: document.getElementById("book-meta").getAttribute("aria-label"),
         titleFonts: {
           h3: getComputedStyle(title).fontSize,
           count: getComputedStyle(document.getElementById("book-count")).fontSize,
@@ -6540,7 +6554,9 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert.equal(drill.closedTriggerStyle.label, "全部持仓", label);
     assert.equal(drill.triggerText, "全部持仓", label);
     assert.equal(drill.defaultSortHidden, true, label);
-    assert.equal(drill.defaultSortText, "恢复默认排序（需动作优先）", label);
+    assert.equal(drill.defaultSortText, "恢复默认排序", label);
+    assert.equal(drill.defaultSortTitle, "恢复默认排序（需动作优先）", label);
+    assert.equal(drill.defaultSortAria, "恢复默认排序（需动作优先）", label);
     const triggerStyle = drill.closedTriggerStyle;
     assert(triggerStyle.background !== "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
       !/rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
@@ -6562,11 +6578,13 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: view trigger wrapped off the heading row (${drill.cardHeadHeight}px)`);
     assert(Math.abs(drill.titleMid - drill.triggerMid) <= 8,
       `${label}: title and view trigger not aligned`);
-    assert.notEqual(drill.resultDisplay, "none", `${label}: result line is hidden`);
-    assert.match(drill.resultText, /^全部 · \d+$/, `${label}: result line is not a structural count: ${drill.resultText}`);
+    assert.equal(drill.resultHidden, true, `${label}: all-holdings result count must be hidden`);
+    assert.equal(drill.resultDisplay, "none", `${label}: empty result slot is still painted`);
+    assert.equal(drill.resultText, "", `${label}: all-holdings result count duplicated the header`);
     assert.equal(drill.resultTitle, "", label);
-    assert.equal(drill.metaText, "金额按本币显示", label);
-    assert.equal(drill.metaTitle, "", `${label}: basis note must be visible text, not a title`);
+    assert.equal(drill.metaText, "本币", label);
+    assert.equal(drill.metaTitle, "金额按本币显示", `${label}: full currency basis missing from title`);
+    assert.equal(drill.metaAria, "金额按本币显示", `${label}: full currency basis missing from aria-label`);
     assert.deepEqual(drill.titleFonts.h3, "17px", label);
     assert.deepEqual([drill.titleFonts.count, drill.titleFonts.date], ["13px", "13px"], label);
     assert.match(drill.titleFonts.countText, /^\d+$/, `${label}: count is not a structured badge: ${drill.titleFonts.countText}`);
@@ -6584,10 +6602,12 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: a status badge overflows its cell`);
     assert(drill.statusLabels.every(t => !t || (t.length > 0 && t.length <= 12)),
       `${label}: verdict label out of range: ${JSON.stringify(drill.statusLabels)}`);
-    assert(drill.statusLabels.some(t => /趋势未确认·观望|历史数据不足|止损\/转无杠杆/.test(t)),
-      `${label}: the badge must carry the full verdict: ${JSON.stringify(drill.statusLabels)}`);
-    assert(drill.statusLabels.every((t, i) => !drill.statusHints[i] || drill.statusHints[i].length >= t.length),
+    assert(drill.statusLabels.every(t => !t || !/趋势未确认·观望|历史数据不足|止损\/转无杠杆|超卖·观望/.test(t)),
+      `${label}: the badge still prints the full verdict: ${JSON.stringify(drill.statusLabels)}`);
+    assert(drill.statusHints.every((h, i) => h && h.length >= drill.statusLabels[i].length),
       `${label}: shortened verdict lost its full title`);
+    assert(drill.statusHints.some(h => /趋势未确认·观望|历史数据不足|止损\/转无杠杆|超卖·观望/.test(h || "")),
+      `${label}: the badge title must carry the full verdict: ${JSON.stringify(drill.statusHints)}`);
     assert(drill.rowHeights.every(h => h === (width <= 430 ? 76 : 44)),
       `${label}: row heights are not the fixed tier height: ${JSON.stringify(drill.rowHeights)}`);
     if (width <= 430) {
@@ -6597,7 +6617,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       assert.equal(drill.statusFulls.length, 0,
         `${label}: verdict must not be printed twice: ${JSON.stringify(drill.statusFulls)}`);
     }
-    assert(drill.heatMeta.startsWith("色阶 ±") && !drill.heatMeta.includes("色阶参考"),
+    assert(drill.heatMeta.startsWith("±") && !drill.heatMeta.includes("色阶"),
       `${label}: heat caption lost its scale subject: ${drill.heatMeta}`);
     assert.deepEqual(drill.legend.map(x => x.text),
       ["高风险", "高信心重仓", "低信心轻仓", "高信心轻仓", "未结算"],
@@ -6653,7 +6673,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert.match(openState.blur, /blur\(10px\).*saturate\(1\.4\)/, `${label}: view popover blur`);
     assert.equal(openState.borderWidth, "1px", label);
     assert.equal(openState.radius, "12px", label);
-    assert(openState.align <= 1 && openState.gap >= 0 && openState.gap <= 12,
+    assert(openState.align <= 1 && openState.gap >= 4 && openState.gap <= 12,
       `${label}: view popover not anchored to trigger: ${JSON.stringify(openState)}`);
     assert(openState.fits, `${label}: view popover leaves viewport`);
     assert.notEqual(openState.triggerBackground, triggerStyle.background,
@@ -6704,13 +6724,14 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     const all = await page.evaluate(() => {
       const result = document.getElementById("book-result");
       return {
-        display: getComputedStyle(result).display, text: result.textContent,
+        display: getComputedStyle(result).display, hidden: result.hidden, text: result.textContent,
         label: document.getElementById("book-view-label").textContent.trim(),
         rows: [...document.querySelectorAll("#book-table tbody tr.book-row")].filter(r => !r.hidden).length,
       };
     });
-    assert.notEqual(all.display, "none", label);
-    assert.match(all.text, /^全部 · \d+$/, `${label}: all-filter result not restored: ${JSON.stringify(all)}`);
+    assert.equal(all.hidden, true, label);
+    assert.equal(all.display, "none", `${label}: all-filter result line must disappear: ${JSON.stringify(all)}`);
+    assert.equal(all.text, "", `${label}: all-filter result not cleared: ${JSON.stringify(all)}`);
     assert.equal(all.label, "全部持仓", label);
     assert.equal(all.rows, drill.rowHeights.length, `${label}: all view must restore every row`);
     await context.close();
