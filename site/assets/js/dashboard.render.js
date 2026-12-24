@@ -1705,19 +1705,20 @@
   // 表里的 sparkline 还是两种表达。这里合成一处：逐日格 + 累计 + 走势线。
   // 支持点击日期列按当日收益排序并淡化其余列。
   let heatFocusCol = null;
-  function renderBookHeat(order) {
+  function renderBookHeat(order, allOrder = order) {
     const el = document.getElementById("book-heat");
     if (!el) return;
     const hist = safe(DATA, "holdings_history") || {};
-    const cells = order.map(({ h }) => {
+    const cellOf = ({ h }) => {
       const series = (hist[h.ticker] || []).slice(-8)
         .filter(v => typeof v === "number" && isFinite(v));
       if (series.length < 2 || series[0] <= 0) return null;
       const diffs = series.slice(1).map((v, i) => (v / series[i] - 1) * 100).filter(v => isFinite(v));
       if (!diffs.length) return null;
-      return { ticker: h.ticker, region: h.region, diffs, series,
-               total: (series[series.length - 1] / series[0] - 1) * 100 };
-    }).filter(Boolean);
+      return { ticker: h.ticker, region: h.region, diffs, series };
+    };
+    const cells = order.map(cellOf).filter(Boolean);
+    const scaleCells = allOrder === order ? cells : allOrder.map(cellOf).filter(Boolean);
 
     const meta = document.getElementById("book-heat-meta");
     if (!order.length) {
@@ -1732,8 +1733,17 @@
     }
     const n = Math.max(...cells.map(c => c.diffs.length));
     if (heatFocusCol != null && heatFocusCol >= n) heatFocusCol = null;
-    // 满量程夹在 [2.5%, 9%]：低波动的日子不该被拉成满色，高波动的也不该全部撞顶
-    const full = Math.max(2.5, Math.min(9, Math.max(...cells.flatMap(c => c.diffs.map(Math.abs)))));
+    const heatMobile = typeof window !== "undefined" && typeof window.matchMedia === "function"
+      && window.matchMedia("(max-width: 600px)").matches;
+    // ≤600px hides the oldest day cells (CSS nth-last-child): the window and its label follow.
+    const visibleDiffs = heatMobile ? Math.min(4, n) : n;
+    const spanDays = visibleDiffs + 1;
+    const totalOf = c => {
+      const tail = c.series.slice(-(visibleDiffs + 1));
+      return tail.length < 2 ? 0 : (tail[tail.length - 1] / tail[0] - 1) * 100;
+    };
+    // 满量程夹在 [2.5%, 9%]：全量数据定色阶，筛选只改行不改颜色含义
+    const full = Math.max(2.5, Math.min(9, Math.max(...scaleCells.flatMap(c => c.diffs.map(Math.abs)))));
     const orderedCells = heatFocusCol == null ? cells : cells.slice().sort((a, b) => {
       const aPad = n - a.diffs.length, bPad = n - b.diffs.length;
       const av = heatFocusCol >= aPad ? a.diffs[heatFocusCol - aPad] : -Infinity;
@@ -1752,7 +1762,7 @@
         const pressed = heatFocusCol === i ? "true" : "false";
         return `<div class="bh-c"><button type="button" class="bh-col-btn btn btn--ghost btn--sm" data-heat-col="${i}" aria-pressed="${pressed}" title="点击按当日收益排序">${lbl}</button></div>`;
       }).join("")
-      + `<div class="bh-v">8 日</div><div class="bh-s">走势</div></div>`;
+      + `<div class="bh-v">${spanDays} 日</div><div class="bh-s">走势</div></div>`;
 
     const body = orderedCells.map(c => {
       const pad = n - c.diffs.length;
@@ -1769,21 +1779,30 @@
         return `<div class="bh-c${dim}${hi}${strength}"${direction} data-pop-title="${popTitle}" data-pop-body="${popBody}">${fixed(d, 1)}</div>`;
       }).join("");
       const unit = c.region === "hk" ? "HK$" : "$";
+      const total = totalOf(c);
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
         + blanks + heat
-        + `<div class="bh-v ${pnlClass(c.total)}">${fmtPct(c.total)}</div>`
-        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, flatNote: "8 日无变化" })}</div></div>`;
+        + `<div class="bh-v ${pnlClass(total)}">${fmtPct(total)}</div>`
+        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, flatNote: `${spanDays} 日无变化` })}</div></div>`;
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));
     el.style.setProperty("--heat-mobile-cols", String(Math.min(4, n)));
+    el._heatRedraw = () => renderBookHeat(order, allOrder);
+    if (!el._heatMqWired && typeof window.matchMedia === "function") {
+      el._heatMqWired = true;
+      const mq = window.matchMedia("(max-width: 600px)");
+      const redraw = () => { if (document.getElementById("book-heat") === el) el._heatRedraw?.(); };
+      if (typeof mq.addEventListener === "function") mq.addEventListener("change", redraw);
+      else if (typeof mq.addListener === "function") mq.addListener(redraw);
+    }
     el.innerHTML = head + body;
     if (typeof el.querySelectorAll === "function") {
       el.querySelectorAll(".bh-col-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           const idx = Number(btn.dataset.heatCol);
           heatFocusCol = heatFocusCol === idx ? null : idx;
-          renderBookHeat(order);
+          renderBookHeat(order, allOrder);
         });
       });
     }
@@ -1873,7 +1892,7 @@
       const label = stripEmoji(status.label);
       const mapped = statusLabels.get(label);
       const fullLabel = mapped ? mapped.full : (label || DASH);
-      const v = { ...status, label: mapped ? mapped.short : fullLabel, fullLabel };
+      const v = { ...status, label: fullLabel, fullLabel };
       if (v.state === "neutral" && /观望/.test(v.fullLabel)) v.state = "elevated";
       return { h, e, q, action, v };
     });
@@ -1917,10 +1936,7 @@
       const holdingSession = h.day_session_date || safe(DATA, "delta", h.region, "session_date");
       const verdictBehind = datedVerdict && [holdingSession, e.q?.as_of].some(
         day => isSessionDate(day) && day > projectionDate);
-      const statusHint = v.fullLabel !== v.label
-        ? ` title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"` : "";
-      const statusFull = v.fullLabel !== v.label
-        ? `<small class="book-status-full">${escapeHtml(v.fullLabel)}</small>` : "";
+      const statusHint = ` title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"`;
       const statusStale = verdictBehind && e.proj?.status
         ? '<small class="book-status-stale">早于最新行情</small>' : "";
       const verdictSource = e.proj?.status
@@ -1942,7 +1958,7 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td class="col-ticker"><span class="book-ticker-line"><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><span class="book-ccy">${ccyBadge}</span></span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.label)}</span></span>${statusFull}${statusStale}</td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.fullLabel)}</span></span>${statusStale}</td>
           <td class="num col-price cell-stack">
             <div class="cell-main">${bookAmount(h.current_price)}</div>
             <div class="cell-sub"><span class="book-k">市值</span> ${bookAmount(h.current_value)}</div>
@@ -2018,7 +2034,7 @@
           row.hidden = !match;
           if (match) { count++; visibleRows.push({ h, e }); }
         });
-        renderBookHeat(visibleRows);
+        renderBookHeat(visibleRows, rows);
         empty.hidden = count > 0;
         const result = document.getElementById("book-result");
         const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;

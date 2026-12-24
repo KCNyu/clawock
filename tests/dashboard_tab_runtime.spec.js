@@ -2405,6 +2405,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await page.evaluate(() => {
       const wrap = document.querySelector("table.book-table").closest(".table-wrap");
       // Force an overflowing wide ledger even with short fixture values.
+      document.querySelector("table.book-table").style.minWidth = "750px";
       wrap.style.maxWidth = "600px";
       wrap.scrollLeft = wrap.scrollWidth;
       wrap.dispatchEvent(new Event("scroll"));
@@ -6137,7 +6138,17 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   assert.equal(await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
     wrapTopMobile, "opening the mobile sort sheet must not reflow the page");
   const mobilePlacement = await mpage.locator("#book-sort-menu").getAttribute("data-placement");
-  assert(["top", "bottom"].includes(mobilePlacement), `mobile sort menu must float from its trigger: ${mobilePlacement}`);
+  assert.equal(mobilePlacement, "sheet", "mobile sort menu must be the bottom sheet");
+  const mobileSheet = await mpage.locator("#book-sort-menu").evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    const scrim = document.querySelector(".cw-select-scrim");
+    return { fixed: cs.position === "fixed", bottom: Math.abs(r.bottom - innerHeight) <= 1,
+      opaque: cs.backgroundColor !== "rgba(0, 0, 0, 0)" && !cs.backgroundColor.includes("0."),
+      scrim: !!scrim && !scrim.hidden };
+  });
+  assert(mobileSheet.fixed && mobileSheet.bottom && mobileSheet.opaque && mobileSheet.scrim,
+    `mobile sort sheet contract: ${JSON.stringify(mobileSheet)}`);
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
   assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
   const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
@@ -6263,10 +6274,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
         statusWidths: statuses.map(s => [s.clientWidth, s.scrollWidth]),
         statusLabels: statuses.map(s => s.innerText.trim()),
         statusHints: statuses.map(s => s.getAttribute("title")),
-        statusFulls: statuses.map(s => {
-          const full = s.parentElement.querySelector(".book-status-full");
-          return full ? { text: full.textContent.trim(), visible: full.offsetWidth > 0 } : null;
-        }).filter(Boolean),
+        statusFulls: statuses.map(s => s.parentElement.querySelector(".book-status-full")).filter(Boolean),
         rowHeights: rows.map(r => r.offsetHeight),
         tbodyText: document.getElementById("book-tbody").innerText,
         metaText: document.getElementById("book-meta").textContent.trim(),
@@ -6318,8 +6326,10 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert(drill.statusHeights[0] <= 28, `${label}: status badge wrapped vertically`);
     assert(drill.statusWidths.every(([cw, sw]) => sw <= cw + 1),
       `${label}: a status badge overflows its cell`);
-    assert(drill.statusLabels.every(t => !t || t.length <= 4),
-      `${label}: a long verdict label survived in the table: ${JSON.stringify(drill.statusLabels)}`);
+    assert(drill.statusLabels.every(t => !t || (t.length > 0 && t.length <= 12)),
+      `${label}: verdict label out of range: ${JSON.stringify(drill.statusLabels)}`);
+    assert(drill.statusLabels.some(t => /趋势未确认·观望|历史数据不足|止损\/转无杠杆/.test(t)),
+      `${label}: the badge must carry the full verdict: ${JSON.stringify(drill.statusLabels)}`);
     assert(drill.statusLabels.every((t, i) => !drill.statusHints[i] || drill.statusHints[i].length >= t.length),
       `${label}: shortened verdict lost its full title`);
     assert(drill.rowHeights.every(h => h === (width <= 430 ? 76 : 44)),
@@ -6328,9 +6338,8 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       assert.match(drill.tbodyText, /市值\s*[\d,]+/, `${label}: market value missing on mobile`);
       assert.match(drill.tbodyText, /当日\s*[+−-]?[\d,.]+%/, `${label}: today move missing on mobile`);
       assert.match(drill.tbodyText, /累计\s*[+−-]?[\d,.]+%/, `${label}: cumulative P&L missing on mobile`);
-      assert(drill.statusFulls.length > 0 &&
-        drill.statusFulls.every(s => s.visible && drill.tbodyText.includes(s.text)),
-        `${label}: full verdict is not visible on mobile: ${JSON.stringify(drill.statusFulls)}`);
+      assert.equal(drill.statusFulls.length, 0,
+        `${label}: verdict must not be printed twice: ${JSON.stringify(drill.statusFulls)}`);
     }
     assert(drill.heatMeta.startsWith("色阶 ±") && !drill.heatMeta.includes("色阶参考"),
       `${label}: heat caption lost its scale subject: ${drill.heatMeta}`);
