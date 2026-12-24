@@ -1,39 +1,39 @@
 {
-  "generated_at": "2026-12-23T08:03:40+08:00",
+  "generated_at": "2026-12-24T08:46:32+08:00",
   "source": "eastmoney (Chinese-language info layer)",
   "holdings_news": {
     "00100": {
       "name": "MINIMAX-W",
       "items": [
         {
+          "title": "MINIMAX-W获南向资金连续15天净买入",
+          "digest": "12月23日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为77.75亿港元，净买入金额为3.85亿港元，不仅如此，该股已连续15日出现成交净买入，累计净买入金额为49.53亿港元，其间股价上涨116.53%。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962577778.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "港股收盘｜恒指涨1.63% MINIMAX-W涨超6%",
+          "digest": "大模型走势分化，MINIMAX-W涨超6%，智谱跌约7%。南向资金净卖出超19亿港元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962312767.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "MINIMAX-W获南向资金连续14天净买入",
           "digest": "12月22日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为65.57亿港元，净买入金额为2.61亿港元，不仅如此，该股已连续14日出现成交净买入，累计净买入金额为45.67亿港元，其间股价上涨103.59%。",
           "date": "2026-12-22",
           "url": "https://finance.eastmoney.com/a/202612223961599173.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "MINIMAX-W获南向资金连续13天净买入",
-          "digest": "12月21日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为77.71亿港元，净买入金额为4.30亿港元，不仅如此，该股已连续13日出现成交净买入，累计净买入金额为43.06亿港元，其间股价上涨122.46%。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960438160.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "港股异动 | MINIMAX-W涨超13% 发布金融智能体评测基准",
-          "digest": "受此催化，MINIMAX-W近日大涨，大模型股成为引领恒生科技指数反弹的重要力量。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960143361.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -46,6 +46,18 @@
     "02208": {
       "name": "金风科技",
       "items": [
+        {
+          "title": "摩根大通在金风科技H股的持股比例于12月18日从8.14%降至7.76%",
+          "digest": "香港交易所信息显示，摩根大通在金风科技H股的持股比例于12月18日从8.14%降至7.76%，卖出的平均股价为6.6249港元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962357444.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
         {
           "title": "金风科技：拟回购注销32.40万股限制性股票",
           "digest": "证券日报网讯12月21日，金风科技发布公告称，公司第九届董事会第二十二次会议审议通过了《关于回购注销部分限制性股票的议案》，根据公司《2024年限制性股票激励计划（草案）》等相关规定，鉴于首次授予激励对象中2名已离职，3名激励对象2025年度个人绩效考核不达标，同意回购注销上述人员已获授但尚未解除限售的限制性股票共计",
@@ -69,18 +81,6 @@
             "event_type": "other",
             "impact_direction": "unknown"
           }
-        },
-        {
-          "title": "金风科技：拟回购注销限制性股票并变更公司注册资本及修订《公司章程》",
-          "digest": "证券日报网讯12月21日，金风科技发布公告称，公司于2026年12月21日召开了第九届董事会第二十二次会议，审议通过《关于公司注册资本变更及修订〈公司章程〉的议案》。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960519012.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
         }
       ]
     },
@@ -88,10 +88,10 @@
       "name": "恒生科技ETF",
       "items": [
         {
-          "title": "政策暖风叠加资金回流，恒生科技ETF华泰柏瑞涨超2.97%",
-          "digest": "截至午盘，恒生科技ETF华泰柏瑞（513130）上涨2.97%。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960115531.html",
+          "title": "政策呵护叠加AI叙事催化，恒生科技ETF华泰柏瑞涨超2.03%",
+          "digest": "资金面上，恒生科技ETF华泰柏瑞（513130）已连续8个交易日净流入，累计吸金10.8亿元，持有人户数达44.66万户，日均成交额42.55亿元，是同类ETF中仅有的日均成交额突破40亿元的产品。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962134457.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -100,10 +100,10 @@
           }
         },
         {
-          "title": "高开后回吐部分涨幅，南方基金旗下恒生科技ETF南方(520570)关注南向买盘",
-          "digest": "相关产品：恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960031579.html",
+          "title": "港股大涨，恒生科技ETF华安（513580）跟踪指数涨超3%",
+          "digest": "截至12月23日10时49分，恒生互联网ETF华安（159688）跟踪指数上涨3.79%，恒生科技ETF华安（513580）跟踪指数上涨3.2%。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962220881.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -112,10 +112,10 @@
           }
         },
         {
-          "title": "美国AI芯片管制法案获国会通过，南方基金旗下恒生科技ETF南方（520570）关注算力供给变化",
-          "digest": "作为中国核心科技资产工具，恒生科技ETF南方（520570）覆盖互联网、半导体与AI产业链群体，中长期AI化重估配置价值值得关注。恒生科技ETF南方（520570），场外联接基金（A类：020988；C类：020989）。",
-          "date": "2026-12-22",
-          "url": "https://finance.eastmoney.com/a/202612223961235563.html",
+          "title": "数据基础设施催化，南方基金旗下低费率产品恒生科技ETF南方(520570)盘中活跃",
+          "digest": "截至10:00，恒生科技ETF南方（520570）盘中换手1.40%，成交3035.63万元，跟踪恒生科技指数（HSTECH）。截至12月18日，恒生科技ETF南方（520570）最新单日获资金净流入0.08亿元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962222811.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -169,10 +169,10 @@
   },
   "market_724": [
     {
-      "title": "伊朗军方：将就美在伊拉克袭击伊朗公民事件采取果断且严厉的回击",
-      "digest": "【伊朗军方：将就美在伊拉克袭击伊朗公民事件采取果断且严厉的回击】当地时间12月22日，伊朗伊斯兰革命卫队发表声明，强调将依据“合法自卫权”，针对美国所实施的恐怖行径采取果断且严厉的回击。",
-      "date": "2026-12-23 08:02",
-      "url": "https://finance.eastmoney.com/a/202612233961853371.html",
+      "title": "4只半导体股同日公告：获ETF继续加仓",
+      "digest": "【4只半导体股同日公告：获ETF继续加仓】12月23日，华海清科、芯源微、安集科技、艾森股份相继公告华夏科创半导体ETF持仓变动。事实上，11月中旬以来，ETF举牌上市公司的动作持续密集。此前科创半导体ETF华夏也已先后举牌7家上市公司，分别是：安集科技、芯源微、中科飞测、艾森股份、华海清科、京仪装备、沪硅产业。",
+      "date": "2026-12-24 08:43",
+      "url": "https://finance.eastmoney.com/a/202612243962950339.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -181,10 +181,10 @@
       }
     },
     {
-      "title": "日韩股市开盘涨跌不一",
-      "digest": "【日韩股市开盘涨跌不一】韩国KOSPI指数开盘上涨0.53%；日经225指数低开0.28%。",
-      "date": "2026-12-23 08:01",
-      "url": "https://finance.eastmoney.com/a/202612233961853035.html",
+      "title": "特朗普：美国最大的问题不是中国 而是美联储及其荒谬的加息政策！",
+      "digest": "【特朗普：美国最大的问题不是中国 而是美联储及其荒谬的加息政策！】美国总统特朗普当地时间12月23日在社交平台发文：我们最大的问题不是中国，而是美联储及其荒谬的加息政策！我们应该拥有全球最低的利率，这样就能迅速降低债务和成本。此前，特朗普接受美国政治新闻网电话采访时表示，自己致力于发展与中国的关系，不希望有关法案威胁美",
+      "date": "2026-12-24 08:42",
+      "url": "https://finance.eastmoney.com/a/202612243962951547.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -193,10 +193,10 @@
       }
     },
     {
-      "title": "碧桂园：新增逾期有息债务约0.55亿元",
-      "digest": "【碧桂园：新增逾期有息债务约0.55亿元】12月22日晚间，碧桂园控股有限公司公告称，截至2026年12月17日，发行人及其子公司较2026年12月10日涉及新增标的金额5000万元以上的未决诉讼、仲裁案件1宗，标的金额合计约0.6亿元。截至2026年12月17日，发行人及其子公司较2026年12月10日新增逾期的有息",
-      "date": "2026-12-23 08:00",
-      "url": "https://finance.eastmoney.com/a/202612233961847717.html",
+      "title": "调查：日、美、德约40%至80%的企业稀土库存不足三个月用量 日本供应链最易受冲击",
+      "digest": "【调查：日、美、德约40%至80%的企业稀土库存不足三个月用量 日本供应链最易受冲击】12月24日路透社报道，普华永道（PwC）的一项调查显示，与其他主要经济体相比，日本更容易受到稀土和铜等关键矿产供应链中断的冲击，因日本企业仍看重采购成本，在供应来源多元化方面落后于其他国家企业。",
+      "date": "2026-12-24 08:41",
+      "url": "https://finance.eastmoney.com/a/202612243962948475.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -205,10 +205,10 @@
       }
     },
     {
-      "title": "受益超跌修复 多家大模型公司股价回升",
-      "digest": "【受益超跌修复 多家大模型公司股价回升】近一个月来，智谱、稀宇科技（MiniMax）两家大模型公司的股价均大幅反弹。业内人士认为，本轮上涨既有超跌修复等市场因素，也有新模型超预期、国产算力适配等技术因素。",
-      "date": "2026-12-23 07:59",
-      "url": "https://finance.eastmoney.com/a/202612233961615429.html",
+      "title": "来凯医药：LAE123新药临床试验已获美国FDA批准",
+      "digest": "【来凯医药：LAE123新药临床试验已获美国FDA批准】来凯医药在港交所公告，公司自主研发的LAE123新药临床试验申请已获美国食品药品监督管理局（“美国FDA”）批准。作为一种新型疗法，公司正积极推进该候选药物进入临床研究，用于治疗需同时完全抑制Act RIIA及Act RIIB双靶点以实现最大疗效的疾病，包括心衰等",
+      "date": "2026-12-24 08:41",
+      "url": "https://finance.eastmoney.com/a/202612243962951983.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -217,10 +217,10 @@
       }
     },
     {
-      "title": "网宿科技：网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战",
-      "digest": "【网宿科技：网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战】网宿科技12月22日在机构调研时表示，AI普及带来新挑战、出现新场景，网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战。一方面，使用AI提高公司自身安全对抗能力和运营效率；另外，发布LLM WAF、UAG（Unified AI G",
-      "date": "2026-12-23 07:59",
-      "url": "https://finance.eastmoney.com/a/202612233961843967.html",
+      "title": "善待求职者也是长期投资",
+      "digest": "【善待求职者也是长期投资】面试结束，求职者收到50元交通补贴，还有一封感谢信。前不久，陕西西安一名网友分享的求职经历，让一家今年5月成立、尚未盈利的纸业公司走进公众视野。据企业工作人员介绍，无论应聘什么岗位、面试几次，所有前来面试的人都能领到补贴，至今已送出180份。",
+      "date": "2026-12-24 08:40",
+      "url": "https://finance.eastmoney.com/a/202612243962700732.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -229,10 +229,10 @@
       }
     },
     {
-      "title": "日本央行一委员表示条件允许时应再次加息利率目前处于估测的中性利率区间内",
-      "digest": "日本央行发布10月政策会议纪要显示，一位委员表示条件允许时应再次加息。利率目前处于估测的中性利率区间内。",
-      "date": "2026-12-23 07:58",
-      "url": "https://forex.eastmoney.com/a/202612233961838293.html",
+      "title": "雷鸟CEO李宏伟发文斥“预热诉讼” AR眼镜头部博弈尽显",
+      "digest": "【雷鸟CEO李宏伟发文斥“预热诉讼” AR眼镜头部博弈尽显】12月23日晚，记者获悉，雷鸟创新创始人兼CEO李宏伟在朋友圈发文，直接指向一次尚未进入司法程序的行业专利舆论动作。李宏伟称，近期收到多位朋友提醒，有同行正在到处找人，试图给雷鸟“扣帽子”，并评论“见过预热新品的，没见过预热诉讼的。靠这种公关手段，声量再大，也",
+      "date": "2026-12-24 08:38",
+      "url": "https://finance.eastmoney.com/a/202612233962584474.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",

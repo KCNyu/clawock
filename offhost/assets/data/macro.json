@@ -1,67 +1,67 @@
 {
   "vix": {
     "symbol": "^VIX",
-    "price": 17.35,
-    "prev": 17.39,
-    "change_pct": -0.23,
+    "price": 15.68,
+    "prev": 17.35,
+    "change_pct": -9.63,
     "source": "yahoo",
-    "as_of": 1797974101
+    "as_of": 1798060501
   },
   "treasury_10y": {
     "symbol": "^TNX",
-    "price": 5.011,
-    "prev": 5.01,
-    "change_pct": 0.02,
+    "price": 5.028,
+    "prev": 5.011,
+    "change_pct": 0.34,
     "source": "yahoo",
-    "as_of": 1797969594,
-    "yield_pct": 5.011
+    "as_of": 1798055996,
+    "yield_pct": 5.028
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.163,
+    "price": 106.352,
     "prev": 106.109,
-    "change_pct": 0.05,
+    "change_pct": 0.23,
     "source": "yahoo",
-    "as_of": 1797989948
+    "as_of": 1798067092
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 22622.32,
+    "price": 22593.49,
     "prev": 22230.68,
-    "change_pct": 1.76,
+    "change_pct": 1.63,
     "source": "tencent",
     "as_of": "2026-12-23"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3597.78,
+    "price": 3592.58,
     "prev": 3545.74,
-    "change_pct": 1.47,
+    "change_pct": 1.32,
     "source": "tencent",
     "as_of": "2026-12-23"
   },
   "spx": {
     "symbol": "^GSPC",
-    "price": 7318.07,
-    "prev": 7349.16,
-    "change_pct": -0.42,
+    "price": 7378.44,
+    "prev": 7318.07,
+    "change_pct": 0.82,
     "source": "tencent",
-    "as_of": "2026-12-22"
+    "as_of": "2026-12-23"
   },
   "nasdaq": {
     "symbol": "^IXIC",
-    "price": 24745.98,
-    "prev": 25017.28,
-    "change_pct": -1.08,
+    "price": 25028.96,
+    "prev": 24745.98,
+    "change_pct": 1.14,
     "source": "tencent",
-    "as_of": "2026-12-22"
+    "as_of": "2026-12-23"
   },
   "fear_greed": {
-    "score": 44.1,
-    "rating": "fear",
-    "prev_close": 40.1,
-    "prev_1_week": 24.0,
-    "as_of": "2026-12-22T23:59:53+00:00"
+    "score": 48.7,
+    "rating": "neutral",
+    "prev_close": 44.1,
+    "prev_1_week": 28.2,
+    "as_of": "2026-12-23T23:01:03+00:00"
   },
   "fed_press": [
     {
@@ -87,26 +87,26 @@
   ],
   "treasury_curve": {
     "source": "us_treasury",
-    "as_of": "2026-12-22",
+    "as_of": "2026-12-23",
     "status": "ok",
     "age_days": 0,
     "unit": "percent",
     "frequency": "daily_par_yield",
     "yields": {
-      "1m": 4.34,
-      "1.5m": 4.41,
-      "2m": 4.45,
-      "3m": 4.45,
-      "4m": 4.55,
-      "6m": 4.65,
-      "1y": 4.74,
-      "2y": 4.85,
-      "3y": 4.85,
-      "5y": 4.86,
-      "7y": 4.92,
-      "10y": 5.02,
-      "20y": 5.44,
-      "30y": 5.41
+      "1m": 4.35,
+      "1.5m": 4.42,
+      "2m": 4.46,
+      "3m": 4.46,
+      "4m": 4.57,
+      "6m": 4.66,
+      "1y": 4.75,
+      "2y": 4.86,
+      "3y": 4.86,
+      "5y": 4.87,
+      "7y": 4.93,
+      "10y": 5.03,
+      "20y": 5.45,
+      "30y": 5.42
     },
     "missing_maturities": [],
     "spread_10y_2y_bps": 17.0,
@@ -117,23 +117,23 @@
     "vix": null,
     "vix9d": {
       "symbol": "VIX9D",
-      "price": 15.0,
-      "prev": 14.83,
-      "change_pct": 1.15,
+      "price": 12.75,
+      "prev": 15.0,
+      "change_pct": -15.0,
       "source": "cboe",
-      "as_of": "2026-12-22",
-      "previous_as_of": "2026-12-21",
+      "as_of": "2026-12-23",
+      "previous_as_of": "2026-12-22",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
     },
     "vix3m": {
       "symbol": "VIX3M",
-      "price": 20.13,
-      "prev": 19.89,
-      "change_pct": 1.21,
+      "price": 19.16,
+      "prev": 20.13,
+      "change_pct": -4.82,
       "source": "cboe",
-      "as_of": "2026-12-22",
-      "previous_as_of": "2026-12-21",
+      "as_of": "2026-12-23",
+      "previous_as_of": "2026-12-22",
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
@@ -153,5 +153,5 @@
     "skew": "unavailable",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-23T01:49:11.664565+00:00"
+  "generated_at": "2026-12-23T23:20:33.903262+00:00"
 }
