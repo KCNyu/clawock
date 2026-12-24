@@ -618,12 +618,13 @@
         const quote = idx[key];
         const benchmark = quote?.change_pct;
         const label = escapeHtml(quote?.is_etf_proxy || key);
-        const prefix = `${leg.toUpperCase()} 组合 ${session.text}（${session.date}） vs ${label} ${fmtPct(benchmark)}`;
+        const prefix = `${leg.toUpperCase()} 组合 ${session.text} vs ${label} ${fmtPct(benchmark)}`;
+        const title = `${leg.toUpperCase()} 组合 ${session.date} 收盘`;
         if (!Number.isFinite(session.value) || !Number.isFinite(benchmark)) {
-          return `<span class="rs-leg">${prefix}</span>`;
+          return `<span class="rs-leg" title="${title}">${prefix}</span>`;
         }
         const rs = session.value - benchmark;
-        return `<span class="rs-leg">${prefix} → <b class="${rs >= 0 ? "pos" : "neg"}">${rs > 0 ? "+" : ""}${fixed(rs, 2)}pp</b></span>`;
+        return `<span class="rs-leg" title="${title}">${prefix} → <b class="${rs >= 0 ? "pos" : "neg"}">${rs > 0 ? "+" : ""}${fixed(rs, 2)}pp</b></span>`;
       });
       rsRow.innerHTML = `<span class="rs-k">RS</span>` + parts.join("");
     }

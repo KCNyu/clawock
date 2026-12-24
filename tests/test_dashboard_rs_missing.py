@@ -41,6 +41,9 @@ process.stdout.write(JSON.stringify([nodes['market-rs'].innerHTML, nodes['market
     assert proxy is None or '<div class="lbl">SPX</div>' not in grid
     assert f'vs {proxy or "SPX"} +0.00%' in text
     assert 'US' in text and 'HK' in text and 'vs HSI' in text
+    assert '（2026-10-12）' not in text and '（2026-10-13）' not in text
+    assert 'title="US 组合 2026-10-12 收盘"' in text
+    assert 'title="HK 组合 2026-10-13 收盘"' in text
     for leg, value in [('us', us), ('hk', hk)]:
         if value is None:
             assert data['delta'][leg]['session_date'] in text

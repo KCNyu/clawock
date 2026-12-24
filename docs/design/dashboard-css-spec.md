@@ -79,7 +79,7 @@
 | R-55 | 一张表内行高统一 | 同一张表一种行高（桌面 Holdings 44px、移动端持仓卡片 76px、Signals 36px 各自内部统一即可） | 表格/卡片 | 同表混用 36/50/52/62px | GATE(C-23) |
 | R-56 | **桌面持仓表填满卡片，卡内块右缘同一栅格**：持仓表 `width:100%` 填满卡片内容宽，`table-layout:fixed`，各列宽度按比例分配；表头背景与表格同宽；表、工具行、热力图与其它卡内块的右缘必须落在同一条栅格上；不得横向溢出 | `#book-table` `width:100%` + colgroup 百分比；`table-layout:fixed` | 桌面持仓表（≥901px） | 表只占半张卡、右侧大片死区；表比卡内其它块窄/宽；表头比内容宽；横向溢出卡片 | GATE(C-39) |
 | R-57 | **表头与列内容一致**：表头文字必须能自解释该列全部内容；一列装多种口径必须拆列或改表头写明口径；数值列表头文字右缘与该列内容右缘差 ≤ 1px（表头与单元格共用 padding/text-align，排序图标不得把文字推离右缘） | 见左 | 全部表格 | 表头写 A 列里装 A+B；表头/数据右缘系统性错位；排序箭头挤占标签对位 | GATE(C-40) |
-| R-58 | **窄档字段保留清单**：≤900px 持仓视图必须保留 标的 / 状态 / 现价 / 市值 / 当日涨跌 / 累计盈亏（含金额）；字段可换行或改为卡片排布，不得整列删除；完整状态结论与金额不得只存在于 title/aria-label；同档行高统一 | 移动端持仓卡片；固定行高（76px） | ≤900px 持仓 | 删掉市值列；只有百分比没有金额；金额只在 title/aria；同行两种行高 | GATE(C-41) |
+| R-58 | **窄档字段保留清单**：≤900px 持仓视图必须保留 标的 / 状态 / 现价 / 市值 / 当日涨跌 / 累计盈亏（含金额）；字段可换行或改为卡片排布，不得整列删除；可见状态短名，完整状态结论留在 title/aria/抽屉；金额不得只在 title/aria；同档行高统一 | 移动端持仓卡片；固定行高（76px） | ≤900px 持仓 | 删掉市值列；只有百分比没有金额；金额只在 title/aria；同行两种行高 | GATE(C-41) |
 | R-59 | **空位处置与瞬时浮层**：任何可见容器被清空时三选一——保留结构化短值 / 合并到相邻元素 / 移除该容器并重排；禁止把口径或操作说明搬进 title 后删除承载元素。瞬时浮层（筛选/菜单）不得撑开文档流或重排页面，宽度按内容收敛，锚定触发器，桌面与窄屏同一形态，不得使用底部 sheet（见 R-117） | 见左；口径/操作说明可见或直接可触达 | 全部视图 | 允许容器留空；信息只挂在不渲染元素的 title 上；菜单展开把整页推下；窄屏改底部 sheet | GATE(C-42) |
 ### 2.6 控件规范（R-60…R-70）
 
@@ -95,9 +95,9 @@
 | R-65 | **静态标签（chip/tag/badge）唯一形态**：`--radius-sm` 6、无描边、底 `--tint-soft`、字 `-ink`、字号 `--fs-xs`、高 20–24 | `.infl-chip`、`.infl-tag`、`.infl-who`、`.tier`、`.outcome`、`.mkt-chip`、`.risk-age`、`.tr-chip`、`.dbt-lbl`、`.bear-lbl` 归一 | 全部标签 | 6 种圆角（0/3/4/6/10/999）并存 | GATE(C-29) |
 | R-66 | 状态点唯一形态 | 直径 7 实心；**仅「限位突破」用 7px 环**；禁止 18px 大点（现存 `.risk-alert.is-elev .icon` 18px 与 7px 混用） | 全部状态标记 | 实心 7px / 实心 18px / 18px 环 三形态并存 | GATE(C-30) |
 | R-67 | 表单控件 | 高 30、圆角 10、底 `--field-bg`、描边 `--border-strong`、focus `--focus-ring` | 全部 input/select | 描边用 `--control-border`（与按钮描边不同色） | EXIST `test_native_controls_audit_contracts` + R-30 |
-| R-68 | 表格 | 表头 `--fs-xs`/`--text-secondary`、粘性表头底 `--fill-inset`、行分隔 1px `--border-subtle`、数值右对齐等宽 | 全部表格 | 同页表头两种样式 | 评审 + GATE(C-31) |
+| R-68 | 表格 | 表头 `--fs-xs`/`--text-secondary`、粘性表头底 `--fill-inset`、表头底线 1px `--border-subtle`、行分隔 1px `--border-subtle`、数值右对齐等宽 | 全部表格 | 同页表头两种样式；表头底线用 `--border-strong` 压过行线 | 评审 + GATE(C-31) |
 | R-69 | 顶部视图 tab | 文字 + 2px 下划线 `--accent`（或 `--accent-ink` 文字 + 下划线），高 30，触控 44 | `.tabs .tab-btn` | 玻璃透镜 + 内阴影 + 底部色带三种信号叠加 | GATE(C-32) |
-| R-70 | 卡片 | 底 `--surface-1`、1px `--card-border`、圆角 `--radius-lg` 14、内距 `--space-5` `--card-inset`、**无阴影**（除 R-26 的 Overview 抬升块） | 全部 `.card` | 卡内再放带描边的卡（卡套卡） | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33) |
+| R-70 | 卡片 | 底 `--surface-1`、无描边、圆角 `--radius-lg` 14、内距 `--space-5` `--card-inset`、**无阴影**（除 R-26 的 Overview 抬升块）；分隔靠底色与间距（R-120） | 全部 `.card`、`.section-group`、`.book-group` | 卡内再放带描边的卡（卡套卡）；卡片叠加外框线或描边+阴影 | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33/C-51) |
 
 ### 2.7 图表（R-75…R-81）
 
@@ -110,7 +110,7 @@
 | R-79 | 热力图 | `--heat-up`/`--heat-down` + `--dm-mix-pos/neg`；格内数字用文字色阶梯 | 热力网格 | 深色页用与语义色不同调的暗红暗绿块 | EXIST `test_heatmap_direction_colors_follow_theme_tokens` |
 | R-80 | 图表画布与卡片同面 | 图表底 = `--surface-1`，不额外加框 | 全部图表 | 图表外再套 inset 块 | 评审 |
 | R-81 | **微型走势线（sparkline）可读性**：面积必须贴折线闭合到折线最低点下方 1px（不得写死到底边）；全等值序列不画面积、只画水平线并在 aria/tooltip 标明无变化；面积填充对比度 ≥3:1 或改用 `--fill-inset-2`，不得渲染成实心矩形色块 | 见左 | 全部 sparkline | 固定底线面积；等值序列实心矩形；浅色底几乎不可见 | GATE(C-43) |
-| R-82 | **同一信息只开一个载体**：状态、涨跌、名称等同一信息不得在同一视觉单元里以两种粒度并排重复（短徽标 + 完整结论小字）；要么让徽标直接写完整结论，要么只保留徽标并把完整文本留给 title/aria/抽屉 | 见左 | 全部卡片/表格 | 「止损 止损/转无杠杆」「数据不足 历史数据不足」并排 | GATE(C-44) |
+| R-82 | **同一信息只开一个载体**：状态、涨跌、名称等同一信息不得在同一视觉单元里以两种粒度并排重复（短徽标 + 完整结论小字）；要么让徽标直接写完整结论，要么徽标显示短名并把完整文本留给 title/aria/抽屉 | 见左；Holdings 徽标短名（止损 / 观望 / 数据不足） | 全部卡片/表格 | 「止损 止损/转无杠杆」「数据不足 历史数据不足」并排；短名只出现在 title、徽标无可见文字 | GATE(C-44) |
 | R-83 | **窄档时间轴截断必须自带口径**：窄档若隐藏部分时间列，保留的累计列标题必须写实际覆盖窗口（如显示最近 4 个日变化 → 累计写「5 日」并只按该窗口计算），不得仍写完整窗口「8 日」；某一类走势可视化不得在窄档整体消失而没有替代 | 见左；窄档热力图保留走势列 | 热力图等时间序列 | 显示 4 天却标「8 日」；窄档删掉走势线 | GATE(C-45) |
 | R-84 | **热力色阶固定为全量基准**：热力色的满量程与图例按全部持仓计算；筛选/排序只改显示哪些行，不得改变同一颜色代表的强度；图例始终标全量基准 | 见左 | 全部热力图 | 切筛选后色阶重算（±9.0% → ±3.5%） | GATE(C-46) |
 | R-85 | **桌面数值单元格不重复表头**：已有表头的桌面表格单元格不写行内标签（市值/当日/累计等）；窄档无表头时保留行内标签，且同一行各字段统一对齐（数值列右对齐）与基线 | 见左 | Holdings 主表 | 桌面列内再写表头词；窄档三个字段右对齐/居中/左对齐混用 | GATE(C-47) |
@@ -182,7 +182,7 @@
 6. 按钮三型、分段控件、静态标签、状态点、表单、表格、tab 的**形态**（R-60…R-70）；
 7. 图表取色与网格/零轴/图例（R-75…R-80）；
 8. 动效时长与缓动（R-100…R-104）；
-9. 浮层唯一形态与卡片头控件（R-117…R-118）。
+9. 浮层唯一形态、垂直锚定、描边预算、入场动画与卡片头控件（R-117…R-121）。
 
 **允许按内容差异变化（受控）**
 1. **密度**：表格行高可 36 / 44 / 50（按信息量），但同一张表内唯一；
@@ -192,12 +192,15 @@
 5. **数值格式与单位**：属数据口径，不属 CSS；
 6. **单页 primary 的具体动作**：每视图 1 个（R-61），动作内容可变。
 
-### 2.13 浮层与卡片头控件（R-117…R-118）
+### 2.13 浮层与卡片头控件（R-117…R-121）
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-117 | **浮层唯一形态**：菜单/浮层统一为锚定触发器的玻璃 popover（`--glass-float` + `backdrop-filter: blur(10px) saturate(140%)` + 1px `--border-strong` + `--radius-float` + `--shadow-float`）；桌面与窄屏使用同一形态并锚定触发按钮（`top: calc(100% + 10px)`、右对齐）；不得改为底部 sheet，不加 scrim，不锁页面滚动 | 宽 `min(220px, calc(100vw - 2 * var(--gutter)))`，`max-height: min(60dvh, 380px)`，选项高 `--btn-h-touch`(44)；不越视口 | 全部浮层菜单（站点切换器、Holdings 显示范围等） | `data-placement="sheet"`、`position:fixed; inset:auto 0 0` 底部吸附、`.cw-select-scrim` 或其它遮罩、滚动锁定、只在窄屏换菜单语言 | GATE(C-48) + C-42 |
+| R-117 | **浮层唯一形态**：菜单/浮层统一为锚定触发器的玻璃 popover（`--glass-float` + `backdrop-filter: blur(10px) saturate(140%)` + 1px `--border-strong` + `--radius-float` + `--shadow-float`）；桌面与窄屏使用同一形态并锚定触发按钮（顶栏 `top: calc(100% + 8px)`、卡片 `top: calc(100% + 10px)`、右对齐，见 R-119）；不得改为底部 sheet，不加 scrim，不锁页面滚动 | 宽 `max-content`、`min-width: 140px`、`max-width: min(220px, calc(100dvw - 2 * var(--gutter)))`，`max-height: min(60dvh, 380px)`，选项高 `--btn-h-touch`(44)；不越视口 | 全部浮层菜单（站点切换器、Holdings 显示范围等） | `data-placement="sheet"`、`position:fixed; inset:auto 0 0` 底部吸附、`.cw-select-scrim`/`.site-menu-scrim` 或其它遮罩、滚动锁定、只在窄屏换菜单语言、多条硬编码 width | GATE(C-48/C-52) + C-42 |
 | R-118 | **卡片头最多一个浮层触发器**：触发器 = `btn--secondary`（`--surface-2` + 1px `--border-strong`）+ 12px chevron（展开旋转 180°）；展开态 `--glass-lens` + `--accent-ink`；浮层内当前项 `--glass-lens` + accent ✓ + `aria-selected`；仅列排序生效时卡片头可另出现一个 ghost「恢复默认排序」动作，不新增第二个浮层 | 见左；触发器与选项触控命中 44px；`aria-haspopup`/`aria-controls`/`listbox`/`option`/`aria-selected` | 全部卡片头（Holdings 等） | 同一卡片头并存多套筛选 chip/排序浮层触发器；把默认排序伪装成菜单项；打开菜单无选中态 | GATE(C-49) |
+| R-119 | **浮层垂直锚定**：顶栏浮层与卡片浮层共用同一垂直锚定规则，`top: calc(100% + 8~10px)`；窄屏顶栏浮层同样 8px 并覆盖 tab 条；禁止用固定像素偏移规避其它层（如 `calc(100% + 52px)`）或 `calc(100dvh - N)` 硬编码高度；`max-height: min(60dvh, 380px)`；JS `alignFloat` 以 visualViewport 兜底 | 间隙 4–12px（顶栏 8px、Holdings 10px），右对齐，不越视口 | 全部浮层菜单（顶栏站点切换器、Holdings 显示范围） | `calc(100% + 52px)`、`calc(100dvh - 102px)`、`position:fixed` 规避、用固定偏移让开 tab 条 | GATE(C-50) |
+| R-120 | **描边预算**：同一视觉单元内分隔手段 ≤1 种——线 / 底色 / 阴影三者不叠加；内容卡改用底色与间距分层，不再叠 `--card-border` 外框；Holdings 子区块不再用顶线强调已有标题；表头底线降为 `--border-subtle`（不得比行线 `--border-strong`）；行线保留 | 见左 | 全部卡片/表格 | 卡片同时有 border 与 box-shadow；同一层级叠线与阴影；表头线比行线更深 | GATE(C-51) + C-14/C-33 |
+| R-121 | **浮层入场动画**：浮层只播一次 `site-menu-in`；`details[data-opening]` 的通用入场不作用于 `.site-menu-panel`；只做 opacity + `translateY(-4px)`，禁止 `scale` 缩放导致边缘漂移；`prefers-reduced-motion: reduce` 下 `animation:none` | 纯位移，`transform-origin: top right` 保留 | 全部 `.site-menu-panel` | 双动画叠加；`scale(.97)` 或其它缩放漂移；reduced-motion 下仍播动画 | EXIST 静态门禁（无 scale、单次动画、reduced-motion 覆盖） |
 
 ---
 
@@ -245,14 +248,17 @@
 | C-38 | JS/HTML 内联样式不含 font-size / color / margin / padding / background / border |
 | C-39 | 桌面持仓表 `table-layout:fixed`、宽度等于卡片内容宽；表头与表同宽；表与工具行/热力图右缘同栅格；无横向溢出 |
 | C-40 | 每列表头文字自解释该列内容；数值列表头文字右缘与数据右缘差 ≤ 1px |
-| C-41 | ≤900px 持仓保留标的/状态/现价/市值/当日涨跌/累计盈亏（含金额与可见完整状态），金额与结论不得只在 title/aria；同档行高唯一 |
+| C-41 | ≤900px 持仓保留标的/状态/现价/市值/当日涨跌/累计盈亏（含金额与可见状态短名；完整结论在 title/aria/抽屉），金额不得只在 title/aria；同档行高唯一 |
 | C-42 | 任何可见容器不得留空轨；口径/操作说明不得只挂 title；排序/筛选菜单开合不改变 `.table-wrap` 的 top |
 | C-43 | sparkline 面积贴折线闭合、等值序列无面积、填充对比度达标（或 `--fill-inset-2`） |
-| C-44 | 同一视觉单元内无状态短标签与完整结论并排重复；完整结论在徽标或 title/aria/抽屉中之一可见 |
+| C-44 | 同一视觉单元内无状态短标签与完整结论并排重复；徽标可显示短名（止损/观望/数据不足），完整结论在 title/aria/抽屉中之一可见 |
 | C-45 | 窄档热力图累计列名与实际显示窗口一致（值按该窗口计算）；窄档仍保留走势表达 |
 | C-46 | 热力图色阶按全量持仓计算，筛选前后图例满量程不变 |
 | C-47 | 桌面单元格无行内重复标签；窄档保留标签且同行数值列对齐一致 |
 | C-48 | 全站 HTML/CSS/JS 不存在 `data-placement="sheet"`、`dataset.placement` 底部 sheet 分支、`.cw-select-scrim` 等底部 sheet/scrim 实现；浮层不锁滚动 |
 | C-49 | 同一 `.card-head` 最多 1 个 `.site-menu` 浮层触发器；Holdings 卡片头仅保留「全部持仓 / 需处理」一个触发器（列排序生效时另有一个 ghost 恢复默认排序按钮） |
+| C-50 | 全部宽度下浮层相对触发器底缘的垂直间隙 ∈ [4,12]px（顶栏 8px、Holdings 10px）；窄屏顶栏浮层覆盖 tab 条；CSS 不存在 `calc(100% + 52px)` 与 `calc(100dvh - 102px)`，全站不存在 `.site-menu-scrim` |
+| C-51 | 卡片容器不得同时有 border 与 box-shadow（R-31 二选一/皆无）；内容卡按 R-70/R-120 无描边无阴影、靠底色与间距分层；`.card`/`.section-group`/`.book-group` 不叠加外框线；`.hds-pill` 不叠描边 |
+| C-52 | `.site-menu-panel` 只保留一条 `width` 规则（`width: max-content` + `min-width: 140px` + `max-width: min(220px, calc(100dvw - 2 * var(--gutter)))`），其余宽度由 `alignFloat` 兜底 |
 
 ---

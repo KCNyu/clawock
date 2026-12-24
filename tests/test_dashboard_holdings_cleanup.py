@@ -67,7 +67,7 @@ def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
     assert '<td class="col-ticker">' in row and 'class="book-ccy"' in row
     assert '<td class="book-status">' in row and '${statusStale}' in row
     assert 'class="book-status-full"' not in RENDER and 'class="book-status-stale"' in RENDER
-    assert '<span>${escapeHtml(v.fullLabel)}</span>' in row
+    assert '<span>${escapeHtml(v.shortLabel)}</span>' in row
     assert '<td class="num col-price cell-stack">' in row
     assert '<td class="num col-session book-session"' in row
     assert '<td class="num col-pnl cell-stack">' in row
@@ -107,8 +107,10 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     for token in ("background-color: var(--surface-2);", "border-color: var(--border-strong);",
                   "color: var(--text-secondary);"):
         assert token in closed_trigger, token
-    assert ".view-menu .site-menu-panel {" in CSS
-    assert "width: min(220px, calc(100vw - 2 * var(--gutter)));" in CSS
+    assert ".view-menu .site-menu-panel" not in CSS
+    assert "width: max-content;" in CSS
+    assert "min-width: 140px;" in CSS
+    assert "max-width: min(220px, calc(100dvw - 2 * var(--gutter)));" in CSS
     assert ".view-menu .site-menu-item .n {" in CSS
     assert ".view-menu .site-menu-item.is-current::after {" in CSS
 
@@ -131,7 +133,8 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert '["止损/换1x", { short: "止损", full: "止损/转无杠杆" }]' in RENDER
     assert 'title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"' in RENDER
     assert "mapped.full" in RENDER
-    assert "label: fullLabel, fullLabel" in RENDER
+    assert "const shortLabel = mapped ? mapped.short : fullLabel;" in RENDER
+    assert "const v = { ...status, label: shortLabel, shortLabel, fullLabel };" in RENDER
 
 
 def test_holdings_view_menu_uses_anchored_glass_popover_without_sheet_or_scrim():
@@ -159,8 +162,8 @@ def test_holdings_view_menu_uses_anchored_glass_popover_without_sheet_or_scrim()
     for token in ("background-color: var(--glass-lens)", "border-color: var(--btn-border-hover)",
                   "color: var(--accent-ink)"):
         assert token in trigger_rule, token
-    view_panel = CSS.split(".view-menu .site-menu-panel {", 1)[1].split("}", 1)[0]
-    assert "position: fixed" not in view_panel
+    assert ".view-menu .site-menu-panel" not in CSS
+    assert "position: fixed" not in panel_rule
     assert "inset:auto 0 0" not in CSS and "border-radius:var(--radius-lg) var(--radius-lg) 0 0" not in CSS
     assert 'document.querySelectorAll(".table-wrap").forEach' in UI
     assert "#book-card .has-more {" in CSS
@@ -173,16 +176,20 @@ def test_sort_label_result_line_and_basis_note_are_structured_and_visible():
     assert '<span class="cw-select-label">需处理优先</span>' not in HTML
     assert "需处理优先" not in HTML
     assert '<span class="site-menu-label" id="book-view-label">全部持仓</span>' in HTML
-    assert '<button type="button" id="book-default-sort" class="btn btn--ghost" hidden>恢复默认排序（需动作优先）</button>' in HTML
+    assert '<button type="button" id="book-default-sort" class="btn btn--ghost" hidden title="恢复默认排序（需动作优先）" aria-label="恢复默认排序（需动作优先）">恢复默认排序</button>' in HTML
     assert "清除排序" not in HTML
     assert '"排序："' not in UI
-    assert 'filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`' in RENDER
+    assert 'result.textContent = warning ? "需处理 · 风控数据不可用"' in RENDER
+    assert 'result.hidden = !warning && filter.value === "all";' in RENDER
+    assert ': (filter.value === "all" ? "" : `${activeLabel} · ${count}/${rows.length}`);' in RENDER
     assert 'result.removeAttribute("title")' in RENDER
-    assert 'meta.textContent = sortNote || "金额按本币显示"' in RENDER and 'meta.title = ""' in RENDER
+    assert 'meta.textContent = sortNote || "本币";' in RENDER
+    assert 'meta.title = "金额按本币显示";' in RENDER
+    assert 'meta.setAttribute("aria-label", sortNote || "金额按本币显示");' in RENDER
     assert "#book-result:empty" not in CSS and "#book-meta:empty" not in CSS
     assert '<span class="book-tools-right">' in HTML
-    assert '<span class="muted u-type-xs" id="book-meta"></span>' in HTML
-    assert '<span id="book-result" role="status"></span>' in HTML
+    assert '<span class="muted u-type-xs" id="book-meta" title="金额按本币显示" aria-label="金额按本币显示"></span>' in HTML
+    assert '<span id="book-result" role="status" hidden></span>' in HTML
     assert "点击行看依据" not in HTML and "点击行看依据" not in ALL_JS
 
 
@@ -207,9 +214,13 @@ def test_holdings_explanatory_copy_lives_in_titles_or_disclosures():
     assert 'note.setAttribute("aria-label", detail);' in CHARTS
     assert "色阶参考" not in ALL_JS and "已按「" not in ALL_JS
     assert "当日收益：" not in RENDER
-    assert 'meta.textContent = `色阶 ±${fixed(full, 1)}%${colTxt}`;' in RENDER
+    assert 'meta.textContent = `±${fixed(full, 1)}%${colTxt}`;' in RENDER
     assert 'meta.title = "";' in RENDER
     assert 'title="点击按当日收益排序"' in RENDER
+    assert "色阶 ±" not in RENDER
+    assert "简报 \" + escapeHtml(projectionDate)" not in RENDER
+    assert 'const verdictSource = verdictBehind ? \'<div class="cell-sub">早于最新行情</div>\' : "";' in RENDER
+    assert "· 金额按本币显示" in RENDER
     assert 'kicker: `持仓证据 · ${regionTxt}`' in RENDER
     assert 'if (v.state === "neutral" && /观望/.test(v.fullLabel)) v.state = "elevated";' in RENDER
     assert '<span class="book-count" id="book-count"></span> <span class="book-date muted" id="book-date"></span>' in HTML

@@ -172,6 +172,9 @@
   };
   const actionLabel = value => ACTION_LABELS[value] || String(value || DASH).replaceAll("_", " ");
   const riskText = value => stripEmoji(value).replace(/driven_by=risk_rule/g, "风控规则");
+  const riskActionText = value => stripEmoji(value)
+    .replace("（敞口保留、停 decay，规则非择时）", "（敞口保留、停 decay）")
+    .replace("(driven_by=risk_rule,规则非择时)", "");
   const ADD_VERDICT_LABEL = { candidate: "候选", wait: "等", reject: "挡住" };
   const ADD_FAMILY_LABEL = {
     price_relative_factor: "价格相对 · 量化因子",
@@ -219,7 +222,7 @@
         (data.cold_start ? `<span class="add-chip is-cold">${uiIcon("ic-shield", "add-chip-ic")}<span class="add-chip-k">冷启动</span><b>半仓</b></span>` : "") +
         `</div>`);
       if (data.why_no_candidate) {
-        parts.push(`<p class="add-why"><b>今天没有候选的原因</b>：${highlightKeywords(escapeHtml(data.why_no_candidate))}</p>`);
+        parts.push(`<p class="add-why" title="今天没有候选的原因">${highlightKeywords(escapeHtml(data.why_no_candidate))}</p>`);
       }
     }
 
@@ -320,7 +323,7 @@
         `${escapeHtml(actionLabel(action))} ${hitRate(seat.hit_rate)} ` +
         `<span class="muted">(${seat.win}胜/${seat.loss}负${seat.flat ? `/持平${seat.flat}` : ""}, n=${seat.settled})</span>`);
     if (trackParts.length) {
-      parts.push(`<p class="chart-hint"><b>历史命中率</b>（T+1，假设成交）：${trackParts.join(" · ")}</p>`);
+      parts.push(`<p class="chart-hint"><b>历史命中率</b>（T+1）：${trackParts.join(" · ")}</p>`);
     }
 
     body.innerHTML = parts.join("");
@@ -642,23 +645,25 @@
     const ctx = safe(DATA, "market_context") || {};
     const sectors = ctx.sectors || [];
     const asof = document.getElementById("sector-context-asof");
+    const closes = ctx._sessions || {};
+    const quoted = safe(DATA, "build_status", "markets") || {};
+    const parts = [["hk", "港股"], ["us", "美股"]].filter(([m]) => closes[m])
+      .map(([m, name]) => `${name} ${closes[m].slice(5)} 收盘`);
+    const behind = [["hk", "港股"], ["us", "美股"]].filter(([m]) => {
+      const now = quoted[m] && quoted[m].newest_quote_session;
+      return closes[m] && now && now > closes[m];
+    }).map(([m, name]) => `${name} ${quoted[m].newest_quote_session.slice(5)}`);
     if (asof) {
       // The scan is made before the open, so its numbers are the session that
       // had closed by then (`_sessions`), not the scan day in `date`. Say which
       // close each market's numbers are, and flag the card once the holdings
       // on this page quote a newer session than it does.
-      const closes = ctx._sessions || {};
-      const quoted = safe(DATA, "build_status", "markets") || {};
-      const parts = [["hk", "港股"], ["us", "美股"]].filter(([m]) => closes[m])
-        .map(([m, name]) => `${name} ${closes[m].slice(5)} 收盘`);
-      const behind = [["hk", "港股"], ["us", "美股"]].filter(([m]) => {
-        const now = quoted[m] && quoted[m].newest_quote_session;
-        return closes[m] && now && now > closes[m];
-      }).map(([m, name]) => `${name} ${quoted[m].newest_quote_session.slice(5)}`);
       if (parts.length) {
-        asof.textContent = `盘前扫描 · ${parts.join(" · ")}`
-          + (behind.length ? ` · 持仓已是 ${behind.join(" / ")}` : "");
-        asof.classList.toggle('u-ink-warning', behind.length > 0);
+        const scan = closes.hk && closes.hk === closes.us
+          ? `港股/美股 ${closes.hk.slice(5)} 收盘`
+          : parts.join(" · ");
+        asof.textContent = `盘前扫描 · ${scan}`;
+        asof.classList.remove('u-ink-warning');
       } else if (ctx.date) {
         asof.textContent = `扫描于 ${ctx.date}`;
         asof.classList.remove('u-ink-warning');
@@ -666,6 +671,11 @@
         asof.textContent = "";
         asof.classList.remove('u-ink-warning');
       }
+    }
+    const behindEl = document.getElementById("sector-context-behind");
+    if (behindEl) {
+      behindEl.textContent = behind.length ? `持仓已是 ${behind.join(" / ")}` : "";
+      behindEl.hidden = !behind.length;
     }
     const narr = document.getElementById("sector-narrative");
     if (narr) {
@@ -1752,7 +1762,7 @@
     });
     if (meta) {
       const colTxt = heatFocusCol == null ? "" : ` · 已按${heatFocusCol === n - 1 ? "最新" : "T" + MINUS + (n - 1 - heatFocusCol)}列`;
-      meta.textContent = `色阶 ±${fixed(full, 1)}%${colTxt}`;
+      meta.textContent = `±${fixed(full, 1)}%${colTxt}`;
       meta.title = "";
     }
 
@@ -1892,7 +1902,8 @@
       const label = stripEmoji(status.label);
       const mapped = statusLabels.get(label);
       const fullLabel = mapped ? mapped.full : (label || DASH);
-      const v = { ...status, label: fullLabel, fullLabel };
+      const shortLabel = mapped ? mapped.short : fullLabel;
+      const v = { ...status, label: shortLabel, shortLabel, fullLabel };
       if (v.state === "neutral" && /观望/.test(v.fullLabel)) v.state = "elevated";
       return { h, e, q, action, v };
     });
@@ -1939,9 +1950,7 @@
       const statusHint = ` title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"`;
       const statusStale = verdictBehind && e.proj?.status
         ? '<small class="book-status-stale">早于最新行情</small>' : "";
-      const verdictSource = e.proj?.status
-        ? `<div class="cell-sub">${datedVerdict ? "简报 " + escapeHtml(projectionDate) : "简报日期未核实"}${verdictBehind ? " · 早于最新行情" : ""}</div>`
-        : "";
+      const verdictSource = verdictBehind ? '<div class="cell-sub">早于最新行情</div>' : "";
       const ccy = h.region === "hk" ? "HKD" : "USD";
       const unit = ccy === "HKD" ? "HK$" : "$";
       const isSelected = activeDrawerTicker === String(h.ticker || "");
@@ -1950,7 +1959,7 @@
       const sessionDetail = `<div class="${pnlClass(h.today_change)}">当日盈亏 ${bookMoney(h.today_change, ccy, true)}</div>
         <div>标的涨跌 ${prevCloseMissing ? '<span title="前收盘价未核实">未知</span>' : fmtPct(h.today_change_pct)} · ${escapeHtml(holdingSession || "日期未核实")}</div>`;
       const buildDetail = () =>
-        `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${bookMoney(h.current_value, ccy)}
+        `<div class="book-facts">股数 ${shares(h.shares)} · 成本 ${price(h.cost_basis, ccy)} · 市值 ${bookMoney(h.current_value, ccy)} · 金额按本币显示
             · ${escapeHtml(v.fullLabel)} ${verdictSource}${sessionDetail}</div>${bookDetail(h, e)}`;
       detailBuilders.set(String(h.ticker || ""), buildDetail);
       rowMeta.set(String(h.ticker || ""), { h, v, ccy });
@@ -1958,7 +1967,7 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td class="col-ticker"><span class="book-ticker-line"><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><span class="book-ccy">${ccyBadge}</span></span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.fullLabel)}</span></span>${statusStale}</td>
+          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.shortLabel)}</span></span>${statusStale}</td>
           <td class="num col-price cell-stack">
             <div class="cell-main">${bookAmount(h.current_price)}</div>
             <div class="cell-sub"><span class="book-k">市值</span> ${bookAmount(h.current_value)}</div>
@@ -2008,11 +2017,12 @@
         renderBookHeat(visibleRows, rows);
         empty.hidden = count > 0;
         const result = document.getElementById("book-result");
-        const warning = filter.value === "alert" && riskUnavailable;
+        const warning = riskUnavailable;
         result.toggleAttribute("data-warning", Boolean(warning));
         const activeLabel = filter.value === "all" ? "全部" : (VIEWS[filter.value] || filter.value);
         result.textContent = warning ? "需处理 · 风控数据不可用"
-          : (filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`);
+          : (filter.value === "all" ? "" : `${activeLabel} · ${count}/${rows.length}`);
+        result.hidden = !warning && filter.value === "all";
         result.removeAttribute("title");
         if (viewLabel) viewLabel.textContent = VIEWS[filter.value] || VIEWS.all;
         viewOptions.forEach(opt => {
@@ -2049,8 +2059,9 @@
       const sortNote = bookSort && ["current_value", "cost_basis", "current_price"].includes(bookSort.key)
         ? (Number(safe(DATA, "fx", "usdhkd")) > 0 ? "按 USD 等值排序（显示本币）" : "无汇率，按币种分组排序")
         : "";
-      meta.textContent = sortNote || "金额按本币显示";
-      meta.title = "";
+      meta.textContent = sortNote || "本币";
+      meta.title = "金额按本币显示";
+      meta.setAttribute("aria-label", sortNote || "金额按本币显示");
     }
 
     const openHoldingDrawer = (ticker, trigger) => {
@@ -2577,8 +2588,8 @@
        </div>`;
     };
     const rows = [
-      ...breaches.map(b => ({ severity: b.severity, detail: stripEmoji(b.detail), action: riskText(b.action), age: guardrailAgeLabel(b) })),
-      ...stops.map(s => ({ severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskText(s.action), age: guardrailAgeLabel(s) })),
+      ...breaches.map(b => ({ severity: b.severity, detail: stripEmoji(b.detail), action: riskActionText(b.action), age: guardrailAgeLabel(b) })),
+      ...stops.map(s => ({ severity: s.severity || 'critical', detail: stripEmoji(s.detail), action: riskActionText(s.action), age: guardrailAgeLabel(s) })),
     ];
     const n = rows.length;
     // 严重度排序（第八次迭代）：原来把 hard stop 一律降写成 high，再按
@@ -2854,6 +2865,11 @@
          <div class="u-type-lg u-weight-700 u-margin-top-s1">${bits.join('  ·  ') || DASH}</div>
          <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0 u-margin-top-s1">${numText(r.triggered_count)}/${numText(r.total)} 已触发</div>
        </div>`;
+    const asofEl = document.getElementById('reentry-asof');
+    if (asofEl) {
+      const dates = [...new Set(r.watches.map(w => w.as_of).filter(Boolean))];
+      asofEl.textContent = dates.length ? `数据 ${dates.join(' / ')}` : "";
+    }
     // 每个受监控标的一行
     const rows = r.watches.map(w => {
       const on = w.trend_on;
@@ -2885,7 +2901,7 @@
             <span class="u-type-xs u-font-family-mono u-font-variant-numeric-tabular-nums u-ink-data u-min-width-52 u-align-right" style="--data-color:${color}">${dist == null ? DASH : dist === 0 ? '0.0%' : fmtPct(dist, 1)}</span>
           </div>
           <div class="muted u-type-xs u-text-transform-none u-letter-spacing-0 u-margin-top-s1">
-            数据 ${escapeHtml(w.as_of || '日期未核实')} · 现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + escapeHtml(String(w.state)) : ''}
+            现价 ${num(close, 2)} · ${mw} ${num(ma, 2)}${w.state ? ' · ' + escapeHtml(String(w.state)) : ''}
           </div>
         </div>`;
     }).join('');
@@ -3841,7 +3857,7 @@
         .filter(Boolean).join(" · ");
       statsEl.innerHTML =
         `<div class="trace-summary-bar"><div class="trace-summary-head"><b>最近 ${shown} 笔成交</b> · 共 ${total} 笔</div><div class="trace-summary">` +
-        (sc.placeholdersTotal ? `<span class="muted">另有 ${numText(sc.placeholdersTotal)} 笔建仓占位（无成交），本卡显示 ${numText(sc.placeholdersShown || 0)} 笔</span>` : "") +
+        (sc.placeholdersTotal ? `<span class="muted">${numText(sc.placeholdersTotal)} 笔建仓占位，本卡 ${numText(sc.placeholdersShown || 0)} 笔</span>` : "") +
         `<span>其中 <b>${sc.closedShown != null ? sc.closedShown : DASH}</b> 笔已平仓,已实现 ${money(realShown)} ` +
         `<span class="muted">(全期 ${money(realAll)},不只这 ${shown} 笔)</span></span>` +
         (t1line ? `<span>T+1 ${t1line}</span>` : "") +

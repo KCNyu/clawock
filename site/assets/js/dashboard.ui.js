@@ -353,7 +353,9 @@
 
   function alignFloat(element, anchor, bounds, centered = false, cap = Infinity) {
     element.style.maxWidth = Math.min(cap, bounds.right - bounds.left) + "px";
-    element.style.minWidth = Math.min(156, bounds.right - bounds.left) + "px";
+    const cssMin = parseFloat(getComputedStyle(element).minWidth);
+    const minWidth = Number.isFinite(cssMin) && cssMin > 0 ? cssMin : 156;
+    element.style.minWidth = Math.min(minWidth, bounds.right - bounds.left) + "px";
     // offsetWidth ignores the entrance scale.
     const width = element.offsetWidth;
     const preferred = centered ? anchor.left + (anchor.width - width) / 2 : anchor.right - width;
@@ -372,27 +374,22 @@
 
   const siteMenu = document.getElementById("site-menu");
   if (siteMenu) {
-    const siteMenuScrim = document.getElementById("site-menu-scrim");
     const panel = siteMenu.querySelector(".site-menu-panel");
     const positionSiteMenu = () => {
       if (!siteMenu.open || !panel) return;
       const bounds = floatBounds();
       const anchor = siteMenu.getBoundingClientRect();
-      alignFloat(panel, anchor, bounds);
+      alignFloat(panel, anchor, bounds, false, 220);
       const panelTop = anchor.top + panel.offsetTop;
       panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
     };
     watchViewport(positionSiteMenu);
-    const syncSiteMenuScrim = () => {
-      positionSiteMenu();
-      if (siteMenuScrim) siteMenuScrim.hidden = !siteMenu.open;
-    };
-    siteMenu.addEventListener("toggle", syncSiteMenuScrim);
-    syncSiteMenuScrim();
+    siteMenu.addEventListener("toggle", positionSiteMenu);
+    positionSiteMenu();
     // Keep the menu stable until the pressed target receives its click.
     const closeSiteMenu = () => {
       siteMenu.open = false;
-      syncSiteMenuScrim();
+      positionSiteMenu();
     };
     document.addEventListener("click", e => {
       if (siteMenu.open && !siteMenu.contains(e.target)) closeSiteMenu();
@@ -423,7 +420,7 @@
       if (!bookView.open || !viewPanel) return;
       const bounds = floatBounds();
       const anchor = bookView.getBoundingClientRect();
-      alignFloat(viewPanel, anchor, bounds);
+      alignFloat(viewPanel, anchor, bounds, false, 220);
       const panelTop = anchor.top + viewPanel.offsetTop;
       viewPanel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
     };
