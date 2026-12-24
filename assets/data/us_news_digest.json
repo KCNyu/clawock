@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T19:24:51.602459+00:00",
+  "generated_at": "2026-12-24T19:20:11.702663+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,7 +14,7 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX:** Starship 飞行完成历史性“双捕获”，SpaceX 股价随即走高；Flight 16 部署 24 颗 Starlink V3，新增约 24 Tbps 容量。  \n  **对 kcn:** kcn 通过 **SPCH（2x）** 持有 SPCX，2x 会放大发射成功的上行及后续回撤；2027 年“40+ 次飞行”仍属第三方预测。\n- **CRCL:** Circle 承诺向 Variational 合作投入 **3 亿美元**，Omni 衍生品平台迁至 Arc，并成为其旗舰零售交易场所。  \n  **对 kcn:** 直接 CRCL 仓位获得 Arc 生态扩张与交易变现的新路径，但 3 亿美元承诺增加资本配置和执行风险。\n- **SPCX:** SpaceX 获路易斯安那州、亚利桑那州大型数据中心项目监管批准，AI 基础设施扩张取得关键进展。  \n  **对 kcn:** **SPCH（2x）** 将放大审批利好及后续项目兑现波动；获批不等于建设或收入落地。\n- **CRCL:** KBW 维持“Market Perform”，目标价由 **90 美元下调至 50 美元**。  \n  **对 kcn:** 对直接 CRCL 仓位构成估值锚下移和短线偏空信号，但仅为卖方观点。\n- **RKLB:** 报道称 RKLB 周二下跌约 **8%**，同期信息主要是税损卖出与季节性反弹讨论，未出现新订单、发射或财务利空。  \n  **对 kcn:** kcn 通过 **RKLX（2x）** 持有 RKLB，2x 会放大回撤；目前更像价格与仓位波动，不能据此确认基本面转弱。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL:** 3 亿美元 Variational/Arc 合作扩张生态，但 KBW 大幅下调目标价——机会与资本回报风险并存。\n- **RKLB:** 单日约跌 8% 且无新增公司级催化——RKLX 2x 放大短线风险。\n- **SPCX:** Starship 双捕获、Starlink V3 扩容及两州数据中心批准——发射与 AI 基建催化增强，SPCH 2x 放大波动。\n\n### 风险 watch (若有)\n- **CRCL:** 3 亿美元合作承诺的资本回报、Arc 合作执行及交易收入转化不及预期。\n- **SPCX:** “40+ 次年度飞行”及容量提升均为预测；数据中心审批后的建设、监管条件和商业化仍待兑现。\n- **RKLB:** 缺乏新基本面利空但股价已跌约 8%，RKLX 2x 存在继续放大回撤的风险。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB**：报道称公司为收购 Iridium 卖股融资，Neutron 延期至 2027 年；卖方认为并购已削弱资产负债表。  \n  **Implication**：kcn 通过 **RKLX** 持有 RKLB，2x 杠杆会放大融资稀释、延期及估值下修压力，短期偏空。\n- **CRCL**：Circle 与 Variational Research 达成 **3 亿美元**合作，Omni 衍生品平台将迁至 Arc；公司预期提升 USDC 流动性及生态使用。  \n  **Implication**：对 kcn 的 CRCL 仓位构成 Arc 机构采用催化，但价值仍取决于迁移落地和流动性兑现，并非即时收入。\n- **SPCX**：SpaceX 据报完成首次“双火箭回收”及 24 颗卫星发射，William Blair 给出 **72% 上行空间**。  \n  **Implication**：kcn 的 SPCX 仓位通过 **SPCH** 持有 SpaceX 敞口，SPCH 的 2x 会放大技术突破后的上涨及事件反转风险。\n- **CRCL**：SeekingAlpha 降级报告称收入下降 8%、剔除 1.82 亿美元预售贡献后经营利润下降 70%，估值接近 **100 倍 run-rate EBIT**。  \n  **Implication**：高估值令 CRCL 对执行失误高度敏感，足以抵消部分合作利好。\n- **RKLB**：报道称 Rocket Lab 订单积压创纪录，但股价同期跌超 60%。  \n  **Implication**：积压提供潜在重估支撑，但 Neutron 延期及股权融资尚未化解；RKLX 的 2x 将放大反弹或继续杀估值。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL**：3 亿美元 Arc–Omni 合作利好生态扩张，但收入、经营利润及估值数据偏弱——净影响偏正、风险仍高。\n- **RKLB**：Iridium 股权融资与 Neutron 延期主导负面，纪录级积压提供部分缓冲——RKLX 2x 放大执行风险。\n- **SPCX**：火箭回收及卫星发射验证运营进展；2027 年 10GW 算力与 Tesla 合并复谈仍属分析师情景或猜测——SPCH 2x 偏利多但波动更高。\n\n### 风险 watch (若有)\n- **CRCL**：经营利润锐减及约 100 倍 EBIT 构成财务/估值风险；3 亿美元合作的资金使用与回报尚待兑现。\n- **RKLB**：卖股收购带来稀释及资产负债表压力，Neutron 延至 2027 年且仍缺明确发射日期。\n- **SPCX/SPCH**：“72% 上行”、10GW 算力及合并复谈均非已确认合同或财务指引；2x 杠杆会放大相关预期落空。",
   "raw_news_counts": {
     "CRCL": 5,
     "RKLB": 5,
@@ -24,11 +24,23 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "YieldMax® ETFs Announces Weekly Distributions for Group 2 ETFs",
-        "datetime": 1798026900,
+        "headline": "Circle: End Of Story (Rating Downgrade)",
+        "datetime": 1798102911,
+        "source": "SeekingAlpha",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=4682aaa483c8da1bef0dc414704063dfe972f2af28718de27ad54af0e1744db7",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Circle Internet Group (CRCL) Backs $300 Million Arc Deal With Omni Migration",
+        "datetime": 1798063821,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=88096a73738598e9c8716d0235304ad2a5e5f4e4bed8eaac55d6bcf2ce94079b",
+        "url": "https://finnhub.io/api/news?id=a9db0864ff68b29255eac50d2fc78a2c891efc00b56304461f33c85606d1dfee",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -36,35 +48,11 @@
         }
       },
       {
-        "headline": "Disney To Rally Over 21%? Here Are 10 Top Analyst Forecasts For Wednesday",
-        "datetime": 1798019209,
-        "source": "Benzinga",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=56110825a1d6a87f7fa6e8e9024d46ff9ca81530acf73d05edde7f49f2da7c16",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Keefe, Bruyette & Woods Maintains Market Perform on Circle Internet Group, Lowers Price Target to $50",
-        "datetime": 1798017484,
-        "source": "Benzinga",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c57c60a3f677afbade0b3f45d51e3a6432ad12a878ff10eec344b33b4a2e858d",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Circle commits $300M to Variational as Omni derivatives platform moves to Arc",
-        "datetime": 1798013797,
+        "headline": "Robinhood, Kraken parent inch toward charters as boom enters new year",
+        "datetime": 1798047834,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=82f50d01a47316a6828444f1f0122fdee6036cab61be97cef5ff22c2c8fe1e9a",
+        "url": "https://finnhub.io/api/news?id=7f626357df45db564908bcae6df0a3746a34ed1729a37fcadf79a76ce9e80567",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -72,11 +60,23 @@
         }
       },
       {
-        "headline": "Circle Is Betting $300 Million That You'll Trade Stocks and Oil Like Crypto. Here's What It Means for CRCL Investors.",
-        "datetime": 1797979202,
+        "headline": "Circle makes a $300 million bet on Variational",
+        "datetime": 1798046940,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=b9581bc3617c92f27d5bb33fc2edde93e6ff94cc19f980eeb5a76eac0d9ccc01",
+        "url": "https://finnhub.io/api/news?id=e8ea254371c1f3f0202acb43d236fa3a9d85b966837afa01a2c86ae2de758312",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Crypto Regulation: How Political Uncertainty Creates Volatility and Risk",
+        "datetime": 1798045238,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=b01c76a5f11c6a112562788408224826283961e78615df03fb07e703482ce648",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -86,11 +86,11 @@
     ],
     "RKLB": [
       {
-        "headline": "BWX Technologies vs. Rocket Lab: Which Defense Stock Is a Better Buy for 2027?",
-        "datetime": 1798048141,
+        "headline": "Own Rocket Lab? It Doesn't Trade Like Lockheed",
+        "datetime": 1798131906,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9f65d34d699ba86026b30b966a1d0589b79d9ee88f006555d8f2ffc7f1ded277",
+        "url": "https://finnhub.io/api/news?id=02ca5277b3ea43051062a2fe17f712525a30677b55d73338be22477ee926a79a",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -98,11 +98,11 @@
         }
       },
       {
-        "headline": "Tesla, SpaceX, and Rocket Lab Heading Into 2027: Here's the Price Where I'd Buy Each One.",
-        "datetime": 1798048141,
+        "headline": "What Would A Short Seller Say About Rocket Lab?",
+        "datetime": 1798125927,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=de436a2919a74fd458caab0e58ab9cd8d17d917a8804bd789f4364477e794e08",
+        "url": "https://finnhub.io/api/news?id=bf457ba4d91d9c5cf68f62efc5939ac9459526857207ab22dce4dbedb14d09bc",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -110,11 +110,11 @@
         }
       },
       {
-        "headline": "Starship Could Fly “More Than 40” Times in 2027, per Sequoia’s Shaun Maguire. That Would Supercharge Starlink’s Bandwidth",
-        "datetime": 1798043785,
-        "source": "Yahoo",
+        "headline": "Rocket Lab: Bail Out Before Impact",
+        "datetime": 1798115777,
+        "source": "SeekingAlpha",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=a0d3640d84f1d6bf4022b37c928ccfa2c7b27a4e3d3c65440e964f33746d5fb6",
+        "url": "https://finnhub.io/api/news?id=16b88666df36d663e4c84e696577b71a749c03a7473f750cbfce0005a0629a1e",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -122,11 +122,11 @@
         }
       },
       {
-        "headline": "Sell Rocket Lab For Taxes Or Wait For January?",
-        "datetime": 1798038603,
+        "headline": "Rocket Lab Is Down 26% in a Year. What Will It Take to Get RKLB Stock Back to $75?",
+        "datetime": 1798114655,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=6a5bcee55b9e9bef2608dcc4ea84a516e5ee6048ca777008b33cb20b0075176e",
+        "url": "https://finnhub.io/api/news?id=21b3f8df94c71e718ff232230faff0574fc119547a3fc39b242aeed2231cc0df",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -134,11 +134,11 @@
         }
       },
       {
-        "headline": "‘The Landlord of the AI Buildout,’ Says Dan Ives of SpaceX. SPCX Has Surged 20% in a Month, and Starship’s First Full Recovery Drove His Target Up to $250",
-        "datetime": 1798037618,
+        "headline": "Rocket Lab's Backlog Has Never Been Bigger, and Its Stock Is Down More Than 60%. Here's What Has to Happen for the Two to Meet.",
+        "datetime": 1798112521,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5831912dece1a8ac0d9a899fc644544b580539ff50f0b6a0fa73c639f1e63c44",
+        "url": "https://finnhub.io/api/news?id=f589a2fdb04f3ade293bf1b60c1553cf9ccc01b0466082926fc4a8ac96d10243",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -148,11 +148,11 @@
     ],
     "SPCX": [
       {
-        "headline": "Tesla, SpaceX, and Rocket Lab Heading Into 2027: Here's the Price Where I'd Buy Each One.",
-        "datetime": 1798048141,
+        "headline": "SpaceX Could Become A Key Power-Sector Catalyst In 2027, Says Analyst",
+        "datetime": 1798135048,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=de436a2919a74fd458caab0e58ab9cd8d17d917a8804bd789f4364477e794e08",
+        "url": "https://finnhub.io/api/news?id=cc268729be0bc1fccc6840e156e6b8dacd04e6463e0792e3272672aa1f4e8449",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -160,11 +160,11 @@
         }
       },
       {
-        "headline": "Stock Market Midday, Dec. 23: Markets Edge Higher, Disney Sets New 52-Week High",
-        "datetime": 1798048039,
+        "headline": "Here's How Much Alphabet's Stake in SpaceX and Anthropic Is Worth Now (Hint: It's a Significant Part of Its Market Cap)",
+        "datetime": 1798134962,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=2e69ec38325c5bac08bd47fe10c573f21d7bae3f0db1f4b6accaecabe7eebfde",
+        "url": "https://finnhub.io/api/news?id=74cc863ce8fd5f5085cbe6f01c7129cdcbee9b9aab987b27b38cac3f27d72112",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -172,11 +172,11 @@
         }
       },
       {
-        "headline": "Why SpaceX Shares Popped Higher Today",
-        "datetime": 1798047367,
+        "headline": "‘We Could See Deal Talks Resume After the New Year,’ Says The Future Fund’s Gary Black of a SpaceX Merger. Tesla Is Up 9% in a Week",
+        "datetime": 1798134946,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=bf0554c0e9b03e663782d4b63ecc9f90b28b53e15b7ada91a8cc6d3bd4d9b846",
+        "url": "https://finnhub.io/api/news?id=d7dc66921d8acf0cb63625546b16c16499096fb6084020216c249ba8515a1401",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -184,11 +184,11 @@
         }
       },
       {
-        "headline": "Anthropic was 2026's biggest market mover — and it didn't have a ticker for 10 months: Chart of the Day",
-        "datetime": 1798047041,
+        "headline": "Record IPO Year: Anthropic and SpaceX Are Winning, Cerebras and SK Hynix Are Losing",
+        "datetime": 1798134219,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d505bfdfb17f3db95910969be18b2ad4f4d54791f626dcb2c4a9ea5c62c4be62",
+        "url": "https://finnhub.io/api/news?id=1b3b6b9b63b0da24e0c2787a9eec6c4c750fce6740896145cdd9d273af662c07",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -196,11 +196,11 @@
         }
       },
       {
-        "headline": "Meta and SpaceX Just Scored Big Wins Against One of AI's Biggest Headwinds",
-        "datetime": 1798046100,
+        "headline": "SpaceX Stock Rises. William Blair Sees 72% Upside After First-Ever Double Rocket Recovery",
+        "datetime": 1798133905,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e7dbfbe23a1a45922e2b1b5da84bd54085629922998fd8af495fd35e1a47d98e",
+        "url": "https://finnhub.io/api/news?id=ae3f59ff94b9115d77010bed66ccaea01be992e4f8d3d88a6b86500b3783fdb9",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
