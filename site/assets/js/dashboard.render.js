@@ -1984,47 +1984,18 @@
     }
 
     const filter = document.getElementById("book-filter");
-    const filterHost = document.getElementById("book-filters");
     if (filter) {
-      const FILTERS = [
-        ["all", "全部"], ["alert", "需处理"], ["move", "异动"],
-        ["loss", "浮亏"], ["gain", "浮盈"],
-      ];
-      const matchOf = (h, e, value) => Boolean({
-        all: true, alert: e.gates?.length || e.stops?.length,
-        move: e.move || e.alerts?.length, loss: h.pnl_abs < 0, gain: h.pnl_abs > 0,
-      }[value]);
-      const counts = Object.fromEntries(FILTERS.map(([value]) =>
-        [value, rows.filter(({ h, e }) => matchOf(h, e, value)).length]));
-      if (filterHost) {
-        filterHost.dataset.counts = JSON.stringify(counts);
-        filterHost.dataset.meta =
-          `${rows.length} 持仓 · ${counts.alert} 需处理 · ${counts.move} 异动`;
-        filterHost.innerHTML = FILTERS.map(([value, label]) =>
-          `<button type="button" class="filter-tab btn btn--ghost btn--pill" data-filter="${value}"`
-          + ` aria-pressed="${filter.value === value}">${label}`
-          + `<span class="n">${counts[value]}</span></button>`).join("");
-        if (filterHost.dataset.wired !== "1") {
-          filterHost.dataset.wired = "1";
-          filterHost.addEventListener("click", event => {
-            const button = event.target.closest("[data-filter]");
-            if (!button) return;
-            filter.value = filter.value === button.dataset.filter ? "all" : button.dataset.filter;
-            filter.dispatchEvent(new Event("change"));
-          });
-          filterHost.addEventListener("keydown", event => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            const tabs = [...filterHost.querySelectorAll("[data-filter]")];
-            const at = tabs.indexOf(document.activeElement);
-            if (at < 0) return;
-            event.preventDefault();
-            const next = tabs[(at + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
-            next.focus();
-            filter.value = next.dataset.filter;
-            filter.dispatchEvent(new Event("change"));
-          });
-        }
-      }
+      const VIEWS = { all: "全部持仓", alert: "需处理" };
+      const matchOf = (h, e, value) => value === "all"
+        || (value === "alert" && Boolean(e.gates?.length || e.stops?.length));
+      const counts = {
+        all: rows.length,
+        alert: rows.filter(({ h, e }) => matchOf(h, e, "alert")).length,
+      };
+      const riskUnavailable = rows.length > 0 && !rows[0].e.computed;
+      if (riskUnavailable && filter.value === "alert") filter.value = "all";
+      const viewLabel = document.getElementById("book-view-label");
+      const viewOptions = [...document.querySelectorAll("#book-view-panel [data-view]")];
       const apply = () => {
         let count = 0;
         const visibleRows = [];
@@ -2037,14 +2008,26 @@
         renderBookHeat(visibleRows, rows);
         empty.hidden = count > 0;
         const result = document.getElementById("book-result");
-        const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
+        const warning = filter.value === "alert" && riskUnavailable;
         result.toggleAttribute("data-warning", Boolean(warning));
-        const activeLabel = FILTERS.find(([key]) => key === filter.value)[1];
+        const activeLabel = filter.value === "all" ? "全部" : (VIEWS[filter.value] || filter.value);
         result.textContent = warning ? "需处理 · 风控数据不可用"
           : (filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`);
         result.removeAttribute("title");
-        if (filterHost) filterHost.querySelectorAll("[data-filter]").forEach(button => {
-          button.setAttribute("aria-pressed", String(button.dataset.filter === filter.value));
+        if (viewLabel) viewLabel.textContent = VIEWS[filter.value] || VIEWS.all;
+        viewOptions.forEach(opt => {
+          const key = opt.dataset.view;
+          const label = opt.querySelector(".view-menu-label");
+          const n = opt.querySelector(".n");
+          const disabled = key === "alert" && riskUnavailable;
+          opt.disabled = disabled;
+          if (disabled) opt.setAttribute("aria-disabled", "true");
+          else opt.removeAttribute("aria-disabled");
+          const on = key === filter.value;
+          opt.classList.toggle("is-current", on);
+          opt.setAttribute("aria-selected", String(on));
+          if (label) label.textContent = disabled ? "需处理 · 风控数据不可用" : (VIEWS[key] || key);
+          if (n) n.textContent = disabled ? "" : String(counts[key] ?? 0);
         });
         window.updatePageMeta?.();
       };
@@ -2126,21 +2109,8 @@
     // handler, no exposed sort state — in the same table whose rows already had
     // all of them (#1316), so the column order was mouse-only.
     const thead = document.querySelector("#book-table thead");
-    const clearSort = document.getElementById("book-clear-sort");
-    if (clearSort) clearSort.hidden = !bookSort;
-    const menu = document.getElementById("book-sort-menu");
-    const columnKeys = heads => heads.map(th => th.dataset.sort).join(" ");
-    if (menu && menu.dataset.columns !== columnKeys(columns)) {
-      thead?._bookSortCtrl?.close(true);
-      const template = document.getElementById("book-sort-option");
-      menu.replaceChildren(...columns.map(th => {
-        const item = template.content.firstElementChild.cloneNode(true);
-        item.querySelector("button").dataset.value = th.dataset.sort;
-        item.querySelector("span").textContent = th.querySelector("button").firstChild.textContent.trim();
-        return item;
-      }));
-      menu.dataset.columns = columnKeys(columns);
-    }
+    const defaultSort = document.getElementById("book-default-sort");
+    if (defaultSort) defaultSort.hidden = !bookSort;
     const paintSortState = () => {
       sortHeads.forEach(th => {
         const isActive = !!bookSort && th.dataset.sort === bookSort.key;
@@ -2161,7 +2131,6 @@
           btn.append(" ", arrow);
         }
       });
-      thead?._bookSortCtrl?.sync(bookSort ? bookSort.key : "", bookSort ? bookSort.dir : "");
     };
     if (thead && thead.dataset.wired !== "1") {
       const selectSort = key => {
@@ -2170,20 +2139,19 @@
         else bookSort = { key, dir: "desc" };
         renderBook();
       };
-      const sortRoot = document.querySelector('[data-select="book-sort"]');
-      if (sortRoot && window.ClawockSelect) {
-        thead._bookSortCtrl = window.ClawockSelect.bind(sortRoot, { onSelect: selectSort });
-      }
       thead.dataset.wired = "1";
-      clearSort.addEventListener("click", () => {
+      defaultSort?.addEventListener("click", () => {
+        const activeHead = bookSort ? sortHeads.find(th => th.dataset.sort === bookSort.key) : null;
+        const headBtn = activeHead?.querySelector("button.sort-btn");
+        const target = headBtn && headBtn.offsetParent ? headBtn : document.getElementById("book-view-trigger");
         selectSort(null);
-        document.getElementById("book-sort").focus({ preventScroll: true });
+        target?.focus({ preventScroll: true });
       });
       sortHeads.forEach(th => {
         th.querySelector("button.sort-btn").addEventListener("click", () => selectSort(th.dataset.sort));
       });
       window.addEventListener("resize", () => {
-        if (menu.dataset.columns !== columnKeys(visibleHeads())) renderBook();
+        if (bookSort && !visibleHeads().some(th => th.dataset.sort === bookSort.key)) renderBook();
       });
     }
     paintSortState();

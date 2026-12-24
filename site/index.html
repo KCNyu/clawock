@@ -406,26 +406,24 @@ layout: null
         <div>
           <h3>持仓 <span class="book-count" id="book-count"></span> <span class="book-date muted" id="book-date"></span></h3>
         </div>
-        <div class="cw-select" data-select="book-sort">
-          <button type="button" id="book-sort" class="cw-select-btn btn btn--secondary" aria-haspopup="listbox" aria-expanded="false" aria-controls="book-sort-menu" aria-label="持仓排序">
-            <span class="cw-select-label">需处理优先</span>
-            <svg class="cw-select-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>
-          </button>
-          <ul id="book-sort-menu" class="cw-select-menu" role="listbox" aria-label="持仓排序" hidden></ul>
-          <template id="book-sort-option">
-            <li role="presentation"><button type="button" class="cw-select-opt btn btn--ghost" role="option" tabindex="-1" aria-selected="false"><span></span></button></li>
-          </template>
+        <div class="book-head-actions">
+          <button type="button" id="book-default-sort" class="btn btn--ghost" hidden>恢复默认排序（需动作优先）</button>
+          <details class="site-menu view-menu" id="book-view">
+            <summary class="site-menu-btn btn btn--secondary" id="book-view-trigger" aria-label="持仓显示范围" aria-haspopup="listbox" aria-controls="book-view-panel">
+              <span class="site-menu-label" id="book-view-label">全部持仓</span>
+              <svg class="site-menu-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
+            </summary>
+            <div class="site-menu-panel" id="book-view-panel" role="listbox" aria-label="持仓显示范围">
+              <button type="button" class="site-menu-item is-current" role="option" data-view="all" aria-selected="true" tabindex="-1"><span class="view-menu-label">全部持仓</span><span class="n"></span></button>
+              <button type="button" class="site-menu-item" role="option" data-view="alert" aria-selected="false" tabindex="-1"><span class="view-menu-label">需处理</span><span class="n"></span></button>
+            </div>
+          </details>
         </div>
-        <button type="button" id="book-clear-sort" class="btn btn--ghost" hidden>清除排序</button>
       </div>
       <div class="book-tools">
-        <div class="filter-tabs" id="book-filters" role="group" aria-label="筛选持仓"></div>
         <select id="book-filter" class="sr-only" aria-label="筛选持仓">
           <option value="all">全部持仓</option>
-          <option value="alert">风控或止损预警</option>
-          <option value="move">异动或异常</option>
-          <option value="loss">浮亏</option>
-          <option value="gain">浮盈</option>
+          <option value="alert">需处理</option>
         </select>
         <span class="book-tools-right">
           <span class="muted u-type-xs" id="book-meta"></span>

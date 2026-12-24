@@ -20,16 +20,31 @@ async function holdings(page, key, width, verify) {
     const group = wrap.closest(".book-group") || wrap;
     const heatCell = [...document.querySelectorAll(".bh-row:not(.bh-head) .bh-c")].find(e => e.offsetWidth);
     return {
-      edges: [...document.querySelectorAll("#book-filters,#book-card .table-wrap")].map(w => ({
+      edges: [...document.querySelectorAll("#book-view,#book-card .table-wrap")].map(w => ({
         id: w.id || w.firstElementChild.id, overflow: w.scrollWidth - w.clientWidth,
         radius: getComputedStyle(w).borderRadius, mask: getComputedStyle(w).maskImage,
         background: getComputedStyle(w).backgroundColor,
         first: getComputedStyle(w.querySelector(".bh-tk,td,button") || w).backgroundColor,
       })),
       canvas: getComputedStyle(group).backgroundColor,
-      filtersInline: [...document.querySelectorAll("#book-filters button")].every(b =>
-        b.offsetWidth >= 44 && b.offsetTop === b.parentElement.firstElementChild.offsetTop &&
-        getComputedStyle(b).flexDirection === "row"),
+      viewTrigger: (() => {
+        const trigger = document.querySelector("#book-view-trigger");
+        if (!trigger) return null;
+        const cs = getComputedStyle(trigger);
+        const r = trigger.getBoundingClientRect();
+        return {
+          width: r.width, height: r.height,
+          label: document.getElementById("book-view-label")?.textContent.trim(),
+          background: cs.backgroundColor, border: cs.borderTopWidth,
+          borderColor: cs.borderTopColor, radius: cs.borderRadius,
+        };
+      })(),
+      viewOptions: [...document.querySelectorAll("#book-view-panel [data-view]")].map(opt => ({
+        view: opt.dataset.view,
+        label: opt.querySelector(".view-menu-label")?.textContent.trim(),
+        count: opt.querySelector(".n")?.textContent.trim(),
+        selected: opt.getAttribute("aria-selected"),
+      })),
       names: [...tr.parentNode.querySelectorAll(".book-name")].every(n =>
         n.scrollWidth <= n.clientWidth + 1 ||
         (n.title === n.textContent.trim() && getComputedStyle(n).textOverflow === "ellipsis")),
@@ -41,7 +56,6 @@ async function holdings(page, key, width, verify) {
       session: tr.querySelector(".book-session")?.offsetWidth,
       heatRadius: heatCell && parseFloat(getComputedStyle(heatCell).borderRadius),
       heatHeight: heatCell?.offsetHeight,
-      filters: [...document.querySelectorAll("#book-filters button")].map(b => b.offsetHeight),
       result: {
         display: getComputedStyle(document.querySelector("#book-result")).display,
         text: document.querySelector("#book-result").textContent.trim(),
@@ -168,11 +182,14 @@ async function holdings(page, key, width, verify) {
   if (width <= 900) await price.locator("button").evaluate(el => el.click());
   else await price.locator("button").click();
   await shot("sort");
-  if ([375, 390, 1440].includes(width)) {
-    const trigger = page.locator("#book-sort");
-    // A full metadata line wraps the trigger to the left edge, independent of live data.
-    const meta = page.locator("#book-meta");
-    if (width < 400) await meta.evaluate(el => { el.style.flexBasis = "100%"; });
+  if ([375, 390, 1440].includes(width) && verify) {
+    const defaultSort = page.locator("#book-default-sort");
+    const trigger = page.locator("#book-view-trigger");
+    assert.equal(await price.getAttribute("aria-sort"), "descending", key);
+    assert(await price.locator(".arr").isVisible() || await price.locator(".arr").count() === 1, key);
+    assert.equal(await defaultSort.isVisible(), true, key);
+    assert.equal((await defaultSort.innerText()).trim(), "恢复默认排序（需动作优先）", key);
+    assert.equal(await page.locator("#book-sort, #book-sort-menu, .cw-select, .cw-select-scrim, [data-placement='sheet']").count(), 0, key);
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const layoutState = () => page.evaluate(() => {
       const wrap = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
@@ -182,93 +199,106 @@ async function holdings(page, key, width, verify) {
     });
     const layoutBefore = await layoutState();
     await trigger.click();
-    const menu = page.locator("#book-sort-menu");
+    const menu = page.locator("#book-view-panel");
     await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    await shot("more-sort");
+    await shot("more-view");
     const layoutAfterOpen = await layoutState();
-    results[key + "-sort-layout"] = { before: layoutBefore, afterOpen: layoutAfterOpen };
-    if (verify) assert.deepEqual(layoutAfterOpen, layoutBefore, key + " sort menu reflowed the page");
-    const options = menu.locator('[role="option"]');
-    const last = await options.count() - 1;
-    if (verify) {
-      const visible = page.locator("#book-table thead th[data-sort]");
-      assert.deepEqual(await options.evaluateAll(os => os.map(o => o.dataset.value)),
-        await visible.evaluateAll(hs => hs.filter(h => getComputedStyle(h).display !== "none")
-          .map(h => h.dataset.sort)), key);
-      assert.equal(await price.getAttribute("aria-sort"), "descending");
-      assert.equal(await trigger.innerText(), "价格 / 市值 ↓");
-      assert.equal(await menu.locator('[aria-selected="true"]').getAttribute("data-value"), "current_price");
-      if (width <= 900) assert.equal(await price.locator(".arr").count(), 1, key);
-      else assert(await price.locator(".arr").isVisible(), key);
-    }
+    results[key + "-view-layout"] = { before: layoutBefore, afterOpen: layoutAfterOpen };
+    if (verify) assert.deepEqual(layoutAfterOpen, layoutBefore, key + " view menu reflowed the page");
     const measure = () => menu.evaluate(el => {
       const r = el.getBoundingClientRect();
-      const button = document.querySelector("#book-sort").getBoundingClientRect();
+      const button = document.getElementById("book-view-trigger").getBoundingClientRect();
       const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
+      const cs = getComputedStyle(el);
       return {
         left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
         triggerLeft: button.left, width: r.width, height: r.height, anchorGap: button.right - r.right,
-        placement: el.dataset.placement,
-        fits: [...el.querySelectorAll('[role="option"]')].every(o =>
-          o.offsetHeight >= 44 && o.scrollWidth <= o.clientWidth + 1),
-        separate: r.bottom <= button.top || r.top >= button.bottom,
+        placement: el.getAttribute("data-placement"), position: cs.position,
+        bottomPinned: Math.abs(r.bottom - innerHeight) <= 1,
+        blur: cs.backdropFilter, background: cs.backgroundColor,
+        options: [...el.querySelectorAll('[role="option"]')].map(o => ({
+          view: o.dataset.view, height: o.offsetHeight, selected: o.getAttribute("aria-selected"),
+          count: o.querySelector(".n")?.textContent.trim(),
+          fits: o.scrollWidth <= o.clientWidth + 1,
+        })),
+        separate: r.top >= button.bottom || r.bottom <= button.top,
         overflow: el.scrollWidth - el.clientWidth,
+        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
       };
     });
-    const wrapped = results[key + "-more-sort"] = await measure();
-    if (verify) assert.deepEqual(await layoutState(), layoutBefore, key + " open sort menu moved layout");
-    await menu.locator('[data-value="current_price"]').click();
-    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
-    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await trigger.click();
-    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    await shot("selected-sort");
-    const selected = results[key + "-selected-sort"] = await measure();
+    const opened = results[key + "-view-menu"] = await measure();
     if (verify) {
-      assert(wrapped.triggerLeft >= 0 && wrapped.triggerLeft < width, key);
-      assert.equal(await menu.locator('[aria-selected="true"]').innerText().then(t => t.includes("↑")), true);
-      assert.equal(await trigger.innerText(), "价格 / 市值 ↑");
-      assert.equal(await price.getAttribute("aria-sort"), "ascending");
-      assert.equal(await price.locator(".arr").innerText(), "▲");
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
-      for (const g of [wrapped, selected]) {
-        const edgesOk = width < 400
-          ? g.left >= 0 && g.right >= 0
-          : g.left >= g.gutter - 1 && g.right >= g.gutter - 1;
-        assert(edgesOk && g.top >= 0 && g.bottom >= 0 && g.fits && g.overflow <= 1,
-          key + JSON.stringify(g));
-        if (width < 400) {
-          assert.equal(g.placement, "sheet", key + JSON.stringify(g));
-          assert(Math.abs(g.left) <= 1 && Math.abs(g.right) <= 1, key + JSON.stringify(g));
-          assert(g.bottom <= 1, key + JSON.stringify(g));
-        } else {
-          assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
-          assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
-            key + JSON.stringify(g));
-          assert(g.separate, key + JSON.stringify(g));
-        }
-      }
-      // Force a short scrollport even when all options fit at the native height.
-      await menu.evaluate(el => { el.style.height = "112px"; });
-      for (const [index, command] of [[0, "Home"],
-        ...Array.from({ length: last }, (_, i) => [i + 1, "ArrowDown"]), [0, "Home"], [last, "End"]]) {
-        await page.keyboard.press(command);
-        assert(await menu.evaluate((el, i) => {
-          const opt = el.querySelectorAll('[role="option"]')[i];
-          const r = opt.getBoundingClientRect(), box = el.getBoundingClientRect();
-          return document.activeElement === opt && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 &&
-            opt.scrollWidth <= opt.clientWidth + 1 &&
-            opt.contains(document.elementFromPoint(r.left + 4, r.top + r.height / 2));
-        }, index), key + command + index);
-      }
-      await menu.evaluate(el => el.style.removeProperty("height"));
+      assert.deepEqual(opened.options.map(o => o.view), ["all", "alert"], key);
+      assert.deepEqual(opened.options.map(o => o.selected), ["true", "false"], key);
+      assert.equal(opened.options[0].count, String(await page.locator("#book-tbody .book-row").count()), key);
+      assert.deepEqual(await layoutState(), layoutBefore, key + " open view menu moved layout");
+      assert.equal(opened.position, "absolute", key + JSON.stringify(opened));
+      assert.equal(opened.placement, null, key + JSON.stringify(opened));
+      assert.equal(opened.bottomPinned, false, key + JSON.stringify(opened));
+      assert.equal(opened.scrims, 0, key + JSON.stringify(opened));
+      assert.notEqual(opened.background, "rgba(0, 0, 0, 0)", key);
+      assert.match(opened.blur, /blur\(10px\).*saturate\(1\.4\)/, key);
+      assert(Math.abs(opened.anchorGap) <= 1 && opened.width >= 140 && opened.width <= 220,
+        key + JSON.stringify(opened));
+      assert(opened.separate && opened.options.every(o => o.height >= 44 && o.fits) && opened.overflow <= 1,
+        key + JSON.stringify(opened));
+      const edgesOk = width < 400
+        ? opened.left >= 0 && opened.right >= 0
+        : opened.left >= opened.gutter - 1 && opened.right >= opened.gutter - 1;
+      assert(edgesOk && opened.top >= 0 && opened.bottom >= 0, key + JSON.stringify(opened));
     }
-    await page.keyboard.press("Escape");
-    if (width < 400) await meta.evaluate(el => el.style.removeProperty("flex-basis"));
-    if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
-    // Restore the price sort for the row and drawer checks below.
+    if (await menu.locator('[data-view="alert"]').isDisabled()) {
+      if (verify) {
+        assert.equal(await menu.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
+        assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
+      }
+      await page.keyboard.press("Escape");
+      if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
+    } else {
+      await menu.locator('[data-view="alert"]').click();
+      await page.waitForTimeout(120);
+      const filtered = results[key + "-view-filter"] = await page.evaluate(() => ({
+        open: document.getElementById("book-view").open,
+        label: document.getElementById("book-view-label").textContent.trim(),
+        result: document.getElementById("book-result").textContent.trim(),
+        visible: [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length,
+        selected: [...document.querySelectorAll('#book-view-panel [data-view]')]
+          .map(o => [o.dataset.view, o.getAttribute("aria-selected"), o.classList.contains("is-current")]),
+        defaultSortVisible: !document.getElementById("book-default-sort").hidden,
+        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+      }));
+      if (verify) {
+        assert.equal(filtered.open, false, key);
+        assert.equal(filtered.label, "需处理", key);
+        assert(/^需处理 · \d+\/\d+$/.test(filtered.result) || filtered.result === "需处理 · 风控数据不可用", key + filtered.result);
+        assert.equal(filtered.visible, Number(opened.options[1].count), key);
+        assert.deepEqual(filtered.selected, [["all", "false", false], ["alert", "true", true]], key);
+        assert.equal(filtered.defaultSortVisible, true, key);
+        assert.equal(filtered.scrims, 0, key);
+      }
+      await shot("selected-view");
+      // Return to all so the restore-default check is independent of the filter.
+      await trigger.click();
+      await page.locator('#book-view-panel [data-view="all"]').click();
+      await page.waitForTimeout(120);
+      if (verify) {
+        assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
+        assert.equal((await page.locator("#book-result").innerText()).trim(),
+          `全部 · ${await page.locator("#book-tbody .book-row").count()}`, key);
+      }
+    }
+    await defaultSort.click();
+    await page.waitForTimeout(120);
+    if (verify) {
+      assert.equal(await price.getAttribute("aria-sort"), "none", key);
+      assert.equal(await page.locator("#book-table .arr").count(), 0, key);
+      assert.equal(await defaultSort.isHidden(), true, key);
+      assert.equal((await page.locator("#book-meta").innerText()).trim(), "金额按本币显示", key);
+    }
+    // Keep a column sort active for the column-alignment checks below.
     if (width <= 900) await price.locator("button").evaluate(el => el.click());
     else await price.locator("button").click();
+    await page.waitForTimeout(120);
   }
   if (verify) {
     const target = row.locator(".book-status");
@@ -303,12 +333,22 @@ async function holdings(page, key, width, verify) {
     assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
       items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
     await page.locator("#changes > summary").click();
-    const filters = page.locator("#book-filters button");
-    await filters.first().focus();
-    await page.keyboard.press("ArrowRight");
-    assert.equal(await filters.nth(1).getAttribute("aria-pressed"), "true", key);
-    await shot("filter");
-    await filters.first().click();
+    const viewTrigger = page.locator("#book-view-trigger");
+    const viewPanel = page.locator("#book-view-panel");
+    await viewTrigger.focus();
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all", key);
+    if (await viewPanel.locator('[data-view="alert"]').isDisabled()) {
+      assert.equal(await viewPanel.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
+      await shot("filter");
+      await page.keyboard.press("Escape");
+    } else {
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(120);
+      assert.equal((await page.locator("#book-view-label").innerText()).trim(), "需处理", key);
+      await shot("filter");
+    }
     // Drive the real zero-match branch without relying on today's portfolio.
     await page.locator("#book-filter").evaluate(select => {
       select.add(new Option("fixture", "empty-fixture"));
@@ -317,8 +357,12 @@ async function holdings(page, key, width, verify) {
     });
     assert(await page.locator(".book-empty").evaluate(row => row.innerText && row.offsetHeight >= 144), key);
     await shot("empty");
-    await filters.first().click();
+    await page.locator("#book-filter").evaluate(select => {
+      select.value = "all";
+      select.dispatchEvent(new Event("change"));
+    });
     await page.locator("#book-filter option[value=empty-fixture]").evaluate(el => el.remove());
+    assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
     const panel = page.locator("#panel-drill");
     const painted = await panel.getAttribute("data-painted");
     const busy = await panel.getAttribute("aria-busy");
@@ -371,7 +415,7 @@ async function holdings(page, key, width, verify) {
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
     assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
     if (width <= 600) {
-      assert(styles.filtersInline && styles.names, key);
+      assert(styles.names, key);
       assert(geometry.statusWidth >= 120 && geometry.tickerWidth >= 120, key + " " + JSON.stringify(geometry));
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
     }
@@ -418,7 +462,17 @@ async function holdings(page, key, width, verify) {
     assert.equal(styles.rule, "1px", key);
     assert(styles.groupInset === 0 && styles.status >= 24, key);
     assert(styles.session > 0, key);
-    assert(styles.filters.length === 5 && styles.filters.every(h => h >= 44), key);
+    const view = styles.viewTrigger;
+    assert(view && view.label === "全部持仓" && view.background !== "rgba(0, 0, 0, 0)" &&
+      view.border === "1px" && !/rgba\(0, 0, 0, 0\)|transparent/.test(view.borderColor) &&
+      view.radius === "10px", key + " view trigger " + JSON.stringify(view));
+    assert(view.width >= 44 && (width < 1024 ? view.height >= 44 : view.height >= 30),
+      key + " view target " + JSON.stringify(view));
+    assert.deepEqual(styles.viewOptions.map(o => o.view), ["all", "alert"], key);
+    assert.deepEqual(styles.viewOptions.map(o => o.label), ["全部持仓", "需处理"], key);
+    assert.deepEqual(styles.viewOptions.map(o => o.selected), ["true", "false"], key);
+    assert(styles.viewOptions.every(o => /^\d+$/.test(o.count)),
+      key + " view counts " + JSON.stringify(styles.viewOptions));
     assert(styles.result.display !== "none" && /^全部 · \d+$/.test(styles.result.text),
       key + " result " + JSON.stringify(styles.result));
     assert(styles.meta.text.length > 0 && styles.meta.title === "", key + " meta " + JSON.stringify(styles.meta));
@@ -429,7 +483,7 @@ async function holdings(page, key, width, verify) {
       assert(styles.heatHeight >= (width < 1024 ? 32 : 24), key);
     }
     if (width <= 900) {
-      assert(await page.locator("#book-sort").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
+      assert(await page.locator("#book-view-trigger").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
     } else {
       assert(await price.locator("button").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
     }
@@ -546,13 +600,13 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         document.querySelector(".panel.active").scrollTop,
       ]);
       const closed = await layout();
-      await page.locator(".site-menu-btn").click();
+      await page.locator("#site-menu .site-menu-btn").click();
       await shot("-menu");
       if (phase === "after" && width < 1280) {
         const menu = await page.evaluate(() => {
           const el = selector => document.querySelector(selector);
-          const panel = el(".site-menu-panel");
-          const trigger = el(".site-menu-btn").getBoundingClientRect();
+          const panel = el("#site-menu-panel");
+          const trigger = el("#site-menu .site-menu-btn").getBoundingClientRect();
           const box = panel.getBoundingClientRect();
           const pnl = el("#hero-pnl")?.getBoundingClientRect();
           const items = [...panel.querySelectorAll("a")];
@@ -562,8 +616,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
             blur: getComputedStyle(panel).backdropFilter,
             fills: [panel, el("#site-menu-scrim"), ...items]
               .map(node => getComputedStyle(node).backgroundColor),
-            triggerFill: getComputedStyle(el(".site-menu-btn")).backgroundColor,
-            triggerBorder: getComputedStyle(el(".site-menu-btn")).borderTopColor,
+            triggerFill: getComputedStyle(el("#site-menu .site-menu-btn")).backgroundColor,
+            triggerBorder: getComputedStyle(el("#site-menu .site-menu-btn")).borderTopColor,
             gap,
             aligned: Math.abs(box.right - trigger.right) <= 1,
             clearsHeroPnl: !pnl || !pnl.width || box.left >= pnl.right || box.bottom <= pnl.top || box.top >= pnl.bottom,
@@ -583,7 +637,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert(menu.aligned && menu.clearsHeroPnl && menu.fits && menu.targets === 4, JSON.stringify(menu));
       }
       await page.keyboard.press("Escape");
-      await page.locator(".site-menu-panel").waitFor({ state: "hidden" });
+      await page.locator("#site-menu-panel").waitFor({ state: "hidden" });
     }
     const metrics = await page.evaluate(tab => {
       const el = selector => document.querySelector(selector);

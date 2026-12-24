@@ -111,6 +111,13 @@ def test_markup_and_renderers_apply_unified_primitives():
     # P0-4 & Criterion #16: site-menu trigger uses secondary primitive on both templates.
     assert 'class="site-menu-btn btn btn--secondary"' in index_html
     assert 'class="site-menu-btn btn btn--secondary"' in layout_html
+    # Holdings reuses the switcher's popover language for its single view menu (R-117/R-118).
+    assert '<details class="site-menu view-menu" id="book-view">' in index_html
+    assert 'id="book-view-trigger"' in index_html
+    assert 'aria-controls="book-view-panel"' in index_html
+    assert 'id="book-view-panel" role="listbox"' in index_html
+    assert "ClawockSelect" not in ui_js and "ClawockSelect" not in render_js
+    assert ".cw-select" not in CSS and ".cw-select" not in index_html
 
     # P1-7 & Criterion #13: drawer close controls share icon ghost primitive & 18px SVG.
     assert 'class="dm-close btn btn--icon btn--ghost"' in index_html
@@ -124,13 +131,8 @@ def test_markup_and_renderers_apply_unified_primitives():
     # P0-3 dual-class merge: digest-drawer-btn merged into inline-detail-btn.
     assert "digest-drawer-btn" not in render_js
 
-    # P2-1 & P2-2: Briefs search clear button & custom select listbox for Holdings sort.
+    # P2-1 & P2-2: Briefs search clear button; Holdings no longer owns a custom select.
     assert "field-clear btn btn--icon btn--ghost" in layout_html
-    assert 'id="book-sort" class="cw-select-btn btn btn--secondary"' in index_html
-    assert 'aria-haspopup="listbox"' in index_html
-    assert 'id="book-sort-menu" class="cw-select-menu" role="listbox"' in index_html
-    assert "window.ClawockSelect = ClawockSelect;" in ui_js
-    assert "window.ClawockSelect.bind(" in render_js
 
     # Shared filter-tab primitive across dashboard, decimap, and briefs.
     assert 'class="filter-tab btn btn--ghost btn--pill"' in render_js
@@ -196,9 +198,10 @@ def test_p3_wrapup_button_scale_and_edge_contracts():
 def test_stylesheet_size_stays_within_round8_budget():
     """Round 8 Criterion #18 & native-controls audit: dashboard.css stays tightly bounded.
 
-    Baseline was 298,931 B before Round 8 and 283,982 B after Round 10. Adding the
-    custom `.cw-select` listbox primitive, 11-container scrollbar theming, reduced-
-    transparency fallback, and search-cancel suppression adds ~1.06 KB (<= 285,200 B).
+    Baseline was 298,931 B before Round 8 and 283,982 B after Round 10. The former
+    Holdings `.cw-select` listbox and bottom-sheet branch are gone; the remaining
+    scrollbar theming, reduced-transparency fallback, and search-cancel suppression
+    keep the stylesheet under the same ceiling (<= 285,200 B).
     """
     assert CSS_PATH.stat().st_size <= 285200
 
@@ -216,13 +219,15 @@ def test_native_controls_audit_contracts():
         assert 'class="sr-only"' in tag, f"visible native <select> found: {tag}"
     assert "#book-filter, #dm-ticker { display: none; }" in CSS
 
-    # 2. Custom #book-sort listbox has full ARIA & keyboard contract + IME guard.
-    assert 'id="book-sort" class="cw-select-btn btn btn--secondary"' in index_html
-    assert 'aria-controls="book-sort-menu"' in index_html
-    assert index_html.count('class="cw-select-opt btn btn--ghost" role="option"') == 1
-    select_impl = ui_js[ui_js.index("const ClawockSelect ="):ui_js.index("window.ClawockSelect =")]
-    for token in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab", "isComposing", "229", "aria-expanded", "aria-selected"):
-        assert token in select_impl, f"ClawockSelect missing {token}"
+    # 2. Holdings view menu reuses the site-menu listbox contract + keyboard/IME guard.
+    assert '<details class="site-menu view-menu" id="book-view">' in index_html
+    assert 'id="book-view-trigger" aria-label="持仓显示范围" aria-haspopup="listbox" aria-controls="book-view-panel"' in index_html
+    assert index_html.count('role="option"') == 2
+    view_impl = ui_js[ui_js.index('const bookView = document.getElementById("book-view")'):
+                      ui_js.index("if (pager) {")]
+    for token in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab",
+                  "isComposing", "229", "aria-selected", "closeBookView", "focus"):
+        assert token in view_impl, f"Holdings view menu missing {token}"
 
     # 3. Command palette & field search inputs suppress native webkit cancel/decoration chrome.
     assert re.search(r"\.cw-cmdk-input\s*\{[^}]*appearance:\s*none", CSS)
@@ -243,9 +248,27 @@ def test_native_controls_audit_contracts():
             f"unstyled native <details> in dashboard.hero.js: {tag}")
     assert ".hero-rail summary{" in CSS
 
-    # 6. Themed thin scrollbars cover drawers, command palette, custom select, and decimap board.
-    for cls in (".cw-drawer-body", ".cw-cmdk-list", ".cw-select-menu", ".dm-board-wrap"):
+    # 6. Themed thin scrollbars cover drawers, command palette, and decimap board.
+    for cls in (".cw-drawer-body", ".cw-cmdk-list", ".dm-board-wrap"):
         assert cls in CSS and "scrollbar-color: var(--scrollbar-thumb) transparent" in CSS
+
+
+def test_no_bottom_sheet_or_scrim_controls_remain():
+    """C-48: Holdings menus stay anchored popovers at every width."""
+    sources = {
+        str(path.relative_to(ROOT)): path.read_text(encoding="utf-8")
+        for path in (INDEX_PATH, LAYOUT_PATH, CSS_PATH,
+                     *sorted((ROOT / "site" / "assets" / "js").glob("dashboard.*.js")))
+    }
+    banned = (
+        'data-placement="sheet"', "cw-select-scrim", "dataset.placement",
+        "cw-select-menu", "cw-select-opt", "ClawockSelect", "inset:auto 0 0",
+        "#book-sort", "#book-sort-menu", "#book-clear-sort", "#book-filters",
+    )
+    for label, source in sources.items():
+        for token in banned:
+            assert token not in source, f"{label} still carries {token}"
+    assert "恢复默认排序（需动作优先）" in sources["site/index.html"]
 
 
 def test_eleven_design_principles_contracts():

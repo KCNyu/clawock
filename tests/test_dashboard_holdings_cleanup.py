@@ -80,12 +80,39 @@ def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
     assert "当日盈亏" in RENDER and "当日盈亏 ${bookMoney(h.today_change, ccy, true)}" in RENDER
 
 
-def test_holdings_filter_pills_and_status_badges_follow_r64_c28():
-    assert "#book-filters { flex-wrap:wrap; max-width:100%; }" in CSS
-    assert "#book-filters button { flex:none; min-width:var(--btn-h-touch); padding:0 var(--btn-pad-x-sm); flex-direction:row; }" in CSS
+def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
+    assert 'id="book-filters"' not in HTML
+    assert "data-filter" not in RENDER and "data-filter" not in HTML
+    assert "#book-filters" not in CSS and "#book-filters" not in RENDER and "#book-filters" not in UI
+    book_filter = HTML.split('id="book-filter"', 1)[1].split("</select>", 1)[0]
+    assert book_filter.count("<option") == 2
+    assert '<option value="all">全部持仓</option>' in book_filter
+    assert '<option value="alert">需处理</option>' in book_filter
+    for gone in ('value="move"', 'value="loss"', 'value="gain"'):
+        assert gone not in book_filter
+
+    # Holdings keeps exactly one card-head popover trigger, modelled on .site-menu.
+    assert '<details class="site-menu view-menu" id="book-view">' in HTML
+    assert '<summary class="site-menu-btn btn btn--secondary" id="book-view-trigger"' in HTML
+    assert 'aria-label="持仓显示范围"' in HTML
+    assert 'aria-haspopup="listbox"' in HTML and 'aria-controls="book-view-panel"' in HTML
+    assert '<span class="site-menu-label" id="book-view-label">全部持仓</span>' in HTML
+    assert '<div class="site-menu-panel" id="book-view-panel" role="listbox" aria-label="持仓显示范围">' in HTML
+    assert HTML.count('data-view="') == 2
+    assert 'data-view="all" aria-selected="true"' in HTML
+    assert 'data-view="alert" aria-selected="false"' in HTML
+    assert ".book-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);min-width:0;}" in CSS
+    assert ".view-menu{margin-left:0;}" in CSS
+    closed_trigger = CSS.split(".view-menu:not([open]) > .site-menu-btn {", 1)[1].split("}", 1)[0]
+    for token in ("background-color: var(--surface-2);", "border-color: var(--border-strong);",
+                  "color: var(--text-secondary);"):
+        assert token in closed_trigger, token
+    assert ".view-menu .site-menu-panel {" in CSS
+    assert "width: min(220px, calc(100vw - 2 * var(--gutter)));" in CSS
+    assert ".view-menu .site-menu-item .n {" in CSS
+    assert ".view-menu .site-menu-item.is-current::after {" in CSS
+
     assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
-    assert "#book-filters::-webkit-scrollbar" not in CSS
-    assert "#book-filters.is-scrolled" not in CSS and ".has-more,#book-filters" not in CSS
     assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:color-mix(in srgb,var(--fill-inset-2) 60%,transparent);}" in CSS
     assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
@@ -107,32 +134,47 @@ def test_holdings_filter_pills_and_status_badges_follow_r64_c28():
     assert "label: fullLabel, fullLabel" in RENDER
 
 
-def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
+def test_holdings_view_menu_uses_anchored_glass_popover_without_sheet_or_scrim():
     assert "--sort-space" not in CSS and "--sort-space" not in UI and "sort-space" not in RENDER
     assert "padding-top:var(--sort-space" not in CSS
     assert "#book-card{position:relative;}" in CSS
-    assert ("#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));"
-            "border-color:var(--border-strong);background:var(--surface-2);}") in CSS
-    sheet = CSS.split('#book-sort-menu[data-placement="sheet"]{', 1)[1].split("}", 1)[0]
-    for token in ("position:fixed", "inset:auto 0 0", "z-index:80",
-                  "background:var(--surface-2)", "border-radius:var(--radius-lg) var(--radius-lg) 0 0"):
-        assert token in sheet, token
-    assert 'menu.dataset.placement = "sheet"' in UI
-    assert 'window.matchMedia("(max-width: 600px)").matches' in UI
-    assert ".cw-select-scrim{" in CSS and 'scrim.className = "cw-select-scrim"' in UI
-    assert "#book-sort-menu { width:100vw; }" not in CSS and "@media(max-width:600px){ #book-sort-menu" not in CSS
+    assert 'id="book-sort"' not in HTML and 'id="book-sort-menu"' not in HTML
+    assert "book-sort-menu" not in CSS and "book-sort-menu" not in HTML
+    assert "book-clear-sort" not in CSS and "book-clear-sort" not in HTML
+    assert "ClawockSelect" not in UI and "ClawockSelect" not in RENDER
+    assert ".cw-select" not in CSS and "cw-select" not in HTML and "cw-select" not in UI
+    assert "cw-select" not in RENDER
+    assert "data-placement" not in CSS and "data-placement" not in HTML
+    assert "dataset.placement" not in UI and "dataset.placement" not in RENDER
+    assert ".cw-select-scrim" not in CSS and "cw-select-scrim" not in UI
     assert ".overview-jump, #book-sort, .mkt-seg-btn" not in CSS
-    assert "#book-sort { min-height: var(--btn-h-touch); box-shadow: none; }" in CSS
-    assert 'menu.dataset.placement = placeAbove ? "top" : "bottom"' in UI
-    assert 'menu.dataset.placement = "sheet"' in UI
+    panel_rule = CSS.split(".site-menu-panel {", 1)[1].split("}", 1)[0]
+    for token in ("position: absolute", "top: calc(100% + 10px)", "right: 0",
+                  "background: var(--glass-float)",
+                  "backdrop-filter: blur(10px) saturate(140%)",
+                  "border-radius: var(--radius-float)", "box-shadow: var(--shadow-float)"):
+        assert token in panel_rule, token
+    assert ".site-menu:not([open]) > .site-menu-panel{display:none;}" in CSS
+    trigger_rule = CSS.split(".site-menu[open] > .site-menu-btn {", 1)[1].split("}", 1)[0]
+    for token in ("background-color: var(--glass-lens)", "border-color: var(--btn-border-hover)",
+                  "color: var(--accent-ink)"):
+        assert token in trigger_rule, token
+    view_panel = CSS.split(".view-menu .site-menu-panel {", 1)[1].split("}", 1)[0]
+    assert "position: fixed" not in view_panel
+    assert "inset:auto 0 0" not in CSS and "border-radius:var(--radius-lg) var(--radius-lg) 0 0" not in CSS
     assert 'document.querySelectorAll(".table-wrap").forEach' in UI
     assert "#book-card .has-more {" in CSS
     assert "mask-image:linear-gradient(90deg,transparent,#000 0,#000 calc(100% - var(--end,0px)),transparent);" in CSS
+    assert "#book-default-sort{min-height:var(--btn-h-touch);}" in CSS
+    assert "#book-default-sort[hidden]{display:none;}" in CSS
 
 
 def test_sort_label_result_line_and_basis_note_are_structured_and_visible():
-    assert '<span class="cw-select-label">需处理优先</span>' in HTML
-    assert "排序：" not in HTML.split('id="book-sort"', 1)[1].split("</button>", 1)[0]
+    assert '<span class="cw-select-label">需处理优先</span>' not in HTML
+    assert "需处理优先" not in HTML
+    assert '<span class="site-menu-label" id="book-view-label">全部持仓</span>' in HTML
+    assert '<button type="button" id="book-default-sort" class="btn btn--ghost" hidden>恢复默认排序（需动作优先）</button>' in HTML
+    assert "清除排序" not in HTML
     assert '"排序："' not in UI
     assert 'filter.value === "all" ? `全部 · ${rows.length}` : `${activeLabel} · ${count}/${rows.length}`' in RENDER
     assert 'result.removeAttribute("title")' in RENDER
