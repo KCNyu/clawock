@@ -182,16 +182,14 @@ async function holdings(page, key, width, verify) {
   if (width <= 900) await price.locator("button").evaluate(el => el.click());
   else await price.locator("button").click();
   await shot("sort");
-  if ([375, 390, 1440].includes(width)) {
+  if ([375, 390, 1440].includes(width) && verify) {
     const defaultSort = page.locator("#book-default-sort");
     const trigger = page.locator("#book-view-trigger");
-    if (verify) {
-      assert.equal(await price.getAttribute("aria-sort"), "descending", key);
-      assert(await price.locator(".arr").isVisible() || await price.locator(".arr").count() === 1, key);
-      assert.equal(await defaultSort.isVisible(), true, key);
-      assert.equal((await defaultSort.innerText()).trim(), "恢复默认排序（需动作优先）", key);
-      assert.equal(await page.locator("#book-sort, #book-sort-menu, .cw-select, .cw-select-scrim, [data-placement='sheet']").count(), 0, key);
-    }
+    assert.equal(await price.getAttribute("aria-sort"), "descending", key);
+    assert(await price.locator(".arr").isVisible() || await price.locator(".arr").count() === 1, key);
+    assert.equal(await defaultSort.isVisible(), true, key);
+    assert.equal((await defaultSort.innerText()).trim(), "恢复默认排序（需动作优先）", key);
+    assert.equal(await page.locator("#book-sort, #book-sort-menu, .cw-select, .cw-select-scrim, [data-placement='sheet']").count(), 0, key);
     await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const layoutState = () => page.evaluate(() => {
       const wrap = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
