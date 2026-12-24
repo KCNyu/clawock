@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T23:25:33.451073+00:00",
+  "generated_at": "2026-12-24T01:47:47.375763+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,39 +25,35 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 19,
+    "total": 24,
     "held_hits": 0,
-    "new_ideas": 11,
-    "sector_hits": 6
+    "new_ideas": 12,
+    "sector_hits": 9
   },
   "items": [
     {
       "author": "Burry",
-      "text": "‘Big Short’ Investor Michael Burry Goes Long AVGO After Quick NVDA Exit: Says Broadcom Is ‘A Natural Winner’ As Nvidia Reign Fades",
-      "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxQNXFRZFRGRDhPUnI2ZnFiZFhNU3lfU1Rfc3czLVNMZlJvZC1ZUTlhWnhKT09qcDFfVGtGZ3ZjeFFlVWx1VExRQnRydFNNTzNrRGhKSUMwM3dKMzZYMUdhUGJ3MUVBak5VN3U1RXdsMmZ6TlpRSm0tWHY4czNEb2tVdWgyX003cnB4dnNYNmFZaHZQSnpXcFU2cEY5eE9tTV9HbnhEQkttYXFiZzM1SFU2RFNiTjVSUHdiMk8xbGFnMTJyVTY0cVVzZUV5cWloUk9wRDZEWlJHX0xiU0RaTGpjWXBvY1JmQ29NcU9sVlRjRURHMVViRk5paFIxa0FRblNwMmNzYmJ2MlJVZnQ2OVNhVWN6SGhPVXhF?oc=5",
-      "published": "2026-12-23T22:09:01+00:00",
+      "text": "Michael Burry exits Nvidia position, reopens Palantir short (NVDA)",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNNV93R2FyYWpaTWRnTU14YUhkcEhQcXFtdUtUdWRtMzlkM0ctcFEyX2Exb2RwbnM2eUoyTUtFVG5QNl8tSmk5RjhPM0tCd0o0QTEzbWI2alJ2dnZ6OUJFWHJ6cVZvd1k2bnNHSWUtUDh0cU8xM29tR01CUl9TYV85akt1OUFHR0oyS3BLeDhTdzJfLVZLd2Y3TzVib3M?oc=5",
+      "published": "2026-12-22T08:50:05+00:00",
       "origin": "gnews-rss",
-      "source": "Stocktwits",
+      "source": "Seeking Alpha",
       "tickers": [
-        "AVGO",
-        "NVDA"
+        "NVDA",
+        "PLTR"
       ],
       "held": [],
       "new_ideas": [
-        "AVGO",
-        "NVDA"
+        "NVDA",
+        "PLTR"
       ],
       "sectors": [
-        "AI",
-        "半导体",
-        "芯片"
+        "AI/半导体/软件"
       ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 88,
-      "summary_cn": "据报道，Michael Burry在退出英伟达后转而做多博通，并称博通是英伟达走弱时的“自然赢家”。",
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry退出英伟达持仓并重新建立Palantir空头，释放出从AI硬件转向看空AI软件的风险信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -79,77 +75,12 @@
         "ORCL"
       ],
       "sectors": [
-        "AI",
-        "云计算",
-        "数据库"
+        "AI/云计算/数据库"
       ],
-      "sector_holdings": [
-        "00100"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry称甲骨文可能失败，并批评其做出“灾难性愚蠢”的决定。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s SpaceX is reportedly buying $250 billion of Nvidia chips. Wall Street isn’t celebrating yet.",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 12:20:00 GMT",
-      "origin": "gnews-rss",
-      "source": "MarketWatch",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 80,
-      "summary_cn": "据报道，SpaceX计划斥资2500亿美元购买英伟达芯片，释放AI算力基础设施需求仍然强劲的信号。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "New Palantir Price Target After Big Short’s Michael Burry Sends $500 Billion Warning",
-      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOYUhDVVlzTl8zb0R0WXpuZ1dDMkZUeTJmY0hoNEhxek5ITEVvSXR1NFR6X2pPNGstVDJJUWhIWGZEc0NzVkV5Q0djMGhWaE00TGFFUVdRZlJmdHdHMVZCVHN4MURTajZRTVZnMnpQODZLVml0OVBhVS04aTNvWmlDQW5NVE5HMTg3bGJ0bWVsMUhXQWJjekpqQVB4QTVWa25XUGRYS3MwNDcwM3VKRDR0TGRPMjVtbVFET2FDcw?oc=5",
-      "published": "2026-12-23T15:33:45+00:00",
-      "origin": "gnews-rss",
-      "source": "RealMoney Pro",
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据媒体报道，在Michael Burry发出巨额做空警告后，市场重新评估Palantir的估值与下行风险。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry称Oracle可能失败并批评其作出灾难性错误，Oracle股价年内下跌39%，对云计算与AI基础设施叙事构成明显负面信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -172,79 +103,12 @@
         "SHOP"
       ],
       "sectors": [
-        "电商",
-        "数字支付",
-        "金融科技"
+        "电商/金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest卖出9,361股Shopify，单只ETF占比0.25%，显示机构降低该电商平台敞口。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 389,336 股 / ARKX 555,626 股（最大单只 ETF 占比 0.25%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-22T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.2464,
-      "tickers": [
-        "ACHR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ACHR"
-      ],
-      "sectors": [
-        "电动航空",
-        "无人机",
-        "低空经济"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest买入389,336股Archer Aviation，单只ETF占比0.25%，显示机构继续加仓电动航空标的。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKX 7,860 股（最大单只 ETF 占比 0.25%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-22T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.246,
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest卖出7,860股Palantir，单只ETF占比0.25%，属于机构减仓动作而非对公司的看空表态。",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日从ARKF卖出9,361股Shopify，单只ETF占比约0.25%，属于规模较大的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -267,14 +131,12 @@
         "KLAR"
       ],
       "sectors": [
-        "金融科技",
-        "数字支付",
-        "电商"
+        "金融科技/支付"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "ARK Invest买入107,240股Klarna，单只ETF占比0.25%，显示机构加仓数字支付与电商金融标的。",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日买入107,240股Klarna，单只ETF占比约0.25%，显示机构在增持金融科技与支付标的。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -282,35 +144,82 @@
       }
     },
     {
-      "author": "Pelosi",
-      "text": "Retiring Congressman Sells Nike Stock for Big Loss, Bets on Nvidia, AMD for Future Gains",
-      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNR1JTcDB4djFhV01WRWxDcDVla011M291blhXaFNSUjFSX3E1bVhCSE01ZnJJU05lSlpCSkF1WGdrNE5MdGZtWlpWaWRTMjNvOHpFTG9DOUp3a0VDLVNxM09sRHYwN2lmQ2Z4ZUhsLVdPZWdKWEFqbFlRZHRWREoxSU56WUZjcXVyNC1saU9odFBjdFBFT3VaM0JPUkpyT042T2FQRmRGMDctVnhFa0NwV2lPUWdROG5CdmxJdlJJUHQ3UHFmS0EzanlQa3lvMklsNnlFTWVnTQ?oc=5",
-      "published": "2026-12-22T22:31:20+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 389,336 股 / ARKX 555,626 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-22T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2464,
       "tickers": [
-        "NKE",
-        "NVDA",
-        "AMD"
+        "ACHR"
       ],
       "held": [],
       "new_ideas": [
-        "AMD",
-        "NKE",
-        "NVDA"
+        "ACHR"
       ],
       "sectors": [
-        "运动服饰",
-        "AI",
-        "半导体",
-        "芯片"
+        "电动汽车/航空出行"
       ],
-      "sector_holdings": [
-        "07709"
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日买入Archer Aviation，ARKK和ARKX合计买入944,962股、单只ETF占比约0.25%，体现对电动航空的加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKX 7,860 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-22T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.246,
+      "tickers": [
+        "PLTR"
       ],
-      "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "最新国会披露显示，该退休议员卖出耐克股票亏损，并买入英伟达和AMD押注未来上涨。",
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "AI/软件/数据分析"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日从ARKX卖出7,860股Palantir，单只ETF占比约0.25%，属于机构对AI软件标的的减仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "New Palantir Price Target After Big Short’s Michael Burry Sends $500 Billion Warning",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOYUhDVVlzTl8zb0R0WXpuZ1dDMkZUeTJmY0hoNEhxek5ITEVvSXR1NFR6X2pPNGstVDJJUWhIWGZEc0NzVkV5Q0djMGhWaE00TGFFUVdRZlJmdHdHMVZCVHN4MURTajZRTVZnMnpQODZLVml0OVBhVS04aTNvWmlDQW5NVE5HMTg3bGJ0bWVsMUhXQWJjekpqQVB4QTVWa25XUGRYS3MwNDcwM3VKRDR0TGRPMjVtbVFET2FDcw?oc=5",
+      "published": "2026-12-23T15:33:45+00:00",
+      "origin": "gnews-rss",
+      "source": "RealMoney Pro",
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "AI/软件"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry在警告市场存在5000亿美元级别风险后被重新评估Palantir目标价，报道标题未明确支持看空，不能据此视为正式做空信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -332,14 +241,65 @@
         "TSLA"
       ],
       "sectors": [
-        "电动车",
-        "自动驾驶",
-        "汽车"
+        "电动车/自动驾驶"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Elon Musk称特斯拉年产车辆已达200万辆，但媒体同时质疑其430倍市盈率下是否值得买入。",
+      "relevance": 60,
+      "summary_cn": "据报道，马斯克称特斯拉年产量已从零增至200万辆，但相关报道同时质疑其约430倍市盈率下是否值得买入。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "Thank you for buying Boeing — A Great American Company! President DONALD J. TRUMPView image",
+      "url": "https://www.trumpstruth.org/statuses/44073",
+      "published": "2026-12-23T23:48:48+00:00",
+      "origin": "truthsocial",
+      "tickers": [
+        "BA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BA"
+      ],
+      "sectors": [
+        "航空航天"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 58,
+      "summary_cn": "特朗普感谢民众购买波音，称其为伟大的美国公司，释放对波音及美国航空制造业的正面背书。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Billionaire Who Bankrolled Trump’s Inauguration Snags Stake in MS NOW’s Owner",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPV1pLYnhGS09yWFJTOTdmX1NkbFlzY0l2LTJCT2txSzRXNnJiWDJxeWVWSlQ2OUxUbktpSUlGQWg0NVZnbndocnBtTXNDLWplS2ZVSERmWmRoMzAyeEZLWjhEM0dVMGFVaGxzd2pLSHhhV2JOSVJRS0tLLTFRTXRvdXFxTUlEbzF2VjFyaF9UUE14c0w3YWZHZk04RFA2TTktaHB2RGtIeklsVEhIUFh0RnZR?oc=5",
+      "published": "2026-12-22T17:43:37+00:00",
+      "origin": "gnews-rss",
+      "source": "The Daily Beast",
+      "tickers": [
+        "MSFT"
+      ],
+      "held": [],
+      "new_ideas": [
+        "MSFT"
+      ],
+      "sectors": [
+        "云计算/AI/大型科技股"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据报道，一位为特朗普就职典礼提供资金支持的大亨买入了MS NOW母公司Microsoft股份，涉及MSFT但报道未给出明确买卖方向。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -361,40 +321,12 @@
         "AAPL"
       ],
       "sectors": [
-        "消费电子",
-        "智能手机",
-        "科技股"
+        "消费电子/大型科技股"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "报道讨论苹果股价周二异动，但标题未提供明确方向或足以形成交易判断的新增信息。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Anthropic Stock Is Down 11% in 2 Days, and Michael Burry Says a Short “Is Getting Close”",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPVk9tQVpxN1ZhdFJZVE8yZTBzOXl5WkJMWEZWSVh2YVZaMG5wVDdrTnpvaHFBSmIxRWtnci1FLXZBZHU4YnZIM1pCRGphWU5Ha1pvYlk2WUVOODd3SElIWFBRUGxDYjg5UG5IODUwV2JHVnhFQmpNR3ZoMUpiUGlpZ0lyb3c2bHpUM1JCaGtZeDRlY0U1?oc=5",
-      "published": "2026-12-23T14:22:46+00:00",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "大语言模型"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据媒体报道，Michael Burry表示针对Anthropic的做空正在接近关键阶段；Anthropic未上市，无可直接交易代码。",
+      "relevance": 54,
+      "summary_cn": "报道关注苹果股价当日表现，涉及AAPL，但未给出明确的买入、卖出或方向性判断。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -403,29 +335,51 @@
     },
     {
       "author": "Pelosi",
-      "text": "Anthropic Stock Bought by Congressman on IPO Day, Joins SpaceX as First Purchases in Two Years",
-      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOVWZELVp3T0NyX0VNY0d6cklUcEhBeXJPZ2dqM0Z2VC1SS3l6RzBoRHNEQUE2bzRDU1dpSkVuai1OV2N5X3hxTUdGRFVUbkVuOXl5VUxJcV9Ua3Y3Z2pyQnBQUi1xcE1fN3Z3WTBtTTc0T29PYlRUMi0wZGJ5Wm16WmJSVFdibjFxMWNnbVA2dmphOXU1d0tyRnFNTUJBVHlqd0NyemZPNDdBX2NkbHFQcEdYWGFvZ3NDQ2xCSWp0dXpnRXJoT2hlUnlSRTFOUVI2Z0tQSTZTU29IR1JBZ1dnUA?oc=5",
-      "published": "2026-12-22T21:45:48+00:00",
+      "text": "Why Is BlackBerry Stock Surging Monday?",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNV1llcXpCTTFEcGJRZjJuZzEtcHYxdk5lV1dJS1BXNkpNd0dFYUtIbFdHemZlbkU5MzlJMEFncFV3dlN3cTlLN2hUU1ByWlJCMHBPLWtBRXZ5SEg5MWwtNUhZWjFnVmRnUUgzLXNIV0ZqR3JKMm9WbzI0djR4Ym9NRFVzTzBJT3gxWHJVNUZWQlRFLWJoTnpUTW5R?oc=5",
+      "published": "2026-12-22T07:21:55+00:00",
       "origin": "gnews-rss",
-      "source": "Benzinga",
+      "source": "NewsBreak: Local News & Alerts",
+      "tickers": [
+        "BB"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BB"
+      ],
+      "sectors": [
+        "软件/网络安全/通信"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 52,
+      "summary_cn": "报道关注BlackBerry股价周一上涨，涉及BB，但未提供Pelosi交易方向或明确投资观点。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Gifted $1.5 Billion of SpaceX Stock for Trump Accounts. Today SPCX Is Gaining 5%. Here’s What the Gift Means for Shareholders",
+      "url": "",
+      "published": "Wed, 23 Dec 2026 18:53:59 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "大语言模型",
-        "航天",
-        "私募市场"
+        "航天/商业航天"
       ],
       "sector_holdings": [
-        "00100",
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
-      "stance": "buy",
-      "relevance": 68,
-      "summary_cn": "最新国会披露显示，一名议员在Anthropic上市首日买入其股票，并在两年内首次买入SpaceX；两家公司均未上市。",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克向特朗普账户赠送价值约15亿美元的SpaceX股票，消息推动SpaceX相关资产上涨，但SpaceX本身并非上市标的。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -443,13 +397,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "流动性",
-        "AI",
-        "半导体",
-        "港股"
+        "港股/流动性/AI/半导体"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
         "07226",
@@ -457,7 +407,112 @@
       ],
       "stance": "neutral",
       "relevance": 68,
-      "summary_cn": "据洪灏媒体转述，流动性决定市场转折时机，并明确表示看好AI不等于看涨半导体。",
+      "summary_cn": "据报道，洪灏认为流动性收紧可能延续至2027年第二季度、港股或率先见底，并强调看好AI不等于看涨半导体，相关科技与海敞口资产需区分对待。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Anthropic Stock Bought by Congressman on IPO Day, Joins SpaceX as First Purchases in Two Years",
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOVWZELVp3T0NyX0VNY0d6cklUcEhBeXJPZ2dqM0Z2VC1SS3l6RzBoRHNEQUE2bzRDU1dpSkVuai1OV2N5X3hxTUdGRFVUbkVuOXl5VUxJcV9Ua3Y3Z2pyQnBQUi1xcE1fN3Z3WTBtTTc0T29PYlRUMi0wZGJ5Wm16WmJSVFdibjFxMWNnbVA2dmphOXU1d0tyRnFNTUJBVHlqd0NyemZPNDdBX2NkbHFQcEdYWGFvZ3NDQ2xCSWp0dXpnRXJoT2hlUnlSRTFOUVI2Z0tQSTZTU29IR1JBZ1dnUA?oc=5",
+      "published": "2026-12-22T21:45:48+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI/航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，一位国会议员在Anthropic上市日买入其股票，成为两年内继SpaceX之后的首批相关交易，提升未上市AI与航天资产的资本市场关注度。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+      "url": "",
+      "published": "Tue, 22 Dec 2026 03:30:59 GMT",
+      "origin": "gnews-rss",
+      "source": "BBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX向特朗普账户赠送大量股份，为美国儿童提供潜在SpaceX股权激励，扩大商业航天资产的政策与散户关注度。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk and SpaceX deposit shares in Trump Accounts",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 22:15:06 GMT",
+      "origin": "gnews-rss",
+      "source": "CNN",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX将股份存入特朗普账户，涉及私人航天公司大规模股份配置，强化SpaceX相关资产的估值与流动性讨论。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Anthropic Stock Is Down 11% in 2 Days, and Michael Burry Says a Short “Is Getting Close”",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPVk9tQVpxN1ZhdFJZVE8yZTBzOXl5WkJMWEZWSVh2YVZaMG5wVDdrTnpvaHFBSmIxRWtnci1FLXZBZHU4YnZIM1pCRGphWU5Ha1pvYlk2WUVOODd3SElIWFBRUGxDYjg5UG5IODUwV2JHVnhFQmpNR3ZoMUpiUGlpZ0lyb3c2bHpUM1JCaGtZeDRlY0U1?oc=5",
+      "published": "2026-12-23T14:22:46+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI/人工智能"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry表示一项做空交易“接近目标”，相关报道指向未上市人工智能公司Anthropic，短线打击AI高估值资产的做空情绪。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -466,18 +521,16 @@
     },
     {
       "author": "洪灏",
-      "text": "洪灝：流動性收緊恐持續至2027年第二季，港股將率先見底",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9nS0k4WV9QT3dxSmRqbVYwZHJWclh1OG42aGc0OHA4QzF5eS16d3lmUklqQUl0aFNOUXdrSkFPODd0RHNJVTFlem9UamszdXI2RkRJTFN1WHhEbHpyRGpuMDVkZW43d1N0bWJUY01PWFRrLUVWLVZzdzVB?oc=5",
-      "published": "2026-12-22T06:35:00+00:00",
+      "text": "洪灝看港股：流動性決定一切",
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOQXZnTzU3WURScmJRSzI0aFV2M2FSOGlQRnJsc1ZDZ28xbnJNZ1UtdVFMMlNQMDRQQ2dDRHhvbGx2Y1ozMEF5eHZfUmx1NW9VOTVsUjNGS25WdTVsajNabkVQRWFXVTJmdzZHUUtuODFoWDZZcWhVc0lXaGV6U2tzNDVUck9SVE5fR3BFOTlPQm5oNDc1UDZKUXdfWWJPZkxyU2FwR255WkwtME5PTHZxZUlBYnlDSDMzYVhlb3V5dzNpNzVLWDdqaTNYQUpvVldYV2llRjEybDBmODYtaHotTFNNTnRYakJ4bXRTYVRWN01iSkU?oc=5",
+      "published": "2026-12-24T01:31:24+00:00",
       "origin": "gnews-rss",
-      "source": "BigGo 財經",
+      "source": "香港經濟日報HKET",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "流动性",
-        "港股",
-        "科技股"
+        "港股/流动性/科技股"
       ],
       "sector_holdings": [
         "03032",
@@ -485,8 +538,34 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据洪灏媒体转述，流动性收紧可能持续至2027年第二季度，但港股或将率先见底。",
+      "relevance": 58,
+      "summary_cn": "据报道，洪灏强调流动性决定港股走势，观点对港股科技ETF及高贝塔成长股的市场节奏具有参考意义。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Nears Trillionaire Status After SpaceX’s Starship Catch",
+      "url": "",
+      "published": "Wed, 23 Dec 2026 17:48:45 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 55,
+      "summary_cn": "据报道，Starship捕获成功后，马斯克个人财富接近万亿美元，强化其航天资产及商业航天主题的市场关注度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -504,17 +583,15 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私募市场"
+        "航天/商业航天"
       ],
       "sector_holdings": [
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "据媒体报道，SpaceX向符合条件的个人提供约308美元股票奖励，但SpaceX未上市，没有可直接交易代码。",
+      "relevance": 55,
+      "summary_cn": "据报道，美国儿童可能获得价值约308美元的SpaceX股票赠礼，进一步提升未上市SpaceX股权的社会化传播与关注度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -522,54 +599,45 @@
       }
     },
     {
-      "author": "Musk",
-      "text": "World’s richest man Elon Musk increases his wealth by $203bn in 2026",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 19:01:57 GMT",
-      "origin": "gnews-rss",
-      "source": "Al Jazeera",
+      "author": "Trump",
+      "text": "The Biggest Problem we have isn’t China, it’s the Fed, and their ridiculous Interest Rate hikes! We should have the lowest Interest Rates anywhere in the World, and we would quickly reduce our Debt and Costs. President DONALD J. TRUMP",
+      "url": "https://www.trumpstruth.org/statuses/44072",
+      "published": "2026-12-23T23:35:59+00:00",
+      "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私募市场",
-        "财富管理"
+        "宏观经济/美联储/利率"
       ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "据媒体报道，Elon Musk在2026年的财富增加2030亿美元，反映SpaceX等未上市资产估值上升。",
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 70,
+      "summary_cn": "特朗普表示最大问题不是中国而是美联储及其加息政策，主张美国应维持全球最低利率，利好降息预期及利率敏感型资产。",
       "news_facts": {
-        "source_type": "google_news_rss",
+        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
     },
     {
-      "author": "洪灏",
-      "text": "財金戰報｜多隻機械人股見月高 仲有冇得炒？",
-      "url": "https://news.google.com/rss/articles/CBMinwJBVV95cUxQbklZeWlsa09qNDBWbS0wNERHSi1wQmhKNVBia1RaYi1MS3kwWHNTcUdKQ0VxMGllT2N0Y2FsMERuN3RESFdIUTRidHNFVmR4TGFiM1dUcHA3b3NkdmJhODM3d1hZZWh0YTQtam9MS2FpMzZvUTViS1ZZLVpmTVYxR3FUNUMyRWlJTlpQTjd6djFldEd3SVk1MjhwN3pVQVpnbUZIWWNYQzIxa1B5Sl9CWHZHRWo3bWRfWV9hWVhfSDJWQ0EyRjI2NXlYMGJESUV6Umt2ZUhGS2pwV0JNRF9SWmppOEJtYTIxbHlkR0JQQ3FPcXVsdnBVMlFDbzRHMTdFUGFiNjFDYWZ0QzBwX3NhaDdNdURYRm9heXFUOVFhTQ?oc=5",
-      "published": "2026-12-22T06:24:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TVB",
+      "author": "Trump",
+      "text": "The Christmas Ceasefire between Russia and Ukraine (which both sides agreed to upon my request!) is in effect NOW, and will continue through December 26th. This will be the FIRST Christmas Ceasefire, and the longest Holiday Pause in fighting, since this terrible War began nearly 5 years ago.Today marks an important step forward toward PEACE, and a wonderful Christmas gift for millions of families in Russia and Ukraine. Many families will also be celebrating Christmas together again with their loved ones who returned home last week in the largest prisoner exchange of the War. I expect both side",
+      "url": "https://www.trumpstruth.org/statuses/44071",
+      "published": "2026-12-23T23:33:26+00:00",
+      "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "机器人",
-        "工业自动化"
+        "地缘政治/能源/国防"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据洪灏相关报道，多只机器人股升至月度高位，但未直接点名具体上市标的或给出明确推荐。",
+      "relevance": 52,
+      "summary_cn": "特朗普称俄乌圣诞停火已生效并持续至12月26日，若停火持续，可能压低能源与国防板块的短期风险溢价。",
       "news_facts": {
-        "source_type": "google_news_rss",
+        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -584,14 +652,12 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "农业",
-        "食品安全",
-        "国家安全"
+        "农业/食品/国家安全"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 53,
-      "summary_cn": "Trump签署《2026年农业、食品与国家安全法》，涉及农业、食品及安全政策，但标题未披露具体市场措施。",
+      "relevance": 52,
+      "summary_cn": "特朗普签署《2026年农业、食品与国家安全法》，政策信号利好农业、食品及相关国家安全产业链。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -603,31 +669,27 @@
   "new_ideas": [
     {
       "author": "Burry",
-      "text": "‘Big Short’ Investor Michael Burry Goes Long AVGO After Quick NVDA Exit: Says Broadcom Is ‘A Natural Winner’ As Nvidia Reign Fades",
-      "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxQNXFRZFRGRDhPUnI2ZnFiZFhNU3lfU1Rfc3czLVNMZlJvZC1ZUTlhWnhKT09qcDFfVGtGZ3ZjeFFlVWx1VExRQnRydFNNTzNrRGhKSUMwM3dKMzZYMUdhUGJ3MUVBak5VN3U1RXdsMmZ6TlpRSm0tWHY4czNEb2tVdWgyX003cnB4dnNYNmFZaHZQSnpXcFU2cEY5eE9tTV9HbnhEQkttYXFiZzM1SFU2RFNiTjVSUHdiMk8xbGFnMTJyVTY0cVVzZUV5cWloUk9wRDZEWlJHX0xiU0RaTGpjWXBvY1JmQ29NcU9sVlRjRURHMVViRk5paFIxa0FRblNwMmNzYmJ2MlJVZnQ2OVNhVWN6SGhPVXhF?oc=5",
-      "published": "2026-12-23T22:09:01+00:00",
+      "text": "Michael Burry exits Nvidia position, reopens Palantir short (NVDA)",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNNV93R2FyYWpaTWRnTU14YUhkcEhQcXFtdUtUdWRtMzlkM0ctcFEyX2Exb2RwbnM2eUoyTUtFVG5QNl8tSmk5RjhPM0tCd0o0QTEzbWI2alJ2dnZ6OUJFWHJ6cVZvd1k2bnNHSWUtUDh0cU8xM29tR01CUl9TYV85akt1OUFHR0oyS3BLeDhTdzJfLVZLd2Y3TzVib3M?oc=5",
+      "published": "2026-12-22T08:50:05+00:00",
       "origin": "gnews-rss",
-      "source": "Stocktwits",
+      "source": "Seeking Alpha",
       "tickers": [
-        "AVGO",
-        "NVDA"
+        "NVDA",
+        "PLTR"
       ],
       "held": [],
       "new_ideas": [
-        "AVGO",
-        "NVDA"
+        "NVDA",
+        "PLTR"
       ],
       "sectors": [
-        "AI",
-        "半导体",
-        "芯片"
+        "AI/半导体/软件"
       ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 88,
-      "summary_cn": "据报道，Michael Burry在退出英伟达后转而做多博通，并称博通是英伟达走弱时的“自然赢家”。",
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据报道，Michael Burry退出英伟达持仓并重新建立Palantir空头，释放出从AI硬件转向看空AI软件的风险信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -649,77 +711,12 @@
         "ORCL"
       ],
       "sectors": [
-        "AI",
-        "云计算",
-        "数据库"
+        "AI/云计算/数据库"
       ],
-      "sector_holdings": [
-        "00100"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry称甲骨文可能失败，并批评其做出“灾难性愚蠢”的决定。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s SpaceX is reportedly buying $250 billion of Nvidia chips. Wall Street isn’t celebrating yet.",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 12:20:00 GMT",
-      "origin": "gnews-rss",
-      "source": "MarketWatch",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "buy",
-      "relevance": 80,
-      "summary_cn": "据报道，SpaceX计划斥资2500亿美元购买英伟达芯片，释放AI算力基础设施需求仍然强劲的信号。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "New Palantir Price Target After Big Short’s Michael Burry Sends $500 Billion Warning",
-      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOYUhDVVlzTl8zb0R0WXpuZ1dDMkZUeTJmY0hoNEhxek5ITEVvSXR1NFR6X2pPNGstVDJJUWhIWGZEc0NzVkV5Q0djMGhWaE00TGFFUVdRZlJmdHdHMVZCVHN4MURTajZRTVZnMnpQODZLVml0OVBhVS04aTNvWmlDQW5NVE5HMTg3bGJ0bWVsMUhXQWJjekpqQVB4QTVWa25XUGRYS3MwNDcwM3VKRDR0TGRPMjVtbVFET2FDcw?oc=5",
-      "published": "2026-12-23T15:33:45+00:00",
-      "origin": "gnews-rss",
-      "source": "RealMoney Pro",
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据媒体报道，在Michael Burry发出巨额做空警告后，市场重新评估Palantir的估值与下行风险。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry称Oracle可能失败并批评其作出灾难性错误，Oracle股价年内下跌39%，对云计算与AI基础设施叙事构成明显负面信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -742,79 +739,12 @@
         "SHOP"
       ],
       "sectors": [
-        "电商",
-        "数字支付",
-        "金融科技"
+        "电商/金融科技"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest卖出9,361股Shopify，单只ETF占比0.25%，显示机构降低该电商平台敞口。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 389,336 股 / ARKX 555,626 股（最大单只 ETF 占比 0.25%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-22T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.2464,
-      "tickers": [
-        "ACHR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ACHR"
-      ],
-      "sectors": [
-        "电动航空",
-        "无人机",
-        "低空经济"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "buy",
-      "relevance": 72,
-      "summary_cn": "ARK Invest买入389,336股Archer Aviation，单只ETF占比0.25%，显示机构继续加仓电动航空标的。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKX 7,860 股（最大单只 ETF 占比 0.25%）",
-      "url": "https://www.ark-funds.com/funds/arkx/",
-      "published": "2026-12-22T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.246,
-      "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 72,
-      "summary_cn": "ARK Invest卖出7,860股Palantir，单只ETF占比0.25%，属于机构减仓动作而非对公司的看空表态。",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日从ARKF卖出9,361股Shopify，单只ETF占比约0.25%，属于规模较大的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -837,14 +767,12 @@
         "KLAR"
       ],
       "sectors": [
-        "金融科技",
-        "数字支付",
-        "电商"
+        "金融科技/支付"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "ARK Invest买入107,240股Klarna，单只ETF占比0.25%，显示机构加仓数字支付与电商金融标的。",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日买入107,240股Klarna，单只ETF占比约0.25%，显示机构在增持金融科技与支付标的。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -852,35 +780,82 @@
       }
     },
     {
-      "author": "Pelosi",
-      "text": "Retiring Congressman Sells Nike Stock for Big Loss, Bets on Nvidia, AMD for Future Gains",
-      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNR1JTcDB4djFhV01WRWxDcDVla011M291blhXaFNSUjFSX3E1bVhCSE01ZnJJU05lSlpCSkF1WGdrNE5MdGZtWlpWaWRTMjNvOHpFTG9DOUp3a0VDLVNxM09sRHYwN2lmQ2Z4ZUhsLVdPZWdKWEFqbFlRZHRWREoxSU56WUZjcXVyNC1saU9odFBjdFBFT3VaM0JPUkpyT042T2FQRmRGMDctVnhFa0NwV2lPUWdROG5CdmxJdlJJUHQ3UHFmS0EzanlQa3lvMklsNnlFTWVnTQ?oc=5",
-      "published": "2026-12-22T22:31:20+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Archer Aviation Inc.(ACHR) 买入 ARKK 389,336 股 / ARKX 555,626 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-22T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.2464,
       "tickers": [
-        "NKE",
-        "NVDA",
-        "AMD"
+        "ACHR"
       ],
       "held": [],
       "new_ideas": [
-        "AMD",
-        "NKE",
-        "NVDA"
+        "ACHR"
       ],
       "sectors": [
-        "运动服饰",
-        "AI",
-        "半导体",
-        "芯片"
+        "电动汽车/航空出行"
       ],
-      "sector_holdings": [
-        "07709"
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日买入Archer Aviation，ARKK和ARKX合计买入944,962股、单只ETF占比约0.25%，体现对电动航空的加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-22 调仓：Palantir Technologies Inc.(PLTR) 卖出 ARKX 7,860 股（最大单只 ETF 占比 0.25%）",
+      "url": "https://www.ark-funds.com/funds/arkx/",
+      "published": "2026-12-22T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.246,
+      "tickers": [
+        "PLTR"
       ],
-      "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "最新国会披露显示，该退休议员卖出耐克股票亏损，并买入英伟达和AMD押注未来上涨。",
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "AI/软件/数据分析"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 68,
+      "summary_cn": "ARK Invest在2026年12月22日从ARKX卖出7,860股Palantir，单只ETF占比约0.25%，属于机构对AI软件标的的减仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "New Palantir Price Target After Big Short’s Michael Burry Sends $500 Billion Warning",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOYUhDVVlzTl8zb0R0WXpuZ1dDMkZUeTJmY0hoNEhxek5ITEVvSXR1NFR6X2pPNGstVDJJUWhIWGZEc0NzVkV5Q0djMGhWaE00TGFFUVdRZlJmdHdHMVZCVHN4MURTajZRTVZnMnpQODZLVml0OVBhVS04aTNvWmlDQW5NVE5HMTg3bGJ0bWVsMUhXQWJjekpqQVB4QTVWa25XUGRYS3MwNDcwM3VKRDR0TGRPMjVtbVFET2FDcw?oc=5",
+      "published": "2026-12-23T15:33:45+00:00",
+      "origin": "gnews-rss",
+      "source": "RealMoney Pro",
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "AI/软件"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry在警告市场存在5000亿美元级别风险后被重新评估Palantir目标价，报道标题未明确支持看空，不能据此视为正式做空信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -902,14 +877,65 @@
         "TSLA"
       ],
       "sectors": [
-        "电动车",
-        "自动驾驶",
-        "汽车"
+        "电动车/自动驾驶"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Elon Musk称特斯拉年产车辆已达200万辆，但媒体同时质疑其430倍市盈率下是否值得买入。",
+      "relevance": 60,
+      "summary_cn": "据报道，马斯克称特斯拉年产量已从零增至200万辆，但相关报道同时质疑其约430倍市盈率下是否值得买入。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "Thank you for buying Boeing — A Great American Company! President DONALD J. TRUMPView image",
+      "url": "https://www.trumpstruth.org/statuses/44073",
+      "published": "2026-12-23T23:48:48+00:00",
+      "origin": "truthsocial",
+      "tickers": [
+        "BA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BA"
+      ],
+      "sectors": [
+        "航空航天"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 58,
+      "summary_cn": "特朗普感谢民众购买波音，称其为伟大的美国公司，释放对波音及美国航空制造业的正面背书。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Billionaire Who Bankrolled Trump’s Inauguration Snags Stake in MS NOW’s Owner",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPV1pLYnhGS09yWFJTOTdmX1NkbFlzY0l2LTJCT2txSzRXNnJiWDJxeWVWSlQ2OUxUbktpSUlGQWg0NVZnbndocnBtTXNDLWplS2ZVSERmWmRoMzAyeEZLWjhEM0dVMGFVaGxzd2pLSHhhV2JOSVJRS0tLLTFRTXRvdXFxTUlEbzF2VjFyaF9UUE14c0w3YWZHZk04RFA2TTktaHB2RGtIeklsVEhIUFh0RnZR?oc=5",
+      "published": "2026-12-22T17:43:37+00:00",
+      "origin": "gnews-rss",
+      "source": "The Daily Beast",
+      "tickers": [
+        "MSFT"
+      ],
+      "held": [],
+      "new_ideas": [
+        "MSFT"
+      ],
+      "sectors": [
+        "云计算/AI/大型科技股"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据报道，一位为特朗普就职典礼提供资金支持的大亨买入了MS NOW母公司Microsoft股份，涉及MSFT但报道未给出明确买卖方向。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -919,56 +945,25 @@
   ],
   "sector_hits": [
     {
-      "author": "Burry",
-      "text": "Anthropic Stock Is Down 11% in 2 Days, and Michael Burry Says a Short “Is Getting Close”",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPVk9tQVpxN1ZhdFJZVE8yZTBzOXl5WkJMWEZWSVh2YVZaMG5wVDdrTnpvaHFBSmIxRWtnci1FLXZBZHU4YnZIM1pCRGphWU5Ha1pvYlk2WUVOODd3SElIWFBRUGxDYjg5UG5IODUwV2JHVnhFQmpNR3ZoMUpiUGlpZ0lyb3c2bHpUM1JCaGtZeDRlY0U1?oc=5",
-      "published": "2026-12-23T14:22:46+00:00",
+      "author": "Musk",
+      "text": "Elon Musk Gifted $1.5 Billion of SpaceX Stock for Trump Accounts. Today SPCX Is Gaining 5%. Here’s What the Gift Means for Shareholders",
+      "url": "",
+      "published": "Wed, 23 Dec 2026 18:53:59 GMT",
       "origin": "gnews-rss",
       "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "大语言模型"
+        "航天/商业航天"
       ],
       "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据媒体报道，Michael Burry表示针对Anthropic的做空正在接近关键阶段；Anthropic未上市，无可直接交易代码。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "Anthropic Stock Bought by Congressman on IPO Day, Joins SpaceX as First Purchases in Two Years",
-      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOVWZELVp3T0NyX0VNY0d6cklUcEhBeXJPZ2dqM0Z2VC1SS3l6RzBoRHNEQUE2bzRDU1dpSkVuai1OV2N5X3hxTUdGRFVUbkVuOXl5VUxJcV9Ua3Y3Z2pyQnBQUi1xcE1fN3Z3WTBtTTc0T29PYlRUMi0wZGJ5Wm16WmJSVFdibjFxMWNnbVA2dmphOXU1d0tyRnFNTUJBVHlqd0NyemZPNDdBX2NkbHFQcEdYWGFvZ3NDQ2xCSWp0dXpnRXJoT2hlUnlSRTFOUVI2Z0tQSTZTU29IR1JBZ1dnUA?oc=5",
-      "published": "2026-12-22T21:45:48+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "大语言模型",
-        "航天",
-        "私募市场"
-      ],
-      "sector_holdings": [
-        "00100",
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
-      "stance": "buy",
-      "relevance": 68,
-      "summary_cn": "最新国会披露显示，一名议员在Anthropic上市首日买入其股票，并在两年内首次买入SpaceX；两家公司均未上市。",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克向特朗普账户赠送价值约15亿美元的SpaceX股票，消息推动SpaceX相关资产上涨，但SpaceX本身并非上市标的。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -986,13 +981,9 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "流动性",
-        "AI",
-        "半导体",
-        "港股"
+        "港股/流动性/AI/半导体"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
         "07226",
@@ -1000,7 +991,112 @@
       ],
       "stance": "neutral",
       "relevance": 68,
-      "summary_cn": "据洪灏媒体转述，流动性决定市场转折时机，并明确表示看好AI不等于看涨半导体。",
+      "summary_cn": "据报道，洪灏认为流动性收紧可能延续至2027年第二季度、港股或率先见底，并强调看好AI不等于看涨半导体，相关科技与海敞口资产需区分对待。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Anthropic Stock Bought by Congressman on IPO Day, Joins SpaceX as First Purchases in Two Years",
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOVWZELVp3T0NyX0VNY0d6cklUcEhBeXJPZ2dqM0Z2VC1SS3l6RzBoRHNEQUE2bzRDU1dpSkVuai1OV2N5X3hxTUdGRFVUbkVuOXl5VUxJcV9Ua3Y3Z2pyQnBQUi1xcE1fN3Z3WTBtTTc0T29PYlRUMi0wZGJ5Wm16WmJSVFdibjFxMWNnbVA2dmphOXU1d0tyRnFNTUJBVHlqd0NyemZPNDdBX2NkbHFQcEdYWGFvZ3NDQ2xCSWp0dXpnRXJoT2hlUnlSRTFOUVI2Z0tQSTZTU29IR1JBZ1dnUA?oc=5",
+      "published": "2026-12-22T21:45:48+00:00",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI/航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "据报道，一位国会议员在Anthropic上市日买入其股票，成为两年内继SpaceX之后的首批相关交易，提升未上市AI与航天资产的资本市场关注度。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Trump Accounts: Elon Musk's SpaceX gives millions of shares to kids",
+      "url": "",
+      "published": "Tue, 22 Dec 2026 03:30:59 GMT",
+      "origin": "gnews-rss",
+      "source": "BBC",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX向特朗普账户赠送大量股份，为美国儿童提供潜在SpaceX股权激励，扩大商业航天资产的政策与散户关注度。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk and SpaceX deposit shares in Trump Accounts",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 22:15:06 GMT",
+      "origin": "gnews-rss",
+      "source": "CNN",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 62,
+      "summary_cn": "据报道，SpaceX将股份存入特朗普账户，涉及私人航天公司大规模股份配置，强化SpaceX相关资产的估值与流动性讨论。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Anthropic Stock Is Down 11% in 2 Days, and Michael Burry Says a Short “Is Getting Close”",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPVk9tQVpxN1ZhdFJZVE8yZTBzOXl5WkJMWEZWSVh2YVZaMG5wVDdrTnpvaHFBSmIxRWtnci1FLXZBZHU4YnZIM1pCRGphWU5Ha1pvYlk2WUVOODd3SElIWFBRUGxDYjg5UG5IODUwV2JHVnhFQmpNR3ZoMUpiUGlpZ0lyb3c2bHpUM1JCaGtZeDRlY0U1?oc=5",
+      "published": "2026-12-23T14:22:46+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "AI/人工智能"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 62,
+      "summary_cn": "据报道，Michael Burry表示一项做空交易“接近目标”，相关报道指向未上市人工智能公司Anthropic，短线打击AI高估值资产的做空情绪。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1009,18 +1105,16 @@
     },
     {
       "author": "洪灏",
-      "text": "洪灝：流動性收緊恐持續至2027年第二季，港股將率先見底",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9nS0k4WV9QT3dxSmRqbVYwZHJWclh1OG42aGc0OHA4QzF5eS16d3lmUklqQUl0aFNOUXdrSkFPODd0RHNJVTFlem9UamszdXI2RkRJTFN1WHhEbHpyRGpuMDVkZW43d1N0bWJUY01PWFRrLUVWLVZzdzVB?oc=5",
-      "published": "2026-12-22T06:35:00+00:00",
+      "text": "洪灝看港股：流動性決定一切",
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxOQXZnTzU3WURScmJRSzI0aFV2M2FSOGlQRnJsc1ZDZ28xbnJNZ1UtdVFMMlNQMDRQQ2dDRHhvbGx2Y1ozMEF5eHZfUmx1NW9VOTVsUjNGS25WdTVsajNabkVQRWFXVTJmdzZHUUtuODFoWDZZcWhVc0lXaGV6U2tzNDVUck9SVE5fR3BFOTlPQm5oNDc1UDZKUXdfWWJPZkxyU2FwR255WkwtME5PTHZxZUlBYnlDSDMzYVhlb3V5dzNpNzVLWDdqaTNYQUpvVldYV2llRjEybDBmODYtaHotTFNNTnRYakJ4bXRTYVRWN01iSkU?oc=5",
+      "published": "2026-12-24T01:31:24+00:00",
       "origin": "gnews-rss",
-      "source": "BigGo 財經",
+      "source": "香港經濟日報HKET",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "流动性",
-        "港股",
-        "科技股"
+        "港股/流动性/科技股"
       ],
       "sector_holdings": [
         "03032",
@@ -1028,8 +1122,34 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据洪灏媒体转述，流动性收紧可能持续至2027年第二季度，但港股或将率先见底。",
+      "relevance": 58,
+      "summary_cn": "据报道，洪灏强调流动性决定港股走势，观点对港股科技ETF及高贝塔成长股的市场节奏具有参考意义。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk Nears Trillionaire Status After SpaceX’s Starship Catch",
+      "url": "",
+      "published": "Wed, 23 Dec 2026 17:48:45 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天/商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 55,
+      "summary_cn": "据报道，Starship捕获成功后，马斯克个人财富接近万亿美元，强化其航天资产及商业航天主题的市场关注度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -1047,46 +1167,15 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "私募市场"
+        "航天/商业航天"
       ],
       "sector_holdings": [
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 65,
-      "summary_cn": "据媒体报道，SpaceX向符合条件的个人提供约308美元股票奖励，但SpaceX未上市，没有可直接交易代码。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "World’s richest man Elon Musk increases his wealth by $203bn in 2026",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 19:01:57 GMT",
-      "origin": "gnews-rss",
-      "source": "Al Jazeera",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "私募市场",
-        "财富管理"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "据媒体报道，Elon Musk在2026年的财富增加2030亿美元，反映SpaceX等未上市资产估值上升。",
+      "relevance": 55,
+      "summary_cn": "据报道，美国儿童可能获得价值约308美元的SpaceX股票赠礼，进一步提升未上市SpaceX股权的社会化传播与关注度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
