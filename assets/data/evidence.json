@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "omitted": [],
-  "generated_at": "2026-12-24T05:03:21+08:00",
+  "generated_at": "2026-12-24T08:04:36+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -165,5 +165,5 @@
       ]
     }
   ],
-  "built_at": "2026-12-24T00:04:12.437785+00:00"
+  "built_at": "2026-12-24T00:47:17.307954+00:00"
 }
