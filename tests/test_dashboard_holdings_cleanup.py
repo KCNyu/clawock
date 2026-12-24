@@ -56,17 +56,18 @@ def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
         assert f">{gone}</button>" not in thead and f">{gone}</th>" not in thead
     assert '<col class="book-col-ticker"><col class="book-col-status"><col class="book-col-price">' in HTML
     assert '<col class="book-col-session"><col class="book-col-pnl">' in HTML
-    assert "#book-table{table-layout:fixed;width:750px;min-width:0;max-width:100%;}" in CSS
-    widths = [int(re.search(rf"#book-table \.book-col-{name}\{{width:(\d+)px;\}}", CSS).group(1))
+    assert "#book-table{table-layout:fixed;width:100%;min-width:0;max-width:100%;}" in CSS
+    widths = [int(re.search(rf"#book-table \.book-col-{name}\{{width:(\d+)%;\}}", CSS).group(1))
               for name in ("ticker", "status", "price", "session", "pnl")]
-    assert sum(widths) == 750 and max(widths) <= 240
+    assert sum(widths) == 100
     assert "#book-table .book-row{height:44px;}" in CSS
     assert "#book-table .book-k{" in CSS and "#book-table .book-ccy{" in CSS
     assert "#book-table thead th.num .sort-btn::after" in CSS
     row = RENDER.split('<tr class="book-row"', 1)[1].split("</tr>`;", 1)[0]
     assert '<td class="col-ticker">' in row and 'class="book-ccy"' in row
-    assert '<td class="book-status">' in row and '${statusFull}${statusStale}' in row
-    assert 'class="book-status-full"' in RENDER and 'class="book-status-stale"' in RENDER
+    assert '<td class="book-status">' in row and '${statusStale}' in row
+    assert 'class="book-status-full"' not in RENDER and 'class="book-status-stale"' in RENDER
+    assert '<span>${escapeHtml(v.fullLabel)}</span>' in row
     assert '<td class="num col-price cell-stack">' in row
     assert '<td class="num col-session book-session"' in row
     assert '<td class="num col-pnl cell-stack">' in row
@@ -101,9 +102,9 @@ def test_holdings_filter_pills_and_status_badges_follow_r64_c28():
     assert '["趋势未知·短历史", { short: "数据不足", full: "历史数据不足" }]' in RENDER
     assert '["超卖·观望", { short: "超卖", full: "超卖·观望" }]' in RENDER
     assert '["止损/换1x", { short: "止损", full: "止损/转无杠杆" }]' in RENDER
-    assert "const statusHint = v.fullLabel !== v.label" in RENDER
     assert 'title="${escapeHtml(v.fullLabel)}" aria-label="${escapeHtml(v.fullLabel)}"' in RENDER
-    assert "mapped.full" in RENDER and "mapped.short" in RENDER
+    assert "mapped.full" in RENDER
+    assert "label: fullLabel, fullLabel" in RENDER
 
 
 def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
@@ -112,12 +113,18 @@ def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
     assert "#book-card{position:relative;}" in CSS
     assert ("#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));"
             "border-color:var(--border-strong);background:var(--surface-2);}") in CSS
-    assert 'data-placement="sheet"' not in CSS and 'data-placement="sheet"' not in UI
-    assert "min(60dvh, 360px)" not in UI
+    sheet = CSS.split('#book-sort-menu[data-placement="sheet"]{', 1)[1].split("}", 1)[0]
+    for token in ("position:fixed", "inset:auto 0 0", "z-index:80",
+                  "background:var(--surface-2)", "border-radius:var(--radius-lg) var(--radius-lg) 0 0"):
+        assert token in sheet, token
+    assert 'menu.dataset.placement = "sheet"' in UI
+    assert 'window.matchMedia("(max-width: 600px)").matches' in UI
+    assert ".cw-select-scrim{" in CSS and 'scrim.className = "cw-select-scrim"' in UI
     assert "#book-sort-menu { width:100vw; }" not in CSS and "@media(max-width:600px){ #book-sort-menu" not in CSS
     assert ".overview-jump, #book-sort, .mkt-seg-btn" not in CSS
     assert "#book-sort { min-height: var(--btn-h-touch); box-shadow: none; }" in CSS
     assert 'menu.dataset.placement = placeAbove ? "top" : "bottom"' in UI
+    assert 'menu.dataset.placement = "sheet"' in UI
     assert 'document.querySelectorAll(".table-wrap").forEach' in UI
     assert "#book-card .has-more {" in CSS
     assert "mask-image:linear-gradient(90deg,transparent,#000 0,#000 calc(100% - var(--end,0px)),transparent);" in CSS
@@ -211,7 +218,7 @@ assert.doesNotMatch(up, /fill="currentColor" fill-opacity="0\.12"/);
     subprocess.run(["node", "-e", js], check=True)
     assert ".spark-area{fill:var(--fill-inset-2);}" in CSS
     assert "data-spark-flat" in UI and "svg.getAttribute(\"data-spark-flat\")" in UI
-    assert 'flatNote: "8 日无变化"' in RENDER
+    assert 'flatNote: `${spanDays} 日无变化`' in RENDER
 
 
 def test_overview_visible_copy_is_short_and_detail_stays_in_titles():
@@ -234,3 +241,18 @@ def test_overview_visible_copy_is_short_and_detail_stays_in_titles():
     assert "微信未送达 ${droppedTotal} 档（TG 已送）" in HERO
     assert "待周一 14:30 更新" in HERO
     assert "sitemap 提交后从未被 Google 下载" not in HERO
+
+
+def test_holdings_width_heat_and_status_follow_the_reviewed_contract():
+    """桌面列宽秩序、热力窗口/色阶、状态单一载体 — R-56/R-82/R-83/R-84/R-85."""
+    assert "#book-table{table-layout:fixed;width:100%;min-width:0;max-width:100%;}" in CSS
+    assert "width:750px" not in CSS
+    assert "book-status-full" not in CSS and "book-status-full" not in RENDER
+    assert "const visibleDiffs = heatMobile ? Math.min(4, n) : n;" in RENDER
+    assert "const spanDays = visibleDiffs + 1;" in RENDER
+    assert "const scaleCells = allOrder === order ? cells : allOrder.map(cellOf).filter(Boolean);" in RENDER
+    assert "renderBookHeat(visibleRows, rows);" in RENDER
+    assert "flatNote: `${spanDays} 日无变化`" in RENDER
+    assert "@media(min-width:901px){#book-table .book-k{display:none;}}" in CSS
+    assert "#book-table .book-row > .col-price{grid-area:2/1/3/3;text-align:right;" in CSS
+    assert "#book-table .book-row > .col-session{grid-area:2/3/3/5;text-align:right;align-self:start;}" in CSS

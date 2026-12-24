@@ -1898,6 +1898,14 @@
 
       const isOpen = () => !menu.hidden;
       const isBook = !!root.closest("#book-card");
+      const sheetScrim = isBook ? (() => {
+        const scrim = document.createElement("div");
+        scrim.className = "cw-select-scrim";
+        scrim.hidden = true;
+        scrim.addEventListener("click", () => close());
+        root.appendChild(scrim);
+        return scrim;
+      })() : null;
 
       function position() {
         const r = root.getBoundingClientRect();
@@ -1908,6 +1916,13 @@
         menu.style.removeProperty("right");
         menu.style.removeProperty("maxWidth");
         menu.style.removeProperty("minWidth");
+        if (isBook && window.matchMedia("(max-width: 600px)").matches) {
+          menu.style.maxHeight = "min(60dvh, 360px)";
+          menu.dataset.placement = "sheet";
+          if (sheetScrim) sheetScrim.hidden = false;
+          return;
+        }
+        if (sheetScrim) sheetScrim.hidden = true;
         const above = r.top - Math.max(bounds.top, panel?.top || 0, bar?.bottom || 0) - 6;
         const below = Math.min(bounds.bottom, panel?.bottom ?? Infinity) - r.bottom - 6;
         alignFloat(menu, r, bounds);
@@ -1980,6 +1995,7 @@
       function close(restoreFocus = false) {
         if (menu.hidden) return;
         menu.hidden = true;
+        if (sheetScrim) sheetScrim.hidden = true;
         trigger.setAttribute("aria-expanded", "false");
         if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
       }

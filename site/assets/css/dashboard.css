@@ -3919,19 +3919,21 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 #book-table .matrix-status {
   padding:0 var(--space-2); min-height:24px; border-radius:var(--radius-sm); color:var(--tone,var(--text-secondary));
   background:color-mix(in srgb,var(--chip-tone, var(--neutral)) var(--tint-soft),transparent);
+  white-space:normal;
 }
 #book-table .cell-sub{color:var(--text-secondary);font-size:var(--fs-xs);}
 .spark-area{fill:var(--fill-inset-2);}
 .event-link{color:var(--accent-ink);overflow-wrap:anywhere;}
 #book-table tbody tr[hidden]{display:none;}
-#book-table{table-layout:fixed;width:750px;min-width:0;max-width:100%;}
-#book-table .book-col-ticker{width:232px;}
-#book-table .book-col-status{width:108px;}
-#book-table .book-col-price{width:150px;}
-#book-table .book-col-session{width:110px;}
-#book-table .book-col-pnl{width:150px;}
+#book-table{table-layout:fixed;width:100%;min-width:0;max-width:100%;}
+#book-table .book-col-ticker{width:28%;}
+#book-table .book-col-status{width:17%;}
+#book-table .book-col-price{width:19%;}
+#book-table .book-col-session{width:14%;}
+#book-table .book-col-pnl{width:22%;}
 #book-table .book-row{height:44px;}
 #book-table .book-k{font-family:var(--font);font-size:var(--fs-xs);color:var(--text-secondary);font-weight:400;}
+@media(min-width:901px){#book-table .book-k{display:none;}}
 #book-table .book-ccy{display:inline-block;margin-inline-start:var(--space-1);padding:0 var(--space-1);border-radius:var(--radius-sm);background:var(--fill-inset);color:var(--text-secondary);font:500 var(--fs-xs)/1.4 var(--font);vertical-align:middle;}
 #book-table .book-ticker-line{display:flex;align-items:center;gap:var(--space-1);}
 #portfolio-review .bd-k {
@@ -3983,9 +3985,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 #book-table .book-name{display:block;font:400 var(--fs-xs)/16px system-ui;color:var(--text-secondary);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;}
 #book-table .book-status{padding-inline:var(--space-1);text-align:center;font:var(--fs-xs)/1.2 system-ui;}
 #book-table .book-status small{display:block;font:400 var(--fs-xs)/1.1 var(--font);}
-#book-table .book-status-full{color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #book-table .book-status-stale{color:var(--warning-ink);}
-#book-table .book-status:has(.book-status-stale) .book-status-full{display:none;}
 @media(max-width:900px){
   #book-table,#book-table tbody{display:block;min-width:0;width:100%;}
   #book-table colgroup,#book-table thead{display:none;}
@@ -3997,13 +3997,12 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   #book-table .book-row > td{position:static;height:auto;padding:0;min-width:0;border:0;}
   #book-table .book-row > .col-ticker{grid-area:1/1/2/4;text-align:left;padding-inline-start:var(--card-inset);}
   #book-table .book-row > .book-status{grid-area:1/4/2/7;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-1);min-height:var(--btn-h-touch);padding-inline-end:var(--card-inset);white-space:normal;text-align:right;}
-  #book-table .book-row > .col-price{grid-area:2/1/3/3;text-align:left;padding-inline-start:var(--card-inset);}
-  #book-table .book-row > .col-session{grid-area:2/3/3/5;text-align:center;}
+  #book-table .book-row > .col-price{grid-area:2/1/3/3;text-align:right;padding-inline-start:var(--card-inset);}
+  #book-table .book-row > .col-session{grid-area:2/3/3/5;text-align:right;align-self:start;}
   #book-table .book-row > .col-pnl{grid-area:2/5/3/7;text-align:right;padding-inline-end:var(--card-inset);}
   #book-table .book-name{max-width:100%;line-height:15px;white-space:nowrap;}
   #book-table .matrix-status{gap:var(--space-1);padding:0 var(--space-1);}
   #book-table .book-status small{display:inline-block;line-height:1.2;}
-  #book-table .book-status-full,#book-table .book-status:has(.book-status-stale) .book-status-full{display:inline-block;overflow:visible;text-overflow:clip;}
   #book-table .book-row .cell-sub{line-height:15px;}
 }
 .table-wrap{scrollbar-width:thin;}
@@ -6224,6 +6223,7 @@ body[data-page] .field { box-shadow: none; }
 
 @media(pointer:coarse){
   #book-heat .bh-c,#book-heat .bh-col-btn{min-height:var(--btn-h-touch);}
+  #book-heat .bh-row:not(.bh-head) .bh-c{min-height:32px;height:32px;}
 }
 
 #book-table .critical{--chip-tone:var(--negative);--tone:var(--negative-ink);}
@@ -6259,6 +6259,9 @@ body[data-page] .field { box-shadow: none; }
 #panel-drill .skeleton i:first-child{width:auto;background:var(--fill-inset);}
 #book-table .book-empty td{height:144px;text-align:center;color:var(--text-secondary);}
 #book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));border-color:var(--border-strong);background:var(--surface-2);}
+#book-sort-menu[data-placement="sheet"]{position:fixed;inset:auto 0 0;z-index:80;width:100%;max-width:none;padding:var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface-2);box-shadow:var(--shadow-float);backdrop-filter:none;}
+#book-sort-menu[data-placement="sheet"]::before{content:"";flex:0 0 auto;width:36px;height:4px;border-radius:999px;background:var(--border-strong);margin:2px auto var(--space-2);}
+.cw-select-scrim{position:fixed;inset:0;z-index:60;background:var(--scrim);}
 
 #book-table .book-row > td:first-child .ticker{line-height:16px;}
 #book-table .book-row{transition:background-color var(--duration-fast),transform var(--duration-press);}
@@ -6272,10 +6275,6 @@ body[data-page] .field { box-shadow: none; }
   #book-table .book-row > .book-status{text-align:right;}
   #book-table .book-empty:not([hidden]){display:grid;}
   #book-table .book-empty td{display:grid;place-items:center;}
-}
-@media(max-width:430px){
-  #book-heat{grid-template-columns:1fr repeat(var(--heat-mobile-cols,4),minmax(var(--btn-h-touch),1fr)) 1.25fr;}
-  #book-heat .bh-s{display:none;}
 }
 .cw-drawer-body .bd-kv{margin-inline:8px;}
 #changes .anomaly.high{background:color-mix(in srgb,var(--negative) var(--tint-wash),var(--fill-inset));}

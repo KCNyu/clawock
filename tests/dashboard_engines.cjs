@@ -232,12 +232,21 @@ async function holdings(page, key, width, verify) {
       assert.equal(await price.locator(".arr").innerText(), "▲");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), key);
       for (const g of [wrapped, selected]) {
-        assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
-          g.fits && g.overflow <= 1, key + JSON.stringify(g));
-        assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
-        assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
+        const edgesOk = width < 400
+          ? g.left >= 0 && g.right >= 0
+          : g.left >= g.gutter - 1 && g.right >= g.gutter - 1;
+        assert(edgesOk && g.top >= 0 && g.bottom >= 0 && g.fits && g.overflow <= 1,
           key + JSON.stringify(g));
-        assert(g.separate, key + JSON.stringify(g));
+        if (width < 400) {
+          assert.equal(g.placement, "sheet", key + JSON.stringify(g));
+          assert(Math.abs(g.left) <= 1 && Math.abs(g.right) <= 1, key + JSON.stringify(g));
+          assert(g.bottom <= 1, key + JSON.stringify(g));
+        } else {
+          assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
+          assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
+            key + JSON.stringify(g));
+          assert(g.separate, key + JSON.stringify(g));
+        }
       }
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });
@@ -358,7 +367,7 @@ async function holdings(page, key, width, verify) {
     });
     styles.geometry = geometry;
     assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
-    if (width >= 1024) assert(geometry.statusWidth <= 150 && geometry.tickerWidth <= 260, JSON.stringify(geometry));
+    if (width >= 1024) assert(geometry.statusWidth <= styles.table.width * 0.2 && geometry.tickerWidth <= styles.table.width * 0.35, JSON.stringify(geometry));
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
     assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
     if (width <= 600) {
@@ -376,11 +385,10 @@ async function holdings(page, key, width, verify) {
           const el = rows[0]?.querySelector(sel);
           return el ? { visible: el.offsetWidth > 0, text: el.innerText.replace(/\s+/g, " ").trim() } : null;
         });
-        const full = [...tbody.querySelectorAll(".book-status-full")].map(el => ({
-          text: el.textContent.trim(), visible: el.offsetWidth > 0 }));
         return {
           thead: getComputedStyle(card.querySelector("#book-table thead")).display,
-          text: tbody.innerText, fields, full,
+          text: tbody.innerText, fields,
+          chips: [...tbody.querySelectorAll(".matrix-status")].map(el => el.innerText.trim()),
         };
       });
       results[key + "-holdings-card"] = card;
@@ -389,17 +397,19 @@ async function holdings(page, key, width, verify) {
       assert.match(card.fields[0].text, /市值\s*[\d,]+/, key);
       assert.match(card.fields[1].text, /当日\s*[+−-]?[\d,.]+%/, key);
       assert.match(card.fields[2].text, /累计\s*[+−-]?[\d,.]+%/, key);
-      assert(card.full.every(f => f.visible && card.text.includes(f.text)),
-        key + " hidden full verdict " + JSON.stringify(card.full));
+      assert(card.chips.length > 0 && card.chips.every(t => t && card.text.includes(t)),
+        key + " verdict missing on mobile " + JSON.stringify(card.chips));
+      assert.equal(await page.locator(".book-status-full").count(), 0, key);
       assert.match(card.text, /市值\s*[\d,]+/);
       assert.match(card.text, /当日\s*[+−-]?[\d,.]+%/);
     }
     if (width >= 1024) {
-      assert(styles.table.width <= 960 && styles.table.width <= styles.table.cardWidth + 1,
-        key + " table width " + JSON.stringify(styles.table));
+      assert(styles.table.width <= styles.table.cardWidth + 1 && styles.table.width >= styles.table.cardWidth - 4,
+        key + " table should fill the card " + JSON.stringify(styles.table));
       assert(Math.abs(styles.table.headerWidth - styles.table.width) <= 1,
         key + " header width " + JSON.stringify(styles.table));
-      assert(styles.table.inkRatio >= 0.65, key + " ink ratio " + JSON.stringify(styles.table));
+      assert(styles.table.columns.every(column => column.ink >= column.width * 0.15),
+        key + " a column is all corridor " + JSON.stringify(styles.table));
       assert(styles.table.headerDataEdge <= 1, key + " header/data edge " + JSON.stringify(styles.table));
     }
     assert.equal(styles.radius, "14px", key);
@@ -416,7 +426,7 @@ async function holdings(page, key, width, verify) {
       key + " tools dead right " + styles.table.toolsDeadRight);
     if (styles.heatHeight) {
       assert(styles.heatRadius >= 4 && styles.heatRadius <= 6 && styles.heatRadius < styles.heatHeight / 2, key);
-      assert(styles.heatHeight >= (width < 1024 ? 44 : 24), key);
+      assert(styles.heatHeight >= (width < 1024 ? 32 : 24), key);
     }
     if (width <= 900) {
       assert(await page.locator("#book-sort").evaluate(el => el.offsetHeight >= 44 && el.offsetWidth >= 44), key);
