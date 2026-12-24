@@ -2405,6 +2405,7 @@ async function testHoldingsAndHeroNeverTruncate(browser, base) {
     await page.evaluate(() => {
       const wrap = document.querySelector("table.book-table").closest(".table-wrap");
       // Force an overflowing wide ledger even with short fixture values.
+      document.querySelector("table.book-table").style.minWidth = "750px";
       wrap.style.maxWidth = "600px";
       wrap.scrollLeft = wrap.scrollWidth;
       wrap.dispatchEvent(new Event("scroll"));
