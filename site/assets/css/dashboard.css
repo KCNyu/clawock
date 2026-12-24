@@ -3736,6 +3736,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
       font-size: var(--fs-xs); overflow-wrap: anywhere; white-space: normal;
     }
     .book-heat .bh-row .bh-c{letter-spacing:-.02em;}
+    #book-heat .bh-col-btn{min-width:0;}
     .book-heat .bh-tk .ticker{font-size:inherit;white-space:normal;}
     .book-heat .bh-s svg{width:100%;}
   }
