@@ -1,39 +1,39 @@
 {
-  "generated_at": "2026-12-23T08:03:40+08:00",
+  "generated_at": "2026-12-24T08:03:25+08:00",
   "source": "eastmoney (Chinese-language info layer)",
   "holdings_news": {
     "00100": {
       "name": "MINIMAX-W",
       "items": [
         {
+          "title": "MINIMAX-W获南向资金连续15天净买入",
+          "digest": "12月23日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为77.75亿港元，净买入金额为3.85亿港元，不仅如此，该股已连续15日出现成交净买入，累计净买入金额为49.53亿港元，其间股价上涨116.53%。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962577778.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "港股收盘｜恒指涨1.63% MINIMAX-W涨超6%",
+          "digest": "大模型走势分化，MINIMAX-W涨超6%，智谱跌约7%。南向资金净卖出超19亿港元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962312767.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "MINIMAX-W获南向资金连续14天净买入",
           "digest": "12月22日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为65.57亿港元，净买入金额为2.61亿港元，不仅如此，该股已连续14日出现成交净买入，累计净买入金额为45.67亿港元，其间股价上涨103.59%。",
           "date": "2026-12-22",
           "url": "https://finance.eastmoney.com/a/202612223961599173.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "MINIMAX-W获南向资金连续13天净买入",
-          "digest": "12月21日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为77.71亿港元，净买入金额为4.30亿港元，不仅如此，该股已连续13日出现成交净买入，累计净买入金额为43.06亿港元，其间股价上涨122.46%。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960438160.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "港股异动 | MINIMAX-W涨超13% 发布金融智能体评测基准",
-          "digest": "受此催化，MINIMAX-W近日大涨，大模型股成为引领恒生科技指数反弹的重要力量。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960143361.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -46,6 +46,18 @@
     "02208": {
       "name": "金风科技",
       "items": [
+        {
+          "title": "摩根大通在金风科技H股的持股比例于12月18日从8.14%降至7.76%",
+          "digest": "香港交易所信息显示，摩根大通在金风科技H股的持股比例于12月18日从8.14%降至7.76%，卖出的平均股价为6.6249港元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962357444.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
         {
           "title": "金风科技：拟回购注销32.40万股限制性股票",
           "digest": "证券日报网讯12月21日，金风科技发布公告称，公司第九届董事会第二十二次会议审议通过了《关于回购注销部分限制性股票的议案》，根据公司《2024年限制性股票激励计划（草案）》等相关规定，鉴于首次授予激励对象中2名已离职，3名激励对象2025年度个人绩效考核不达标，同意回购注销上述人员已获授但尚未解除限售的限制性股票共计",
@@ -69,18 +81,6 @@
             "event_type": "other",
             "impact_direction": "unknown"
           }
-        },
-        {
-          "title": "金风科技：拟回购注销限制性股票并变更公司注册资本及修订《公司章程》",
-          "digest": "证券日报网讯12月21日，金风科技发布公告称，公司于2026年12月21日召开了第九届董事会第二十二次会议，审议通过《关于公司注册资本变更及修订〈公司章程〉的议案》。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960519012.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
         }
       ]
     },
@@ -88,10 +88,10 @@
       "name": "恒生科技ETF",
       "items": [
         {
-          "title": "政策暖风叠加资金回流，恒生科技ETF华泰柏瑞涨超2.97%",
-          "digest": "截至午盘，恒生科技ETF华泰柏瑞（513130）上涨2.97%。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960115531.html",
+          "title": "政策呵护叠加AI叙事催化，恒生科技ETF华泰柏瑞涨超2.03%",
+          "digest": "资金面上，恒生科技ETF华泰柏瑞（513130）已连续8个交易日净流入，累计吸金10.8亿元，持有人户数达44.66万户，日均成交额42.55亿元，是同类ETF中仅有的日均成交额突破40亿元的产品。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962134457.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -100,10 +100,10 @@
           }
         },
         {
-          "title": "高开后回吐部分涨幅，南方基金旗下恒生科技ETF南方(520570)关注南向买盘",
-          "digest": "相关产品：恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。",
-          "date": "2026-12-21",
-          "url": "https://finance.eastmoney.com/a/202612213960031579.html",
+          "title": "港股大涨，恒生科技ETF华安（513580）跟踪指数涨超3%",
+          "digest": "截至12月23日10时49分，恒生互联网ETF华安（159688）跟踪指数上涨3.79%，恒生科技ETF华安（513580）跟踪指数上涨3.2%。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962220881.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -112,10 +112,10 @@
           }
         },
         {
-          "title": "美国AI芯片管制法案获国会通过，南方基金旗下恒生科技ETF南方（520570）关注算力供给变化",
-          "digest": "作为中国核心科技资产工具，恒生科技ETF南方（520570）覆盖互联网、半导体与AI产业链群体，中长期AI化重估配置价值值得关注。恒生科技ETF南方（520570），场外联接基金（A类：020988；C类：020989）。",
-          "date": "2026-12-22",
-          "url": "https://finance.eastmoney.com/a/202612223961235563.html",
+          "title": "数据基础设施催化，南方基金旗下低费率产品恒生科技ETF南方(520570)盘中活跃",
+          "digest": "截至10:00，恒生科技ETF南方（520570）盘中换手1.40%，成交3035.63万元，跟踪恒生科技指数（HSTECH）。截至12月18日，恒生科技ETF南方（520570）最新单日获资金净流入0.08亿元。",
+          "date": "2026-12-23",
+          "url": "https://finance.eastmoney.com/a/202612233962222811.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -169,10 +169,10 @@
   },
   "market_724": [
     {
-      "title": "伊朗军方：将就美在伊拉克袭击伊朗公民事件采取果断且严厉的回击",
-      "digest": "【伊朗军方：将就美在伊拉克袭击伊朗公民事件采取果断且严厉的回击】当地时间12月22日，伊朗伊斯兰革命卫队发表声明，强调将依据“合法自卫权”，针对美国所实施的恐怖行径采取果断且严厉的回击。",
-      "date": "2026-12-23 08:02",
-      "url": "https://finance.eastmoney.com/a/202612233961853371.html",
+      "title": "日韩股市集体高开",
+      "digest": "【日韩股市集体高开】韩国KOSPI指数开盘上涨1.34%；日经225指数高开0.82%。",
+      "date": "2026-12-24 08:01",
+      "url": "https://finance.eastmoney.com/a/202612243962898671.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -181,10 +181,10 @@
       }
     },
     {
-      "title": "日韩股市开盘涨跌不一",
-      "digest": "【日韩股市开盘涨跌不一】韩国KOSPI指数开盘上涨0.53%；日经225指数低开0.28%。",
-      "date": "2026-12-23 08:01",
-      "url": "https://finance.eastmoney.com/a/202612233961853035.html",
+      "title": "今年育儿补贴已发放超过2900万人 明年1月4日开启新一年度申请",
+      "digest": "【今年育儿补贴已发放超过2900万人 明年1月4日开启新一年度申请】记者今天从国家卫生健康委了解到，截至目前，全国31个省（自治区、直辖市）和新疆生产建设兵团发放2026年育儿补贴已超过2900万人。根据安排，育儿补贴信息管理系统将于2027年1月1日至3日进行升级测试，1月4日6时起开放申领。请2024—2027年出",
+      "date": "2026-12-24 08:00",
+      "url": "https://finance.eastmoney.com/a/202612243962893861.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -193,10 +193,10 @@
       }
     },
     {
-      "title": "碧桂园：新增逾期有息债务约0.55亿元",
-      "digest": "【碧桂园：新增逾期有息债务约0.55亿元】12月22日晚间，碧桂园控股有限公司公告称，截至2026年12月17日，发行人及其子公司较2026年12月10日涉及新增标的金额5000万元以上的未决诉讼、仲裁案件1宗，标的金额合计约0.6亿元。截至2026年12月17日，发行人及其子公司较2026年12月10日新增逾期的有息",
-      "date": "2026-12-23 08:00",
-      "url": "https://finance.eastmoney.com/a/202612233961847717.html",
+      "title": "机器人公司也想成为泡泡玛特",
+      "digest": "【机器人公司也想成为泡泡玛特】在迪士尼旗下皮克斯工作室的电影《机器人总动员》中，瓦力这个独自在地球上工作了700多年的机器人，很少使用人类的语言表达自己的情绪。一个歪头的动作、微微抬起的眉毛，配上几声电子音，构成了不少观众对瓦力的记忆。现在，给一个能够听懂人类语言的机器人装上语音系统，让它开口说话，对机器人企业而言，已",
+      "date": "2026-12-24 07:59",
+      "url": "https://finance.eastmoney.com/a/202612233962451156.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -205,10 +205,10 @@
       }
     },
     {
-      "title": "受益超跌修复 多家大模型公司股价回升",
-      "digest": "【受益超跌修复 多家大模型公司股价回升】近一个月来，智谱、稀宇科技（MiniMax）两家大模型公司的股价均大幅反弹。业内人士认为，本轮上涨既有超跌修复等市场因素，也有新模型超预期、国产算力适配等技术因素。",
-      "date": "2026-12-23 07:59",
-      "url": "https://finance.eastmoney.com/a/202612233961615429.html",
+      "title": "数据安全风险抬头 防控从“存储传输”向“计算环节”延伸",
+      "digest": "【数据安全风险抬头 防控从“存储传输”向“计算环节”延伸】AI应用正由简单对话向真实业务任务延伸，数据持续参与模型推理、知识检索和工具调用，数据安全的重心也由存储、传输进一步延伸至计算环节。公安部网安局通报2026年AI（人工智能）大模型监督检查情况。此次监督检查发现，超六成企业在训练数据来源、标注、使用等环节存在问题",
+      "date": "2026-12-24 07:58",
+      "url": "https://finance.eastmoney.com/a/202612233962507361.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -217,10 +217,10 @@
       }
     },
     {
-      "title": "网宿科技：网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战",
-      "digest": "【网宿科技：网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战】网宿科技12月22日在机构调研时表示，AI普及带来新挑战、出现新场景，网宿安全从边缘安全平台升级到边缘AI原生安全平台，来应对新挑战。一方面，使用AI提高公司自身安全对抗能力和运营效率；另外，发布LLM WAF、UAG（Unified AI G",
-      "date": "2026-12-23 07:59",
-      "url": "https://finance.eastmoney.com/a/202612233961843967.html",
+      "title": "油气替代不是一退了之",
+      "digest": "【油气替代不是一退了之】应当厘清的是，倡导替代不等于否定石油的价值。石油依旧是我国至关重要的能源资源与基础化工原料，在终端能源消费中占据重要位置，航空、航运、基础化工原料制造等不少领域，短期内并不具备完全替代的现实条件。推进油气替代，不是要走“去石油化”的路子，而是打破能源供给对单一路径的依赖。面对复杂多变的外部环境，",
+      "date": "2026-12-24 07:55",
+      "url": "https://finance.eastmoney.com/a/202612243962700632.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -229,10 +229,10 @@
       }
     },
     {
-      "title": "日本央行一委员表示条件允许时应再次加息利率目前处于估测的中性利率区间内",
-      "digest": "日本央行发布10月政策会议纪要显示，一位委员表示条件允许时应再次加息。利率目前处于估测的中性利率区间内。",
-      "date": "2026-12-23 07:58",
-      "url": "https://forex.eastmoney.com/a/202612233961838293.html",
+      "title": "巴西国家石油公司与EDF Power Solutions签署协议，将共同建设一座风电场",
+      "digest": "【巴西国家石油公司与EDF Power Solutions签署协议，将共同建设一座风电场】当地时间12月23日，巴西国家石油公司（Petrobras）与EDF Power Solutions签署了一项协议，将在巴西巴伊亚州（Bahia）建设一座风电场。该项目预计投资额为12亿雷亚尔（约合2.12亿美元）。",
+      "date": "2026-12-24 07:54",
+      "url": "https://finance.eastmoney.com/a/202612243962872097.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",

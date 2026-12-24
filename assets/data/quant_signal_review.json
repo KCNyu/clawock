@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-23",
-  "days_logged": 141,
+  "as_of": "2026-12-24",
+  "days_logged": 142,
   "unlock_rule": "cluster_ci_entirely_above_or_below_50pct",
   "frozen_feed_excluded": 50,
   "closed_market_rows_excluded": 7,
@@ -19,45 +19,45 @@
       "reverse_edge_significant": false,
       "sample_sufficient": false,
       "min_n": 20,
-      "non_overlap_cap": 268,
+      "non_overlap_cap": 270,
       "decision_direction": null,
       "usable": false,
       "note": "样本 < 20，方向结论不入决策（#934 与文档承诺对齐）"
     },
     "trend_off_avoid": {
-      "n_events": 814,
-      "n_dates": 133,
+      "n_events": 821,
+      "n_dates": 134,
       "n_tickers": 11,
-      "hit_rate": 0.593,
+      "hit_rate": 0.59,
       "ci95": [
-        0.513,
-        0.665
+        0.501,
+        0.66
       ],
       "ci_method": "date_ticker_two_way_cluster_bootstrap",
       "edge_significant": true,
       "reverse_edge_significant": false,
       "sample_sufficient": true,
       "min_n": 20,
-      "non_overlap_cap": 286,
+      "non_overlap_cap": 297,
       "decision_direction": "original",
       "usable": true,
       "note": ""
     },
     "rsi_oversold_bounce": {
-      "n_events": 102,
-      "n_dates": 50,
+      "n_events": 103,
+      "n_dates": 51,
       "n_tickers": 10,
-      "hit_rate": 0.647,
+      "hit_rate": 0.65,
       "ci95": [
-        0.409,
-        0.896
+        0.418,
+        0.897
       ],
       "ci_method": "date_ticker_two_way_cluster_bootstrap",
       "edge_significant": false,
       "reverse_edge_significant": false,
       "sample_sufficient": true,
       "min_n": 20,
-      "non_overlap_cap": 260,
+      "non_overlap_cap": 270,
       "decision_direction": null,
       "usable": false,
       "note": "聚类 CI 跨 50%，方向结论不入决策"
@@ -76,7 +76,7 @@
       "reverse_edge_significant": false,
       "sample_sufficient": false,
       "min_n": 20,
-      "non_overlap_cap": 104,
+      "non_overlap_cap": 108,
       "decision_direction": null,
       "usable": false,
       "note": "样本 < 20，方向结论不入决策（#934 与文档承诺对齐）"
@@ -95,31 +95,31 @@
       "reverse_edge_significant": false,
       "sample_sufficient": true,
       "min_n": 20,
-      "non_overlap_cap": 234,
+      "non_overlap_cap": 243,
       "decision_direction": null,
       "usable": false,
       "note": "聚类 CI 跨 50%，方向结论不入决策"
     },
     "stop_breach_continue": {
-      "n_events": 671,
-      "n_dates": 121,
+      "n_events": 672,
+      "n_dates": 122,
       "n_tickers": 12,
-      "hit_rate": 0.58,
+      "hit_rate": 0.579,
       "ci95": [
         0.492,
-        0.656
+        0.657
       ],
       "ci_method": "date_ticker_two_way_cluster_bootstrap",
       "edge_significant": false,
       "reverse_edge_significant": false,
       "sample_sufficient": true,
       "min_n": 20,
-      "non_overlap_cap": 312,
+      "non_overlap_cap": 324,
       "decision_direction": null,
       "usable": false,
       "note": "聚类 CI 跨 50%，方向结论不入决策"
     }
   },
-  "summary": "trend_off_avoid 原向 59%[51–66](events=814, dates=133, tickers=11)",
+  "summary": "trend_off_avoid 原向 59%[50–66](events=821, dates=134, tickers=11)",
   "discipline": "自迭代规则：公开 n_events/n_dates/n_tickers；date×ticker 双向聚类 CI 跨 50% 不入决策；只有反向 CI 整体低于 50% 才允许反向解读。driven_by=technical 的整体战绩以 dashboard 的实时 decision_metrics.by_driver.technical 为准，不使用固定百分比。"
 }
