@@ -6258,8 +6258,7 @@ body[data-page] .field { box-shadow: none; }
 #panel-drill .skeleton i{height:48px;margin-inline:16px;border-radius:var(--radius-sm);}
 #panel-drill .skeleton i:first-child{width:auto;background:var(--fill-inset);}
 #book-table .book-empty td{height:144px;text-align:center;color:var(--text-secondary);}
-#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));border-color:var(--border-strong);}
-#book-sort-menu[data-placement="sheet"]{position:fixed;left:var(--gutter);right:var(--gutter);top:auto;bottom:var(--space-4);width:auto;min-width:0;max-width:none;max-height:min(60dvh,360px);transform-origin:bottom center;}
+#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));border-color:var(--border-strong);background:var(--surface-2);}
 
 #book-table .book-row > td:first-child .ticker{line-height:16px;}
 #book-table .book-row{transition:background-color var(--duration-fast),transform var(--duration-press);}

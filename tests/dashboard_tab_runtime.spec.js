@@ -6136,7 +6136,8 @@ async function testBookSortCustomSelectAndNativeControlAudit(browser, base) {
   await mpage.waitForTimeout(220);
   assert.equal(await mpage.locator("#book-table").evaluate(el => el.closest(".table-wrap").getBoundingClientRect().top),
     wrapTopMobile, "opening the mobile sort sheet must not reflow the page");
-  assert.equal(await mpage.locator("#book-sort-menu").getAttribute("data-placement"), "sheet");
+  const mobilePlacement = await mpage.locator("#book-sort-menu").getAttribute("data-placement");
+  assert(["top", "bottom"].includes(mobilePlacement), `mobile sort menu must float from its trigger: ${mobilePlacement}`);
   const mOptBox = await mpage.locator("#book-sort-menu .cw-select-opt").first().boundingBox();
   assert(mOptBox && mOptBox.height >= 44, `mobile #book-sort option must be >=44px finger target, got ${mOptBox?.height}`);
   const mMenuRight = await mpage.locator("#book-sort-menu").boundingBox();
@@ -6354,6 +6355,14 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert(/^需处理 · \d+\/\d+$/.test(active.text) || active.text === "需处理 · 风控数据不可用",
       `${label}: active filter result is not the structured count: ${JSON.stringify(active)}`);
     assert.equal(active.title, "", label);
+    const heatAfterFilter = await page.evaluate(() => ({
+      table: [...document.querySelectorAll("#book-table tbody tr.book-row")]
+        .filter(tr => tr.getBoundingClientRect().height > 1).map(tr => tr.dataset.ticker),
+      heat: [...document.querySelectorAll("#book-heat .bh-row:not(.bh-head)")]
+        .map(row => row.querySelector(".bh-tk")?.textContent?.trim() || "").filter(Boolean),
+    }));
+    assert(heatAfterFilter.heat.every(t => heatAfterFilter.table.includes(t)),
+      `${label}: the heat map still lists filtered-out holdings: ${JSON.stringify(heatAfterFilter)}`);
     await page.locator('#book-filters [data-filter="all"]').click();
     const all = await page.evaluate(() => {
       const result = document.getElementById("book-result");

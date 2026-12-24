@@ -234,17 +234,10 @@ async function holdings(page, key, width, verify) {
       for (const g of [wrapped, selected]) {
         assert(g.left >= g.gutter - 1 && g.right >= g.gutter - 1 && g.top >= 0 && g.bottom >= 0 &&
           g.fits && g.overflow <= 1, key + JSON.stringify(g));
-        if (width < 400) {
-          assert.equal(g.placement, "sheet", key + JSON.stringify(g));
-          assert(Math.abs(g.left - g.gutter) <= 1 && Math.abs(g.right - g.gutter) <= 1,
-            key + JSON.stringify(g));
-          assert(g.bottom <= g.gutter + 8, key + JSON.stringify(g));
-        } else {
-          assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
-          assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
-            key + JSON.stringify(g));
-          assert(g.separate, key + JSON.stringify(g));
-        }
+        assert(["top", "bottom"].includes(g.placement), key + JSON.stringify(g));
+        assert(Math.abs(g.anchorGap) <= 1 && g.width >= 140 && g.width <= 200,
+          key + JSON.stringify(g));
+        assert(g.separate, key + JSON.stringify(g));
       }
       // Force a short scrollport even when all options fit at the native height.
       await menu.evaluate(el => { el.style.height = "112px"; });

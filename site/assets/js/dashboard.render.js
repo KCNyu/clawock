@@ -1720,6 +1720,11 @@
     }).filter(Boolean);
 
     const meta = document.getElementById("book-heat-meta");
+    if (!order.length) {
+      el.innerHTML = '<div class="empty-state">当前筛选下没有持仓</div>';
+      if (meta) meta.textContent = "";
+      return;
+    }
     if (!cells.length) {
       el.innerHTML = '<div class="empty-state">历史报价不足 · <a href="assets/data/dashboard.json">数据来源</a></div>';
       if (meta) meta.textContent = "";
@@ -2006,12 +2011,14 @@
       }
       const apply = () => {
         let count = 0;
+        const visibleRows = [];
         tbody.querySelectorAll(".book-row").forEach((row, i) => {
           const { h, e } = rows[i];
           const match = matchOf(h, e, filter.value);
           row.hidden = !match;
-          if (match) count++;
+          if (match) { count++; visibleRows.push({ h, e }); }
         });
+        renderBookHeat(visibleRows);
         empty.hidden = count > 0;
         const result = document.getElementById("book-result");
         const warning = filter.value === "alert" && rows.length && !rows[0].e.computed;
@@ -2027,9 +2034,10 @@
       };
       filter.onchange = apply;
       apply();
+    } else {
+      renderBookHeat(rows);
     }
     if (document.getElementById("today-action-card")) indexBookEvents(tbody);
-    renderBookHeat(rows);
 
     const note = document.getElementById("book-note");
     if (note) {

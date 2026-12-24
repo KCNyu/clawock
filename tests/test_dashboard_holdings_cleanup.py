@@ -110,16 +110,14 @@ def test_sort_menu_floats_without_reflowing_and_trigger_has_a_closed_border():
     assert "--sort-space" not in CSS and "--sort-space" not in UI and "sort-space" not in RENDER
     assert "padding-top:var(--sort-space" not in CSS
     assert "#book-card{position:relative;}" in CSS
-    assert "#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));border-color:var(--border-strong);}" in CSS
-    sheet = CSS.split('#book-sort-menu[data-placement="sheet"]{', 1)[1].split("}", 1)[0]
-    for token in ("position:fixed", "left:var(--gutter)", "right:var(--gutter)", "top:auto",
-                  "bottom:var(--space-4)", "min-width:0", "transform-origin:bottom center"):
-        assert token in sheet, token
+    assert ("#book-sort-menu{width:auto;min-width:140px;max-width:min(200px,calc(100vw - 2 * var(--gutter)));"
+            "border-color:var(--border-strong);background:var(--surface-2);}") in CSS
+    assert 'data-placement="sheet"' not in CSS and 'data-placement="sheet"' not in UI
+    assert "min(60dvh, 360px)" not in UI
     assert "#book-sort-menu { width:100vw; }" not in CSS and "@media(max-width:600px){ #book-sort-menu" not in CSS
     assert ".overview-jump, #book-sort, .mkt-seg-btn" not in CSS
     assert "#book-sort { min-height: var(--btn-h-touch); box-shadow: none; }" in CSS
-    assert 'window.matchMedia("(max-width: 600px)").matches' in UI
-    assert 'menu.dataset.placement = "sheet"' in UI
+    assert 'menu.dataset.placement = placeAbove ? "top" : "bottom"' in UI
     assert 'document.querySelectorAll(".table-wrap").forEach' in UI
     assert "#book-card .has-more {" in CSS
     assert "mask-image:linear-gradient(90deg,transparent,#000 0,#000 calc(100% - var(--end,0px)),transparent);" in CSS

@@ -1908,11 +1908,6 @@
         menu.style.removeProperty("right");
         menu.style.removeProperty("maxWidth");
         menu.style.removeProperty("minWidth");
-        if (isBook && window.matchMedia("(max-width: 600px)").matches) {
-          menu.style.maxHeight = "min(60dvh, 360px)";
-          menu.dataset.placement = "sheet";
-          return;
-        }
         const above = r.top - Math.max(bounds.top, panel?.top || 0, bar?.bottom || 0) - 6;
         const below = Math.min(bounds.bottom, panel?.bottom ?? Infinity) - r.bottom - 6;
         alignFloat(menu, r, bounds);
