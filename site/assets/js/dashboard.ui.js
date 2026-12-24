@@ -1165,11 +1165,12 @@
       el.addEventListener("focus", _warmDetailPath, { once: true, passive: true });
     });
     // Safely after the 600ms eagerDetail perf window, warm the detail path so
-    // the first tab switch is instant.
+    // the first tab switch is instant. A slow runner can observe readiness well
+    // after the paint; leave room so the warmup never lands inside that window.
     setTimeout(() => {
       if ("requestIdleCallback" in window) requestIdleCallback(_warmDetailPath, { timeout: 1500 });
       else _warmDetailPath();
-    }, 780);
+    }, 2000);
   }
 
   function _formatRelative(iso) {
