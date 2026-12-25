@@ -42,8 +42,8 @@
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
 | R-24 | 卡内块（well / 表头 / inset）用 `--fill-inset` + 1px `--border-subtle` + `--radius-sm` | 见左 | 卡内分组 | 用状态色 tint 做卡内块底 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` |
 | R-25 | 阴影只有 4 档 | `--shadow-card`（none）、`--elev-1`（抬升块）、`--elev-2`（焦点块）、`--shadow-float`（浮层）；顶栏 `--shadow-topbar`；控件 `--btn-shadow` | 见左 | `--elev-1` 与 `--elev-2` 与 `--elev-inset` 在同一元素混用；自造 box-shadow | GATE(C-10) |
-| R-26 | 抬升块只允许在 Overview 首屏且不超过 6 块 | `.verdict-deck .deck-card`、`.latest-brief-card`、`.overview-strip-cell`、`.hero-rail-cell` | Overview | 其它五页任何元素用 `--elev-1/2` | GATE(C-11) |
-| R-27 | 侧边状态色条（3px rail）只允许在 Overview 的 4 类焦点块 | 同 R-26 白名单 | Overview | Risk `#guardrail-list .risk-alert.is-elev`、其它任何块 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
+| R-26 | **全站无阴影透明纸面**：主阅读块不套外卡框、不使用 `--elev-1/2` 抬升阴影 | 透明画布（`background: transparent`、`border-radius: 0`、`box-shadow: none`），续块以单条 1px `--border-subtle` 发丝线分隔 | 六页（Overview 及 Holdings/Risk/Signals/Plan/Reflect） | 任何内容块使用 `--elev-1/2` 投影或外卡框 | GATE(C-11) |
+| R-27 | **2px 渐隐左轨**（`::before`，`width: 2px`、`--rail-accent` / `--rail-negative`）仅用于主阅读纸面锚定 | Overview `.hero-deck`、`.verdict-deck .deck-card`（硬闸用 `--rail-negative`），以及其余五页首块 `.book-group` / `.section-group` | 六页主纸面首块与 Overview 判定牌 | Risk `#guardrail-list .risk-alert.is-elev` 等普通行/列表项用侧边色条表达状态 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
 
 ### 2.3 描边与圆角（R-30…R-34）
 
@@ -90,14 +90,14 @@
 | R-60 | **按钮三型**：primary（填充 `--accent-soft` + `--accent-ink` 文字、无阴影）、secondary（`--surface-2` + 1px `--border-strong`）、ghost（无底无框，hover 才出 `--glass-track`） | 高 30（sm 26 / lg 34）；圆角 `--radius` 10；左右内边距 `--btn-pad-x` 6 | 全部 button | 第四种形态（自造底色/边框/阴影组合） | EXIST `test_dashboard_control_hierarchy` + GATE(C-24) |
 | R-61 | 每视图最多 1 个 primary | Overview 的「查看计划」是唯一 primary | 六页 | 同页两个同权重填充按钮 | GATE(C-25) |
 | R-62 | **卡片不是按钮**：可点击卡片（如 76px 高的 `add-chip`）用 `--radius` 10 + 1px `--border-subtle` + 无阴影，且不带 `.btn` 语义 | 见左 | 卡片式控件 | 76px 元素当按钮（无 44px 命中语义） | GATE(C-26) |
-| R-63 | **分段控件唯一形态**：胶囊 999 + 轨道 `--fill-inset` + 选中 `--glass-lens` + `--selected-ink` + 高 30（筛选 chip 不属本型，归 R-64） | `.mkt-seg`、`.dm-seg`、`.deck-dots`、`.expo-seg`、`.review-switch`、`.equity-tools` 归一 | 全部分段/切换控件（不含 `.filter-tab`） | 6 套各自实现、44px 与 30px 混用；把筛选 chip 改造成分段控件 | GATE(C-27) |
-| R-64 | **筛选 chip 与分段控件区分**：筛选 chip 是独立药丸（999px、**无轨道容器底色/圆角/内边距**）；分段控件是容器内选中项。Holdings 不再使用筛选 chip；其显示范围收敛为卡片头单个浮层单选（全部持仓 / 需处理），浮层形态按 R-117/R-118。其余视图仍使用 `.filter-tab` 独立药丸、**不用**分段控件形态。未选中 chip 有可辨按钮底（极弱底或细边），选中 chip 用 `--glass-lens` + `--selected-ink`，`.n` 与标签同字号且未选中不贴对比度下限 | 视觉高 30 + 命中 44；字号 `--fs-sm`（`.n` 同级）；圆角 999；剩余 `.filter-tab` 跨页一致 | `.filter-tab`（Risk/decimap/briefs 及其它筛选 chip；不含 Holdings 浮层菜单） | 轨道底色/圆角/内边距；Holdings 缩回筛选 chip 行；Holdings 44px 与 Risk 30px 并存；12px chip 字号；手搓 17% accent 选中底替代 `--glass-lens`+`--selected-ink`；靠轨道底色暴露 30px 药丸外的透明边框 | GATE(C-28) |
+| R-63 | **分段控件唯一形态**：统一收敛为 `.seg` / `.seg-btn`，胶囊 999 + 轨道 `--fill-inset` + 选中 `--glass-lens` + `--selected-ink` + 高 30（筛选 chip 不属本型，归 R-64） | `.seg` / `.seg-btn` 归一（覆盖桌面 Holdings `#book-view-seg`、Reflect `.review-switch` / `#traces-sub-switch`、市场/周期/分类/反方切换，取代历史 `.mkt-seg` / `.dm-seg`）；`.deck-dots` 共用胶囊轨道 | 全部分段/切换控件（不含 `.filter-tab`） | 多套各自实现、44px 与 30px 混用；把筛选 chip 改造成分段控件 | GATE(C-27) |
+| R-64 | **筛选 chip 与分段控件区分**：筛选 chip 是独立药丸（999px、**无轨道容器底色/圆角/内边距**）；分段控件是容器内选中项。Holdings 不再使用筛选 chip；其显示范围收敛为卡片头双端单选（桌面 ≥901px 分段控件 `#book-view-seg`、手机 ≤900px 单个浮层 `#book-view`，全部持仓 / 需处理），浮层形态按 R-117/R-118。其余视图仍使用 `.filter-tab` 独立药丸、**不用**分段控件形态。未选中 chip 有可辨按钮底（极弱底或细边），选中 chip 用 `--glass-lens` + `--selected-ink`，`.n` 与标签同字号且未选中不贴对比度下限 | 视觉高 30 + 命中 44；字号 `--fs-sm`（`.n` 同级）；圆角 999；剩余 `.filter-tab` 跨页一致 | `.filter-tab`（Risk/decimap/briefs 及其它筛选 chip；不含 Holdings 切换器） | 轨道底色/圆角/内边距；Holdings 缩回筛选 chip 行；Holdings 44px 与 Risk 30px 并存；12px chip 字号；手搓 17% accent 选中底替代 `--glass-lens`+`--selected-ink`；靠轨道底色暴露 30px 药丸外的透明边框 | GATE(C-28) |
 | R-65 | **静态标签（chip/tag/badge）唯一形态**：`--radius-sm` 6、无描边、底 `--tint-soft`、字 `-ink`、字号 `--fs-xs`、高 20–24 | `.infl-chip`、`.infl-tag`、`.infl-who`、`.tier`、`.outcome`、`.mkt-chip`、`.risk-age`、`.tr-chip`、`.dbt-lbl`、`.bear-lbl` 归一 | 全部标签 | 6 种圆角（0/3/4/6/10/999）并存 | GATE(C-29) |
 | R-66 | 状态点唯一形态 | 直径 7 实心；**仅「限位突破」用 7px 环**；禁止 18px 大点（现存 `.risk-alert.is-elev .icon` 18px 与 7px 混用） | 全部状态标记 | 实心 7px / 实心 18px / 18px 环 三形态并存 | GATE(C-30) |
 | R-67 | 表单控件 | 高 30、圆角 10、底 `--field-bg`、描边 `--border-strong`、focus `--focus-ring` | 全部 input/select | 描边用 `--control-border`（与按钮描边不同色） | EXIST `test_native_controls_audit_contracts` + R-30 |
 | R-68 | 表格 | 表头 `--fs-xs`/`--text-secondary`、粘性表头底 `--fill-inset`、表头底线 1px `--border-subtle`、行分隔 1px `--border-subtle`、数值右对齐等宽 | 全部表格 | 同页表头两种样式；表头底线用 `--border-strong` 压过行线 | 评审 + GATE(C-31) |
 | R-69 | 顶部视图 tab | 文字 + 2px 下划线 `--accent`（或 `--accent-ink` 文字 + 下划线），高 30，触控 44 | `.tabs .tab-btn` | 玻璃透镜 + 内阴影 + 底部色带三种信号叠加 | GATE(C-32) |
-| R-70 | 卡片 | 底 `--surface-1`、无描边、圆角 `--radius-lg` 14、内距 `--space-5` `--card-inset`、**无阴影**（除 R-26 的 Overview 抬升块）；分隔靠底色与间距（R-120） | 全部 `.card`、`.section-group`、`.book-group` | 卡内再放带描边的卡（卡套卡）；卡片叠加外框线或描边+阴影 | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33/C-51) |
+| R-70 | 主阅读纸面容器 | 透明画布（`background: transparent`）、无外卡框、圆角 0、内距 `--space-5` `--card-inset`、**无阴影**；顶层续块用单条 1px `--border-subtle` 发丝线分隔，首块用 2px 渐隐左轨锚定（R-26/R-27/R-120） | 全部 `.card`、`.section-group`、`.book-group` | 套外卡框、叠加投影或卡套卡 | EXIST `test_nothing_rounded_is_painted_the_colour_of_the_card_it_sits_on` + GATE(C-33/C-51) |
 
 ### 2.7 图表（R-75…R-81）
 
@@ -197,9 +197,9 @@
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
 | R-117 | **浮层唯一形态**：菜单/浮层统一为锚定触发器的玻璃 popover（`--glass-float` + `backdrop-filter: blur(10px) saturate(140%)` + 1px `--border-strong` + `--radius-float` + `--shadow-float`）；桌面与窄屏使用同一形态并锚定触发按钮（顶栏 `top: calc(100% + 8px)`、卡片 `top: calc(100% + 10px)`、右对齐，见 R-119）；不得改为底部 sheet，不加 scrim，不锁页面滚动 | 宽 `max-content`、`min-width: 140px`、`max-width: min(220px, calc(100dvw - 2 * var(--gutter)))`，`max-height: min(60dvh, 380px)`，选项高 `--btn-h-touch`(44)；不越视口 | 全部浮层菜单（站点切换器、Holdings 显示范围等） | `data-placement="sheet"`、`position:fixed; inset:auto 0 0` 底部吸附、`.cw-select-scrim`/`.site-menu-scrim` 或其它遮罩、滚动锁定、只在窄屏换菜单语言、多条硬编码 width | GATE(C-48/C-52) + C-42 |
-| R-118 | **卡片头最多一个浮层触发器**：触发器 = `btn--secondary`（`--surface-2` + 1px `--border-strong`）+ 12px chevron（展开旋转 180°）；展开态 `--glass-lens` + `--accent-ink`；浮层内当前项 `--glass-lens` + accent ✓ + `aria-selected`；仅列排序生效时卡片头可另出现一个 ghost「恢复默认排序」动作，不新增第二个浮层 | 见左；触发器与选项触控命中 44px；`aria-haspopup`/`aria-controls`/`listbox`/`option`/`aria-selected` | 全部卡片头（Holdings 等） | 同一卡片头并存多套筛选 chip/排序浮层触发器；把默认排序伪装成菜单项；打开菜单无选中态 | GATE(C-49) |
+| R-118 | **卡片头最多一个浮层触发器**：触发器 = `btn--secondary`（`--surface-2` + 1px `--border-strong`）+ 12px chevron（展开旋转 180°）；展开态 `--glass-lens` + `--accent-ink`；浮层内当前项 `--glass-lens` + accent ✓ + `aria-selected`；Holdings 卡片头按断点互斥展示——桌面 ≥901px 使用 `.seg` 分段控件 `#book-view-seg`、手机 ≤900px 使用单一浮层 `#book-view`；仅列排序生效时卡片头可另出现一个 ghost「恢复默认排序」动作，不新增第二个浮层 | 见左；触发器与选项触控命中 44px；`aria-haspopup`/`aria-controls`/`listbox`/`option`/`aria-selected`；桌面 `#book-view-seg` 遵循 R-63 | 全部卡片头（Holdings 等） | 同一卡片头并存多套筛选 chip/排序浮层触发器或同时露出桌面分段与手机浮层；把默认排序伪装成菜单项；打开菜单无选中态 | GATE(C-49) |
 | R-119 | **浮层垂直锚定**：顶栏浮层与卡片浮层共用同一垂直锚定规则，`top: calc(100% + 8~10px)`；窄屏顶栏浮层同样 8px 并覆盖 tab 条；禁止用固定像素偏移规避其它层（如 `calc(100% + 52px)`）或 `calc(100dvh - N)` 硬编码高度；`max-height: min(60dvh, 380px)`；JS `alignFloat` 以 visualViewport 兜底 | 间隙 4–12px（顶栏 8px、Holdings 10px），右对齐，不越视口 | 全部浮层菜单（顶栏站点切换器、Holdings 显示范围） | `calc(100% + 52px)`、`calc(100dvh - 102px)`、`position:fixed` 规避、用固定偏移让开 tab 条 | GATE(C-50) |
-| R-120 | **描边预算**：同一视觉单元内分隔手段 ≤1 种——线 / 底色 / 阴影三者不叠加；内容卡改用底色与间距分层，不再叠 `--card-border` 外框；Holdings 子区块不再用顶线强调已有标题；表头底线降为 `--border-subtle`（不得比行线 `--border-strong`）；行线保留 | 见左 | 全部卡片/表格 | 卡片同时有 border 与 box-shadow；同一层级叠线与阴影；表头线比行线更深 | GATE(C-51) + C-14/C-33 |
+| R-120 | **描边预算**：同一视觉单元内分隔手段 ≤1 种——线 / 底色 / 阴影三者不叠加；主阅读纸面采用透明画布与单条 1px `--border-subtle` 发丝线分层，不再叠外卡框或阴影；Holdings 子区块不再用顶线强调已有标题；表头底线降为 `--border-subtle`（不得比行线 `--border-strong`）；行线保留 | 见左 | 全部阅读块/表格 | 容器同时有 border 与 box-shadow；同一层级叠线与阴影；表头线比行线更深 | GATE(C-51) + C-14/C-33 |
 | R-121 | **浮层入场动画**：浮层只播一次 `site-menu-in`；`details[data-opening]` 的通用入场不作用于 `.site-menu-panel`；只做 opacity + `translateY(-4px)`，禁止 `scale` 缩放导致边缘漂移；`prefers-reduced-motion: reduce` 下 `animation:none` | 纯位移，`transform-origin: top right` 保留 | 全部 `.site-menu-panel` | 双动画叠加；`scale(.97)` 或其它缩放漂移；reduced-motion 下仍播动画 | EXIST 静态门禁（无 scale、单次动画、reduced-motion 覆盖） |
 
 ---
@@ -218,8 +218,8 @@
 | C-08 | 内容面 token 解析后 alpha = 1（不含 `--glass-topbar`/`--glass-float`） |
 | C-09 | `backdrop-filter` 只允许出现在顶栏/菜单浮层/抽屉提示三类选择器上 |
 | C-10 | `box-shadow` 取值只能来自 {none, `--shadow-card`, `--elev-1`, `--elev-2`, `--shadow-float`, `--shadow-topbar`, `--btn-shadow`} 及 4 个允许的焦点环 |
-| C-11 | `--elev-1`/`--elev-2` 只允许出现在 Overview 抬升白名单选择器上 |
-| C-12 | 侧边状态色轨只允许出现在 Overview 白名单选择器上（扩展现有 `test_no_block_carries_its_state_on_a_side_stripe`） |
+| C-11 | 全站主内容块不使用 `--elev-1`/`--elev-2` 投影，采用无阴影透明纸面 + 发丝线分隔 |
+| C-12 | 2px 渐隐左轨只允许出现在主阅读纸面首块与 Overview 判定牌上，普通行/列表项不得用侧边色条表达状态（扩展现有 `test_no_block_carries_its_state_on_a_side_stripe`） |
 | C-13 | 1px 描边只允许 `--card-border`/`--border-subtle`/`--border-strong` 三种取值 |
 | C-14 | 同一元素不得同时有描边 + 阴影 + 内高光 |
 | C-15 | 圆角取值集合 ⊆ {6,10,12,14,999px,50%,inherit,calc(--radius - 2px)} |
@@ -256,9 +256,9 @@
 | C-46 | 热力图色阶按全量持仓计算，筛选前后图例满量程不变 |
 | C-47 | 桌面单元格无行内重复标签；窄档保留标签且同行数值列对齐一致 |
 | C-48 | 全站 HTML/CSS/JS 不存在 `data-placement="sheet"`、`dataset.placement` 底部 sheet 分支、`.cw-select-scrim` 等底部 sheet/scrim 实现；浮层不锁滚动 |
-| C-49 | 同一 `.card-head` 最多 1 个 `.site-menu` 浮层触发器；Holdings 卡片头仅保留「全部持仓 / 需处理」一个触发器（列排序生效时另有一个 ghost 恢复默认排序按钮） |
+| C-49 | 同一 `.card-head` 最多 1 个 `.site-menu` 浮层触发器；Holdings 卡片头在桌面 ≥901px 使用分段控件 `#book-view-seg`、在手机 ≤900px 使用浮层触发器 `#book-view` 切换「全部持仓 / 需处理」（两者按断点互斥显示；列排序生效时另有一个 ghost 恢复默认排序按钮） |
 | C-50 | 全部宽度下浮层相对触发器底缘的垂直间隙 ∈ [4,12]px（顶栏 8px、Holdings 10px）；窄屏顶栏浮层覆盖 tab 条；CSS 不存在 `calc(100% + 52px)` 与 `calc(100dvh - 102px)`，全站不存在 `.site-menu-scrim` |
-| C-51 | 卡片容器不得同时有 border 与 box-shadow（R-31 二选一/皆无）；内容卡按 R-70/R-120 无描边无阴影、靠底色与间距分层；`.card`/`.section-group`/`.book-group` 不叠加外框线；`.hds-pill` 不叠描边 |
+| C-51 | 容器不得同时有 border 与 box-shadow（R-31 二选一/皆无）；主阅读容器 `.card`/`.section-group`/`.book-group` 按 R-26/R-70/R-120 采用透明纸面、无阴影、无外卡框、续块单条 1px 发丝线；`.hds-pill` 不叠描边 |
 | C-52 | `.site-menu-panel` 只保留一条 `width` 规则（`width: max-content` + `min-width: 140px` + `max-width: min(220px, calc(100dvw - 2 * var(--gutter)))`），其余宽度由 `alignFloat` 兜底 |
 
 ---

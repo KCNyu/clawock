@@ -157,7 +157,7 @@
   // =========================================================
   const isDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
   const THEME_CSS_KEYS = [
-    "--accent", "--accent-soft", "--accent-halo", "--accent-strong", "--border-strong", "--border-subtle", "--focus",
+    "--accent", "--accent-soft", "--accent-halo", "--accent-strong", "--bg", "--border-strong", "--border-subtle", "--focus",
     "--font", "--mono", "--negative", "--neutral", "--overlay", "--positive",
     "--shade-2", "--shade-4", "--surface-1", "--text-primary", "--text-secondary",
     "--text-tertiary", "--warning",
