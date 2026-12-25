@@ -477,7 +477,7 @@ layout: null
       </div>
     </div>
 
-    <details class="reading-fold" id="changes"><summary>异动 · 加仓 · 模拟</summary>
+    <details class="reading-fold" id="changes"><summary>异动 · 加仓 · 模拟 <span class="fold-meta muted" id="changes-summary-meta"></span></summary>
       <div class="reading-section" id="today-action-card">
           <div class="card-head"><h3>今日异动</h3></div>
           <div class="sub-block" id="movers-card">
@@ -796,9 +796,15 @@ layout: null
       </div>
     </div>
 
-    <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面</summary>
+    <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面 <span class="fold-meta muted" id="market-tape-meta"></span></summary>
       <div class="section-group desktop-wide" id="tape-card">
-      <div class="card-head"><h3>盘面</h3></div>
+      <div class="card-head">
+        <h3>盘面</h3>
+        <div class="seg" id="tape-view-seg" role="group" aria-label="盘面视图切换" hidden>
+          <button type="button" class="seg-btn btn btn--ghost" data-tape="quant" aria-pressed="true" aria-controls="quant-card">量化因子</button>
+          <button type="button" class="seg-btn btn btn--ghost" data-tape="t0" aria-pressed="false" aria-controls="t0-card">T+0 盘面</button>
+        </div>
+      </div>
       <div class="sub-block" id="quant-card" style="display:none">
         <div class="sub-block-head">量化因子<span id="quant-asof"></span></div>
 
@@ -870,7 +876,7 @@ layout: null
       <div class="empty-state plan-group-empty">当前暂无反方论点或隐藏集中度提示</div>
     </div>
 
-    <details class="reading-fold" id="plan-timeline-fold"><summary>计划执行记录</summary>
+    <details class="reading-fold" id="plan-timeline-fold"><summary>计划执行记录 <span class="fold-meta muted" id="plan-timeline-meta"></span></summary>
       <div class="section-group lead">
       <h3>计划时间线</h3>
       <div class="plan-timeline" id="plan-timeline">
@@ -911,8 +917,7 @@ layout: null
             <div class="sub muted">USD-eq</div>
           </div>
         </div>
-        <details class="fold-note"><summary>交易日统计与回撤</summary>
-        <div class="kpi-grid">
+        <div class="kpi-grid kpi-grid--sub" role="group" aria-label="交易日统计与回撤">
           <div class="kpi-cell">
             <div class="lbl">赚钱日</div>
             <div class="val" id="kpi-windays">—</div>
@@ -934,7 +939,6 @@ layout: null
             <div class="sub" id="kpi-maxdd-sub">自峰值</div>
           </div>
         </div>
-        </details>
 
         <div class="mkt-breakdown">
           <div class="mkt-breakdown-head">分市场</div>
@@ -1138,11 +1142,14 @@ layout: null
           <p class="dm-sub dm-actionnote" id="dm-actionnote" hidden></p>
           <div class="dm-board-wrap"><table class="dm-board" id="dm-board"></table><div class="dm-skel" aria-hidden="true"><div></div><div></div><div></div><div></div></div></div>
           <div class="dm-scalenote" id="dm-scale"></div>
-          <details class="chart-note">
-            <summary>读图说明 · 相关与因果</summary>
-            <p class="dm-sub" id="dm-caveat"></p>
-            <p class="dm-sub">相关性不会触发规则。<span id="dm-degradation"></span></p>
-          </details>
+          <div class="dm-help-bar">
+            <button type="button" class="btn btn--ghost btn--sm dm-help-trigger" data-popover-target="dm-caveat-pop">读图说明 · 相关与因果</button>
+            <div id="dm-caveat-pop" hidden>
+              <div class="pop-title">读图说明 · 相关与因果</div>
+              <p class="dm-sub" id="dm-caveat"></p>
+              <p class="dm-sub">相关性不会触发规则。<span id="dm-degradation"></span></p>
+            </div>
+          </div>
           <details class="chart-note" id="dm-timeline-note">
             <summary>个股时间线</summary>
             <div class="dm-controls dm-ticker-row">

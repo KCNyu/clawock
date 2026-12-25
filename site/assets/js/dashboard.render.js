@@ -386,14 +386,30 @@
     if (!card || !list) return;
     const { date, rows } = computeWatchRows();
     const daily = (safe(DATA, "daily_actions") || []).filter(view => view.lines.length);
-    const groups = daily.map(view => {
+    const groups = daily.map((view, gIdx) => {
       const title = escapeHtml(view.market.toUpperCase() + " " + view.session);
-      const lines = view.lines.map(line => `<li>${escapeHtml(line)}</li>`);
-      const more = lines.length > 3
-        ? `<details><summary>其余 ${lines.length - 3} 条</summary><ul>${lines.slice(3).join("")}</ul></details>`
+      const head = view.lines.slice(0, 3).map(line => `<li>${escapeHtml(line)}</li>`).join("");
+      const rest = view.lines.slice(3);
+      const extra = rest.map(line => `<li class="wl-extra" hidden>${escapeHtml(line)}</li>`).join("");
+      const more = rest.length
+        ? `<button type="button" class="wl-more-btn btn btn--ghost btn--sm" aria-expanded="false" data-wl-group="${gIdx}" data-wl-count="${rest.length}">显示其余 ${rest.length} 条</button>`
         : "";
-      return `<section class="wl-session"><h4>${title}</h4><ul>${lines.slice(0, 3).join("")}</ul>${more}</section>`;
+      return `<section class="wl-session" data-wl-group="${gIdx}"><h4>${title}</h4><ul>${head}${extra}</ul>${more}</section>`;
     }).join("");
+    if (list.dataset && list.dataset.wlWired !== "1" && typeof list.addEventListener === "function") {
+      list.dataset.wlWired = "1";
+      list.addEventListener("click", event => {
+        const btn = event.target.closest(".wl-more-btn");
+        if (!btn) return;
+        const sec = btn.closest(".wl-session");
+        if (!sec) return;
+        const open = btn.getAttribute("aria-expanded") !== "true";
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        sec.querySelectorAll(".wl-extra").forEach(li => { li.hidden = !open; });
+        const count = btn.dataset.wlCount || "";
+        btn.textContent = open ? `收起其余 ${count} 条` : `显示其余 ${count} 条`;
+      });
+    }
     if (!daily.length && !rows.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");
@@ -615,11 +631,23 @@
     }
   }
 
+  function updateChangesSummaryMeta() {
+    const el = document.getElementById("changes-summary-meta");
+    if (!el) return;
+    const movers = (safe(DATA, "today_movers") || []).length;
+    const anoms = (safe(DATA, "anomalies") || []).length;
+    const parts = [];
+    if (movers) parts.push(`${movers} 异动`);
+    if (anoms) parts.push(`${anoms} 异常`);
+    el.textContent = parts.length ? parts.join(" · ") : "今日无异动";
+  }
+
   function renderAnomalies() {
     // peer_divergence now has its own 同行背离 card (Market tab) — not in anomalies anymore
     const list = (safe(DATA, "anomalies") || []);
     const wrap = document.getElementById("anomaly-list");
     document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
+    if (typeof updateChangesSummaryMeta === "function") updateChangesSummaryMeta();
     if (!list.length) {
       wrap.innerHTML = '<div class="empty-state">暂无异常</div>';
       return;
@@ -727,6 +755,7 @@
     const movers = (safe(DATA, "today_movers") || []).slice().sort((a, b) =>
       Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
     );
+    if (typeof updateChangesSummaryMeta === "function") updateChangesSummaryMeta();
     if (!movers.length) {
       wrap.innerHTML = '<div class="empty-state">今日无异动</div>';
       return;
@@ -902,9 +931,25 @@
     };
     const headRows = items.slice(0, 3).map(renderInflRow).join('');
     const restRows = items.slice(3).map(renderInflRow).join('');
+    const tail = items.length - 3;
     wrap.innerHTML = headRows + (restRows
-      ? `<details class="fold-inline"><summary>其余 ${items.length - 3} 条影响力信号</summary><div class="infl-more">${restRows}</div></details>`
+      ? `<div class="infl-more" id="infl-more-body" hidden>${restRows}</div>`
+        + `<button type="button" class="infl-more-btn btn btn--ghost btn--sm" aria-expanded="false" aria-controls="infl-more-body" data-infl-count="${tail}">展开其余 ${tail} 条影响力信号</button>`
       : '');
+    if (wrap.dataset && wrap.dataset.inflWired !== "1" && typeof wrap.addEventListener === "function") {
+      wrap.dataset.inflWired = "1";
+      wrap.addEventListener("click", event => {
+        const btn = event.target.closest(".infl-more-btn");
+        if (!btn) return;
+        const body = document.getElementById(btn.getAttribute("aria-controls"));
+        if (!body) return;
+        const open = btn.getAttribute("aria-expanded") !== "true";
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        body.hidden = !open;
+        const n = btn.dataset.inflCount || "";
+        btn.textContent = open ? "收起影响力信号" : `展开其余 ${n} 条影响力信号`;
+      });
+    }
   }
 
   function renderPeerDivergence() {
@@ -2694,13 +2739,53 @@
     }
   }
 
+  let tapeActiveView = "quant";
+  function syncTapeView() {
+    const qCard = document.getElementById("quant-card");
+    const tCard = document.getElementById("t0-card");
+    const seg = document.getElementById("tape-view-seg");
+    const meta = document.getElementById("market-tape-meta");
+    const qCount = Object.keys((safe(DATA, "quant_signals") || {}).rows || {}).length;
+    const tCount = Object.keys((safe(DATA, "t0_setups") || {}).rows || {}).length;
+    if (meta) {
+      const parts = [];
+      if (qCount) parts.push(`量化 ${qCount} 票`);
+      if (tCount) parts.push(`T+0 ${tCount} 票`);
+      meta.textContent = parts.join(" · ");
+    }
+    if (!qCard || !tCard || !seg) return;
+    const both = qCount > 0 && tCount > 0;
+    seg.hidden = !both;
+    if (both) {
+      if (seg.dataset && seg.dataset.tapeWired !== "1" && typeof seg.addEventListener === "function") {
+        seg.dataset.tapeWired = "1";
+        seg.addEventListener("click", event => {
+          const btn = event.target.closest("button[data-tape]");
+          if (!btn) return;
+          tapeActiveView = btn.dataset.tape || "quant";
+          syncTapeView();
+        });
+      }
+      if (typeof seg.querySelectorAll === "function") {
+        seg.querySelectorAll("button[data-tape]").forEach(btn => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.tape === tapeActiveView));
+        });
+      }
+      qCard.style.display = tapeActiveView === "quant" ? "" : "none";
+      tCard.style.display = tapeActiveView === "t0" ? "" : "none";
+    } else {
+      qCard.style.display = qCount > 0 ? "" : "none";
+      tCard.style.display = tCount > 0 ? "" : "none";
+    }
+  }
+
   function renderQuantSignals() {
     const qs = safe(DATA, "quant_signals");
     const card = document.getElementById('quant-card');
     if (!card) return;
     const rows = (qs && qs.rows) || {};
     const names = Object.keys(rows);
-    if (!names.length) { card.style.display = 'none'; return; }
+    if (!names.length) { card.style.display = 'none'; if (typeof syncTapeView === "function") syncTapeView(); return; }
     card.style.display = '';
     // `as_of` is the run date; each row carries the session its numbers are
     // from, and the two legs sit on different ones (#2311). The oldest row per
@@ -2736,6 +2821,7 @@
     } else {
       edgeEl.textContent = '因子有效性：正在积累样本';
     }
+    if (typeof syncTapeView === "function") syncTapeView();
   }
 
   // Cells of the quant / T+0 tables: at most two decimals, never the producer's
@@ -2774,7 +2860,7 @@
     if (!card) return;
     const rows = (t0 && t0.rows) || {};
     const names = Object.keys(rows);
-    if (!names.length) { card.style.display = 'none'; return; }
+    if (!names.length) { card.style.display = 'none'; if (typeof syncTapeView === "function") syncTapeView(); return; }
     card.style.display = '';
     const t0At = new Date(t0.as_of || '');
     const t0Stamp = /T\d/.test(t0.as_of || '') && !isNaN(t0At)
@@ -2809,6 +2895,7 @@
     const t0Note = document.getElementById('t0-note');
     t0Note.textContent = backing;
     t0Note.hidden = !backing;
+    if (typeof syncTapeView === "function") syncTapeView();
   }
 
   function renderLevRegime() {
@@ -3145,6 +3232,14 @@
         const panel = document.getElementById(button.getAttribute("aria-controls"));
         if (!panel) return;
         const open = button.getAttribute("aria-expanded") !== "true";
+        if (open && button.classList.contains("dbt-toggle")) {
+          body.querySelectorAll('.dbt-toggle[aria-expanded="true"]').forEach(other => {
+            if (other === button) return;
+            other.setAttribute("aria-expanded", "false");
+            const otherPanel = document.getElementById(other.getAttribute("aria-controls"));
+            if (otherPanel) otherPanel.hidden = true;
+          });
+        }
         button.setAttribute("aria-expanded", open ? "true" : "false");
         panel.hidden = !open;
       });
@@ -3693,6 +3788,11 @@
     // 展开器（收起用 hidden，元素直接退出 Tab 与读屏）。
     const HEAD = 6;
     const tail = cards.length - HEAD;
+    const tlMeta = document.getElementById("plan-timeline-meta");
+    if (tlMeta) {
+      const latest = list[0]?.date || "";
+      tlMeta.textContent = list.length ? `${list.length} 条${latest ? " · 最新 " + latest : ""}` : "暂无";
+    }
     wrap.innerHTML = cards.slice(0, HEAD).join("")
       + (tail > 0
         ? `<button type="button" class="pt-fold btn btn--ghost btn--block" aria-expanded="false"`
@@ -3812,8 +3912,13 @@
       host.innerHTML = '<p class="muted">证据暂缺</p>';
       return;
     }
-    host.innerHTML = sections.map(section => {
+    const anyDefaultClosed = sections.some((s, idx) => !(idx === 0 || s.tone === "bad" || s.tone === "warn"));
+    const toolbar = sections.length > 1
+      ? `<div class="lg-toolbar"><button type="button" class="btn btn--ghost btn--sm lg-toggle-all" aria-expanded="${anyDefaultClosed ? "false" : "true"}">${anyDefaultClosed ? "展开全部检验项" : "收起全部检验项"}</button></div>`
+      : "";
+    host.innerHTML = toolbar + sections.map((section, idx) => {
       const tone = section.tone || "idle";
+      const openAttr = (idx === 0 || tone === "bad" || tone === "warn") ? " open" : "";
       const sample = section.sample ? `<span class="lg-meta">${ledgerText(section.sample)}</span>` : "";
       const source = section.source ? `<span class="lg-meta">${ledgerText(section.source)}</span>` : "";
       const rows = (section.rows || []).map(row =>
@@ -3823,11 +3928,31 @@
         + `<div class="lg-head"><span class="lg-verdict"><span class="grade-dot" data-tone="${escapeHtml(tone)}" aria-hidden="true"></span>${escapeHtml(ledgerPlain(section.verdict))}</span>`
         + `<span class="lg-title">${ledgerText(section.title)}</span></div>`
         + `<div class="lg-metabar">${sample}${source}</div>`
-        + `<details class="fold-inline lg-fold"><summary>检验项与读数（${(section.rows || []).length} 项）</summary>`
+        + `<details class="fold-inline lg-fold"${openAttr}><summary>检验项与读数（${(section.rows || []).length} 项）</summary>`
         + `<div class="lg-rows">${rows}</div>`
         + `<p class="lg-reading">${ledgerText(section.reading)}</p></details>`
         + `</div>`;
     }).join("");
+    const syncAllBtn = () => {
+      const btn = host.querySelector(".lg-toggle-all");
+      if (!btn) return;
+      const folds = [...host.querySelectorAll("details.lg-fold")];
+      const allOpen = folds.length > 0 && folds.every(f => f.open);
+      btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
+      btn.textContent = allOpen ? "收起全部检验项" : "展开全部检验项";
+    };
+    if (host.dataset && host.dataset.lgWired !== "1" && typeof host.addEventListener === "function") {
+      host.dataset.lgWired = "1";
+      host.addEventListener("click", event => {
+        const btn = event.target.closest(".lg-toggle-all");
+        if (!btn) return;
+        const folds = [...host.querySelectorAll("details.lg-fold")];
+        const openNext = !folds.every(f => f.open);
+        folds.forEach(f => { f.open = openNext; });
+        syncAllBtn();
+      });
+      host.addEventListener("toggle", syncAllBtn, true);
+    }
   }
 
   function renderDecisionTraces() {

@@ -247,14 +247,32 @@ def test_native_controls_audit_contracts():
     rm_blocks = re.findall(r"@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}", CSS)
     assert any(".field--range:active::-webkit-slider-thumb" in b and "transform: none" in b for b in rm_blocks)
 
-    # 5. No bare unstyled <details> in dashboard.hero.js (fold-inline or the
-    #    Overview rail island, which brings its own summary contract).
+    # 5. No bare unstyled <details> in dashboard.hero.js or dashboard.render.js.
     hero_details = re.findall(r"<details\b[^>]*>", hero_js)
     assert hero_details, "expected <details> elements in dashboard.hero.js"
     for tag in hero_details:
         assert "fold-inline" in tag or "hero-rail-island" in tag, (
             f"unstyled native <details> in dashboard.hero.js: {tag}")
+    render_js = (ROOT / "site" / "assets" / "js" / "dashboard.render.js").read_text(encoding="utf-8")
+    for tag in re.findall(r"<details\b[^>]*>", render_js):
+        assert any(cls in tag for cls in ("fold-inline", "reading-fold", "fold-note")), (
+            f"unstyled native <details> in dashboard.render.js: {tag}")
     assert ".hero-rail summary{" in CSS
+    # R5 interaction diversification contracts (A1-A6):
+    # - Reflect secondary KPI strip directly visible (no redundant fold-note)
+    # - Decision Map caveat uses ClawockPopover trigger instead of layout-shifting fold
+    # - Signals tape card uses borderless .seg switcher; Debates accordion is mutually exclusive
+    # - Evidence ledger auto-opens first/warn/bad + provides expand/collapse all
+    index_html = INDEX_PATH.read_text(encoding="utf-8")
+    assert 'class="kpi-grid kpi-grid--sub"' in index_html
+    assert 'data-popover-target="dm-caveat-pop"' in index_html
+    assert 'id="tape-view-seg"' in index_html
+    assert 'id="changes-summary-meta"' in index_html
+    assert 'id="plan-timeline-meta"' in index_html
+    assert 'class="wl-more-btn btn btn--ghost btn--sm"' in render_js
+    assert 'class="infl-more-btn btn btn--ghost btn--sm"' in render_js
+    assert 'button.classList.contains("dbt-toggle")' in render_js
+    assert 'lg-toggle-all' in render_js
 
     # 6. Themed thin scrollbars cover drawers, command palette, and decimap board.
     for cls in (".cw-drawer-body", ".cw-cmdk-list", ".dm-board-wrap"):
