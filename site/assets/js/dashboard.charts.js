@@ -1220,6 +1220,22 @@
       positive: green, negative: red, warning: hkColor,
       triggerLevel: triggerLvl, triggerLabel,
     });
+    const eqReadout = document.getElementById("equity-readout");
+    if (eqReadout) {
+      const valid = profit.map((v, i) => ({ v, d: dates[i], dd: ddAbs[i] })).filter(x => x.v != null);
+      if (!valid.length) {
+        eqReadout.replaceChildren();
+      } else {
+        const last = valid[valid.length - 1];
+        const peakVal = Math.max(...valid.map(x => x.v));
+        const maxDd = Math.min(...valid.map(x => x.dd ?? 0));
+        const fmtS = v => (v < 0 ? MINUS : "+") + cur + Math.round(Math.abs(v)).toLocaleString("en-US");
+        eqReadout.innerHTML = `<span>最新总利润 <b class="${pnlClass(last.v)}">${fmtS(last.v)}</b></span>`
+          + `<span>峰值 <b>${fmtS(peakVal)}</b></span>`
+          + `<span>当前回撤 <b class="${(last.dd ?? 0) < 0 ? "neg" : "pos"}">${fmtS(last.dd ?? 0)}</b></span>`
+          + `<span class="muted">最大回撤 ${fmtS(maxDd)}</span>`;
+      }
+    }
   }
 
   function renderWeekSummary(week, view) {
@@ -1281,6 +1297,25 @@
         ? ` · 全期 ${total} 天` : "";
       pnlWindow.textContent = dates.length
         ? `累计自 ${daily[0].date} · ${dates.length} ${weekly ? "周" : "根"}${outside}` : "";
+    }
+    const pnlReadout = document.getElementById("daily-pnl-readout");
+    if (pnlReadout) {
+      const lastVal = [...dailyPnl].reverse().find(v => v != null);
+      const lastCum = [...cumulative].reverse().find(v => v != null);
+      let cPeak = -Infinity, maxDd = 0;
+      cumulative.forEach(v => {
+        if (v == null) return;
+        if (v > cPeak) cPeak = v;
+        if (v - cPeak < maxDd) maxDd = v - cPeak;
+      });
+      if (lastVal == null && lastCum == null) {
+        pnlReadout.replaceChildren();
+      } else {
+        const fmtS = v => v == null ? DASH : (v < 0 ? MINUS : "+") + cur + Math.round(Math.abs(v)).toLocaleString("en-US");
+        pnlReadout.innerHTML = `<span>最新${weekly ? "周" : "日"} <b class="${pnlClass(lastVal)}">${fmtS(lastVal)}</b></span>`
+          + `<span>区间累计 <b class="${pnlClass(lastCum)}">${fmtS(lastCum)}</b></span>`
+          + `<span class="muted">期内最大回撤 ${fmtS(maxDd)}</span>`;
+      }
     }
 
     const accent = getCSS("--accent");

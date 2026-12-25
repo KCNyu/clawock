@@ -479,15 +479,14 @@ layout: null
 
     <details class="reading-fold" id="changes"><summary>异动 · 加仓 · 模拟 <span class="fold-meta muted" id="changes-summary-meta"></span></summary>
       <div class="reading-section" id="today-action-card">
-          <div class="card-head"><h3>今日异动</h3></div>
+          <div class="card-head"><h3>今日异动 <span class="muted card-head-note">涨跌 ≥3%</span></h3></div>
           <div class="sub-block" id="movers-card">
-            <div class="sub-block-head">涨跌 ≥3%</div>
             <div class="movers-scroll" id="movers-scroll">
               <div class="empty-state">无</div>
             </div>
           </div>
           <div class="sub-block" id="anomalies-card">
-            <div class="sub-block-head">异常<span class="badge muted" id="anom-count"></span></div>
+            <div class="sub-block-head">异常</div>
             <div class="anomaly-list" id="anomaly-list">
               <div class="empty-state">无</div>
             </div>
@@ -796,13 +795,13 @@ layout: null
       </div>
     </div>
 
-    <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面 <span class="fold-meta muted" id="market-tape-meta"></span></summary>
+    <details class="reading-fold" id="market-tape-fold"><summary>逐票量化因子与 T+0 盘面</summary>
       <div class="section-group desktop-wide" id="tape-card">
       <div class="card-head">
         <h3>盘面</h3>
         <div class="seg seg--views" id="tape-view-seg" role="group" aria-label="盘面视图切换" hidden>
-          <button type="button" class="seg-btn btn btn--ghost" data-tape="quant" aria-pressed="true" aria-controls="quant-card">量化因子</button>
-          <button type="button" class="seg-btn btn btn--ghost" data-tape="t0" aria-pressed="false" aria-controls="t0-card">T+0 盘面</button>
+          <button type="button" class="seg-btn btn btn--ghost" data-tape="quant" aria-pressed="true" aria-controls="quant-card">量化因子<span class="n"></span></button>
+          <button type="button" class="seg-btn btn btn--ghost" data-tape="t0" aria-pressed="false" aria-controls="t0-card">T+0 盘面<span class="n"></span></button>
         </div>
       </div>
       <div class="sub-block" id="quant-card" style="display:none">
@@ -875,6 +874,7 @@ layout: null
       </div>
       <div class="empty-state plan-group-empty">当前暂无反方论点或隐藏集中度提示</div>
     </div>
+    <div class="empty-state plan-panel-empty">暂无计划与反方论点</div>
 
     <details class="reading-fold" id="plan-timeline-fold"><summary>计划执行记录 <span class="fold-meta muted" id="plan-timeline-meta"></span></summary>
       <div class="section-group lead">
@@ -992,6 +992,7 @@ layout: null
               </div>
             </div>
           </div>
+          <div id="equity-readout" class="risk-dd-meta" aria-live="polite"></div>
           <div id="chart-equity" class="chart-box"></div>
         </div>
 
@@ -1008,6 +1009,7 @@ layout: null
             </div>
             <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
           </div>
+          <div id="daily-pnl-readout" class="risk-dd-meta" aria-live="polite"></div>
           <div id="chart-daily-pnl" class="chart-box"></div>
           <div id="weekly-summary" aria-live="polite" hidden></div>
       </div>

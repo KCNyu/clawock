@@ -643,19 +643,43 @@
   function updateChangesSummaryMeta() {
     const el = document.getElementById("changes-summary-meta");
     if (!el) return;
-    const movers = (safe(DATA, "today_movers") || []).length;
-    const anoms = (safe(DATA, "anomalies") || []).length;
+    const movers = (safe(DATA, "today_movers") || []).slice().sort((a, b) =>
+      Math.abs(b.today_change_pct || 0) - Math.abs(a.today_change_pct || 0)
+    );
+    const anoms = (safe(DATA, "anomalies") || []);
     const parts = [];
-    if (movers) parts.push(`${movers} 异动`);
-    if (anoms) parts.push(`${anoms} 异常`);
-    el.textContent = parts.length ? parts.join(" · ") : "今日无异动";
+    if (movers.length) parts.push(`${movers.length} 异动`);
+    if (anoms.length) parts.push(`${anoms.length} 异常`);
+    if (el.dataset) el.dataset.hasAnom = anoms.length ? "1" : "";
+    const text = parts.length ? parts.join(" · ") : "今日无异动";
+    if (!movers.length && !anoms.length) {
+      el.textContent = text;
+      return;
+    }
+    const vals = movers.slice(0, 6).map(m => Number(m.today_change_pct) || 0);
+    const maxAbs = Math.max(...vals.map(Math.abs), 3);
+    const bars = vals.map((v, i) => {
+      const h = Math.max(2, Math.round((Math.abs(v) / maxAbs) * 12));
+      const x = 1 + i * 6;
+      const stroke = v >= 0 ? "var(--positive)" : "var(--negative)";
+      return `<line x1="${x}" y1="${14 - h}" x2="${x}" y2="14" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+    });
+    if (anoms.length) {
+      const ah = Math.max(3, Math.min(12, anoms.length * 2));
+      const ax = 42;
+      const tone = anoms.some(a => a.severity === "high") ? "var(--negative)" : "var(--warning)";
+      bars.push(`<line x1="${ax}" y1="${14 - ah}" x2="${ax}" y2="14" stroke="${tone}" stroke-width="3" stroke-linecap="round"/>`);
+    }
+    el.innerHTML = `<svg class="fold-spark" width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">${bars.join("")}</svg>`
+      + `<span${anoms.length ? ' class="fold-meta-warn"' : ""}>${escapeHtml(text)}</span>`;
   }
 
   function renderAnomalies() {
     // peer_divergence now has its own 同行背离 card (Market tab) — not in anomalies anymore
     const list = (safe(DATA, "anomalies") || []);
     const wrap = document.getElementById("anomaly-list");
-    document.getElementById("anom-count").textContent = list.length ? `(${list.length})` : "";
+    const cntEl = document.getElementById("anom-count");
+    if (cntEl) cntEl.textContent = list.length ? `(${list.length})` : "";
     if (typeof updateChangesSummaryMeta === "function") updateChangesSummaryMeta();
     if (!list.length) {
       wrap.innerHTML = '<div class="empty-state">暂无异常</div>';
@@ -835,7 +859,6 @@
         `<span class="date">${escapeHtml(x.date || '—')}</span>` +
         `<span class="ticker">${escapeHtml(tag)}</span>` +
         `<span class="detail">${escapeHtml(detail)}</span>` +
-        `<button type="button" class="cat-plan-btn btn btn--ghost btn--sm" data-jump-tab="plan">查看计划 →</button>` +
         `</li>`;
     }).join('') + `</ol>`;
 
@@ -1375,13 +1398,15 @@
     }).join('');
     if (wrap.dataset) wrap.dataset.drawerHtml = allSummaryHtml;
     wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">Reddit ${totalReddit} 条 · 新闻 ${totalNews} 篇</span></div>` +
-      `<div class="sd-chips">` + withSignal.map((t, idx) =>
-        `<button type="button" class="sd-chip btn btn--secondary" data-sd-idx="${idx}">` +
+      `<div class="sd-chips">` + withSignal.map((t, idx) => {
+        const reg = regionTag(t.region);
+        const a11y = `${t.ticker}${reg ? ' ' + reg : ''} 新闻 ${t.news.length} 篇${t.reddit ? ` Reddit ${t.reddit} 条` : ''}`;
+        return `<button type="button" class="sd-chip btn btn--secondary" data-sd-idx="${idx}" aria-label="${escapeHtml(a11y)}">` +
         `<span class="sd-tk">${escapeHtml(t.ticker)}</span>` +
-        `<span class="sd-reg">${regionTag(t.region)}</span>` +
-        `<span class="sd-cnt">新闻 ${t.news.length}${t.reddit ? ` · R ${t.reddit}` : ''}</span>` +
-        `</button>`
-      ).join('') + `</div>`;
+        `<span class="sd-reg">${reg}</span>` +
+        `<span class="sd-cnt">${t.news.length}${t.reddit ? ` · R${t.reddit}` : ''}</span>` +
+        `</button>`;
+      }).join('') + `</div>`;
     if (typeof wrap.querySelectorAll !== "function") return;
     wrap.querySelectorAll('.sd-chip').forEach(btn => {
       const t = withSignal[Number(btn.dataset.sdIdx)];
@@ -2767,6 +2792,14 @@
       meta.textContent = parts.join(" · ");
     }
     if (!qCard || !tCard || !seg) return;
+    if (typeof seg.querySelectorAll === "function") {
+      seg.querySelectorAll("button[data-tape]").forEach(btn => {
+        const nEl = btn.querySelector(".n");
+        if (!nEl) return;
+        const c = btn.dataset.tape === "quant" ? qCount : tCount;
+        nEl.textContent = c ? ` ${c}` : "";
+      });
+    }
     const both = qCount > 0 && tCount > 0;
     seg.hidden = !both;
     if (both) {
@@ -3498,7 +3531,7 @@
         const uW = hasUnrealized ? Math.abs(u) / ref * 100 : 0;
         return `<div class="mkt-card" data-mkt="${key}">`
           + `<div class="mkt-head"><span class="mkt-dot"></span>${label} <span class="muted">· ${ccy}</span></div>`
-          + `<div class="mkt-ret-label">净本金回报率</div>`
+          + `<div class="mkt-ret-label" title="净本金回报率（复利口径）">复利口径</div>`
           + `<div class="mkt-ret ${pnlClass(netPct)}">${netPct != null ? pct1(netPct) : DASH}</div>`
           + `<div class="mkt-stats">`
             + `<div class="mkt-stat"><span class="lbl">${netLabel}</span><span class="v">${ccyMoney(net, ccy, false)}</span></div>`
@@ -3807,8 +3840,25 @@
     const HEAD = 6;
     const tail = cards.length - HEAD;
     if (tlMeta) {
-      const latest = list[0]?.date || "";
-      tlMeta.textContent = list.length ? `${list.length} 条${latest ? " · 最新 " + latest : ""}` : "暂无";
+      if (!list.length) {
+        tlMeta.textContent = "暂无";
+      } else {
+        const byDay = new Map();
+        list.forEach(a => {
+          const d = a.date || "?";
+          byDay.set(d, (byDay.get(d) || 0) + 1);
+        });
+        const counts = Array.from(byDay.values()).reverse().slice(-15);
+        const maxC = Math.max(...counts, 1);
+        const step = counts.length > 1 ? 44 / (counts.length - 1) : 0;
+        const bars = counts.map((c, i) => {
+          const h = Math.max(2, Math.round((c / maxC) * 12));
+          const x = counts.length === 1 ? 24 : (2 + i * step).toFixed(1);
+          return `<line x1="${x}" y1="${14 - h}" x2="${x}" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`;
+        }).join("");
+        tlMeta.innerHTML = `<svg class="fold-spark" width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">${bars}</svg>`
+          + `<span>${list.length} 条</span>`;
+      }
     }
     wrap.innerHTML = cards.slice(0, HEAD).join("")
       + (tail > 0
@@ -4478,24 +4528,27 @@
         //   open_dd    = 进行中的这一轮，锚在历史最高利润上；
         //   deepest_dd = 历史上最深的那一次，收复过就是已结清的历史。
         const open = p.open_dd, deep = p.deepest_dd;
-        const openRow = open && open.status !== "none"
-          ? `<div class="ext-row"><span class="k">本轮回撤</span><span class="v neg">${signed(open.depth_abs, cur)}<small>已收回 ${pctTxt(open.recovery_pct)}</small></span></div>` : "";
-        const deepRow = deep && deep.status !== "none"
-          ? `<div class="ext-row"><span class="k">历史最深回撤</span><span class="v neg">${signed(deep.depth_abs, cur)}<small>${deep.status === "reclaimed" ? "已收复 " + dstr(deep.reclaimed_date) : "未收复"}</small></span></div>` : "";
+        const openVal = open && open.status !== "none" ? signed(open.depth_abs, cur) : "0";
+        const openSub = open && open.status !== "none" ? `收回 ${pctTxt(open.recovery_pct)}` : "新高";
+        const deepVal = deep && deep.status !== "none" ? signed(deep.depth_abs, cur) : DASH;
+        const deepSub = deep && deep.status !== "none"
+          ? (deep.status === "reclaimed" ? `收复 ${dstr(deep.reclaimed_date)}` : "未收复") : "";
+        const curDate = day(p.current) == null ? DASH : dstr(p.current.date);
         profitPrimary = `
         <div class="profit-summary">
           <div class="ext-head">
-            <span class="ext-name">${r.name}</span>${flag}
+            <span class="ext-name">${r.name}</span><span class="muted u-type-xs">${curDate}</span>${flag}
           </div>
-          <div class="pr-now">
-            <span class="pr-now-v${neg(now)}">${signed(now, cur)}</span>
-            ${at ? `<span class="pr-pos"><b>${at.label}</b><small>最低→最高</small></span>` : ""}
+          <div class="ext-kpi-strip">
+            <div class="ext-kpi"><span class="k">当前利润</span><span class="pr-now-v${neg(now)}">${signed(now, cur)}</span></div>
+            <div class="ext-kpi"><span class="k">区间位置</span><span class="pr-pos"><b>${at ? at.label : DASH}</b></span></div>
+            <div class="ext-kpi"><span class="k">回撤</span><b class="${open && open.status !== "none" ? "neg" : ""}">${openVal}</b><small>${openSub}</small></div>
+            <div class="ext-kpi"><span class="k">最深</span><b class="${deep && deep.status !== "none" ? "neg" : ""}">${deepVal}</b>${deepSub ? `<small>${deepSub}</small>` : ""}</div>
           </div>
-          <div class="pr-now-k">当前利润 · ${day(p.current) == null ? DASH : p.current.date}</div>
         </div>
         ${timeline(p, cur)}
         <div class="pr-gap"><span>距最高 <b class="${neg(p.from_peak_abs)}">${signed(p.from_peak_abs, cur)}</b></span><span>距最低 <b>${at ? signed(now - lo, cur) : DASH}</b></span></div>`;
-        foldRows = scale + openRow + deepRow;
+        foldRows = scale;
       }
       // SECONDARY = 真实总资产（持仓市值 + 现金余额）。这是 trade-invariant 的"现在值多少钱"
       // ——买入只是现金→股票、总额不变，不像旧"净值口径"会被加仓虚抬。只有当前值(没存历史
