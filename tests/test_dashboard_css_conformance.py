@@ -260,3 +260,51 @@ def test_c27_c28_borderless_underline_selection_paradigm_and_chart_zoom_clearanc
     assert int(m_zoom.group(1)) - int(m_leg.group(1)) >= 32, (
         f"dataZoom bottom ({m_zoom.group(1)}) too close to legend bottom ({m_leg.group(1)})"
     )
+
+
+def test_r24_deblocked_surfaces_and_filled_block_budget():
+    """R-24 / C-51 (P1-1): remove non-semantic grey blocks across Overview,
+    Signals, Plan, and table headers; restrict --fill-inset-2 to functional
+    tracks/n-a/sparkline/skeletons; enforce spec same-screen filled block cap."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    assert "同屏实底色块上限 ≤ 3 处" in SPEC
+
+    # 1. --fill-inset-2 is restricted strictly to tracks, n/a cells, sparkline area, and skeletons.
+    allowed_fill_inset_2 = {
+        ".mkt-bar", ".dm-skel-bar", ".dm-skel > div", ".deck-card .hl-mv-bar",
+        ".tr-t1.na", ".tr-align.na", ".spark-area",
+    }
+    used_fill_inset_2 = {
+        re.sub(r"\s+", " ", m.group(1).strip())
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css_nc)
+        if "var(--fill-inset-2)" in m.group(2)
+    }
+    assert used_fill_inset_2 <= allowed_fill_inset_2, (
+        f"disallowed --fill-inset-2 grey blocks: {sorted(used_fill_inset_2 - allowed_fill_inset_2)}"
+    )
+
+    # 2. Overview rail, hl-chip, market-cell, Signals macro-pill, Plan add-chip sit on transparent paper + hairlines.
+    for selector, expected in (
+        (".hero-rail summary{", ("background:transparent", "border-top:1px solid var(--border-subtle)")),
+        (".dashboard #hero-rail .hero-rail-cell{", ("background:transparent", "border-top:1px solid var(--border-subtle)")),
+        (".deck-card .hl-chip {", ("background: transparent", "border-top: 1px solid var(--border-subtle)")),
+        (".overview-market .market-cell{", ("background:transparent", "border-left:1px solid var(--border-subtle)")),
+        (".macro-pill {", ("background: transparent", "border-top: 1px solid var(--border-subtle)")),
+        ("button.macro-pill.is-zero {", ("background-color: transparent",)),
+        (".dashboard #panel-plan .add-counts > .add-chip {", ("background: transparent", "border-top: 1px solid var(--border-subtle)")),
+    ):
+        body = css_nc.split(selector, 1)[1].split("}", 1)[0]
+        for token in expected:
+            assert token in body, f"{selector} missing {token}"
+        assert "--fill-inset" not in body and "--surface-0" not in body, f"{selector} still carries a grey fill"
+
+    # 3. Table headers drop grey bars (transparent for non-sticky, opaque canvas --bg for sticky masking).
+    assert ".dashboard .panel th{background-color:transparent;font-size:var(--fs-xs);}" in css_nc
+    for sticky_head in (".holdings-table thead th {", "#book-table thead th {", ".dm-board thead th {"):
+        body = css_nc.split(sticky_head, 1)[1].split("}", 1)[0]
+        assert "background: var(--bg)" in body, sticky_head
+        assert "--fill-inset" not in body, sticky_head
+
+    # 4. Track slot .mkt-bar drops double-encoded border (C-51).
+    mkt_bar = css_nc.split(".mkt-bar{", 1)[1].split("}", 1)[0]
+    assert "border:0" in mkt_bar and "border:1px" not in mkt_bar

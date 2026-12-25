@@ -1432,7 +1432,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   .mkt-comp-row{display:grid;grid-template-columns:var(--btn-h-touch) 1fr 62px;align-items:center;gap:var(--space-2);font-size:var(--fs-sm);}
   .mkt-comp-row .lbl{color:var(--text-dim);}
   .mkt-comp-row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;}
-  .mkt-bar{height:7px;background:var(--fill-inset-2);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);overflow:hidden;}
+  .mkt-bar{height:7px;background:var(--fill-inset-2);border:0;border-radius:var(--radius-sm);overflow:hidden;}
   .mkt-bar-fill{height:100%;width:100%;border-radius:var(--radius-sm);transform:scaleX(var(--fill, 0));transform-origin:left;transition:transform var(--duration-standard) var(--ease-out);}
   .mkt-bar-fill.pos{background:var(--positive);}
   .mkt-bar-fill.neg{background:var(--negative);}
@@ -1631,9 +1631,9 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   .holdings-table .cell-stack{line-height:1.3;}
   .holdings-table .cell-sub{font-size:var(--fs-xs);color:var(--text-tertiary);font-weight:400;}
   .holdings-table thead th {
-    position: sticky; top: 0; background: var(--fill-inset);
+    position: sticky; top: 0; background: var(--bg);
     font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary);
-    border-bottom: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-subtle);
     cursor: pointer;
     user-select: none; height: var(--btn-h-touch);
   }
@@ -1877,7 +1877,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   }
   .dbt-frame {
     font-size: var(--fs-xs); font-family: var(--mono); padding: 2px 8px;
-    border-radius: var(--radius-sm); background: var(--fill-inset-2); color: var(--text-dim);
+    border-radius: var(--radius-sm); background: transparent; color: var(--text-dim);
     border: 1px solid var(--border-subtle);
   }
   .hc-headline{font-size:var(--fs-md);font-weight:600;line-height:1.4;margin-bottom:12px;}
@@ -2901,13 +2901,13 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   .decimap table th { text-transform: none; letter-spacing: normal;
     font-size: inherit; color: inherit; }
   .dm-board thead th { position: sticky; top: 0; z-index: 3;
-    background: var(--fill-inset); color: var(--text-dim); font-weight: 500;
+    background: var(--bg); color: var(--text-dim); font-weight: 500;
     text-align: center; white-space: nowrap; padding: 8px 6px;
     border-bottom: 1px solid var(--border-subtle); font-family: var(--mono);
     font-size: var(--fs-xs); letter-spacing: .02em; }
   .dm-board thead th.dm-src, .dm-board thead th.dm-covh{text-align:left;}
   .dm-board .dm-src { position: sticky; left: 0; z-index: 2;
-    background: var(--fill-inset); text-align: left; white-space: nowrap;
+    background: var(--bg); text-align: left; white-space: nowrap;
     padding: 5px 10px 5px 8px; border-right: 1px solid var(--border-subtle);
     min-width: 176px; }
   .dm-board thead th.dm-src{z-index:4;}
@@ -3213,16 +3213,17 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 }
 .deck-card .today-highlights {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start; gap: var(--space-2); margin: var(--space-3) 0 0; min-height: 0; min-width: 0;
+  align-content: start; gap: var(--space-1) var(--space-4); margin: var(--space-3) 0 0; min-height: 0; min-width: 0;
 }
 @media (max-width: 600px) {
   .deck-card .today-highlights{grid-template-columns:minmax(0, 1fr);}
 }
-/* 减少透明度模式下，底色用不透明 --fill-inset-2 */
+/* R-24: transparent paper rows separated by hairlines rather than grey blocks. */
 .deck-card .hl-chip {
   display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1);
-  min-width: 0; max-width: 100%; padding: var(--space-2) var(--space-3);
-  border: 0; border-radius: var(--radius); font-size: var(--fs-xs); line-height: 1.3;
+  min-width: 0; max-width: 100%; padding: var(--space-2) 0;
+  background: transparent; border: 0; border-top: 1px solid var(--border-subtle); border-radius: 0;
+  font-size: var(--fs-xs); line-height: 1.3;
 }
 .deck-card .hl-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);min-width:0;}
 .deck-card .hl-chip .hl-k{flex:0 0 auto;color:var(--text-secondary);font-weight:500;white-space:nowrap;}
@@ -3305,8 +3306,9 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   font-variant-numeric: tabular-nums; white-space: nowrap;
   letter-spacing: 0; text-transform: none;
 }
-.overview-market .market-grid{grid-template-columns:repeat(5, minmax(0, 1fr));gap:var(--space-2);margin-top:var(--space-2);border-top:0;min-height:0;}
-.overview-market .market-cell{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);min-height:0;padding:var(--space-2) var(--space-3);border:0;border-radius:var(--radius-sm);}
+.overview-market .market-grid{grid-template-columns:repeat(5, minmax(0, 1fr));gap:0;margin-top:var(--space-2);border-top:1px solid var(--border-subtle);min-height:0;}
+.overview-market .market-cell{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);min-height:0;padding:var(--space-2) var(--space-3);background:transparent;border:0;border-left:1px solid var(--border-subtle);border-radius:0;}
+.overview-market .market-cell:first-child{border-left:0;padding-left:0;}
 .overview-market .market-cell .lbl{color:var(--text-secondary);}
 .overview-market .market-cell .val{margin:0;font-size:var(--fs-md);font-weight:650;color:var(--text-primary);}
 .overview-market .market-cell .pct{text-align:left;font-size:var(--fs-xs);font-weight:650;}
@@ -3401,8 +3403,8 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
     min-height: 0; border-right: 0; border-bottom: 1px solid var(--border-subtle);
   }
   .overview-strip-cell:last-child{border-bottom:0;}
-  .overview-market .market-grid{grid-template-columns:minmax(0, 1fr);gap:0;margin-top:var(--space-2);}
-  .overview-market .market-cell{display:grid;grid-template-columns:minmax(0, 1fr) auto 72px;grid-template-rows:auto auto;align-items:center;column-gap:var(--space-3);row-gap:0;padding:var(--space-2) 0;background:transparent;border-radius:0;border-bottom:1px solid var(--border-subtle);}
+  .overview-market .market-grid{grid-template-columns:minmax(0, 1fr);gap:0;margin-top:var(--space-2);border-top:0;}
+  .overview-market .market-cell{display:grid;grid-template-columns:minmax(0, 1fr) auto 72px;grid-template-rows:auto auto;align-items:center;column-gap:var(--space-3);row-gap:0;padding:var(--space-2) 0;background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--border-subtle);}
   .overview-market .market-cell:last-child{grid-column:auto;border-bottom:0;}
   .overview-market .market-cell .lbl{grid-column:1;grid-row:1;font-size:var(--fs-sm);color:var(--text-primary);}
   .overview-market .market-cell .sess{grid-column:1;grid-row:2;text-align:left;font-size:var(--fs-xs);}
@@ -4505,8 +4507,10 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 .badge.muted{color:var(--text-tertiary);font-weight:500;}
 .badge:empty{display:none;}
 .add-chip {
-  background: var(--fill-inset);
-  border-color: var(--border-subtle);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
   box-shadow: none;
 }
 .dashboard .wf-node > span,
@@ -4530,7 +4534,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 @media (pointer: coarse), (max-width: 1023px) {
   .dashboard .panel .seg-btn{min-height:var(--btn-h-touch);}
 }
-.dashboard .panel th{background-color:var(--fill-inset);font-size:var(--fs-xs);}
+.dashboard .panel th{background-color:transparent;font-size:var(--fs-xs);}
 #book-table .book-row > td.num, .dashboard .panel td.num, #trace-list .tr-row summary > :is(.tr-qty,.tr-pnl,.tr-t1) {
   white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums;
 }
@@ -5166,7 +5170,7 @@ body.dashboard > footer{position:relative;z-index:1;}
   .dashboard .hero-today{grid-template-columns:minmax(340px, .82fr) minmax(520px, 1.38fr);column-gap:var(--space-6);}
 }
 #hero-rail{background:transparent;padding:var(--space-2) var(--card-inset) var(--space-3);min-height:64px;}
-.hero-rail summary{display:flex;align-items:center;gap:var(--space-2);min-height:var(--btn-h-touch);padding:0 var(--space-3);border-radius:var(--radius);background:var(--fill-inset-2);color:var(--text-secondary);font-size:var(--fs-xs);cursor:pointer;list-style:none;}
+.hero-rail summary{display:flex;align-items:center;gap:var(--space-2);min-height:var(--btn-h-touch);padding:0;border-radius:0;background:transparent;border-top:1px solid var(--border-subtle);color:var(--text-secondary);font-size:var(--fs-xs);cursor:pointer;list-style:none;}
 .hero-rail summary::-webkit-details-marker{display:none;}
 .hero-rail summary::before{content:"▸";flex-shrink:0;color:var(--accent);font-size:var(--fs-xs);transition:transform var(--duration-fast) var(--ease-out);}
 .hero-rail details[open] summary::before{transform:rotate(90deg);}
@@ -5175,13 +5179,13 @@ body.dashboard > footer{position:relative;z-index:1;}
 #hero-rail .hr-open,#hero-rail .hr-close{margin-left:auto;color:var(--accent-ink);font-weight:600;}
 #hero-rail details:not([open]) .hr-close,#hero-rail details[open] :is(.hr-peek,.hr-open){display:none;}
 details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) var(--ease-spring) backwards;}
-.dashboard #hero-rail .hero-rail-cell{position:relative;background:var(--fill-inset-2);border-radius:var(--radius);padding:var(--space-2) var(--space-3);overflow:hidden;}
+.dashboard #hero-rail .hero-rail-cell{position:relative;background:transparent;border-radius:0;border-top:1px solid var(--border-subtle);padding:var(--space-2) 0 0;overflow:hidden;}
 .dashboard #hero-rail .hero-rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);}
 .dashboard #hero-rail .hero-rail-u{color:var(--text-tertiary);font:500 var(--fs-xs)/1.2 var(--font);white-space:nowrap;}
 .dashboard #hero-rail .hero-rail-d,.dashboard #hero-rail .hero-rail-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-1) var(--space-2);min-height:18px;margin-top:var(--space-1);font-size:var(--fs-xs);font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums;}
 .dashboard #hero-rail .hero-rail-meta{color:var(--text-tertiary);}
 .dashboard #hero-rail .hero-rail-cell .rc-meter{display:block;width:100%;height:3px;margin:var(--space-2) 0 var(--space-1);}
-.dashboard .panel .deck-card .hl-chip,.dashboard .panel .overview-market .market-cell{background:var(--fill-inset-2);}
+.dashboard .panel .deck-card .hl-chip,.dashboard .panel .overview-market .market-cell{background:transparent;}
 .dashboard .verdict-deck .overview-gates .risk-alert{align-items:center;gap:var(--space-2);padding:var(--space-2) 0;}
 .dashboard .verdict-deck .overview-gates .risk-alert .icon{margin-top:0;}
 .og-row{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);}
@@ -5231,7 +5235,7 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
   .dashboard .panel{--card-inset:var(--space-3);}
 }
 #book-table thead th {
-  position: sticky; top: 0; z-index: 2; background: var(--fill-inset);
+  position: sticky; top: 0; z-index: 2; background: var(--bg);
   color:var(--text-secondary); font-size:var(--fs-xs); font-weight:600; padding-block:0; border-bottom:1px solid var(--border-subtle);
 }
 #book-table th:is([aria-sort="ascending"], [aria-sort="descending"]){color:var(--accent-ink);}
@@ -5317,12 +5321,12 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
 .macro-delta > i.down{background:var(--negative);}
 .macro-attention {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: var(--space-3); margin-top: var(--space-2);
+  gap: var(--space-4); margin-top: var(--space-2);
 }
 .macro-pill {
   display: flex; flex-direction: column; gap: var(--space-1);
-  padding: var(--space-2); border-radius: var(--radius-sm);
-  background: var(--fill-inset); border: 1px solid var(--border-subtle);
+  padding: var(--space-3) 0; border-radius: 0;
+  background: transparent; border: 0; border-top: 1px solid var(--border-subtle);
   box-shadow: none;
 }
 .macro-pill .lbl{display:inline-flex;align-items:center;gap:var(--space-2);font-size:var(--fs-xs);color:var(--text-secondary);}
@@ -5340,13 +5344,13 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
 /* 8. Plan — "今日三件事" elevation-lite stat tiles + caveat chips */
 .dashboard #panel-plan .add-counts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: var(--space-3); margin-bottom: var(--space-3);
+  gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3);
 }
 .dashboard #panel-plan .add-counts > .add-chip {
   position: relative; overflow: hidden;
-  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
-  padding: 8px 10px; border-radius: var(--btn-radius);
-  background: var(--fill-inset); border: 1px solid var(--border-subtle);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1);
+  padding: var(--space-2) 0; border-radius: 0;
+  background: transparent; border: 0; border-top: 1px solid var(--border-subtle);
   box-shadow: none;
   font-size: var(--fs-xs); color: var(--text-secondary);
 }
@@ -5880,7 +5884,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 }
 button.macro-pill{text-align:left;}
 button.macro-pill.is-zero {
-  background-color: var(--surface-0);
+  background-color: transparent;
   border-color: var(--border-subtle);
   box-shadow: none;
   color: var(--text-tertiary);
@@ -5924,20 +5928,21 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
 .dashboard #panel-plan .add-counts > button.add-chip{text-align:left;}
 @media (hover: hover) and (pointer: fine) {
   .dashboard #panel-plan .add-counts > button.add-chip:hover {
-    background-color: var(--btn-bg-2-hover);
-    border-color: var(--btn-border-hover);
+    background-color: transparent;
+    border-top-color: var(--border-strong);
+    color: var(--text-primary);
   }
 }
 .dashboard #panel-plan .add-counts > button.add-chip:focus-visible {
   outline: var(--focus-ring); outline-offset: 2px;
 }
 .dashboard #panel-plan .add-counts > button.add-chip[aria-pressed="true"] {
-  background-color: var(--fill-inset);
+  background-color: transparent;
   background-image: linear-gradient(var(--selected-border), var(--selected-border));
   background-position: left bottom;
   background-size: 100% 2px;
   background-repeat: no-repeat;
-  border-color: var(--accent);
+  border-top-color: var(--border-subtle);
   color: var(--selected-ink);
 }
 @media (hover: hover) and (pointer: fine) {

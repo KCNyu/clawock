@@ -20,5 +20,5 @@ def test_skip_link_is_hidden_until_focused():
 def test_br_point_has_one_declaration_and_hl_chip_comment_matches_its_fill():
     css = (ROOT / "site/assets/css/dashboard.css").read_text(encoding="utf-8")
     assert css.count("  .br-point {") == 1
-    assert "底色用不透明 --fill-inset" in css
+    assert "R-24: transparent paper rows separated by hairlines" in css
     assert "底色用不透明 --card-2" not in css

@@ -5762,7 +5762,11 @@ async function testOverviewRailIslandMorphsCompactAndExpanded(browser, base) {
       return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
     };
     const summary = document.querySelector("#hero-rail summary");
-    const background = parse(getComputedStyle(summary).backgroundColor);
+    let background = null;
+    for (let node = summary; node && !background; node = node.parentElement) {
+      const bg = parse(getComputedStyle(node).backgroundColor);
+      if (bg && bg[3] === 1) background = bg;
+    }
     return [...summary.querySelectorAll("*")]
       .filter(el => el.children.length === 0 && el.textContent.trim() && el.offsetWidth)
       .map(el => {
