@@ -438,8 +438,11 @@ def test_dashboard_control_hierarchy():
     assert "body .btn:hover:enabled" not in CSS
     primary = next(body for sel, body in RULES if sel == ".btn--primary")
     assert "var(--accent-halo)" not in primary
+    assert "border-color: var(--btn-border-1)" in primary
     assert "--btn-ink-1: var(--accent-ink)" in CSS
     assert "--btn-bg-1: var(--accent-soft)" in CSS
+    assert "--btn-border-1:" in CSS
+    assert "--btn-bg-3-hover: transparent" in CSS
     assert "--btn-shadow: none" in CSS
     assert "body .btn:active:enabled:not(:focus-visible)" not in CSS
     secondary = next(body for sel, body in RULES if sel == ".btn--secondary")

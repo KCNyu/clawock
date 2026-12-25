@@ -2135,12 +2135,12 @@ async function testHeaderSharesTheContentColumn(browser, base) {
         columnLeft: box(main).left + parseFloat(style.paddingLeft),
         columnRight: box(main).right - parseFloat(style.paddingRight),
         brandLeft: box(document.querySelector(".brand-mark")).left,
+        brandBottom: box(document.querySelector(".topbar-row")).bottom,
         tabsLeft: box(document.querySelector(".tab-btn")).left,
+        tabsTop: box(document.querySelector(".tab-btn")).top,
         tabsRight: box([...document.querySelectorAll(".tab-btn")].at(-1)).right,
         brandRight: box(document.querySelector(".brand")).right,
         menuLeft: box(document.querySelector("#site-menu .site-menu-btn")).left,
-        rowGap: Math.abs(box(document.querySelector(".tab-btn")).top -
-          box(document.querySelector("#site-menu .site-menu-btn")).top),
         tabsPadding: parseFloat(getComputedStyle(document.querySelector(".tabs")).paddingLeft),
         menuRight: box(document.querySelector("#site-menu .site-menu-btn")).right,
         refreshLeft: box(document.getElementById("refresh-btn")).left,
@@ -2152,10 +2152,10 @@ async function testHeaderSharesTheContentColumn(browser, base) {
       `wordmark is ${off(m.brandLeft, m.columnLeft)}px off the content column at ${width}px`);
     assert(off(m.menuRight, m.columnRight) <= 1,
       `site menu is ${off(m.menuRight, m.columnRight)}px off the column's right edge at ${width}px`);
-    assert(off(m.tabsLeft, m.columnLeft + 320) <= 2,
-      `tabs are not aligned with the brand column at ${width}px: ${JSON.stringify(m)}`);
-    assert(m.tabsLeft >= m.brandRight + 12 && m.tabsRight <= m.refreshLeft - 12 && m.rowGap <= 1,
-      `desktop toolbar must fit one row at ${width}px: ${JSON.stringify(m)}`);
+    assert(off(m.tabsLeft, m.columnLeft) <= 1,
+      `tabs are not aligned with the content column left edge at ${width}px: ${JSON.stringify(m)}`);
+    assert(m.tabsTop >= m.brandBottom - 1 && m.brandRight <= m.refreshLeft - 12,
+      `desktop topbar must keep clean two-row alignment without collision at ${width}px: ${JSON.stringify(m)}`);
     assert(m.tabsPadding >= 28,
       `the strip's inline padding is ${m.tabsPadding}px at ${width}px — below the column inset`);
     assert(m.refreshRight <= m.menuLeft + 1,
