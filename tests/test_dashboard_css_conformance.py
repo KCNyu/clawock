@@ -245,7 +245,7 @@ def test_c27_c28_borderless_underline_selection_paradigm_and_chart_zoom_clearanc
         assert "--glass-lens" not in body, f"{selector} still paints a --glass-lens block"
 
     # 4. Outer .review-switch (rail + --fs-md) vs inner .traces-sub-switch (no rail + --fs-sm).
-    outer_rail = css_nc.split(".dashboard .review-switch {", 1)[1].split("}", 1)[0]
+    outer_rail = css_nc.split(".dashboard .panel .review-switch {", 1)[1].split("}", 1)[0]
     assert "border-bottom: 1px solid var(--border-subtle)" in outer_rail and "width: 100%" in outer_rail
     outer_btn = css_nc.split(".dashboard .review-switch .seg-btn {", 1)[1].split("}", 1)[0]
     assert "font-size: var(--fs-md)" in outer_btn
@@ -257,6 +257,6 @@ def test_c27_c28_borderless_underline_selection_paradigm_and_chart_zoom_clearanc
     m_zoom = re.search(r"function chartDataZoom\(start,\s*bottom\s*=\s*(\d+)\)", charts_js)
     m_leg = re.search(r"legend:\s*\{\s*data:\s*\[`\$\{period\} P&L`,\s*cumName\],\s*textStyle:\s*\{[^}]*\},\s*bottom:\s*(\d+)", charts_js)
     assert m_zoom and m_leg, "missing Daily P&L dataZoom or legend bottom offset"
-    assert int(m_zoom.group(1)) - int(m_leg.group(1)) >= 24, (
+    assert int(m_zoom.group(1)) - int(m_leg.group(1)) >= 32, (
         f"dataZoom bottom ({m_zoom.group(1)}) too close to legend bottom ({m_leg.group(1)})"
     )

@@ -330,7 +330,7 @@
     };
   }
 
-  function chartDataZoom(start, bottom = 28) {
+  function chartDataZoom(start, bottom = 36) {
     const accent = getCSS("--accent");
     return {
       type: "slider", start, end: 100, height: 16, bottom,
@@ -1300,12 +1300,12 @@
     // 天数 >30 后启用底部缩放滑块，默认显示最近 ~30 天，可拖动看全程。
     const manyPts = dates.length > 30;
     const zoomStart = manyPts ? Math.max(0, (1 - 30 / dates.length) * 100) : 0;
-    // Reserve distinct bottom bands: legend at bottom (0..18px), dataZoom slider
-    // above it (28..44px), and xAxis labels cleanly above the slider.
+    // Reserve distinct bottom bands: legend at bottom (0..18px), 18px gap,
+    // dataZoom slider above it (36..52px), and xAxis labels cleanly above the slider.
     const opt = {
       ...baseChartOpts(),
-      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: 34, bottom: manyPts ? 88 : 54 },
-      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 2, itemGap: 12 },
+      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: 34, bottom: manyPts ? 94 : 54 },
+      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 0, padding: [2, 0], itemGap: 12 },
       tooltip: {
         ...chartTooltip("axis", "cross"),
         formatter: (params) => {
