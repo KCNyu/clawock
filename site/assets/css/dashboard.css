@@ -4902,6 +4902,11 @@ html{scroll-padding-top:105px;}
   font-weight: 600; color: var(--text); cursor: pointer;
 }
 .reading-fold > summary::-webkit-details-marker{display:none;}
+.fold-meta{font-weight:500;font-size:var(--fs-xs);margin-left:auto;}
+.kpi-grid--sub{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border-subtle);}
+.dm-help-bar{margin-top:var(--space-2);}
+.wl-more-btn,.infl-more-btn{margin-top:var(--space-2);}
+.lg-toolbar{display:flex;justify-content:flex-end;margin-bottom:var(--space-2);}
 .reading-fold > summary::before {
   content: "▸"; flex-shrink: 0; color: var(--accent); font-size: var(--fs-xs);
   transition: transform var(--duration-fast) var(--ease-out);
