@@ -1611,11 +1611,12 @@ async function testDashboardGuides(browser, base) {
             }
             assert.equal(controls.menuBtn.radius, "10px", "menu trigger uses the action radius");
             if (width >= 1024) {
+              // Overview paper trial: transparent reading surface with zero box-shadows or blur.
               const lifted = controls.elevated.filter(x => x.shadow !== "none");
-              assert(lifted.length >= 4 && lifted.length <= 6,
-                `expected 4..6 elevated overview blocks, got ${lifted.length}: ${JSON.stringify(controls.elevated)}`);
-              for (const item of lifted) {
-                assert.equal(item.borderTop, "0px", `elevated block must not stack heavy borders: ${item.cls}`);
+              assert.equal(lifted.length, 0,
+                `Overview paper trial expects zero shadowed blocks, got ${lifted.length}: ${JSON.stringify(controls.elevated)}`);
+              for (const item of controls.elevated) {
+                assert.equal(item.bg, "rgba(0, 0, 0, 0)", `Overview block must sit on transparent paper: ${item.cls}`);
                 assert.equal(item.blur, "none", `content block must not use backdrop blur: ${item.cls}`);
               }
               assert(controls.heroPnlSize >= 38,
