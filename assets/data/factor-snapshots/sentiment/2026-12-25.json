@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T01:34:24.946011+00:00",
+  "generated_at": "2026-12-25T01:57:16.190237+00:00",
   "sources": [
     "arctic-shift-reddit",
     "google-news-rss"
@@ -100,6 +100,17 @@
       "region": "us_stocks",
       "google_news_en": [
         {
+          "title": "RKLX May 2027 26.000 put (RKLX270521P00026000) stock price, news, quote and history",
+          "source": "Yahoo Finance UK",
+          "published": "Thu, 24 Dec 2026 08:50:53 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1QYk1MUEJONXVzcDd1MlJqQ0twbi1VbG9OQXY0a1p1MlBRaWZFakZVT2Y3ZTJaZDNsa1g4WnVUV2tuUHZaU19SM3VqUHZCbHpPNS1EcWhMZWlxbXhnMFZZWERIb1BDdw?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "RKLX Jan 2028 17.000 call (RKLX280121C00017000) stock price, news, quote and history",
           "source": "Yahoo Finance UK",
           "published": "Thu, 24 Dec 2026 05:29:33 GMT",
@@ -153,17 +164,6 @@
             "event_type": "other",
             "impact_direction": "unknown"
           }
-        },
-        {
-          "title": "RKLX Jan 2028 7.000 call (RKLX280121C00007000) Stock Historical Prices & Data - Yahoo Finance",
-          "source": "Yahoo! Finance Canada",
-          "published": "Wed, 23 Dec 2026 13:17:01 GMT",
-          "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5BS1JWOFFYRnV3RElSLVI0ZHJoY0lPV1FncTZuNUhuLWp2eWpoaEJmXzIzSV9ic0hRdlptSEd0UnBwQXp1N1dFakF5ZEhpblhfWnQ2b0J1MngyeElnUVVCZWkwYlJIR3FybHVVQTZkTmQ?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
         }
       ],
       "google_news_zh": [],
@@ -194,6 +194,17 @@
           }
         },
         {
+          "title": "SpaceX finally gives investors what they were waiting for",
+          "source": "TheStreet",
+          "published": "Thu, 24 Dec 2026 09:03:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNcUFoQU9zNkRRejlGTmVCRVFmVmI4Zzd5WXlYSGMtMXFBNjJIb1phVXZXc2ZSVWl6dGZNOGJ6bGVhSkJMdW9iZmw5aWlKYVlHMVlRbFQzMERlM1ViM1Q0cENmUWpPc1Bia0lyRVc5N1VCT3NfM05BVk9hSllTbkQtZDcwT3hvQ0g5OVp3MUhnZjF1Sk1YWjVwMmNiZy0yb0IzdVE?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "S&P 500 Gains For Second Straight Week As Investors Brace For Year-End Rally — SPCX, MRNA, ANT, BE, VKTX In Focus",
           "source": "Yahoo Finance",
           "published": "Thu, 24 Dec 2026 23:48:01 GMT",
@@ -205,21 +216,10 @@
           }
         },
         {
-          "title": "SpaceX Stock (SPCX): Could It Be the Next Nvidia? A Top Sequoia Investor Thinks So.",
+          "title": "Here's What a $5,000 Investment in SpaceX Could Be Worth by 2030",
           "source": "The Motley Fool",
-          "published": "Thu, 24 Dec 2026 15:04:02 GMT",
-          "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPeXp2amRQQTVKdlk4ZUM2LVhqWEtTQ3BDS2plSlZ2cEJINWRXVVBKWFRMSFVDbjZ2SllqcU9nUm8wWm5lcWkwdlhBT1Bnb0tTUGFKcDc1c3h5NHBOaG82akFnTDk5dWVYQTNYOEFfT3l5VlFhd3A1ZjZrMFhLMjZ6V28yZ3VsRW9IMU1FbDJLWm5CcTlqU2RTYlFtMVZ2Skl1SC1jZHQ2cFJKc1NfdnNBQUhlRzR6UG8yODZKY0hn?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "Could SpaceX Stock Fall to $100? That's 1 Possibility, and Here's What Else Analysts Are Forecasting for 2027.",
-          "source": "Yahoo Finance",
-          "published": "Wed, 23 Dec 2026 12:05:02 GMT",
-          "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQalFfUFJGaFJMMi1jTDVTUkpDZnl3WjZsaGlSUWhfaS0zZUxIdjllNTREMnVzbTJ6NEhpSjdSZ3FRN200MkNxYy0tWnZucmJkZ09rUlJPajN6S01PZ3hMR0swaEtyd1FCUTNyaVY4MGZqcXQyaXlnNHlPTmdoeG5oQ2ttNkVlNmZoU1dNQzRQTFVJVGFxVzFr?oc=5",
+          "published": "Thu, 24 Dec 2026 12:00:02 GMT",
+          "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNRHF6YWRIa2wtZzBfRm54MUd4Y2JBcHRXRE90TjV1V0NnRDRTRzhON3IyQ3NSTW5iMVZRbzBvSlNHbHVJM1FJRVc5YnV6QmpPTUdtQ2FfWHdka3hzdUlJNlJlWWdpcm8tUkFoZGx4UDZQT2xMS2xjMjVjdDlvZGh4WmFhY1lCc3N4WEhzZUdHVHlJMThVbjZiMmF3Mm5BVVc4Z1lkTkc4V2pqWXN4VFE?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -566,10 +566,10 @@
           }
         },
         {
-          "title": "金風科技：關於全資子公司金風國際為其全資子公司金風希臘提供擔保的公告",
-          "source": "Moomoo",
-          "published": "Tue, 22 Dec 2026 10:24:35 GMT",
-          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQcHZWMXF6WWhPaE1MTUlOWmtxcXE3Q0Q1el9oY3kyOVY3dzZzY3ZsZUtYSXVDTVFxLU11aUxzWDdndzRYMVFNTFFRei10OG5USVhIUVhQb3A2dFd0eThRWDkwZ2NGMzd0VnRoNXZ2Y2RhdHlIUDFGUzlfeUhPM1ZZRlU2cm41TFFNb0JVVWtCMFpxNEY0U0pzWm5zSHhjVW9PVFN1bml0TENEZFMx?oc=5",
+          "title": "金風科技(02208) 海外監管公告-其他",
+          "source": "信報網站",
+          "published": "Mon, 21 Dec 2026 19:30:37 GMT",
+          "url": "https://news.google.com/rss/articles/CBMihgJBVV95cUxQOUJ2SDg3SG01VGpRR05vNzhLYnJLRnNfMUlaNkhCM291MXRxVHpYTHcxclZ1c2hkQU9vNVltUm8zUHN0cE1KTnRpMkNtck82X1AtV0FwbEotMmp3cGkyYUt4T09NRi1fQXlvZGtrVFRLWHl0QnpjVTFxaThwdE5JbGViMWRiYllxSTFYMklpQWxIaDRKWDdmUGpaSkVkMlFGenFqd21HSUw2Nk5wX1BCa0ltc3NILWlEVmhLNVRXT3NoSkxiNnhsNGJvN244enpGRWpwQUNzamZneFdMMzNSbG12elpmS1pOdFZuWFdpUWZMT0RoRGNlcktaSzBJM3I3WVljQVBR?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -894,17 +894,6 @@
       ],
       "google_news_zh": [
         {
-          "title": "南方東英恒生科技指數每日槓桿(2x)產品 - 持股 - ETF",
-          "source": "MoneyDJ理財網",
-          "published": "Thu, 24 Dec 2026 16:18:07 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBOVGpXRy0yU2dqQXAwOWJlT2JGMWNFVkIyNVNNWllaSWlZWDFLMG9hZlM5X0tUM29ZMUhzUW9DMFY2NXdyVWdhVGlMaEFEMVFOclZYVA?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
           "title": "【恒生科技指數ETF比較】五隻恒生科技指數ETF點揀？（不斷更新）",
           "source": "www.fsmglobal.hk",
           "published": "Tue, 08 Sep 2026 12:02:59 GMT",
@@ -953,6 +942,17 @@
           "source": "MoneyDJ理財網",
           "published": "Mon, 21 Dec 2026 19:48:53 GMT",
           "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9INFRYalF4T1M1UjNIemN6My14QlVNMF9MOWtlRlFFdzVHVzJRUC1hY2tybUhOclBXYURZZXozOTliMDh2RjFob3Zpcm42UGlFX3dKcjZJVzU?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "北水操作｜睇淡後市？北水113億沽指數ETF|香港經濟日報",
+          "source": "香港經濟日報HKET",
+          "published": "Fri, 18 Dec 2026 11:29:14 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimgJBVV95cUxPaDl6OGVBTTg3cFRfMXYyN000RldoTFh0VXpKdXNEa2NMX0ZFMmxKYW9GZVU2dnFkeXFoek1HaUVRTWV1ellmcU9IU21hX090M1pLa2g5MUFqenFhc0VrLVpFNXdiUzRaVGZoNHM4WDhkbExoeWFMY3FBRkx2bDhkeEpEYk1zRUhnSzN1U2E1UkliT0RSLWJXVUc5bEp0U1lXVTQ3bThFMFBKbmRpR2l3WEI3NGg5X0lyZVczbzA4TWpaQ2hIRmhtZHNURndjYlE0QjlFc1pQaUNEWUlrV2FDbHpkZV9kYU9mOTR0UmJDZk9taEhDZE1ScDdsSlQtOV8tcEtsT3p3cGtVTWl2M3lUTEh3SjFFN3cyamc?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
