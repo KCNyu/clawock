@@ -1476,6 +1476,36 @@
     let items = [];
     let selected = 0;
     let composing = false;
+    let inerted = [];
+    const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function setBackgroundInert(on) {
+      if (on) {
+        if (inerted.length) return;
+        for (let node = box; node && node.parentElement && node !== document.body; node = node.parentElement) {
+          for (const sibling of node.parentElement.children) {
+            if (sibling === node || sibling === scrim || sibling.tagName === "SCRIPT" || sibling.inert) continue;
+            sibling.inert = true;
+            inerted.push(sibling);
+          }
+        }
+      } else {
+        for (const sibling of inerted) sibling.inert = false;
+        inerted = [];
+      }
+    }
+
+    function collectHoldings(raw) {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw.map(h => ({ h, region: h?.market || "" }));
+      const out = [];
+      for (const region of ["us", "hk"]) {
+        if (Array.isArray(raw[region])) {
+          raw[region].forEach(h => out.push({ h, region: region.toUpperCase() }));
+        }
+      }
+      return out;
+    }
 
     function buildEntries() {
       const out = [];
@@ -1488,21 +1518,21 @@
         search: (t + " " + (tabLabels[t] || "")).toLowerCase(),
         run: () => goToTab(t),
       }));
-      const holdings = (FULL_DASHBOARD || DATA)?.holdings || [];
-      if (Array.isArray(holdings)) {
-        holdings.forEach(h => {
-          if (!h || !h.ticker) return;
-          const label = `${h.ticker}${h.name ? " · " + h.name : ""}`;
-          out.push({
-            label, kind: h.market || "持仓",
-            search: label.toLowerCase(),
-            run: () => {
-              goToTab("drill");
-              setTimeout(() => window.openHoldingDrawer?.(h.ticker), 120);
-            },
-          });
+      const holdings = collectHoldings((FULL_DASHBOARD || DATA)?.holdings);
+      holdings.forEach(({ h, region }) => {
+        if (!h || !h.ticker || h.is_active === false) return;
+        const label = `${h.ticker}${h.name ? " · " + h.name : ""}`;
+        out.push({
+          label, kind: h.market || region || "持仓",
+          search: label.toLowerCase(),
+          run: () => {
+            goToTab("drill");
+            Promise.resolve(activateTabData("drill")).then(() => {
+              setTimeout(() => window.openHoldingDrawer?.(h.ticker), 60);
+            });
+          },
         });
-      }
+      });
       out.push(
         { label: "Briefs · 每日盘前简报", kind: "页面", search: "briefs 简报 盘前", run: () => { location.href = "briefs.html"; } },
         { label: "FAQ · 常见问题", kind: "页面", search: "faq 常见问题 帮助", run: () => { location.href = "faq.html"; } },
@@ -1517,6 +1547,7 @@
       if (selected >= items.length) selected = 0;
       list.replaceChildren();
       if (!items.length) {
+        input.removeAttribute("aria-activedescendant");
         const li = document.createElement("li");
         li.className = "cw-cmdk-empty";
         li.textContent = q ? `未找到「${input.value.trim()}」，试试证券代码或视图名。` : "暂无可跳转项。";
@@ -1527,6 +1558,7 @@
         const li = document.createElement("li");
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.id = `cw-cmdk-opt-${idx}`;
         btn.className = "cw-cmdk-item btn btn--ghost";
         btn.setAttribute("role", "option");
         btn.setAttribute("aria-selected", String(idx === selected));
@@ -1540,28 +1572,40 @@
         li.appendChild(btn);
         list.appendChild(li);
       });
+      input.setAttribute("aria-activedescendant", `cw-cmdk-opt-${selected}`);
+      const activeBtn = document.getElementById(`cw-cmdk-opt-${selected}`);
+      activeBtn?.scrollIntoView?.({ block: "nearest" });
     }
 
     function open() {
+      window.ClawockDrawer?.close?.(false);
+      window.ClawockPopover?.hide?.();
+      document.querySelectorAll("details.site-menu[open]").forEach(m => { m.open = false; });
       triggerEl = document.activeElement;
       if (scrim) scrim.hidden = false;
       box.hidden = false;
+      box.inert = false;
       box.setAttribute("aria-hidden", "false");
+      setBackgroundInert(true);
       input.value = "";
       selected = 0;
       renderList();
       input.focus();
+      if (!FULL_DASHBOARD) _warmDetailPath();
     }
     function close(restoreFocus = true) {
       if (box.hidden) return;
       box.hidden = true;
       box.setAttribute("aria-hidden", "true");
+      input.removeAttribute("aria-activedescendant");
       if (scrim) scrim.hidden = true;
+      setBackgroundInert(false);
       if (restoreFocus && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === "function") {
         triggerEl.focus({ preventScroll: true });
       }
       triggerEl = null;
     }
+    window.ClawockCmdk = { open, close, isOpen: () => !box.hidden };
 
     input.addEventListener("compositionstart", () => { composing = true; });
     input.addEventListener("compositionend", () => { composing = false; renderList(); });
@@ -1597,6 +1641,17 @@
       } else if (e.key === "Escape" && !box.hidden) {
         e.preventDefault();
         close(true);
+      } else if (e.key === "Tab" && !box.hidden) {
+        const nodes = [...box.querySelectorAll(FOCUSABLE)].filter(el => el.offsetWidth > 0 || el.offsetHeight > 0);
+        if (!nodes.length) return;
+        const first = nodes[0], last = nodes[nodes.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
   })();
@@ -1656,6 +1711,9 @@
     }
     function open({ title = "详情", kicker = "", html = "", trigger = null, onClose = null, onBodyClick = null } = {}) {
       if (!drawer || !bodyEl) return;
+      window.ClawockCmdk?.close?.(false);
+      window.ClawockPopover?.hide?.();
+      document.querySelectorAll("details.site-menu[open]").forEach(m => { m.open = false; });
       const wasOpen = isOpen();
       if (typeof onCloseCb === "function") {
         const prev = onCloseCb;
@@ -1734,15 +1792,22 @@
     }
     function position(trigger) {
       if (!pop || !trigger) return;
+      const bounds = floatBounds();
       const r = trigger.getBoundingClientRect();
       pop.hidden = false;
-      const left = alignFloat(pop, r, floatBounds(), true, 340);
+      pop.style.maxHeight = "";
+      const left = alignFloat(pop, r, bounds, true, 340);
       const pr = { width: pop.offsetWidth, height: pop.offsetHeight };
-      const spaceBelow = window.innerHeight - r.bottom;
-      const placeAbove = spaceBelow < pr.height + 16 && r.top > pr.height + 16;
-      const top = placeAbove ? r.top - pr.height - 8 : r.bottom + 8;
+      const spaceBelow = Math.max(0, bounds.bottom - r.bottom - 8);
+      const spaceAbove = Math.max(0, r.top - bounds.top - 8);
+      const placeAbove = spaceBelow < pr.height + 8 && spaceAbove > spaceBelow;
+      const avail = placeAbove ? spaceAbove : spaceBelow;
+      const effH = Math.min(pr.height, Math.max(80, avail));
+      pop.style.maxHeight = Math.max(80, Math.min(bounds.bottom - bounds.top, avail)) + "px";
+      const rawTop = placeAbove ? r.top - effH - 8 : r.bottom + 8;
+      const top = Math.max(bounds.top, Math.min(bounds.bottom - effH, rawTop));
       const originX = Math.max(12, Math.min(pr.width - 12, r.left + r.width / 2 - left));
-      pop.style.top = Math.round(Math.max(8, top)) + "px";
+      pop.style.top = Math.round(top) + "px";
       pop.style.transformOrigin = `${Math.round(originX)}px ${placeAbove ? "100%" : "0%"}`;
     }
     function renderIntoPopover(trigger) {
@@ -1936,9 +2001,11 @@
       positionTip(rect);
     }
     function positionTip(rect) {
-      alignFloat(tip, rect, floatBounds(), true);
+      const bounds = floatBounds();
+      alignFloat(tip, rect, bounds, true);
       const tr = tip.getBoundingClientRect();
-      const top = rect.top > tr.height + 12 ? rect.top - tr.height - 8 : rect.bottom + 8;
+      const rawTop = rect.top > tr.height + 12 ? rect.top - tr.height - 8 : rect.bottom + 8;
+      const top = Math.max(bounds.top, Math.min(bounds.bottom - tr.height, rawTop));
       tip.style.top = Math.round(top) + "px";
     }
     watchViewport(() => {

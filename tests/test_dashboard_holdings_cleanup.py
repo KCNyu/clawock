@@ -314,3 +314,6 @@ def test_holdings_width_heat_and_status_follow_the_reviewed_contract():
     assert "@media(min-width:901px){#book-table .book-k{display:none;}}" in CSS
     assert "#book-table .book-row > .col-price{grid-area:2/1/3/3;text-align:right;" in CSS
     assert "#book-table .book-row > .col-session{grid-area:2/3/3/5;text-align:right;align-self:start;}" in CSS
+    # R5 destructive guard: zero-price tail[0] never divides by zero; <=360px heat fits without clipping.
+    assert "if (tail.length < 2 || tail[0] <= 0) return null;" in RENDER
+    assert "@media (max-width: 360px)" in CSS and "overflow-x: auto;" in CSS
