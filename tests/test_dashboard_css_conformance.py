@@ -79,6 +79,17 @@ def test_c05_c06_c08_c11_c12_surfaces_and_status():
     assert ".dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before" in CSS
     assert ".dashboard .panel:not(#panel-hero) > .section-group ~ .section-group::before{content:none;}" in CSS
     assert ".dashboard .panel:not(#panel-hero) > .section-group ~ .section-group{border-top:1px solid var(--border-subtle);}" in CSS
+    assert ".dashboard .panel :is(.deck-dots, .seg) {" in CSS
+    assert "#equity-bench-toggles" not in CSS
+    assert ".add-counts > .add-chip::before" not in CSS
+    for selector in (
+        ".dashboard #guardrail-list .risk-alert.is-elev {",
+        ".dashboard #panel-reflect .mkt-card {",
+        "#changes :is(.mover-card,.anomaly,.add-campaign-leg){",
+    ):
+        body = CSS.split(selector, 1)[1].split("}", 1)[0]
+        assert "background: transparent" in body or "background:transparent" in body, selector
+        assert "border-radius: 0" in body or "border-radius:0" in body, selector
 
 
 def test_c15_c21_c22_c25_c26_c29_c30_controls():

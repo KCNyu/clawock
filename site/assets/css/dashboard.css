@@ -4655,7 +4655,7 @@ body .topbar .site-menu{margin-left:0;}
 .dashboard .topbar :is(.tabs, .tab-btn, .tabs .tab-btn.active) {
   background: transparent; border-color: transparent; box-shadow: none;
 }
-.dashboard .panel :is(.deck-dots, .seg, #equity-bench-toggles) {
+.dashboard .panel :is(.deck-dots, .seg) {
   background: var(--fill-inset);
   border-radius: var(--btn-radius-pill);
   border-color: transparent;
@@ -5303,13 +5303,18 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
 .dashboard #book-table .book-row:focus-visible > td:first-child::before { transform: scaleY(1); }
 .dashboard #book-heat .bh-head{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 
-/* Risk severity is shown by the marker and adjacent text. */
+/* Risk severity is shown by the marker and adjacent text on transparent paper. */
 .dashboard #guardrail-list .risk-alert.is-elev {
-  background: var(--fill-inset-2);
-  border-radius: var(--radius);
-  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--border-subtle);
+  padding: var(--space-3) 0;
   position: relative;
   overflow: hidden;
+}
+.dashboard #guardrail-list .risk-alert.is-elev:first-child {
+  border-top: 0;
+  padding-top: 0;
 }
 .risk-meter {
   height: 3px; border-radius: 999px; margin-top: 8px;
@@ -5398,13 +5403,6 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
   box-shadow: none;
   font-size: var(--fs-xs); color: var(--text-secondary);
 }
-.dashboard #panel-plan .add-counts > .add-chip::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
-  background: var(--neutral);
-}
-.dashboard #panel-plan .add-counts > .add-chip.is-candidate::before{background:var(--accent);}
-.dashboard #panel-plan .add-counts > .add-chip.is-wait::before{background:var(--warning);}
-.dashboard #panel-plan .add-counts > .add-chip.is-reject::before{background:var(--negative);}
 .dashboard #panel-plan .add-counts > .add-chip .add-chip-ic{color:var(--text-tertiary);}
 .dashboard #panel-plan .add-counts > .add-chip.is-candidate .add-chip-ic{color:var(--accent);}
 .dashboard #panel-plan .add-counts > .add-chip.is-wait .add-chip-ic{color:var(--warning);}
@@ -5425,11 +5423,13 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
 }
 .caveat-note{font-size:var(--fs-xs);color:var(--text-tertiary);}
 
-/* 9. Reflect — elevated market cards + 95% CI range visualizer bar */
+/* 9. Reflect — transparent market breakdown + 95% CI range visualizer bar */
+.dashboard #panel-reflect .mkt-cards{gap:var(--space-5);}
 .dashboard #panel-reflect .mkt-card {
-  background: var(--fill-inset-2);
-  border-radius: var(--radius);
-  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border-radius: 0;
+  border-top: 1px solid var(--border-subtle);
+  padding: var(--space-3) 0;
   position: relative; overflow: hidden;
 }
 .dashboard #curve-card #kpi-floatpct{line-height:1.08;}
@@ -6145,7 +6145,8 @@ body[data-page] .field { box-shadow: none; }
 #book-table .critical{--chip-tone:var(--negative);--tone:var(--negative-ink);}
 #book-table .elevated{--chip-tone:var(--warning);--tone:var(--warning-ink);}
 #book-table .positive{--chip-tone:var(--positive);--tone:var(--positive-ink);}
-#changes :is(.mover-card,.anomaly,.add-campaign-leg){background:var(--fill-inset-2);border-radius:var(--radius-sm);padding:12px;}
+#changes :is(.mover-card,.anomaly,.add-campaign-leg){background:transparent;border:0;border-top:1px solid var(--border-subtle);border-radius:0;padding:var(--space-3) 0;--leg-inset:0;}
+#changes :is(.mover-card,.anomaly,.add-campaign-leg):first-child{border-top:0;padding-top:0;}
 .cw-drawer-body :is(.mover-card,.anomaly) { background:none; border-radius:0; border:0; }
 .cw-drawer-body .mover-card.up .tk{color:var(--positive);}
 .cw-drawer-body .mover-card.down .tk{color:var(--negative);}
@@ -6217,8 +6218,6 @@ body[data-page] .field { box-shadow: none; }
   #book-table .book-empty td{display:grid;place-items:center;}
 }
 .cw-drawer-body .bd-kv{margin-inline:8px;}
-#changes .anomaly.high{background:color-mix(in srgb,var(--negative) var(--tint-wash),var(--fill-inset));}
-#changes .anomaly.medium{background:color-mix(in srgb,var(--warning) var(--tint-wash),var(--fill-inset));}
 .cw-popover,.cw-spark-tip{white-space:normal;overflow-wrap:anywhere;}
 
 .dashboard .tabs .tab-btn{z-index:1;}
