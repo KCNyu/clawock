@@ -71,9 +71,7 @@ def test_c05_c06_c08_c11_c12_surfaces_and_status():
     assert "--viz-2)" not in CSS
     assert ".kpi-cell:has(.val.neg) .lbl" not in CSS
     assert "#guardrail-list .risk-alert.is-elev::before" not in CSS
-    for selectors, body in re.findall(r"([^{}]+)\{([^{}]+)\}", re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)):
-        if re.search(r"var\(--elev-[12]\)", body):
-            assert all(".overview-command" in selector for selector in selectors.split(",")), selectors
+    assert "--elev-1" not in CSS and "--elev-2" not in CSS
     sheet = CSS.split(".card, .dashboard .panel :is(.section-group, .book-group) {", 1)[1].split("}", 1)[0]
     assert "background: transparent;" in sheet and "border-radius: 0;" in sheet and "box-shadow: none;" in sheet
     assert ".dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before" in CSS

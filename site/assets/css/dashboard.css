@@ -51,8 +51,6 @@
   --shade-4: rgba(0, 0, 0, .58);
   --elev-sheen: rgba(156, 210, 255, .06);
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
-  --elev-1: 0 1px 2px var(--shade-1), 0 8px 20px -12px var(--shade-3);
-  --elev-2: 0 2px 4px var(--shade-1), 0 18px 34px -20px var(--shade-4);
   --surface-raise: #111B2B;
   --grid-dot: rgba(156, 210, 255, .07);
   --hero-field-a: rgba(63, 130, 181, .14);
@@ -116,6 +114,7 @@
   /* Glass surfaces */
   --glass-topbar: rgba(6, 11, 20, .88);
   --glass-float: rgba(18, 28, 43, .78);
+  /* Opaque --surface-1 compatibility aliases (R-21); main reading sheets sit on transparent paper (R-26/R-70) and only --glass-panel remains referenced on .brand-mark. */
   --glass-panel: var(--surface-1);
   --glass-card: var(--surface-1);
   --glass-deck: var(--surface-1);
@@ -271,8 +270,6 @@
     --shade-4: rgba(15, 35, 60, .22);
     --elev-sheen: rgba(255, 255, 255, .78);
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
-    --elev-1: 0 1px 2px var(--shade-1), 0 6px 16px -12px var(--shade-2);
-    --elev-2: 0 2px 4px var(--shade-1), 0 16px 32px -20px var(--shade-3);
     --surface-raise: #F7FAFF;
     --grid-dot: rgba(20, 104, 199, .07);
     --hero-field-a: rgba(63, 130, 181, .10);
@@ -283,7 +280,8 @@
 
     --glass-topbar: rgba(237, 243, 251, .92);
     --glass-float: rgba(255, 255, 255, .72);
-    --glass-panel: var(--surface-1);
+    /* Opaque --surface-1 compatibility aliases (R-21); main reading sheets sit on transparent paper (R-26/R-70) and only --glass-panel remains referenced on .brand-mark. */
+  --glass-panel: var(--surface-1);
     --glass-card: var(--surface-1);
     --glass-deck: var(--surface-1);
     --glass-verdict: var(--surface-1);

@@ -37,11 +37,11 @@
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
 | R-20 | 画布唯一 | `--bg`（深 `#060B14`、浅 `#EDF3FB`） | `body` | 在 body 上再叠半透明色块 | 评审 |
-| R-21 | **内容面一律不透明**：`--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 全部 = `--surface-1` | 深 `#131C2B`、浅 `#FAFCFF` | 全部卡片 | 内容卡半透明、卡内卡半透明（透叠） | GATE(C-08)：内容面 token 解析后 alpha = 1 |
+| R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 菜单/浮层 `--glass-float` + `blur(10px) saturate(140%)`；③ 抽屉/提示 `blur(10px) saturate(135%)` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
-| R-24 | 卡内块（well / 表头 / inset）用 `--fill-inset` + 1px `--border-subtle` + `--radius-sm` | 见左 | 卡内分组 | 用状态色 tint 做卡内块底 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` |
-| R-25 | 阴影只有 4 档 | `--shadow-card`（none）、`--elev-1`（抬升块）、`--elev-2`（焦点块）、`--shadow-float`（浮层）；顶栏 `--shadow-topbar`；控件 `--btn-shadow` | 见左 | `--elev-1` 与 `--elev-2` 与 `--elev-inset` 在同一元素混用；自造 box-shadow | GATE(C-10) |
+| R-24 | **纸面内块分两类**：① 静态阅读子块（`.inset-block` / `.mover-card` / `.anomaly` / `.sector-block` / `.risk-alert` / `.mkt-card` 等）随主纸面透明拍平，以单条 1px `--border-subtle` 发丝线分隔；② 表头（`thead th`）、分段轨道（`.seg`）与可交互统计/筛选卡（`.macro-pill`、`.add-chip`）用 `--fill-inset`（交互卡配 1px `--border-subtle` + `--radius-sm`/`--radius`，不叠加状态色条） | 见左 | 纸面内块、表头与可交互统计/筛选卡 | 静态阅读子块叠无描边浅底卡框或用状态色 tint 做整块底；交互卡叠加第三重状态色条 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` + GATE(C-51) |
+| R-25 | **在用阴影阶梯**（`--elev-1` / `--elev-2` 已随 R-26 退役并移除） | `--shadow-card`（none）、`--shadow-float`（浮层）、`--shadow-topbar`（顶栏）、`--btn-shadow`（控件） | 见左 | 内容块引入 `--elev-1` / `--elev-2` 抬升阴影或自造 box-shadow | GATE(C-10/C-11) |
 | R-26 | **全站无阴影透明纸面**：主阅读块不套外卡框、不使用 `--elev-1/2` 抬升阴影 | 透明画布（`background: transparent`、`border-radius: 0`、`box-shadow: none`），续块以单条 1px `--border-subtle` 发丝线分隔 | 六页（Overview 及 Holdings/Risk/Signals/Plan/Reflect） | 任何内容块使用 `--elev-1/2` 投影或外卡框 | GATE(C-11) |
 | R-27 | **2px 渐隐左轨**（`::before`，`width: 2px`、`--rail-accent` / `--rail-negative`）仅用于主阅读纸面锚定 | Overview `.hero-deck`、`.verdict-deck .deck-card`（硬闸用 `--rail-negative`），以及其余五页首块 `.book-group` / `.section-group` | 六页主纸面首块与 Overview 判定牌 | Risk `#guardrail-list .risk-alert.is-elev` 等普通行/列表项用侧边色条表达状态 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
 
@@ -217,8 +217,8 @@
 | C-07 | 状态色元素必须同时带文字或符号（无仅颜色承载） |
 | C-08 | 内容面 token 解析后 alpha = 1（不含 `--glass-topbar`/`--glass-float`） |
 | C-09 | `backdrop-filter` 只允许出现在顶栏/菜单浮层/抽屉提示三类选择器上 |
-| C-10 | `box-shadow` 取值只能来自 {none, `--shadow-card`, `--elev-1`, `--elev-2`, `--shadow-float`, `--shadow-topbar`, `--btn-shadow`} 及 4 个允许的焦点环 |
-| C-11 | 全站主内容块不使用 `--elev-1`/`--elev-2` 投影，采用无阴影透明纸面 + 发丝线分隔 |
+| C-10 | `box-shadow` 取值只能来自 {none, `--shadow-card`, `--shadow-float`, `--shadow-topbar`, `--btn-shadow`} 及允许的焦点环（`--elev-1` / `--elev-2` 已移除） |
+| C-11 | 全站不存在 `--elev-1`/`--elev-2` 定义或用法，主内容块采用无阴影透明纸面 + 发丝线分隔 |
 | C-12 | 2px 渐隐左轨只允许出现在主阅读纸面首块与 Overview 判定牌上，普通行/列表项不得用侧边色条表达状态（扩展现有 `test_no_block_carries_its_state_on_a_side_stripe`） |
 | C-13 | 1px 描边只允许 `--card-border`/`--border-subtle`/`--border-strong` 三种取值 |
 | C-14 | 同一元素不得同时有描边 + 阴影 + 内高光 |
@@ -258,7 +258,7 @@
 | C-48 | 全站 HTML/CSS/JS 不存在 `data-placement="sheet"`、`dataset.placement` 底部 sheet 分支、`.cw-select-scrim` 等底部 sheet/scrim 实现；浮层不锁滚动 |
 | C-49 | 同一 `.card-head` 最多 1 个 `.site-menu` 浮层触发器；Holdings 卡片头在桌面 ≥901px 使用分段控件 `#book-view-seg`、在手机 ≤900px 使用浮层触发器 `#book-view` 切换「全部持仓 / 需处理」（两者按断点互斥显示；列排序生效时另有一个 ghost 恢复默认排序按钮） |
 | C-50 | 全部宽度下浮层相对触发器底缘的垂直间隙 ∈ [4,12]px（顶栏 8px、Holdings 10px）；窄屏顶栏浮层覆盖 tab 条；CSS 不存在 `calc(100% + 52px)` 与 `calc(100dvh - 102px)`，全站不存在 `.site-menu-scrim` |
-| C-51 | 容器不得同时有 border 与 box-shadow（R-31 二选一/皆无）；主阅读容器 `.card`/`.section-group`/`.book-group` 按 R-26/R-70/R-120 采用透明纸面、无阴影、无外卡框、续块单条 1px 发丝线；`.hds-pill` 不叠描边 |
+| C-51 | 同一视觉单元分隔手段唯一（线 / 底色 / 阴影不叠加，R-31/R-120）；主阅读容器 `.card`/`.section-group`/`.book-group` 及静态子块按 R-24/R-26/R-70 采用透明纸面、无阴影、无外卡框、单条 1px 发丝线；`.add-chip` 不叠状态色条；`.hds-pill` 不叠描边 |
 | C-52 | `.site-menu-panel` 只保留一条 `width` 规则（`width: max-content` + `min-width: 140px` + `max-width: min(220px, calc(100dvw - 2 * var(--gutter)))`），其余宽度由 `alignFloat` 兜底 |
 
 ---
