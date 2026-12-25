@@ -76,7 +76,8 @@ def test_c05_c06_c08_c11_c12_surfaces_and_status():
             assert all(".overview-command" in selector for selector in selectors.split(",")), selectors
     sheet = CSS.split(".card, .dashboard .panel :is(.section-group, .book-group) {", 1)[1].split("}", 1)[0]
     assert "background: transparent;" in sheet and "border-radius: 0;" in sheet and "box-shadow: none;" in sheet
-    assert ".dashboard .panel:not(#panel-hero) > h2 + :is(.book-group, .section-group)::before" in CSS
+    assert ".dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before" in CSS
+    assert ".dashboard .panel:not(#panel-hero) > .section-group ~ .section-group::before{content:none;}" in CSS
     assert ".dashboard .panel:not(#panel-hero) > .section-group ~ .section-group{border-top:1px solid var(--border-subtle);}" in CSS
 
 

@@ -901,18 +901,22 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     if (["risk", "market", "plan", "reflect"].includes(tab)) {
       const groups = page.locator("#panel-" + tab + " .section-group");
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
-      assert(await groups.evaluateAll(nodes => nodes.every(node => {
-        const css = getComputedStyle(node);
-        const topSibling = node.parentElement.matches(".panel") && !!node.previousElementSibling &&
-          !node.previousElementSibling.matches("h2");
-        const isLead = node.parentElement.matches(".panel") && !!node.previousElementSibling &&
-          node.previousElementSibling.matches("h2");
-        const railOk = !isLead || getComputedStyle(node, "::before").width === "2px";
-        return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
-          css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "0px" &&
-          css.borderTopWidth === (topSibling ? "1px" : "0px") && css.boxShadow === "none" &&
-          css.backgroundColor === "rgba(0, 0, 0, 0)" && railOk;
-      })), key + " " + tab);
+      assert(await groups.evaluateAll(nodes => {
+        const direct = nodes.filter(node => node.parentElement.matches(".panel"));
+        return nodes.every(node => {
+          const css = getComputedStyle(node);
+          const idx = direct.indexOf(node);
+          const isLead = idx === 0;
+          const topSibling = idx > 0;
+          const railOk = isLead
+            ? getComputedStyle(node, "::before").width === "2px"
+            : getComputedStyle(node, "::before").content === "none";
+          return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
+            css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "0px" &&
+            css.borderTopWidth === (topSibling ? "1px" : "0px") && css.boxShadow === "none" &&
+            css.backgroundColor === "rgba(0, 0, 0, 0)" && railOk;
+        });
+      }), key + " " + tab);
     }
     if (["market", "plan", "reflect"].includes(tab)) {
       assert(await page.evaluate(tab => {

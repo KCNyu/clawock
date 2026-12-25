@@ -5193,7 +5193,8 @@ body.dashboard > footer{position:relative;z-index:1;}
       accent rail on each view's lead sheet, zero card boxes or shadows). */
 .dashboard .overview-command > .hero-deck{background:transparent;border:0;border-radius:0;box-shadow:none;position:relative;overflow:hidden;}
 .dashboard .overview-command > .hero-deck::before,
-.dashboard .panel:not(#panel-hero) > h2 + :is(.book-group, .section-group)::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;border-radius:999px;background:var(--rail-accent);pointer-events:none;z-index:2;}
+.dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;border-radius:999px;background:var(--rail-accent);pointer-events:none;z-index:2;}
+.dashboard .panel:not(#panel-hero) > .section-group ~ .section-group::before{content:none;}
 .dashboard .panel:not(#panel-hero) > .section-group ~ .section-group{border-top:1px solid var(--border-subtle);}
 .dashboard .overview-command > .overview-strip{gap:var(--grid-gap);overflow:visible;border-radius:0;}
 .dashboard .overview-command .verdict-deck .deck-card,.dashboard .overview-command > .latest-brief-card,.dashboard .overview-command .overview-strip-cell{background:transparent;border:0;border-top:1px solid var(--border-subtle);border-radius:0;box-shadow:none;padding:var(--space-4) var(--card-inset);position:relative;overflow:hidden;}
