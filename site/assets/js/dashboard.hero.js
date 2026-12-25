@@ -350,13 +350,15 @@
     const fold = document.getElementById("data-health")?.closest("details.reading-fold");
     if (fold && !fold.open && !forceOpen) {
       const tone = renderDataHealth(true);
+      if (tone === "ok") delete fold.dataset.userToggled;
       if ((tone === "warn" || tone === "bad") && !fold.dataset.userToggled) {
         fold.open = true;
       } else {
         return;
       }
     }
-    renderDataHealth(false);
+    const tone = renderDataHealth(false);
+    if (fold && tone === "ok") delete fold.dataset.userToggled;
     renderSearchVisibility();
     if (fold) {
       _heroFoldVersion.set(fold, RENDER_VERSION);
@@ -388,8 +390,12 @@
       const summary = fold.querySelector(":scope > summary");
       if (summary) {
         summary.addEventListener("click", () => {
-          fold.dataset.userToggled = "1";
-          if (!fold.open) hydrate(true);
+          if (fold.open) {
+            fold.dataset.userToggled = "1";
+          } else {
+            delete fold.dataset.userToggled;
+            hydrate(true);
+          }
         });
       }
       fold.addEventListener("toggle", () => {
@@ -1517,8 +1523,8 @@
       : (watch.size ? `${watch.size} 项观察中` : "一切正常");
     const summaryEl = document.getElementById("health-summary");
     if (summaryEl) summaryEl.textContent = "· " + summaryText;
-    if (summaryOnly) return tone;
     root.dataset.tone = tone;
+    if (summaryOnly) return tone;
     const title = document.getElementById("dh-title");
     if (title) {
       title.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(summaryText)}`;
@@ -1748,6 +1754,7 @@
         }
       });
     }
+    return tone;
   }
 
   function flatHoldings() {
@@ -2175,10 +2182,13 @@
           `<div class="gold-calc-panel" id="gold-calc-proj" data-gold-panel="proj"${activeTab === 'proj' ? '' : ' hidden'}>${projHtml}</div>` +
           `<div class="gold-calc-panel" id="gold-calc-london" data-gold-panel="london"${activeTab === 'london' ? '' : ' hidden'}>${londonSimHtml}</div>`;
       } else if (projHtml) {
-        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-proj" data-gold-panel="proj">${projHtml}</div></div>`;
+        if (goldProjEl.dataset) delete goldProjEl.dataset.goldTab;
+        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-proj" data-gold-panel="proj">${projHtml}</div><div class="muted u-type-xs u-margin-top-s2">伦敦金模拟对照暂无数据</div></div>`;
       } else if (londonSimHtml) {
-        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-london" data-gold-panel="london">${londonSimHtml}</div></div>`;
+        if (goldProjEl.dataset) delete goldProjEl.dataset.goldTab;
+        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-london" data-gold-panel="london">${londonSimHtml}</div><div class="muted u-type-xs u-margin-top-s2">定投摊薄测算暂无数据</div></div>`;
       } else {
+        if (goldProjEl.dataset) delete goldProjEl.dataset.goldTab;
         goldProjEl.innerHTML = '';
       }
       if (goldProjEl.dataset && goldProjEl.dataset.segWired !== '1' && typeof goldProjEl.addEventListener === 'function') {

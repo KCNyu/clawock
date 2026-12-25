@@ -1549,6 +1549,7 @@
       if (!items.length) {
         input.removeAttribute("aria-activedescendant");
         const li = document.createElement("li");
+        li.setAttribute("role", "none");
         li.className = "cw-cmdk-empty";
         li.textContent = q ? `未找到「${input.value.trim()}」，试试证券代码或视图名。` : "暂无可跳转项。";
         list.appendChild(li);
@@ -1556,6 +1557,7 @@
       }
       items.forEach((it, idx) => {
         const li = document.createElement("li");
+        li.setAttribute("role", "none");
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = `cw-cmdk-opt-${idx}`;
@@ -1578,14 +1580,18 @@
     }
 
     function open() {
+      const active = document.activeElement;
+      const openMenu = active?.closest?.("details.site-menu[open]");
+      triggerEl = openMenu ? (openMenu.querySelector(":scope > summary") || active) : active;
       window.ClawockDrawer?.close?.(false);
       window.ClawockPopover?.hide?.();
+      window.ClawockSparkTip?.clear?.();
       document.querySelectorAll("details.site-menu[open]").forEach(m => { m.open = false; });
-      triggerEl = document.activeElement;
       if (scrim) scrim.hidden = false;
       box.hidden = false;
       box.inert = false;
       box.setAttribute("aria-hidden", "false");
+      input.setAttribute("aria-expanded", "true");
       setBackgroundInert(true);
       input.value = "";
       selected = 0;
@@ -1597,6 +1603,7 @@
       if (box.hidden) return;
       box.hidden = true;
       box.setAttribute("aria-hidden", "true");
+      input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");
       if (scrim) scrim.hidden = true;
       setBackgroundInert(false);
@@ -1802,8 +1809,9 @@
       const spaceAbove = Math.max(0, r.top - bounds.top - 8);
       const placeAbove = spaceBelow < pr.height + 8 && spaceAbove > spaceBelow;
       const avail = placeAbove ? spaceAbove : spaceBelow;
-      const effH = Math.min(pr.height, Math.max(80, avail));
-      pop.style.maxHeight = Math.max(80, Math.min(bounds.bottom - bounds.top, avail)) + "px";
+      const maxH = Math.max(80, Math.min(bounds.bottom - bounds.top, avail));
+      pop.style.maxHeight = maxH + "px";
+      const effH = Math.min(pr.height, maxH);
       const rawTop = placeAbove ? r.top - effH - 8 : r.bottom + 8;
       const top = Math.max(bounds.top, Math.min(bounds.bottom - effH, rawTop));
       const originX = Math.max(12, Math.min(pr.width - 12, r.left + r.width / 2 - left));
@@ -1848,9 +1856,11 @@
     }
     function show(trigger, { instant = false, pin = false } = {}) {
       if (!pop || !trigger) return;
+      if (window.ClawockCmdk?.isOpen?.()) window.ClawockCmdk.close(false);
       clearTimeout(closeTimer);
       clearTimeout(openTimer);
       const run = () => {
+        if (window.ClawockCmdk?.isOpen?.()) window.ClawockCmdk.close(false);
         if (!renderIntoPopover(trigger)) return;
         if (activeTrigger && activeTrigger !== trigger) activeTrigger.removeAttribute("aria-describedby");
         activeTrigger = trigger;
@@ -1945,6 +1955,7 @@
       tip.hidden = true;
     }
     function inspect(svg, clientX) {
+      if (window.ClawockCmdk?.isOpen?.()) window.ClawockCmdk.close(false);
       const raw = svg.getAttribute("data-spark-pts");
       if (!raw) return;
       const pts = raw.split(",").map(Number).filter(Number.isFinite);
@@ -2002,12 +2013,14 @@
     }
     function positionTip(rect) {
       const bounds = floatBounds();
+      tip.style.maxHeight = Math.max(80, Math.min(320, bounds.bottom - bounds.top)) + "px";
       alignFloat(tip, rect, bounds, true);
       const tr = tip.getBoundingClientRect();
       const rawTop = rect.top > tr.height + 12 ? rect.top - tr.height - 8 : rect.bottom + 8;
       const top = Math.max(bounds.top, Math.min(bounds.bottom - tr.height, rawTop));
       tip.style.top = Math.round(top) + "px";
     }
+    window.ClawockSparkTip = { clear };
     watchViewport(() => {
       if (activeSvg && !tip.hidden) positionTip(activeSvg.getBoundingClientRect());
     });

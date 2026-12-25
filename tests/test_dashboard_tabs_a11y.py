@@ -383,3 +383,12 @@ def test_r5_modal_focus_trap_overlay_exclusivity_and_keyboard_hygiene():
     delta_cell = CSS.split(".delta-table th, .delta-table td {", 1)[1].split("}", 1)[0]
     assert "font-size: var(--fs-sm)" in delta_cell
     assert "overflow-y: auto;" in CSS.split(".cw-popover {", 1)[1].split("}", 1)[0]
+    assert "overflow-y: auto;" in CSS.split(".cw-spark-tip {", 1)[1].split("}", 1)[0]
+    # 5. R5-deep P1/P2 contracts: bidirectional cmdk/popover exclusivity, site-menu focus capture
+    #    before closing, combobox/listbox ARIA ownership, site-menu Escape stopPropagation & blur close.
+    assert 'if (window.ClawockCmdk?.isOpen?.()) window.ClawockCmdk.close(false);' in ui_js
+    assert 'const openMenu = active?.closest?.("details.site-menu[open]");' in ui_js
+    assert 'role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cw-cmdk-list"' in HTML
+    assert 'li.setAttribute("role", "none");' in ui_js
+    assert 'window.addEventListener("blur"' in menu_js
+    assert 'panel.style.bottom = "calc(100% + 8px)"' in menu_js

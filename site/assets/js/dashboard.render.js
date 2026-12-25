@@ -380,6 +380,8 @@
     });
   }
 
+  const wlExpandedGroups = new Set();
+
   function renderWatchLevels() {
     const card = document.getElementById("watch-levels-card");
     const list = document.getElementById("watch-levels-list");
@@ -387,12 +389,14 @@
     const { date, rows } = computeWatchRows();
     const daily = (safe(DATA, "daily_actions") || []).filter(view => view.lines.length);
     const groups = daily.map((view, gIdx) => {
+      const gKey = `${view.market || ""}:${view.session || gIdx}`;
+      const isOpen = wlExpandedGroups.has(gKey);
       const title = escapeHtml(view.market.toUpperCase() + " " + view.session);
       const head = view.lines.slice(0, 3).map(line => `<li>${escapeHtml(line)}</li>`).join("");
       const rest = view.lines.slice(3);
-      const extra = rest.map(line => `<li class="wl-extra" hidden>${escapeHtml(line)}</li>`).join("");
+      const extra = rest.map(line => `<li class="wl-extra"${isOpen ? "" : " hidden"}>${escapeHtml(line)}</li>`).join("");
       const more = rest.length
-        ? `<button type="button" class="wl-more-btn btn btn--ghost btn--sm" aria-expanded="false" data-wl-group="${gIdx}" data-wl-count="${rest.length}">显示其余 ${rest.length} 条</button>`
+        ? `<button type="button" class="wl-more-btn btn btn--ghost btn--sm" aria-expanded="${isOpen ? "true" : "false"}" data-wl-group="${gIdx}" data-wl-key="${escapeHtml(gKey)}" data-wl-count="${rest.length}">${isOpen ? `收起其余 ${rest.length} 条` : `显示其余 ${rest.length} 条`}</button>`
         : "";
       return `<section class="wl-session" data-wl-group="${gIdx}"><h4>${title}</h4><ul>${head}${extra}</ul>${more}</section>`;
     }).join("");
@@ -404,6 +408,11 @@
         const sec = btn.closest(".wl-session");
         if (!sec) return;
         const open = btn.getAttribute("aria-expanded") !== "true";
+        const key = btn.dataset.wlKey || "";
+        if (key) {
+          if (open) wlExpandedGroups.add(key);
+          else wlExpandedGroups.delete(key);
+        }
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         sec.querySelectorAll(".wl-extra").forEach(li => { li.hidden = !open; });
         const count = btn.dataset.wlCount || "";
@@ -854,6 +863,8 @@
     'ark-funds': 'ARK 官方日度调仓',
   };
 
+  let inflExpanded = false;
+
   function renderInfluencer() {
     const wrap = document.getElementById('infl-feed');
     const sumEl = document.getElementById('infl-summary');
@@ -932,18 +943,20 @@
     const headRows = items.slice(0, 3).map(renderInflRow).join('');
     const restRows = items.slice(3).map(renderInflRow).join('');
     const tail = items.length - 3;
+    const inflBodyId = `${wrap.id || 'infl-feed'}-more-body`;
     wrap.innerHTML = headRows + (restRows
-      ? `<div class="infl-more" id="infl-more-body" hidden>${restRows}</div>`
-        + `<button type="button" class="infl-more-btn btn btn--ghost btn--sm" aria-expanded="false" aria-controls="infl-more-body" data-infl-count="${tail}">展开其余 ${tail} 条影响力信号</button>`
+      ? `<div class="infl-more" id="${escapeHtml(inflBodyId)}"${inflExpanded ? '' : ' hidden'}>${restRows}</div>`
+        + `<button type="button" class="infl-more-btn btn btn--ghost btn--sm" aria-expanded="${inflExpanded ? 'true' : 'false'}" aria-controls="${escapeHtml(inflBodyId)}" data-infl-count="${tail}">${inflExpanded ? '收起影响力信号' : `展开其余 ${tail} 条影响力信号`}</button>`
       : '');
     if (wrap.dataset && wrap.dataset.inflWired !== "1" && typeof wrap.addEventListener === "function") {
       wrap.dataset.inflWired = "1";
       wrap.addEventListener("click", event => {
         const btn = event.target.closest(".infl-more-btn");
         if (!btn) return;
-        const body = document.getElementById(btn.getAttribute("aria-controls"));
+        const body = wrap.querySelector(".infl-more");
         if (!body) return;
         const open = btn.getAttribute("aria-expanded") !== "true";
+        inflExpanded = open;
         btn.setAttribute("aria-expanded", open ? "true" : "false");
         body.hidden = !open;
         const n = btn.dataset.inflCount || "";
@@ -3718,7 +3731,12 @@
     // of these same rows again in a shorter form.
     const timeline = trail("plan_timeline");
     const list = (timeline && timeline.length ? timeline : safe(DATA, "recent_decisions")) || [];
-    if (!list.length) { if (card) card.style.display = 'none'; return; }
+    const tlMeta = document.getElementById("plan-timeline-meta");
+    if (!list.length) {
+      if (tlMeta) tlMeta.textContent = "暂无";
+      if (card) card.style.display = 'none';
+      return;
+    }
     if (card) card.style.display = '';
     const fmtConf = c => (c == null ? DASH : fixed(c * 100) + "%");
     const fmtTriggerPrice = (p) => p == null ? "" : ` @ ${typeof p === "number" ? p.toLocaleString("en-US", { maximumFractionDigits: 4 }) : p}`;
@@ -3788,7 +3806,6 @@
     // 展开器（收起用 hidden，元素直接退出 Tab 与读屏）。
     const HEAD = 6;
     const tail = cards.length - HEAD;
-    const tlMeta = document.getElementById("plan-timeline-meta");
     if (tlMeta) {
       const latest = list[0]?.date || "";
       tlMeta.textContent = list.length ? `${list.length} 条${latest ? " · 最新 " + latest : ""}` : "暂无";

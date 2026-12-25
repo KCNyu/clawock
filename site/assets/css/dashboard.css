@@ -5667,7 +5667,8 @@ details[data-opening] .hero-rail-grid{animation:enter-rise var(--duration-fold) 
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-float);
   color: var(--text); font-family: var(--mono); font-size: var(--fs-xs); line-height: 1.5;
-  min-width: 156px; white-space: normal; overflow-wrap: anywhere;
+  min-width: 156px; max-height: min(60dvh, 320px); overflow-y: auto;
+  white-space: normal; overflow-wrap: anywhere;
 }
 .cw-spark-tip .sp-head{display:flex;justify-content:space-between;gap:var(--space-2);font-size:var(--fs-xs);color:var(--text-tertiary);}
 .cw-spark-tip .sp-head b{color:var(--text);}
