@@ -6134,7 +6134,8 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   }));
   const layoutBefore = await layoutState();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(120);
+  await panel.waitFor({ state: "visible" });
+  await panel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
   assert.equal(await details.evaluate(el => el.open), true);
   assert.equal(await panel.isVisible(), true);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all",
