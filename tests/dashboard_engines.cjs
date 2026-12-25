@@ -369,7 +369,10 @@ async function holdings(page, key, width, verify) {
     await page.locator("#changes").scrollIntoViewIfNeeded();
     await shot("changes");
     assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
-      items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
+      items.every(el => {
+        const cs = getComputedStyle(el);
+        return cs.borderRadius === "0px" && cs.backgroundColor === "rgba(0, 0, 0, 0)";
+      })), key);
     await page.locator("#changes > summary").click();
     if (width <= 900) {
       const viewTrigger = page.locator("#book-view-trigger");
