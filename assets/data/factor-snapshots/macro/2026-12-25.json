@@ -19,8 +19,8 @@
   "dxy": {
     "symbol": "DX-Y.NYB",
     "price": 106.064,
-    "prev": 106.365,
-    "change_pct": -0.28,
+    "prev": 106.064,
+    "change_pct": null,
     "source": "yahoo",
     "as_of": 1798153474
   },
@@ -61,7 +61,7 @@
     "rating": "neutral",
     "prev_close": 48.7,
     "prev_1_week": 37.4,
-    "as_of": "2026-12-24T23:04:52+00:00"
+    "as_of": "2026-12-24T23:59:55+00:00"
   },
   "fed_press": [
     {
@@ -138,5 +138,5 @@
     "skew": "unavailable",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-24T23:20:44.451809+00:00"
+  "generated_at": "2026-12-25T01:50:16.818022+00:00"
 }
