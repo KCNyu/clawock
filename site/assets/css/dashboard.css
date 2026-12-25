@@ -3369,7 +3369,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
       "hero domestic"
       "stats domestic"
       "spark london"
-      "proj london"
+      "proj proj"
       "asof asof";
     column-gap: clamp(20px, 2.2vw, 34px); align-items: start;
   }
@@ -4905,6 +4905,9 @@ html{scroll-padding-top:105px;}
 .fold-meta{font-weight:500;font-size:var(--fs-xs);margin-left:auto;}
 .kpi-grid--sub{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border-subtle);}
 .dm-help-bar{margin-top:var(--space-2);}
+.gold-hist-trigger{white-space:normal;text-align:left;height:auto;padding-block:var(--space-1);}
+.gold-calc-bar{margin-top:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--border-subtle);}
+.gold-calc-panel{margin-top:var(--space-2);}
 .wl-more-btn,.infl-more-btn{margin-top:var(--space-2);}
 .lg-toolbar{display:flex;justify-content:flex-end;margin-bottom:var(--space-2);}
 .reading-fold > summary::before {

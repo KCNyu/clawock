@@ -5657,21 +5657,44 @@ async function testGoldHistoryDetailsExpandFromOneLine(browser, base) {
       patch: (name, payload) => {
         if (!["overview.json", "dashboard.json"].includes(name)) return null;
         payload.gold_dca = {
-          nav: 3, principal_invested: 100, fund_code: "000217", fund_name: "黄金",
-          london: { xau_usd: 2000, usdcny: 7, hist_summary: summary, hist_advisory: advisory },
+          nav: 3, principal_invested: 100, avg_cost: 3.2, fund_code: "000217", fund_name: "黄金",
+          projection: [{ days: 20, avg_cost: 3.15, breakeven_upside_pct: 5.0 }],
+          london: {
+            xau_usd: 2000, usdcny: 7, hist_summary: summary, hist_advisory: advisory,
+            dca_equiv: {
+              avg_cost_usd_oz: 1950, spot_usd_oz: 2000, breakeven_upside_pct: -2.5, pnl_pct: 2.5,
+              projection: [{ days: 20, avg_cost_usd_oz: 1960, breakeven_upside_pct: -2.0 }],
+            },
+          },
         };
         return payload;
       },
     });
     await page.goto(base + "#overview");
     await page.locator(".reading-fold:has(#gold-london) > summary").click();
-    const details = page.locator("#gold-london details").filter({ hasText: summary });
-    const label = details.locator("summary");
-    await label.waitFor({ state: "visible" });
-    assert.equal(await label.innerText(), summary);
-    assert.equal(await details.getByText(advisory).isVisible(), false);
-    await label.click();
-    assert.equal(await details.getByText(advisory).isVisible(), true);
+    // D-2: zero nested fold-inline disclosures inside #gold-dca-card.
+    assert.equal(await page.locator("#gold-dca-card details.fold-inline").count(), 0);
+    // History note opens via ClawockPopover (hover/focus/click) without pushing layout.
+    const trigger = page.locator('#gold-london button[data-popover-target="gold-hist-pop"]');
+    await trigger.waitFor({ state: "visible" });
+    assert.equal((await trigger.innerText()).trim(), summary);
+    const pop = page.locator("#cw-popover");
+    assert.equal(await pop.isVisible(), false);
+    await trigger.click();
+    await pop.waitFor({ state: "visible" });
+    assert.equal(await pop.getByText(advisory).isVisible(), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await pop.isVisible(), false);
+    // Bottom R-63 .seg switches cleanly between 定投摊薄测算 and 伦敦金模拟对照.
+    const segProj = page.locator('#gold-calc-seg button[data-gold-tab="proj"]');
+    const segLondon = page.locator('#gold-calc-seg button[data-gold-tab="london"]');
+    assert.equal(await segProj.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#gold-calc-proj").isVisible(), true);
+    assert.equal(await page.locator("#gold-calc-london").isVisible(), false);
+    await segLondon.click();
+    assert.equal(await segLondon.getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator("#gold-calc-london").isVisible(), true);
+    assert.equal(await page.locator("#gold-calc-proj").isVisible(), false);
   } finally {
     await page.close();
   }
