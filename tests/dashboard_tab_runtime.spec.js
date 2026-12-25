@@ -4523,38 +4523,24 @@ async function testEveryControlAnswersAPress(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
 
-  // A press that is deliberately not a scale. `.dm-cell` is a `<td>`: scaling
-  // one drags its column's width with it, so its press is the outline it
-  // already draws. Wide block-level surfaces (overview strip links, macro
-  // attention cards, shadow toggle, desk rail, trace rows, command palette
-  // rows) use background press feedback instead of scaling so text does not
-  // jump sideways on pointerdown. Anything new here has to earn its line.
-  const NOT_SCALED = new Set([
-    "td.dm-cell",
-    "button.overview-strip-link",
-    "button.shadow-toggle",
-    "button.desk-rail-toggle",
-    "button.macro-pill",
-    "button.pt-fold",
-    "button.dbt-more",
-    "button.tr-row-btn",
-    "button.cw-cmdk-item",
-  ]);
-
+  // R-105 restrained press feedback: every interactive control answers :active
+  // with immediate subtle background-color/color feedback rather than whole-block
+  // transform scaling.
   const scan = () => page.evaluate(() => {
-    const pressRules = [];
-    const optOut = [];
+    const tintRules = [];
+    const scaledRules = [];
     const collect = (rules, live) => {
       for (const rule of rules) {
         if (rule.media) { collect(rule.cssRules, live && matchMedia(rule.conditionText).matches); continue; }
         if (rule.cssRules && !rule.selectorText) { collect(rule.cssRules, live); continue; }
         if (!live || !rule.selectorText || !rule.selectorText.includes(":active")) continue;
+        const bg = rule.style && (rule.style.backgroundColor || rule.style.background);
         const transform = rule.style && rule.style.transform;
-        if (!transform) continue;
         for (const part of rule.selectorText.split(",")) {
           if (!part.includes(":active")) continue;
           const base = part.replace(/:active/g, "").trim();
-          (transform === "none" ? optOut : pressRules).push(base);
+          if (bg) tintRules.push(base);
+          if (transform && /scale\(/.test(transform)) scaledRules.push(base);
         }
       }
     };
@@ -4579,36 +4565,36 @@ async function testEveryControlAnswersAPress(browser, base) {
         ? el.className.trim().split(/\s+/)[0] : "";
       out.push({
         name: el.tagName.toLowerCase() + (cls ? "." + cls : ""),
-        pressed: matches(pressRules),
-        excused: matches(optOut),
+        pressed: matches(tintRules),
+        scaled: matches(scaledRules),
       });
     }
     return out;
   });
 
-  const missing = new Set(), excused = new Set();
+  const missing = new Set(), scaled = new Set();
   for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
     await page.evaluate(name => document.getElementById(`tab-${name}`)?.click(), tab);
     await page.waitForTimeout(400);
     for (const row of await scan()) {
-      if (row.excused) excused.add(row.name);
-      else if (!row.pressed) missing.add(`${tab} ${row.name}`);
+      if (!row.pressed) missing.add(`${tab} ${row.name}`);
+      if (row.scaled) scaled.add(`${tab} ${row.name}`);
     }
   }
   await page.locator("#site-menu .site-menu-btn").click();
   await page.waitForTimeout(300);
   for (const row of await scan()) {
-    if (!row.pressed && !row.excused) missing.add(`site-menu-open ${row.name}`);
+    if (!row.pressed) missing.add(`site-menu-open ${row.name}`);
+    if (row.scaled) scaled.add(`site-menu-open ${row.name}`);
   }
   await page.keyboard.press("Escape");
 
   assert.deepEqual([...missing], [],
-    "these controls do not move when pressed; the baseline is "
-    + "`button/summary/[role=button]:active { transform: scale(var(--press-scale)) }`: "
+    "these controls do not answer :active with restrained tint feedback: "
     + [...missing].join(", "));
-  assert.deepEqual([...excused].filter(name => !NOT_SCALED.has(name)), [],
-    "a control that opts out of the press scale has to be named in NOT_SCALED "
-    + "with the reason: " + [...excused].join(", "));
+  assert.deepEqual([...scaled], [],
+    "R-105 forbids whole-block :active scale() on buttons/summaries/menu items: "
+    + [...scaled].join(", "));
 
   await context.close();
 }

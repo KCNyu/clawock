@@ -436,12 +436,18 @@ def test_dashboard_control_hierarchy():
     assert "var(--accent-halo)" not in primary
     assert "--btn-ink-1: var(--accent-ink)" in CSS
     assert "--btn-bg-1: var(--accent-soft)" in CSS
+    assert "--btn-shadow: none" in CSS
+    assert "body .btn:active:enabled:not(:focus-visible)" not in CSS
+    secondary = next(body for sel, body in RULES if sel == ".btn--secondary")
+    assert "background: transparent" in secondary and "border-color: var(--border-subtle)" in secondary
     assert ".site-menu:not([open]) > .site-menu-btn" in CSS
     panel = next(body for sel, body in RULES if sel == ".site-menu-panel")
     assert "var(--glass-topbar)" in panel and "radial-gradient(ellipse at top right, var(--glass-lens), transparent 68%)" in panel
     assert "border-radius: var(--radius)" in panel and "padding: 4px" in panel
     current_item = next(body for sel, body in RULES if sel == ".site-menu-item.is-current")
     assert "background:transparent" in current_item and "var(--accent-ink)" in current_item
+    site_item_active = next(body for sel, body in RULES if sel == ".site-menu-item:active")
+    assert "scale(" not in site_item_active
     trigger = next(body for sel, body in RULES if sel == ".card-head > .pop-trigger")
     assert "width: fit-content" in trigger
     assert "height: 2px" in next(body for sel, body in RULES if sel == ".tab-lens")
