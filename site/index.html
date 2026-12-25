@@ -951,7 +951,7 @@ layout: null
         <div class="sub-block" id="returns-detail-block">
           <div class="curve-split">
         <div class="sub-block">
-          <div class="sub-block-head">已实现 vs 浮动</div>
+          <div class="sub-block-head">已实现 vs 浮动 <span class="muted">负值标红</span></div>
         <div id="chart-realized" class="chart-box u-height-220"></div>
 
         </div>
@@ -1202,7 +1202,7 @@ layout: null
 <div class="cw-cmdk-scrim" id="cw-cmdk-scrim" hidden></div>
 <div class="cw-cmdk" id="cw-cmdk" role="dialog" aria-modal="true" aria-label="快速搜索与跳转" aria-hidden="true" hidden>
   <div class="cw-cmdk-head">
-    <input type="search" class="cw-cmdk-input" id="cw-cmdk-input" placeholder="搜索标的、视图或页面…" aria-label="搜索标的、视图或页面" autocomplete="off">
+    <input type="search" class="cw-cmdk-input" id="cw-cmdk-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cw-cmdk-list" placeholder="搜索标的、视图或页面…" aria-label="搜索标的、视图或页面" autocomplete="off">
     <button type="button" class="btn btn--icon btn--ghost" id="cw-cmdk-close" aria-label="关闭快速搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
   </div>
   <ul class="cw-cmdk-list" id="cw-cmdk-list" role="listbox" aria-label="搜索结果"></ul>

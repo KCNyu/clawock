@@ -42,17 +42,20 @@
       const bounds = floatBounds();
       const anchor = menu.getBoundingClientRect();
       alignFloat(panel, anchor, bounds, false, 220);
-      const spaceBelow = Math.max(0, bounds.bottom - (anchor.bottom + (listbox ? 10 : 8)));
-      const spaceAbove = Math.max(0, anchor.top - bounds.top - 10);
-      if (listbox && spaceBelow < 110 && spaceAbove > spaceBelow) {
+      const gap = listbox ? 10 : 8;
+      const spaceBelow = Math.max(0, bounds.bottom - (anchor.bottom + gap));
+      const spaceAbove = Math.max(0, anchor.top - bounds.top - gap);
+      const vhCap = Math.min(380, Math.round((window.visualViewport?.height || innerHeight) * 0.6));
+      if (spaceBelow < 110 && spaceAbove > spaceBelow) {
         panel.style.top = "auto";
-        panel.style.bottom = "calc(100% + 10px)";
-        panel.style.maxHeight = Math.max(0, spaceAbove) + "px";
+        if (listbox) panel.style.bottom = "calc(100% + 10px)";
+        else panel.style.bottom = "calc(100% + 8px)";
+        panel.style.maxHeight = Math.min(vhCap, Math.max(80, spaceAbove)) + "px";
       } else {
         panel.style.top = "";
         panel.style.bottom = "";
         const panelTop = anchor.top + panel.offsetTop;
-        panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
+        panel.style.maxHeight = Math.min(vhCap, Math.max(80, bounds.bottom - panelTop)) + "px";
       }
     };
     const closeMenu = (restoreFocus = false) => {
@@ -63,6 +66,9 @@
     watchViewport(position);
     document.addEventListener("click", e => {
       if (menu.open && !menu.contains(e.target)) closeMenu(false);
+    });
+    window.addEventListener("blur", () => {
+      if (menu.open) closeMenu(false);
     });
 
     if (!listbox) {
@@ -78,14 +84,22 @@
         link.addEventListener("click", () => closeMenu(false));
       });
       menu.addEventListener("focusout", e => {
-        if (menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) {
-          closeMenu(false);
+        if (!menu.open) return;
+        if (e.relatedTarget) {
+          if (!menu.contains(e.relatedTarget)) closeMenu(false);
+          return;
         }
+        setTimeout(() => {
+          if (menu.open && (!document.hasFocus() || !menu.contains(document.activeElement))) {
+            closeMenu(false);
+          }
+        }, 0);
       });
       menu.addEventListener("keydown", e => {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Escape" && menu.open) {
           e.preventDefault();
+          e.stopPropagation();
           closeMenu(true);
           return;
         }
