@@ -425,7 +425,7 @@ layout: null
         </div>
       </div>
       <div class="book-tools">
-        <select id="book-filter" class="sr-only" aria-label="筛选持仓">
+        <select id="book-filter" class="sr-only" tabindex="-1" aria-hidden="true" aria-label="筛选持仓">
           <option value="all">全部持仓</option>
           <option value="alert">需处理</option>
         </select>
@@ -1148,7 +1148,7 @@ layout: null
             <div class="dm-controls dm-ticker-row">
               <span class="dm-filter-label">票</span>
               <div class="filter-tabs" id="dm-ticker-chips" role="group" aria-label="按票筛选时间线"></div>
-              <select id="dm-ticker" class="sr-only" aria-label="按票筛选时间线"><option value="">全部</option></select>
+              <select id="dm-ticker" class="sr-only" tabindex="-1" aria-hidden="true" aria-label="按票筛选时间线"><option value="">全部</option></select>
             </div>
             <div class="dm-timeline" id="dm-timeline"></div>
             <div class="dm-legend">

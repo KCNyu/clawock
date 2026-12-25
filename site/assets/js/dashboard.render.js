@@ -1748,7 +1748,9 @@
     const spanDays = visibleDiffs + 1;
     const totalOf = c => {
       const tail = c.series.slice(-(visibleDiffs + 1));
-      return tail.length < 2 ? 0 : (tail[tail.length - 1] / tail[0] - 1) * 100;
+      if (tail.length < 2 || tail[0] <= 0) return null;
+      const val = (tail[tail.length - 1] / tail[0] - 1) * 100;
+      return isFinite(val) ? val : null;
     };
     // 满量程夹在 [2.5%, 9%]：全量数据定色阶，筛选只改行不改颜色含义
     const full = Math.max(2.5, Math.min(9, Math.max(...scaleCells.flatMap(c => c.diffs.map(Math.abs)))));
@@ -1790,7 +1792,7 @@
       const total = totalOf(c);
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
         + blanks + heat
-        + `<div class="bh-v ${pnlClass(total)}">${fmtPct(total)}</div>`
+        + `<div class="bh-v ${total == null ? "muted" : pnlClass(total)}">${total == null ? DASH : fmtPct(total)}</div>`
         + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, flatNote: `${spanDays} 日无变化` })}</div></div>`;
     }).join("");
 

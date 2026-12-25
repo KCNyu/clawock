@@ -42,8 +42,18 @@
       const bounds = floatBounds();
       const anchor = menu.getBoundingClientRect();
       alignFloat(panel, anchor, bounds, false, 220);
-      const panelTop = anchor.top + panel.offsetTop;
-      panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
+      const spaceBelow = Math.max(0, bounds.bottom - (anchor.bottom + (listbox ? 10 : 8)));
+      const spaceAbove = Math.max(0, anchor.top - bounds.top - 10);
+      if (listbox && spaceBelow < 110 && spaceAbove > spaceBelow) {
+        panel.style.top = "auto";
+        panel.style.bottom = "calc(100% + 10px)";
+        panel.style.maxHeight = Math.max(0, spaceAbove) + "px";
+      } else {
+        panel.style.top = "";
+        panel.style.bottom = "";
+        const panelTop = anchor.top + panel.offsetTop;
+        panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
+      }
     };
     const closeMenu = (restoreFocus = false) => {
       if (!menu.open) return;
@@ -56,17 +66,44 @@
     });
 
     if (!listbox) {
+      const links = () => [...menu.querySelectorAll(".site-menu-item")];
+      const focusLink = index => {
+        const list = links();
+        if (!list.length) return;
+        list[((index % list.length) + list.length) % list.length].focus({ preventScroll: true });
+      };
       menu.addEventListener("toggle", position);
       position();
-      menu.querySelectorAll(".site-menu-item").forEach(link => {
+      links().forEach(link => {
         link.addEventListener("click", () => closeMenu(false));
+      });
+      menu.addEventListener("focusout", e => {
+        if (menu.open && e.relatedTarget && !menu.contains(e.relatedTarget)) {
+          closeMenu(false);
+        }
       });
       menu.addEventListener("keydown", e => {
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Escape" && menu.open) {
           e.preventDefault();
           closeMenu(true);
+          return;
         }
+        if (!menu.open) {
+          if (e.target === trigger && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            menu.open = true;
+            position();
+            focusLink(e.key === "ArrowDown" ? 0 : links().length - 1);
+          }
+          return;
+        }
+        const list = links();
+        const at = list.indexOf(document.activeElement);
+        if (e.key === "ArrowDown") { e.preventDefault(); focusLink(at < 0 ? 0 : at + 1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); focusLink(at < 0 ? list.length - 1 : at - 1); }
+        else if (e.key === "Home") { e.preventDefault(); focusLink(0); }
+        else if (e.key === "End") { e.preventDefault(); focusLink(list.length - 1); }
       });
       return;
     }

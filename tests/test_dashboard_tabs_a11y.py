@@ -355,3 +355,31 @@ def test_signal_sector_context_is_visible_and_drawer_status_spans_both_columns()
     assert 'class="chart-hint">短条颜色表示涨跌' not in market
     assert '.sig-drawer-grid { grid-template-columns: repeat(2,' in CSS
     assert '.sig-drawer-status { grid-column: 1 / -1;' in CSS
+
+
+def test_r5_modal_focus_trap_overlay_exclusivity_and_keyboard_hygiene():
+    """R5 destructive self-test regressions: cmdk modal trap/inert/holdings lookup,
+    site-menu focusout + arrow keys, hidden select tabindex, and <=1023px touch targets."""
+    ui_js = (ROOT / "site/assets/js/dashboard.ui.js").read_text()
+    menu_js = (ROOT / "site/assets/js/site-menu.js").read_text()
+    # 1. Command palette traps Tab, sets background inert, tracks aria-activedescendant,
+    #    supports object {us, hk} holdings schema, and closes competing overlays.
+    assert "function collectHoldings(raw)" in ui_js
+    assert 'for (const region of ["us", "hk"])' in ui_js
+    assert 'aria-activedescendant' in ui_js
+    assert 'window.ClawockCmdk = { open, close,' in ui_js
+    assert 'window.ClawockDrawer?.close?.(false);' in ui_js
+    assert 'window.ClawockCmdk?.close?.(false);' in ui_js
+    assert 'e.key === "Tab" && !box.hidden' in ui_js
+    # 2. Site menu closes on focusout outside the menu, supports Arrow keys, and flips listbox near bottom edge.
+    assert 'menu.addEventListener("focusout"' in menu_js
+    assert 'panel.style.bottom = "calc(100% + 10px)"' in menu_js
+    # 3. Hidden backing <select> elements stay out of Tab order and AT tree.
+    assert 'id="book-filter" class="sr-only" tabindex="-1" aria-hidden="true"' in HTML
+    assert 'id="dm-ticker" class="sr-only" tabindex="-1" aria-hidden="true"' in HTML
+    # 4. <=1023px touch targets cover brief links and signal source links; delta-table aligns to 13px (--fs-sm).
+    assert "@media (pointer: coarse), (max-width: 1023px)" in CSS
+    assert ".infl-meta a" in CSS
+    delta_cell = CSS.split(".delta-table th, .delta-table td {", 1)[1].split("}", 1)[0]
+    assert "font-size: var(--fs-sm)" in delta_cell
+    assert "overflow-y: auto;" in CSS.split(".cw-popover {", 1)[1].split("}", 1)[0]
