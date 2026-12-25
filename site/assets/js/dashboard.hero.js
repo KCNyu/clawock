@@ -2174,7 +2174,7 @@
         const activeTab = (goldProjEl.dataset && goldProjEl.dataset.goldTab === 'london') ? 'london' : 'proj';
         goldProjEl.innerHTML =
           `<div class="gold-calc-bar">` +
-            `<div class="seg" id="gold-calc-seg" role="group" aria-label="黄金定投测算切换">` +
+            `<div class="seg seg--views" id="gold-calc-seg" role="group" aria-label="黄金定投测算切换">` +
               `<button type="button" class="seg-btn btn btn--ghost" data-gold-tab="proj" aria-pressed="${activeTab === 'proj'}">定投摊薄测算</button>` +
               `<button type="button" class="seg-btn btn btn--ghost" data-gold-tab="london" aria-pressed="${activeTab === 'london'}">伦敦金模拟对照${isStaleDe ? ' · 已过期' : ''}</button>` +
             `</div>` +
