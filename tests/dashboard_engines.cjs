@@ -27,6 +27,8 @@ async function holdings(page, key, width, verify) {
         first: getComputedStyle(w.querySelector(".bh-tk,td,button") || w).backgroundColor,
       })),
       canvas: getComputedStyle(group).backgroundColor,
+      shadow: getComputedStyle(group).boxShadow,
+      rail: getComputedStyle(group, "::before").width,
       viewTrigger: (() => {
         const trigger = document.querySelector("#book-view-trigger");
         if (!trigger) return null;
@@ -464,7 +466,9 @@ async function holdings(page, key, width, verify) {
     assert(geometry.baseline <= 1 && geometry.edge <= 1, JSON.stringify(geometry));
     if (width >= 1024) assert(geometry.statusWidth <= styles.table.width * 0.2 && geometry.tickerWidth <= styles.table.width * 0.35, JSON.stringify(geometry));
     else assert(geometry.chipHeight <= 44, JSON.stringify(geometry));
-    assert.equal(styles.canvas, key.endsWith("-light") ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)", key);
+    assert.equal(styles.canvas, "rgba(0, 0, 0, 0)", key);
+    assert.equal(styles.shadow, "none", key);
+    assert.equal(styles.rail, "2px", key);
     if (width <= 600) {
       assert(styles.names, key);
       assert(geometry.statusWidth >= 120 && geometry.tickerWidth >= 120, key + " " + JSON.stringify(geometry));
@@ -507,7 +511,7 @@ async function holdings(page, key, width, verify) {
         key + " a column is all corridor " + JSON.stringify(styles.table));
       assert(styles.table.headerDataEdge <= 1, key + " header/data edge " + JSON.stringify(styles.table));
     }
-    assert.equal(styles.radius, "14px", key);
+    assert.equal(styles.radius, "0px", key);
     assert.equal(styles.heat, "0px", key);
     assert.equal(styles.wrapper, "0px", key);
     assert.equal(styles.rule, "1px", key);
@@ -897,14 +901,22 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     if (["risk", "market", "plan", "reflect"].includes(tab)) {
       const groups = page.locator("#panel-" + tab + " .section-group");
       assert.equal(await groups.count(), {risk: 3, market: 3, plan: 3, reflect: 5}[tab], key);
-      assert(await groups.evaluateAll(nodes => nodes.every(node => {
-        const css = getComputedStyle(node);
-        return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
-          css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "14px" &&
-          css.borderTopWidth === "0px" && css.boxShadow === "none" &&
-          css.backgroundColor === (css.getPropertyValue("--surface-1").trim().toLowerCase() === "#fafcff"
-            ? "rgb(250, 252, 255)" : "rgb(19, 28, 43)");
-      })), key + " " + tab);
+      assert(await groups.evaluateAll(nodes => {
+        const direct = nodes.filter(node => node.parentElement.matches(".panel"));
+        return nodes.every(node => {
+          const css = getComputedStyle(node);
+          const idx = direct.indexOf(node);
+          const isLead = idx === 0;
+          const topSibling = idx > 0;
+          const railOk = isLead
+            ? getComputedStyle(node, "::before").width === "2px"
+            : getComputedStyle(node, "::before").content === "none";
+          return !node.parentElement.closest(".section-group") && parseFloat(css.paddingInlineStart) > 0 &&
+            css.paddingInlineStart === css.paddingInlineEnd && css.borderRadius === "0px" &&
+            css.borderTopWidth === (topSibling ? "1px" : "0px") && css.boxShadow === "none" &&
+            css.backgroundColor === "rgba(0, 0, 0, 0)" && railOk;
+        });
+      }), key + " " + tab);
     }
     if (["market", "plan", "reflect"].includes(tab)) {
       assert(await page.evaluate(tab => {

@@ -653,7 +653,7 @@
         ctx.fillStyle = profit.color;
         ctx.fill();
         ctx.lineWidth = 1.8;
-        ctx.strokeStyle = getCSS("--surface-1");
+        ctx.strokeStyle = getCSS("--bg");
         ctx.stroke();
       }
       if (minMoney <= 0 && maxMoney >= 0) {
