@@ -269,6 +269,9 @@ def test_native_controls_audit_contracts():
     assert 'id="tape-view-seg"' in index_html
     assert 'id="changes-summary-meta"' in index_html
     assert 'id="plan-timeline-meta"' in index_html
+    # D-1: Overview system status fold stays in DOM and auto-expands only on warn/bad.
+    assert 'id="data-health"' in index_html and 'id="health-summary"' in index_html
+    assert 'if ((tone === "warn" || tone === "bad") && !fold.dataset.userToggled)' in hero_js
     assert 'class="wl-more-btn btn btn--ghost btn--sm"' in render_js
     assert 'class="infl-more-btn btn btn--ghost btn--sm"' in render_js
     assert 'button.classList.contains("dbt-toggle")' in render_js
