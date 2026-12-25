@@ -337,3 +337,5 @@ def test_r60_r69_primary_boundary_ghost_hover_and_topbar_alignment():
     assert "margin-left:320px" not in css_nc and "margin-left: 320px" not in css_nc
     assert "grid-area: 1 / 1" not in css_nc
     assert "grid-row: 2;" in css_nc
+    # Open site-menu trigger keeps its --glass-lens fill even while pointer hovers it.
+    assert ".site-menu[open] > .site-menu-btn.btn--secondary:hover:not(:disabled)" in css_nc

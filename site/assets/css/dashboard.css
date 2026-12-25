@@ -6029,6 +6029,11 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
     border-color: var(--border-subtle);
     color: var(--text-primary);
   }
+  .site-menu[open] > .site-menu-btn.btn--secondary:hover:not(:disabled) {
+    background-color: var(--glass-lens);
+    border-color: var(--btn-border-hover);
+    color: var(--accent-ink);
+  }
 }
 .topbar .site-menu-btn:focus-visible,
 body[data-page] .topbar .site-menu-btn:focus-visible {
