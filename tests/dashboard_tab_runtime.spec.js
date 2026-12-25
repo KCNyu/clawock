@@ -1595,10 +1595,8 @@ async function testDashboardGuides(browser, base) {
               const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
               assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
             }
-            const secondarySurface = colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(23, 34, 51)";
-            const strongBorder = colorScheme === "light" ? "rgb(180, 204, 227)" : "rgb(59, 88, 121)";
-            assert.equal(controls.menuBtn.bg, secondarySurface, "closed site-menu trigger uses btn--secondary");
-            assert.equal(controls.menuBtn.border, strongBorder, "closed site-menu trigger uses --border-strong");
+            assert.equal(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", "closed menu blends into the header");
+            assert.equal(controls.menuBtn.border, "rgba(0, 0, 0, 0)");
             assert.equal(controls.menuBtn.shadow, "none");
             if (width === 1440) {
               const plan = page.locator(".overview-jump.btn--primary");
@@ -6114,11 +6112,11 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
       display: cs.display, height: el.offsetHeight,
     };
   });
-  assert(closedTrigger.background !== "rgba(0, 0, 0, 0)" &&
+  assert(closedTrigger.background === "rgba(0, 0, 0, 0)" &&
     closedTrigger.borderWidth === "1px" &&
-    !/rgba\(0, 0, 0, 0\)|transparent/.test(closedTrigger.borderColor) &&
+    /rgba\(0, 0, 0, 0\)|transparent/.test(closedTrigger.borderColor) &&
     closedTrigger.radius === "10px" && closedTrigger.height >= 44,
-  `closed view trigger must keep the secondary button form: ${JSON.stringify(closedTrigger)}`);
+  `closed view trigger must match the quiet topbar site-menu-btn exemplar: ${JSON.stringify(closedTrigger)}`);
 
   // Keyboard opens onto the selected option and anchors the panel to its trigger.
   await trigger.focus();
@@ -6181,7 +6179,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(menuPaint.panel.placement, null, "view menu has no data-placement sheet/top state");
   assert.notEqual(menuPaint.panel.background, "rgba(0, 0, 0, 0)");
   assert.equal(menuPaint.panel.borderWidth, "1px");
-  assert.equal(menuPaint.panel.radius, "12px");
+  assert.equal(menuPaint.panel.radius, "10px");
   assert.match(menuPaint.panel.blur, /blur\(10px\).*saturate\(1\.4\)/);
   assert(menuPaint.align <= 1, `view menu must right-align to its trigger: ${JSON.stringify(menuPaint)}`);
   assert(menuPaint.gap >= 0 && menuPaint.gap <= 12, `view menu anchor gap: ${JSON.stringify(menuPaint)}`);
@@ -6196,7 +6194,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
     assert(opt.scrollWidth <= opt.clientWidth + 1, "view option clipped");
     if (opt.view === "all") {
       assert.equal(opt.after.replaceAll('"', ""), "✓", "current option shows the accent check");
-      assert.notEqual(opt.background, "rgba(0, 0, 0, 0)");
+      assert.equal(opt.background, "rgba(0, 0, 0, 0)", "current option stays quiet transparent like topbar site-menu");
     }
   }
 

@@ -947,23 +947,25 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   max-height: min(60dvh, 380px);
   overflow-y: auto;
   margin: 0;
-  padding: 6px;
-  display: flex; flex-direction: column; gap: var(--space-1);
-  background: var(--glass-float);
+  padding: 4px;
+  display: flex; flex-direction: column; gap: 0;
+  background: var(--glass-topbar);
+  background-image: radial-gradient(ellipse at top right, var(--glass-lens), transparent 68%);
   -webkit-backdrop-filter: blur(10px) saturate(140%);
   backdrop-filter: blur(10px) saturate(140%);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-float);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-float);
   z-index: 60;
   transform-origin: top right;
   animation: site-menu-in var(--duration-fast) var(--ease-out);
 }
+body .topbar .site-menu-panel{top:calc(100% + 8px);}
 @keyframes site-menu-in { from { opacity: 0; transform: translateY(-4px); } }
 .site-menu-item {
   display: flex; align-items: center; gap: var(--space-2);
-  min-height: var(--btn-h-touch); padding: 0 12px;
-  border-radius: var(--btn-radius);
+  min-height: var(--btn-h-touch); padding: 0 10px;
+  border-radius: var(--radius-sm);
   background: transparent; border: 0; font-family: inherit;
   color: var(--text); text-decoration: none;
   font-size: var(--fs-sm); font-weight: 500; white-space: nowrap;
@@ -979,7 +981,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   transition: color var(--duration-fast) var(--ease-out),
               transform var(--duration-fast) var(--ease-out);
 }
-.site-menu-item.is-current{background-color:var(--glass-lens);color:var(--accent-ink);font-weight:600;}
+.site-menu-item.is-current{background:transparent;border-color:transparent;box-shadow:none;color:var(--accent-ink);font-weight:600;}
 .site-menu-item.is-current .site-menu-icon{color:var(--accent);}
 .site-menu-item.is-current::after{content:"✓";margin-left:auto;color:var(--accent);font-size:var(--fs-xs);}
 .site-menu-item:active{background-color:var(--glass-press);transform:scale(var(--press-scale));}
@@ -5934,11 +5936,19 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
 .tr-cue{color:var(--text-tertiary);font-size:var(--fs-xs);margin-left:2px;}
 
 /* 9. Briefs Search/Filter Toolbar, FAQ On-Demand Search, Reading Chrome, Command Palette & Undo Toast */
-.inline-detail-btn, .event-link, .expo-val-btn, .sd-chip {
+.inline-detail-btn, .event-link, .expo-val-btn, .sd-chip,
+.site-menu:not([open]) > .site-menu-btn {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .site-menu:not([open]) > .site-menu-btn:hover {
+    background-color: var(--btn-bg-3-hover);
+    border-color: transparent;
+    color: var(--text-primary);
+  }
 }
 body[data-page] .topbar .site-menu-btn:focus-visible {
   outline: var(--focus-ring);
@@ -6178,7 +6188,7 @@ body .btn:active:enabled:not(:focus-visible) { box-shadow: inset 0 0 0 1px var(-
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root{--selected-light:none;--selected-border:var(--focus);}
-  body .topbar .site-menu-panel, .btn--primary { background-image: none; }
+  .site-menu-panel, .btn--primary { background-image: none; }
 }
 
 .dashboard .panel button.lens-moving {

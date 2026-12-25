@@ -698,8 +698,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert.deepEqual(await layout(), closed);
         assert.equal(menu.tabs, "visible");
         assert.notEqual(menu.blur, "none");
-        assert.notEqual(menu.fills[1], "rgba(0, 0, 0, 0)", "current item carries --glass-lens: " + JSON.stringify(menu));
-        assert(menu.fills.slice(2).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
+        assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
         assert.notEqual(menu.triggerFill, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert.notEqual(menu.triggerBorder, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert(menu.aligned && menu.coversTabs && menu.clearsHeroPnl && menu.fits && menu.targets === 4,
