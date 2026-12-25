@@ -1540,7 +1540,7 @@ async function testDashboardGuides(browser, base) {
                 }),
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
               flatSurfaces: [".tabs", ".overview-strip",
-                ".deck-dots", ".seg"].map(selector => {
+                ".deck-dots", ".seg, .mkt-seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
@@ -1591,7 +1591,7 @@ async function testDashboardGuides(browser, base) {
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
-              const track = selector === ".deck-dots" || selector === ".seg";
+              const track = selector === ".deck-dots" || selector === ".seg, .mkt-seg";
               const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
               assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
             }
