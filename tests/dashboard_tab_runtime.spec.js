@@ -6326,9 +6326,9 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   });
   const [btw, bbw, blw, brw, btc, blc, mbg, clip] = mClosed.split("|");
   assert([btw, bbw, blw, brw].every(w => w === "1px") && btc === blc &&
-    !/rgba\(0, 0, 0, 0\)|transparent/.test(btc) && mbg !== "rgba(0, 0, 0, 0)" &&
+    /rgba\(0, 0, 0, 0\)|transparent/.test(btc) && mbg === "rgba(0, 0, 0, 0)" &&
     !clip.includes("padding-box"),
-  `mobile view trigger must draw a closed 1px secondary border, got ${mClosed}`);
+  `mobile view trigger must match the quiet topbar site-menu-btn exemplar, got ${mClosed}`);
   const mobileLayout = () => mpage.evaluate(() => ({
     wrapTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
     bodyClass: document.body.className,
@@ -6374,7 +6374,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert(mobileMenu.width <= 220, `mobile view menu width: ${JSON.stringify(mobileMenu)}`);
   assert.notEqual(mobileMenu.background, "rgba(0, 0, 0, 0)");
   assert.match(mobileMenu.blur, /blur\(10px\).*saturate\(1\.4\)/);
-  assert.equal(mobileMenu.radius, "12px");
+  assert.equal(mobileMenu.radius, "10px");
   assert.equal(mobileMenu.options.length, 2);
   for (const opt of mobileMenu.options) {
     assert(opt.height >= 44, `mobile view option must be >=44px, got ${opt.height}`);
@@ -6599,10 +6599,10 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       assert.equal(drill.closedTriggerStyle.label, "全部持仓", label);
       assert.equal(drill.triggerText, "全部持仓", label);
       const triggerStyle = drill.closedTriggerStyle;
-      assert(triggerStyle.background !== "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
-        !/rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
+      assert(triggerStyle.background === "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
+        /rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
         triggerStyle.radius === "10px",
-      `${label}: view trigger must keep the secondary button form: ${JSON.stringify(triggerStyle)}`);
+      `${label}: view trigger must match the quiet topbar site-menu-btn exemplar: ${JSON.stringify(triggerStyle)}`);
       assert.equal(triggerStyle.chevronWidth, 12, label);
       assert.equal(triggerStyle.chevronHeight, 12, label);
       assert(triggerStyle.width >= 44 && triggerStyle.height >= 44,
@@ -6689,7 +6689,9 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     if (width <= 900) {
       const viewTrigger = page.locator("#book-view-trigger");
       await viewTrigger.click();
-      await page.waitForTimeout(160);
+      const viewPanel = page.locator("#book-view-panel");
+      await viewPanel.waitFor({ state: "visible" });
+      await viewPanel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
       const openState = await page.evaluate(() => {
         const trigger = document.getElementById("book-view-trigger");
         const panel = document.getElementById("book-view-panel");
@@ -6728,15 +6730,15 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       assert.equal(openState.scrims, 0, `${label}: view popover must not add a scrim`);
       assert.match(openState.blur, /blur\(10px\).*saturate\(1\.4\)/, `${label}: view popover blur`);
       assert.equal(openState.borderWidth, "1px", label);
-      assert.equal(openState.radius, "12px", label);
+      assert.equal(openState.radius, "10px", label);
       assert(openState.align <= 1 && openState.gap >= 4 && openState.gap <= 12,
         `${label}: view popover not anchored to trigger: ${JSON.stringify(openState)}`);
       assert(openState.fits, `${label}: view popover leaves viewport`);
       assert.notEqual(openState.triggerBackground, drill.closedTriggerStyle.background,
         `${label}: open trigger must change background`);
       assert(openState.chevron !== "none", `${label}: open trigger rotates its chevron`);
-      assert.notEqual(openState.currentBackground, "rgba(0, 0, 0, 0)",
-        `${label}: current option needs --glass-lens fill`);
+      assert.equal(openState.currentBackground, "rgba(0, 0, 0, 0)",
+        `${label}: current option stays quiet transparent like topbar site-menu`);
       assert.equal(openState.currentCheck.replaceAll('"', ""), "✓", `${label}: current option check`);
       assert(openState.currentHeight >= 44, label);
       assert(openState.optionsHeight.every(h => h >= 44), `${label}: view options under 44px`);
