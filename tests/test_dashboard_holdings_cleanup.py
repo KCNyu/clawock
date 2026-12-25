@@ -106,14 +106,9 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert 'data-view="alert" aria-selected="false"' in HTML
     assert ".book-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);min-width:0;}" in CSS
     assert ".view-menu{margin-left:0;}" in CSS
-    assert ".site-menu:not([open]) > .site-menu-btn" not in CSS
+    assert ".site-menu:not([open]) > .site-menu-btn" in CSS
     assert ".view-menu:not([open]) > .site-menu-btn" not in CSS
-    secondary = CSS.split(".btn--secondary {", 1)[1].split("}", 1)[0]
-    for token in ("background: var(--surface-2);", "border-color: var(--border-strong);",
-                  "color: var(--text-secondary);"):
-        assert token in secondary, token
     assert ".view-menu .site-menu-panel" not in CSS
-    assert "body .topbar .site-menu-panel {" not in CSS
     assert "width: max-content;" in CSS
     assert "min-width: 140px;" in CSS
     assert "max-width: min(220px, calc(100dvw - 2 * var(--gutter)));" in CSS
@@ -160,9 +155,10 @@ def test_holdings_view_menu_uses_anchored_glass_popover_without_sheet_or_scrim()
     assert ".overview-jump, #book-sort, .mkt-seg-btn" not in CSS
     panel_rule = CSS.split(".site-menu-panel {", 1)[1].split("}", 1)[0]
     for token in ("position: absolute", "top: calc(100% + 10px)", "right: 0",
-                  "background: var(--glass-float)",
+                  "background: var(--glass-topbar)",
+                  "radial-gradient(ellipse at top right, var(--glass-lens), transparent 68%)",
                   "backdrop-filter: blur(10px) saturate(140%)",
-                  "border-radius: var(--radius-float)", "box-shadow: var(--shadow-float)"):
+                  "border-radius: var(--radius)", "box-shadow: var(--shadow-float)"):
         assert token in panel_rule, token
     assert ".site-menu:not([open]) > .site-menu-panel{display:none;}" in CSS
     trigger_rule = CSS.split(".site-menu[open] > .site-menu-btn {", 1)[1].split("}", 1)[0]

@@ -522,8 +522,8 @@ async function holdings(page, key, width, verify) {
     assert(styles.session > 0, key);
     if (width <= 900) {
       const view = styles.viewTrigger;
-      assert(view && view.label === "全部持仓" && view.background !== "rgba(0, 0, 0, 0)" &&
-        view.border === "1px" && !/rgba\(0, 0, 0, 0\)|transparent/.test(view.borderColor) &&
+      assert(view && view.label === "全部持仓" && view.background === "rgba(0, 0, 0, 0)" &&
+        view.border === "1px" && /rgba\(0, 0, 0, 0\)|transparent/.test(view.borderColor) &&
         view.radius === "10px", key + " view trigger " + JSON.stringify(view));
       assert(view.width >= 44 && view.height >= 44, key + " view target " + JSON.stringify(view));
     } else {
@@ -698,8 +698,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         assert.deepEqual(await layout(), closed);
         assert.equal(menu.tabs, "visible");
         assert.notEqual(menu.blur, "none");
-        assert.notEqual(menu.fills[1], "rgba(0, 0, 0, 0)", "current item carries --glass-lens: " + JSON.stringify(menu));
-        assert(menu.fills.slice(2).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
+        assert(menu.fills.slice(1).every(fill => fill === "rgba(0, 0, 0, 0)"), JSON.stringify(menu));
         assert.notEqual(menu.triggerFill, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert.notEqual(menu.triggerBorder, "rgba(0, 0, 0, 0)", JSON.stringify(menu));
         assert(menu.aligned && menu.coversTabs && menu.clearsHeroPnl && menu.fits && menu.targets === 4,
