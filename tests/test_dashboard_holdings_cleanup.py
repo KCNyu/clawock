@@ -50,7 +50,7 @@ def test_holdings_table_is_five_fixed_columns_with_self_explaining_headers():
     thead = HTML.split('<table class="holdings-table book-table" id="book-table">', 1)[1]
     thead = thead.split("<tbody", 1)[0]
     for label in ("标的", "状态", "价格 / 市值", "当日涨跌", "累计盈亏"):
-        assert f">{label}</button>" in thead or f">{label}</th>" in thead
+        assert f">{label}</span></button>" in thead or f">{label}</th>" in thead
     assert len(re.findall(r"<th[ >]", thead)) == 5
     for gone in ("现价", "市值", "8 日", "盈亏</button>"):
         assert f">{gone}</button>" not in thead and f">{gone}</th>" not in thead

@@ -308,7 +308,7 @@ def test_mobile_signal_matrix_uses_two_row_card_layout_without_overflow():
     render_js = (ROOT / "site/assets/js/dashboard.render.js").read_text(encoding="utf-8")
     assert 'class="table-wrap signal-matrix-wrap"' in render_js
     assert 'class="num sig-chg"' in render_js
-    assert 'class="sig-status"' in render_js
+    assert 'class="txt sig-status"' in render_js
 
 
 def test_plan_bucket_bars_live_on_plan_panel_and_reflect_self_grade_has_no_nested_fold():
