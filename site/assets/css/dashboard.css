@@ -1084,6 +1084,7 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   }
   .movers-scroll, .table-wrap{overscroll-behavior-x:contain;}
   .panel > .section-group,
+  .panel > .review-switch,
   .panel > .overview-command { margin-top: var(--space-3); }
   .panel:not(#panel-hero){--section-gap:var(--space-4);}
 }

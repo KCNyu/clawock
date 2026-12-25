@@ -4463,21 +4463,17 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
       `a block that is hidden by data still occupies the "first block" position, so the first visible one must not be pushed down an extra tier`);
   }
 
-  // 「不要完全统一」：分节必须比卡间距松，否则分组就没了。至少有一个 tab 真的
-  // 画了分节线，这条断言才不是空转。
+  // .sect-divider was removed across the dashboard; Reflect's switcher is a .seg
+  // following the same card rhythm as the surrounding sections.
   const withDivider = tabs.map(t => desktop[t]).filter(t => t.above.length);
-  assert(withDivider.length > 0,
-    "no tab rendered a section divider — the hierarchy half of this check went vacuous");
-  for (const sample of withDivider) {
-    assert(sample.above[0] > 16,
-      `a section divider is only ${sample.above[0]}px below the previous card; it has to read looser than the 16px card gap`);
-  }
+  assert.equal(withDivider.length, 0,
+    "deleted .sect-divider unexpectedly reappeared in a tab");
 
-  // 窄屏档：同一套节奏的密档 —— 卡间距 12、分节线上方 16、线下方 12。
+  // 窄屏档：同一套节奏的密档 —— 卡间距 12（--space-3）。
   const phone = await rhythmOf(browser, base, {
     width: 390, height: 844, isMobile: true, tabs: ["hero", "drill", "reflect"],
   });
-  for (const tab of ["hero", "drill"]) {
+  for (const tab of ["hero", "drill", "reflect"]) {
     const sample = phone[tab];
     if (tab === "drill") {
       assert.equal(sample.readingGroups, 1);
@@ -4490,14 +4486,7 @@ async function testCardRhythmIsOneScalePerTier(browser, base) {
       assert.equal(row.gap, 12, `${tab} (phone): ${row.from} → ${row.to} is ${row.gap}px apart, expected 12px`);
     }
   }
-  assert(phone.reflect && phone.reflect.above.length > 0,
-    "reflect (phone): no section divider to measure");
-  for (const gap of phone.reflect.above) {
-    assert.equal(gap, 16, `reflect (phone): the divider sits ${gap}px below the previous card, expected 16px`);
-  }
-  for (const gap of phone.reflect.below) {
-    assert.equal(gap, 12, `reflect (phone): the section opens ${gap}px below the divider, expected 12px`);
-  }
+  assert.equal(phone.reflect.above.length, 0, "reflect (phone): deleted .sect-divider reappeared");
 }
 
 
