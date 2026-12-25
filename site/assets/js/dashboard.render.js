@@ -1744,7 +1744,7 @@
     const heatMobile = typeof window !== "undefined" && typeof window.matchMedia === "function"
       && window.matchMedia("(max-width: 600px)").matches;
     // ≤600px hides the oldest day cells (CSS nth-last-child): the window and its label follow.
-    const visibleDiffs = heatMobile ? Math.min(4, n) : n;
+    const visibleDiffs = heatMobile ? Math.min(3, n) : n;
     const spanDays = visibleDiffs + 1;
     const totalOf = c => {
       const tail = c.series.slice(-(visibleDiffs + 1));
@@ -1795,7 +1795,7 @@
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));
-    el.style.setProperty("--heat-mobile-cols", String(Math.min(4, n)));
+    el.style.setProperty("--heat-mobile-cols", String(Math.min(3, n)));
     el._heatRedraw = () => renderBookHeat(order, allOrder);
     if (!el._heatMqWired && typeof window.matchMedia === "function") {
       el._heatMqWired = true;

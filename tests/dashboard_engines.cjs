@@ -769,6 +769,9 @@ async function capture(browser, base, width, height, colorScheme, phase) {
               .filter(e => e.offsetWidth && e.offsetHeight >= 44).map(e => e.className)
           : [],
         heatOverflow: heat ? heat.scrollWidth - heat.parentElement.clientWidth : 0,
+        heatWrapped: heat ? [...heat.querySelectorAll(".bh-row:not(.bh-head) .bh-v")]
+          .filter(e => e.offsetWidth && (e.offsetHeight > 34 || e.scrollWidth > e.clientWidth + 1))
+          .map(e => `${e.textContent.trim()}(${e.offsetHeight}px)`) : [],
         days: heat?.querySelector(".bh-head") ?
           [...heat.querySelectorAll(".bh-head .bh-c")].filter(e => e.offsetWidth).length : null,
         leaked: /signed_residual_ci|hit_rate_ci|generation [a-f0-9]{12}|packet \d{4}-|¥¥/.test(panel.innerText),
@@ -979,6 +982,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       if (tab === "drill" && width <= 430) {
         assert(metrics.days > 0 && metrics.days <= 5);
         assert(metrics.heatOverflow <= 1);
+        assert.deepEqual(metrics.heatWrapped, [], key + " heat summary wrapped: " + JSON.stringify(metrics.heatWrapped));
       }
     } catch (error) {
       failures.push([key, tab, error.message, metrics]);
