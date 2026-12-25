@@ -157,6 +157,8 @@ def _rule_value(css, selector, prop):
 def _paint(value, tokens, surface):
     """(rgb over `surface`) for the colour forms the regime badges use."""
     value = re.sub(r"var\((--[\w-]+)\)", lambda m: tokens[m.group(1)], value)
+    if value == "transparent" and surface is not None:
+        return surface
     if value.startswith("#"):
         return _hex(value)
     rgba = re.fullmatch(r"rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", value)
