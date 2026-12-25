@@ -396,7 +396,7 @@
         : "";
       return `<section class="wl-session" data-wl-group="${gIdx}"><h4>${title}</h4><ul>${head}${extra}</ul>${more}</section>`;
     }).join("");
-    if (list.dataset.wlWired !== "1") {
+    if (list.dataset && list.dataset.wlWired !== "1" && typeof list.addEventListener === "function") {
       list.dataset.wlWired = "1";
       list.addEventListener("click", event => {
         const btn = event.target.closest(".wl-more-btn");
@@ -936,7 +936,7 @@
       ? `<div class="infl-more" id="infl-more-body" hidden>${restRows}</div>`
         + `<button type="button" class="infl-more-btn btn btn--ghost btn--sm" aria-expanded="false" aria-controls="infl-more-body" data-infl-count="${tail}">展开其余 ${tail} 条影响力信号</button>`
       : '');
-    if (wrap.dataset.inflWired !== "1") {
+    if (wrap.dataset && wrap.dataset.inflWired !== "1" && typeof wrap.addEventListener === "function") {
       wrap.dataset.inflWired = "1";
       wrap.addEventListener("click", event => {
         const btn = event.target.closest(".infl-more-btn");
@@ -2757,7 +2757,7 @@
     const both = qCount > 0 && tCount > 0;
     seg.hidden = !both;
     if (both) {
-      if (seg.dataset.tapeWired !== "1") {
+      if (seg.dataset && seg.dataset.tapeWired !== "1" && typeof seg.addEventListener === "function") {
         seg.dataset.tapeWired = "1";
         seg.addEventListener("click", event => {
           const btn = event.target.closest("button[data-tape]");
@@ -2766,9 +2766,11 @@
           syncTapeView();
         });
       }
-      seg.querySelectorAll("button[data-tape]").forEach(btn => {
-        btn.setAttribute("aria-pressed", String(btn.dataset.tape === tapeActiveView));
-      });
+      if (typeof seg.querySelectorAll === "function") {
+        seg.querySelectorAll("button[data-tape]").forEach(btn => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.tape === tapeActiveView));
+        });
+      }
       qCard.style.display = tapeActiveView === "quant" ? "" : "none";
       tCard.style.display = tapeActiveView === "t0" ? "" : "none";
     } else {
@@ -3939,7 +3941,7 @@
       btn.setAttribute("aria-expanded", allOpen ? "true" : "false");
       btn.textContent = allOpen ? "收起全部检验项" : "展开全部检验项";
     };
-    if (host.dataset.lgWired !== "1") {
+    if (host.dataset && host.dataset.lgWired !== "1" && typeof host.addEventListener === "function") {
       host.dataset.lgWired = "1";
       host.addEventListener("click", event => {
         const btn = event.target.closest(".lg-toggle-all");
