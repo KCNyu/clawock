@@ -117,7 +117,7 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert '.site-menu-item.is-current::after{content:"✓";margin-left:auto;color:var(--accent);font-size:var(--fs-xs);}' in CSS
 
     assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
-    assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:color-mix(in srgb,var(--fill-inset-2) 60%,transparent);}" in CSS
+    assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:transparent;}" in CSS
     assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
     assert ".dashboard .panel :is(.seg-btn[aria-pressed=\"true\"], .filter-tab[aria-pressed=\"true\"]" in CSS

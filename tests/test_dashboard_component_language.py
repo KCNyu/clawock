@@ -304,53 +304,40 @@ def test_the_rings_own_corner_comes_off_the_corner_scale():
 
 
 def test_every_control_a_finger_can_reach_can_also_be_pressed():
-    """The press baseline, checked the way #1453's focus baseline is.
-
-    `--press-scale`'s own comment says a press has to feel the same everywhere
-    or some buttons read as softer than others. Seven components wrote it;
-    everything else — the sort headers, every fold and toggle, the jump links,
-    the retry, the decision-map controls — did not move at all. Naming them one
-    by one is what let new ones keep skipping it, so the rule is written on the
-    element and this asserts the element form, not a list of classes.
-    """
+    """R-105 restrained press baseline: every pressable element answers :active
+    with immediate tint feedback (`--btn-press-bg` at `--duration-press`) rather
+    than whole-block transform scaling."""
     baseline = [body for sel, body in RULES
-                if sel == 'button:active, summary:active, [role="button"]:active']
+                if "button:active" in sel and "summary:active" in sel and '[role="button"]:active' in sel]
     assert baseline, (
-        "the press baseline is gone: every pressable element form has to carry "
-        "`transform: scale(var(--press-scale))` on :active, or each new control "
-        "is back to remembering it on its own")
-    assert "scale(var(--press-scale))" in baseline[0]
+        "the restrained press baseline is gone: button/summary/[role=button] must "
+        "carry `background-color: var(--btn-press-bg)` and `--duration-press` on :active")
+    assert "var(--btn-press-bg)" in baseline[0]
+    assert "var(--duration-press)" in baseline[0]
+    assert "scale(" not in baseline[0]
 
     transition = [body for sel, body in RULES
                   if sel == 'button, summary, [role="button"]']
-    assert transition and "transform" in transition[0], (
-        "without the matching transition the press snaps in and out; the seven "
-        "components that pressed before this baseline all eased")
+    assert transition and "background-color" in transition[0], (
+        "without the matching background-color transition the press tint snaps")
 
 
 def test_a_control_that_writes_its_own_transition_still_names_transform():
-    """The press baseline is written on the element form, and so is its easing —
-    but `transition` is one property. Any component rule that writes its own
-    shorthand replaces the baseline's whole list, not just the parts it repeats,
-    so a control naming background and colour and not transform keeps the scale
-    and loses the easing: it snaps, which is the one thing the baseline existed
-    to remove. The test above asserts the baseline exists; nothing asserted that
-    a component could not silently take it back.
-
-    #1752 found this on `.site-menu-btn` by reading the sheet and fixed that one
-    rule. Three more were in the sheet at the time, and reading is how they were
-    missed: the desktop tab bar's `.tab-btn` override (the base rule names
-    transform, the `min-width: 1024px` one did not), the data-health lane (a
-    `<button>` whose own press was a tint, so the scale it snapped was purely the
-    baseline's; its successor is `.dh-job-row`) and the holdings `tr.book-row`,
-    which carries `role="button"`.
-    #1758 closes the scanner's blind spot for DOM-created `.deck-dot` and
-    `.panel-load-retry` buttons.
-    """
+    """Pressable controls that override `transition` must keep `background-color`
+    or `color` easing (and must not re-introduce whole-block `scale()` on :active)."""
     assert {"site-menu-btn", "tab-btn", "dh-job-row", "book-row", "cw-drawer-close",
             "panel-load-retry"} <= PRESSABLE_CLASSES, (
         "the pressable-class scan stopped seeing the controls it was written "
         "for, so this gate would now pass by discovering nothing")
+
+    scaled_buttons = [
+        f"{sel} -> {body.strip()}"
+        for sel, body in RULES
+        if ":active" in sel and "scale(" in body and "slider-thumb" not in sel and "range-thumb" not in sel
+    ]
+    assert scaled_buttons == [], (
+        "whole-block :active scale() is retired under R-105 restrained press feedback:\n  "
+        + "\n  ".join(scaled_buttons))
 
     strays = []
     for sel, body in RULES + LAYOUT_RULES:
@@ -358,23 +345,16 @@ def test_a_control_that_writes_its_own_transition_still_names_transform():
         if not declared:
             continue
         value = re.sub(r"\s+", " ", declared.group(1).strip())
-        # `none` turns the property off on purpose (reduced motion, the deck's
-        # pre-enter freeze). What this catches is a *list* that forgot
-        # transform, not a deliberate opt-out of transitioning at all.
-        if value == "none" or value.startswith("all") or "transform" in value:
+        if value == "none" or value.startswith("all") or "background" in value or "color" in value or "opacity" in value:
             continue
         for part in (p.strip() for p in sel.split(",")):
-            # The subject of the selector is its last compound: `.dh-fold i`
-            # transitions the glyph, not the control, and a pseudo-element is
-            # not the control either.
             if "::" in part:
                 continue
             named = set(re.findall(r"\.([\w-]+)", re.split(r"[ >+~]", part)[-1]))
             if named & PRESSABLE_CLASSES and not named & PRESS_OPT_OUT_CLASSES:
                 strays.append(f"{part} -> transition: {value}")
     assert strays == [], (
-        "a pressable control's own `transition` shorthand overrides the press "
-        "baseline's; name `transform` in it too, or the press snaps:\n  "
+        "a pressable control's own `transition` shorthand drops tint easing:\n  "
         + "\n  ".join(strays))
 
 
