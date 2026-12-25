@@ -961,8 +961,8 @@
       ctx.stroke();
       ctx.restore();
 
-      // Profit line
-      ctx.strokeStyle = last.val >= 0 ? pos : accent;
+      // Profit line (negative ends in semantic --negative, never --accent blue)
+      ctx.strokeStyle = last.val >= 0 ? pos : neg;
       ctx.lineWidth = 2.1;
       ctx.lineJoin = "round";
       ctx.beginPath();
@@ -994,7 +994,7 @@
         ctx.lineTo(x, height - pad.b);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = last.val >= 0 ? pos : accent;
+        ctx.fillStyle = last.val >= 0 ? pos : neg;
         ctx.beginPath();
         ctx.arc(x, y, 4, 0, Math.PI * 2);
         ctx.fill();
@@ -1389,7 +1389,13 @@
     ];
 
     const green = getCSS("--positive");
+    const red = getCSS("--negative");
     const accent = getCSS("--accent");
+    const signedBars = (vals, posColor) => vals.map(v => v == null ? null : {
+      value: v,
+      itemStyle: { color: v < 0 ? red : posColor, opacity: 0.9 },
+      label: { color: v < 0 ? red : chartTextColor() },
+    });
 
     const opt = {
       ...baseChartOpts(),
@@ -1417,12 +1423,12 @@
         axisLabel: { color: chartLabelColor(), fontSize: 10, fontFamily: getCSS("--mono"), fontWeight: 600 },
       }),
       series: [
-        { name: "已实现", type: "bar", data: realized,
-          itemStyle: { color: green, opacity: 0.9 }, barWidth: 18, barGap: "10%",
+        { name: "已实现", type: "bar", data: signedBars(realized, green),
+          color: green, itemStyle: { color: green, opacity: 0.9 }, barWidth: 18, barGap: "10%",
           label: { show: true, position: "right", color: chartTextColor(), fontSize: 10,
             formatter: (p) => p.value != null ? fmtMoney(Math.round(p.value), "USD") : "" } },
-        { name: "浮动", type: "bar", data: unrealized,
-          itemStyle: { color: accent, opacity: 0.9 }, barWidth: 18,
+        { name: "浮动", type: "bar", data: signedBars(unrealized, accent),
+          color: accent, itemStyle: { color: accent, opacity: 0.9 }, barWidth: 18,
           label: { show: true, position: "right", color: chartTextColor(), fontSize: 10,
             formatter: (p) => p.value != null ? fmtMoney(Math.round(p.value), "USD") : "" } },
       ],
