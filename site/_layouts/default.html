@@ -736,7 +736,7 @@
         function makeChip(label, val, isMissingToggle) {
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "filter-tab btn btn--ghost btn--pill";
+          btn.className = "filter-tab btn btn--ghost";
           btn.textContent = label;
           btn.setAttribute("aria-pressed", val === "all" ? "true" : "false");
           btn.addEventListener("click", function () {

@@ -330,13 +330,13 @@
     };
   }
 
-  function chartDataZoom(start) {
+  function chartDataZoom(start, bottom = 28) {
     const accent = getCSS("--accent");
     return {
-      type: "slider", start, end: 100, height: 16, bottom: 6,
+      type: "slider", start, end: 100, height: 16, bottom,
       borderColor: chartGridColor(),
       backgroundColor: "transparent",
-      fillerColor: getCSS("--accent-soft"),
+      fillerColor: echarts.color.modifyAlpha(accent, .12),
       dataBackground: {
         lineStyle: { color: chartLabelColor(), opacity: .35 },
         areaStyle: { color: chartLabelColor(), opacity: .08 },
@@ -1300,11 +1300,12 @@
     // 天数 >30 后启用底部缩放滑块，默认显示最近 ~30 天，可拖动看全程。
     const manyPts = dates.length > 30;
     const zoomStart = manyPts ? Math.max(0, (1 - 30 / dates.length) * 100) : 0;
-    // Reserve a separate row below the dates for the interactive legend.
+    // Reserve distinct bottom bands: legend at bottom (0..18px), dataZoom slider
+    // above it (28..44px), and xAxis labels cleanly above the slider.
     const opt = {
       ...baseChartOpts(),
-      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: 34, bottom: manyPts ? 86 : 64 },
-      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 0, itemGap: 10 },
+      grid: { left: isMobile ? 56 : 70, right: isMobile ? 56 : 70, top: 34, bottom: manyPts ? 88 : 54 },
+      legend: { data: [`${period} P&L`, cumName], textStyle: { color: chartTextColor(), fontSize: 10 }, bottom: 2, itemGap: 12 },
       tooltip: {
         ...chartTooltip("axis", "cross"),
         formatter: (params) => {

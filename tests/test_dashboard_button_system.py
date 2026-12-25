@@ -135,10 +135,14 @@ def test_markup_and_renderers_apply_unified_primitives():
     # P2-1 & P2-2: Briefs search clear button; Holdings no longer owns a custom select.
     assert "field-clear btn btn--icon btn--ghost" in layout_html
 
-    # Shared filter-tab primitive across dashboard, decimap, and briefs.
-    assert 'class="filter-tab btn btn--ghost btn--pill"' in render_js
-    assert 'class="filter-tab btn btn--ghost btn--pill"' in decimap_js
-    assert 'btn.className = "filter-tab btn btn--ghost btn--pill"' in layout_html
+    # Shared borderless filter-tab primitive across dashboard, decimap, and briefs (R-64, no btn--pill capsule).
+    assert 'class="filter-tab btn btn--ghost"' in render_js
+    assert 'class="filter-tab btn btn--ghost"' in decimap_js
+    assert 'btn.className = "filter-tab btn btn--ghost"' in layout_html
+    assert "btn--pill" not in index_html
+    assert "btn--pill" not in render_js
+    assert "btn--pill" not in decimap_js
+    assert "btn--pill" not in layout_html
 
     # P3-6: Reflect native equity range slider adopts the .field--range primitive.
     charts_js = CHARTS_JS.read_text(encoding="utf-8")

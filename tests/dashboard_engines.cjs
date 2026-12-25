@@ -955,7 +955,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
       for (const [role, expected] of Object.entries({
-        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30/13px/999px",
+        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30/13px/6px",
       })) {
         const values = metrics.roles[role];
         assert(values.every(value => value === expected), key + " " + tab + " " + role + " " + values);

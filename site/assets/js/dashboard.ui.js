@@ -82,17 +82,14 @@
     tabLens.setAttribute("aria-hidden", "true");
     tabStrip.append(tabLens);
   }
-  // Capture the source before a filter or sort can rebuild its buttons.
-  // The destination owns the decoration only for the duration of the move.
+  // Capture the source before a filter or switcher can rebuild its buttons.
+  // The destination owns the sliding baseline only for the duration of the move.
   document.addEventListener("click", event => {
-    const button = event.target.closest?.(".filter-tab, .seg-btn, .sort-btn");
+    const button = event.target.closest?.(".filter-tab, .seg-btn");
     if (!button || !button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const table = button.closest("table");
-    const group = button.matches(".sort-btn") ? table?.parentElement.parentElement : button.parentElement;
+    const group = button.parentElement;
     if (!group || group.id === "equity-bench-toggles") return;
-    const selected = table && button.matches(".sort-btn")
-      ? 'th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn'
-      : ':scope > :is(.filter-tab[aria-pressed="true"], .seg-btn[aria-pressed="true"])';
+    const selected = ':scope > :is(.filter-tab[aria-pressed="true"], .seg-btn[aria-pressed="true"])';
     const previous = group.querySelector(selected);
     if (!previous || previous === button) return;
     const from = previous.getBoundingClientRect();

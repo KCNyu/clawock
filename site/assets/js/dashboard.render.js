@@ -2657,7 +2657,7 @@
         .filter(([k]) => k === "all" || sevCounts[k] > 0);
       const activeSev = (filterWrap.dataset && filterWrap.dataset.active) || "all";
       filterWrap.innerHTML = items.map(([k, lbl]) =>
-        `<button type="button" class="filter-tab btn btn--ghost btn--pill" data-sev="${k}" aria-pressed="${activeSev === k}">${lbl}<span class="n">${sevCounts[k]}</span></button>`
+        `<button type="button" class="filter-tab btn btn--ghost" data-sev="${k}" aria-pressed="${activeSev === k}">${lbl}<span class="n">${sevCounts[k]}</span></button>`
       ).join("");
       const applySev = sev => {
         if (filterWrap.dataset) filterWrap.dataset.active = sev;
@@ -4059,9 +4059,9 @@
     if (chipHost) {
       if (topTickers.length > 1) {
         chipHost.hidden = false;
-        chipHost.innerHTML = `<button type="button" class="filter-tab btn btn--ghost btn--pill" data-tr-tk="" aria-pressed="${!activeTicker}">全部<span class="n">${list.length}</span></button>` +
+        chipHost.innerHTML = `<button type="button" class="filter-tab btn btn--ghost" data-tr-tk="" aria-pressed="${!activeTicker}">全部<span class="n">${list.length}</span></button>` +
           topTickers.map(([tk, cnt]) =>
-            `<button type="button" class="filter-tab btn btn--ghost btn--pill" data-tr-tk="${esc(tk)}" aria-pressed="${activeTicker === tk}">${esc(tk)}<span class="n">${cnt}</span></button>`
+            `<button type="button" class="filter-tab btn btn--ghost" data-tr-tk="${esc(tk)}" aria-pressed="${activeTicker === tk}">${esc(tk)}<span class="n">${cnt}</span></button>`
           ).join("");
         chipHost.querySelectorAll("[data-tr-tk]").forEach(btn => {
           btn.addEventListener("click", () => {
