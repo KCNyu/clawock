@@ -845,6 +845,7 @@ layout: null
         </div>
         <div id="plan-bucket-bars"><div class="empty-state">近 30 日暂无已结算的操作</div></div>
       </div>
+      <div class="empty-state plan-group-empty">当前暂无活跃计划或候选</div>
     </div>
 
     <div class="section-group lead reading-group" id="plan-opposition-card">
@@ -866,6 +867,7 @@ layout: null
         <div id="hidden-conc-body"></div>
         <div class="llm-src" id="hidden-conc-src"></div>
       </div>
+      <div class="empty-state plan-group-empty">当前暂无反方论点或隐藏集中度提示</div>
     </div>
 
     <details class="reading-fold" id="plan-timeline-fold"><summary>计划执行记录</summary>
@@ -1007,10 +1009,9 @@ layout: null
       </div>
     </div>
 
-    <div class="seg review-switch" role="group" aria-label="复盘明细">
+    <div class="seg review-switch" role="group" aria-label="复盘板块">
       <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="self-grade-card" aria-pressed="false">自评</button>
-      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
-      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
+      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="traces-unified-card" aria-pressed="true">复盘明细</button>
       <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="ledger-card" aria-pressed="false">验证台账</button>
     </div>
     <div class="section-group desktop-wide" id="self-grade-card" hidden>
@@ -1107,7 +1108,11 @@ layout: null
     </div>
 
     <!-- 逐笔成交（单笔视角）与决策地图（全局信号×结果矩阵）同源决策账本，合体为一张联合板。 -->
-    <div class="section-group desktop-wide reading-group traces-unified">
+    <div class="section-group desktop-wide reading-group traces-unified" id="traces-unified-card">
+      <div class="seg traces-sub-switch" id="traces-sub-switch" role="group" aria-label="复盘明细子视图">
+        <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
+        <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
+      </div>
       <div class="reading-section" id="decision-traces-card" aria-label="逐笔成交">
         <div id="trace-stats"></div>
         <div class="filter-tabs trace-ticker-filters" id="trace-ticker-filters" role="group" aria-label="按标的筛选成交" hidden></div>

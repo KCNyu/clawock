@@ -2237,8 +2237,23 @@
       }
       const target = button.getAttribute("aria-controls");
       if (target === "self-grade-card") paintCharts("reflect");
-      else if (target === "decision-map-card") window._paintDecisionMap?.();
-      else if (target === "ledger-card") window._paintLedger?.();
+      else if (target === "traces-unified-card") {
+        const activeSub = document.querySelector('#traces-sub-switch button[aria-pressed="true"]');
+        if (activeSub?.getAttribute("aria-controls") === "decision-map-card") {
+          window._paintDecisionMap?.();
+        }
+      } else if (target === "ledger-card") window._paintLedger?.();
+      syncChartSizes();
+    });
+    const traceSubs = document.querySelectorAll("#traces-sub-switch button");
+    for (const button of traceSubs) button.addEventListener("click", () => {
+      for (const item of traceSubs) {
+        item.setAttribute("aria-pressed", String(item === button));
+        document.getElementById(item.getAttribute("aria-controls")).hidden = item !== button;
+      }
+      if (button.getAttribute("aria-controls") === "decision-map-card") {
+        window._paintDecisionMap?.();
+      }
       syncChartSizes();
     });
     // Hero uses a lightweight native Canvas. The ECharts bundle is fetched only
