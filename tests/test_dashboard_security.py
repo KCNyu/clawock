@@ -229,8 +229,8 @@ for (const bad of [NaN, Infinity, -Infinity, '', ' ', 'abc', null, undefined]) {
   runFn('renderGoldDca');
   const hero = els.get('gold-hero').innerHTML;
   const stats = els.get('gold-stats').innerHTML;
-  const london = els.get('gold-london').innerHTML.split('模拟对照')[1];
-  assert(!london.includes('—%') && !london.includes('$—') && !london.includes('var(--positive)'));
+  const london = els.get('gold-proj').innerHTML.split('id="gold-calc-london"')[1];
+  assert(london && !london.includes('—%') && !london.includes('$—') && !london.includes('var(--positive)'));
   assert(!stats.includes('<invalid>') && !stats.includes('— 交易日'));
   for (const forbidden of ['NaN', 'Infinity', '∞', '+—%', '—%', '¥—', '+¥0', '¥0']) {
     assert(!hero.includes(forbidden), `hero leaked ${forbidden} for ${String(bad)}: ${hero}`);
@@ -253,9 +253,12 @@ for (const bad of [NaN, Infinity, -Infinity, '', ' ', 'abc', null, undefined]) {
     },
   });
   runFn('renderGoldDca');
-  for (const id of ['gold-london', 'gold-proj']) {
-    const rows = els.get(id).innerHTML.split('<tr><td').slice(1).map(row => row.split('</tr>')[0]);
-    assert.strictEqual(rows.length, projection.length, id);
+  const goldProjHtml = els.get('gold-proj').innerHTML;
+  const [projPart, londonPart] = goldProjHtml.split('id="gold-calc-london"');
+  assert(projPart && londonPart, 'expected both gold-calc-proj and gold-calc-london panels in #gold-proj');
+  for (const [label, html] of [['gold-calc-proj', projPart], ['gold-calc-london', londonPart]]) {
+    const rows = html.split('<tr><td').slice(1).map(row => row.split('</tr>')[0]);
+    assert.strictEqual(rows.length, projection.length, label);
     for (const row of rows.slice(0, -5)) {
       assert(row.includes('>—</td>') && row.endsWith('color:var(--neutral)">—</td>'), row);
       assert.strictEqual(row.split('>—</td>').length, 3, row);

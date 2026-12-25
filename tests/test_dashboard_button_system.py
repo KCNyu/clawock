@@ -272,6 +272,10 @@ def test_native_controls_audit_contracts():
     # D-1: Overview system status fold stays in DOM and auto-expands only on warn/bad.
     assert 'id="data-health"' in index_html and 'id="health-summary"' in index_html
     assert 'if ((tone === "warn" || tone === "bad") && !fold.dataset.userToggled)' in hero_js
+    # D-2: Gold DCA breaks 3-layer fold-inline nesting into ClawockPopover + R-63 .seg switcher.
+    assert "fold-inline" not in hero_js, "nested fold-inline disclosures must not remain in dashboard.hero.js"
+    assert 'data-popover-target="gold-hist-pop"' in hero_js
+    assert 'id="gold-calc-seg"' in hero_js
     assert 'class="wl-more-btn btn btn--ghost btn--sm"' in render_js
     assert 'class="infl-more-btn btn btn--ghost btn--sm"' in render_js
     assert 'button.classList.contains("dbt-toggle")' in render_js

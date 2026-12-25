@@ -2048,52 +2048,12 @@
              </div>`;
         const historyLabel = ld.hist_summary || '伦敦金历史详情';
         if (ld.hist_advisory) {
-          html += `<details class="fold-inline u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
-            <summary>${escapeHtml(historyLabel)}</summary>
-            <div class="u-margin-top-s1">${escapeHtml(ld.hist_advisory)}</div>
-          </details>`;
+          html += `<div class="gold-hist-bar u-margin-top-s1">`
+            + `<button type="button" class="btn btn--ghost btn--sm gold-hist-trigger" data-popover-target="gold-hist-pop">${escapeHtml(historyLabel)}</button>`
+            + `<div id="gold-hist-pop" hidden><div class="pop-title">${escapeHtml(historyLabel)}</div><div class="pop-line">${escapeHtml(ld.hist_advisory)}</div></div>`
+            + `</div>`;
         } else if (ld.hist_summary) {
           html += `<div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">${escapeHtml(historyLabel)}</div>`;
-        }
-        const de = ld.dca_equiv;
-        if (de && finiteNumber(de.avg_cost_usd_oz) != null) {
-          const be = finiteNumber(de.breakeven_upside_pct);
-          const pnl = finiteNumber(de.pnl_pct);
-          const beColor = be == null ? 'var(--neutral)' : be > 0 ? 'var(--negative)' : 'var(--positive)';
-          const dColor = pnl == null ? 'var(--neutral)' : pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
-          const dateNote = de.as_of ? `截至 ${escapeHtml(de.as_of)}` : '估值日期未记录';
-          const isStaleDe = de.stale === true;
-          const summaryTag = isStaleDe ? ` · 已过期（${dateNote}）` : '';
-          const estimateBlock = isStaleDe
-            ? `<div role="status" class="u-margin-bottom-s2 u-padding-s2-s2 u-rounded u-outline u-ink-warning u-type-xs">此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
-            : ((de.stale === undefined || de.as_of) ? `<div class="muted u-type-xs">${dateNote}</div>` : '');
-          html +=
-            `<details class="fold-inline u-margin-top-s2 u-padding-top-s2 u-divider-dashed">
-               <summary>模拟对照 · 若每个基金交易日直接买伦敦金${summaryTag}</summary>
-               <div class="u-margin-top-s2">
-               ${estimateBlock}
-               <div class="u-display-flex u-align-items-baseline u-gap-s2 u-flex-wrap-wrap u-margin-top-s1">
-                 <span class="u-type-lg u-weight-700">${usd(de.avg_cost_usd_oz)}<span class="u-type-xs u-weight-600 u-ink-text-secondary">/oz</span></span>
-                 <span class="u-type-sm u-weight-700 u-ink-text-secondary">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>
-               </div>
-               <div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">
-                 模拟所用伦敦金现货 <b class="u-ink-text-primary">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b class="u-ink-data" style="--data-color:${beColor}">${pct(be)}</b>
-                 ${de.principal_cny != null ? `· 模拟投入 ${cny(de.principal_cny)}${finiteNumber(de.days) == null ? '' : ` / ${withUnit(de.days, ' 次')}`}` : ''}
-                 ${de.current_value_cny != null ? `· 模拟现值 <b class="u-ink-data" style="--data-color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}
-               </div>
-             </div>`;
-          const lproj = (de.projection || []).filter(p => p && p.avg_cost_usd_oz != null);
-          if (lproj.length) {
-            const lDir = de.avg_cost_usd_oz != null && lproj[lproj.length - 1].avg_cost_usd_oz >= de.avg_cost_usd_oz ? '上移' : '下移';
-            const deAbove = be != null && be <= 0;
-            const lrows = lproj.map(p => projectionRow(p, usd(p.avg_cost_usd_oz, 0), deAbove)).join('');
-            html +=
-              `<div class="muted u-type-xs u-margin-s2-0-s1 u-text-transform-none u-letter-spacing-0">若金价/汇率不动、继续每日定投 → 持金成本 $/oz ${lDir}</div>
-               <table class="u-type-sm u-border-collapse-collapse" style="width:100%">
-                 <tr class="muted u-type-xs"><th scope="col" class="u-padding-s1-s2 u-align-left u-weight-inherit">继续</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">均成本/oz</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">距成本线</th></tr>
-               ${lrows}</table>`;
-          }
-          html += `</div></details>`;
         }
         const cs = (ld.compare_series || []).filter(r => Array.isArray(r) && r[1] != null && r[2] != null);
         if (cs.length >= 2) {
@@ -2154,15 +2114,104 @@
     } else { sp.innerHTML = ''; }
 
     const proj = g.projection || [];
+    let projHtml = '';
     if (proj.length) {
       const projDir = g.avg_cost != null && proj[proj.length - 1].avg_cost >= g.avg_cost ? '上移、安全垫收窄' : '下移';
       const rows = proj.map(p => projectionRow(p, num(p.avg_cost, 3), aboveWater)).join('');
-      document.getElementById('gold-proj').innerHTML =
-        `<details class="fold-inline"><summary>定投摊薄测算 · 成本线${projDir}（${proj.length} 档）</summary>` +
-        `<table class="u-type-sm u-border-collapse-collapse u-margin-top-s1" style="width:100%">` +
+      projHtml =
+        `<div class="muted u-type-xs u-margin-s1-0 u-text-transform-none u-letter-spacing-0">定投摊薄测算 · 成本线${projDir}（${proj.length} 档）</div>` +
+        `<table class="u-type-sm u-border-collapse-collapse gold-proj-table" style="width:100%">` +
         `<tr class="muted u-type-xs"><th scope="col" class="u-padding-s1-s2 u-align-left u-weight-inherit">继续</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">平均成本</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">距成本线</th></tr>` +
-        `${rows}</table></details>`;
-    } else { document.getElementById('gold-proj').innerHTML = ''; }
+        `${rows}</table>`;
+    }
+    const de = (ld && finiteNumber(ld.xau_usd) != null) ? ld.dca_equiv : null;
+    let londonSimHtml = '';
+    let isStaleDe = false;
+    if (de && finiteNumber(de.avg_cost_usd_oz) != null) {
+      const be = finiteNumber(de.breakeven_upside_pct);
+      const pnl = finiteNumber(de.pnl_pct);
+      const beColor = be == null ? 'var(--neutral)' : be > 0 ? 'var(--negative)' : 'var(--positive)';
+      const dColor = pnl == null ? 'var(--neutral)' : pnl >= 0 ? 'var(--positive)' : 'var(--negative)';
+      const dateNote = de.as_of ? `截至 ${escapeHtml(de.as_of)}` : '估值日期未记录';
+      isStaleDe = de.stale === true;
+      const estimateBlock = isStaleDe
+        ? `<div role="status" class="u-margin-bottom-s2 u-padding-s2-s2 u-rounded u-outline u-ink-warning u-type-xs">此模拟口径已过期（${dateNote}，历史主源未刷新），与上方最新净值/现价非同一时点</div>`
+        : ((de.stale === undefined || de.as_of) ? `<div class="muted u-type-xs">${dateNote}</div>` : '');
+      londonSimHtml =
+        `<div class="muted u-type-xs u-margin-s1-0 u-text-transform-none u-letter-spacing-0">模拟对照 · 若每个基金交易日直接买伦敦金</div>` +
+        `${estimateBlock}` +
+        `<div class="u-display-flex u-align-items-baseline u-gap-s2 u-flex-wrap-wrap u-margin-top-s1">` +
+          `<span class="u-type-lg u-weight-700">${usd(de.avg_cost_usd_oz)}<span class="u-type-xs u-weight-600 u-ink-text-secondary">/oz</span></span>` +
+          `<span class="u-type-sm u-weight-700 u-ink-text-secondary">${finiteNumber(de.avg_cost_cny_g) == null ? DASH : cny(de.avg_cost_cny_g, 2) + "/克"}</span>` +
+        `</div>` +
+        `<div class="muted u-type-xs u-margin-top-s1 u-text-transform-none u-letter-spacing-0">` +
+          `模拟所用伦敦金现货 <b class="u-ink-text-primary">${finiteNumber(de.spot_usd_oz) == null ? DASH : usd(de.spot_usd_oz) + "/oz"}</b> · 回本需涨 <b class="u-ink-data" style="--data-color:${beColor}">${pct(be)}</b>` +
+          `${de.principal_cny != null ? `· 模拟投入 ${cny(de.principal_cny)}${finiteNumber(de.days) == null ? '' : ` / ${withUnit(de.days, ' 次')}`}` : ''}` +
+          `${de.current_value_cny != null ? `· 模拟现值 <b class="u-ink-data" style="--data-color:${dColor}">${cny(de.current_value_cny)}</b> (${pct(pnl)})` : ''}` +
+        `</div>`;
+      const lproj = (de.projection || []).filter(p => p && p.avg_cost_usd_oz != null);
+      if (lproj.length) {
+        const lDir = de.avg_cost_usd_oz != null && lproj[lproj.length - 1].avg_cost_usd_oz >= de.avg_cost_usd_oz ? '上移' : '下移';
+        const deAbove = be != null && be <= 0;
+        const lrows = lproj.map(p => projectionRow(p, usd(p.avg_cost_usd_oz, 0), deAbove)).join('');
+        londonSimHtml +=
+          `<div class="muted u-type-xs u-margin-s2-0-s1 u-text-transform-none u-letter-spacing-0">若金价/汇率不动、继续每日定投 → 持金成本 $/oz ${lDir}</div>` +
+          `<table class="u-type-sm u-border-collapse-collapse gold-proj-table" style="width:100%">` +
+          `<tr class="muted u-type-xs"><th scope="col" class="u-padding-s1-s2 u-align-left u-weight-inherit">继续</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">均成本/oz</th><th scope="col" class="u-padding-s1-s2 u-align-right u-weight-inherit">距成本线</th></tr>` +
+          `${lrows}</table>`;
+      }
+    }
+    const goldProjEl = document.getElementById('gold-proj');
+    if (goldProjEl) {
+      if (projHtml && londonSimHtml) {
+        const activeTab = (goldProjEl.dataset && goldProjEl.dataset.goldTab === 'london') ? 'london' : 'proj';
+        goldProjEl.innerHTML =
+          `<div class="gold-calc-bar">` +
+            `<div class="seg" id="gold-calc-seg" role="group" aria-label="黄金定投测算切换">` +
+              `<button type="button" class="seg-btn btn btn--ghost" data-gold-tab="proj" aria-pressed="${activeTab === 'proj'}">定投摊薄测算</button>` +
+              `<button type="button" class="seg-btn btn btn--ghost" data-gold-tab="london" aria-pressed="${activeTab === 'london'}">伦敦金模拟对照${isStaleDe ? ' · 已过期' : ''}</button>` +
+            `</div>` +
+          `</div>` +
+          `<div class="gold-calc-panel" id="gold-calc-proj" data-gold-panel="proj"${activeTab === 'proj' ? '' : ' hidden'}>${projHtml}</div>` +
+          `<div class="gold-calc-panel" id="gold-calc-london" data-gold-panel="london"${activeTab === 'london' ? '' : ' hidden'}>${londonSimHtml}</div>`;
+      } else if (projHtml) {
+        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-proj" data-gold-panel="proj">${projHtml}</div></div>`;
+      } else if (londonSimHtml) {
+        goldProjEl.innerHTML = `<div class="gold-calc-bar"><div class="gold-calc-panel" id="gold-calc-london" data-gold-panel="london">${londonSimHtml}</div></div>`;
+      } else {
+        goldProjEl.innerHTML = '';
+      }
+      if (goldProjEl.dataset && goldProjEl.dataset.segWired !== '1' && typeof goldProjEl.addEventListener === 'function') {
+        goldProjEl.dataset.segWired = '1';
+        const selectGoldTab = (tab, moveFocus) => {
+          goldProjEl.dataset.goldTab = tab;
+          goldProjEl.querySelectorAll('#gold-calc-seg button[data-gold-tab]').forEach(btn => {
+            const on = btn.dataset.goldTab === tab;
+            btn.setAttribute('aria-pressed', String(on));
+            if (on && moveFocus) btn.focus();
+          });
+          goldProjEl.querySelectorAll('.gold-calc-panel[data-gold-panel]').forEach(panel => {
+            panel.hidden = panel.dataset.goldPanel !== tab;
+          });
+        };
+        goldProjEl.addEventListener('click', event => {
+          const btn = event.target?.closest?.('#gold-calc-seg button[data-gold-tab]');
+          if (btn) selectGoldTab(btn.dataset.goldTab || 'proj', false);
+        });
+        goldProjEl.addEventListener('keydown', event => {
+          const btn = event.target?.closest?.('#gold-calc-seg button[data-gold-tab]');
+          if (!btn || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const btns = [...goldProjEl.querySelectorAll('#gold-calc-seg button[data-gold-tab]')];
+          const idx = btns.indexOf(btn);
+          if (idx < 0 || btns.length < 2) return;
+          event.preventDefault();
+          const next = event.key === 'Home' ? 0
+            : event.key === 'End' ? btns.length - 1
+            : (idx + (event.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+          selectGoldTab(btns[next].dataset.goldTab || 'proj', true);
+        });
+      }
+    }
 
     const rt = g.realtime;
     const auto = (g.auto_added_days || 0) > 0

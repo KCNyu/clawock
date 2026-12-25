@@ -105,7 +105,7 @@ def test_gold_dca_uses_the_full_desktop_row_and_an_internal_grid():
     assert '"hero domestic"' in block
     assert '"stats domestic"' in block
     assert '"spark london"' in block
-    assert '"proj london"' in block
+    assert '"proj proj"' in block
     assert '"asof asof"' in block
     for area, selector in (
         ("title", ".hero-gold-card > h3"),
