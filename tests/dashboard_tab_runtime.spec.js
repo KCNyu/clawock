@@ -3350,7 +3350,10 @@ async function testTheSearchVisibilityCardFitsWithoutOverflowing(browser, base) 
     });
     await page.goto(base, { waitUntil: "networkidle" });
     await waitForData(page);
-    await page.locator("details.reading-fold:has(#search-card) > summary").click();
+    const searchFold = page.locator("details.reading-fold:has(#search-card)");
+    if (!(await searchFold.evaluate(el => el.open))) {
+      await searchFold.locator("> summary").click();
+    }
     await page.waitForSelector("#search-card", { timeout: 5000 });
 
     const seen = await page.evaluate(() => {
@@ -3502,9 +3505,80 @@ async function openDataHealth(browser, base, width, options = {}) {
     (name === "overview.json" || name === "dashboard.json") ? dataHealthFixture(json, { ...options, now }) : null });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
-  await page.locator("details.reading-fold:has(#data-health) > summary").click();
+  const healthFold = page.locator("details.reading-fold:has(#data-health)");
+  if (!(await healthFold.evaluate(el => el.open))) {
+    await healthFold.locator("> summary").click();
+  }
   await page.waitForSelector("#data-health:not(.is-pending)", { timeout: 5000 });
   return { context, page, state };
+}
+
+async function testHealthFoldAutoExpandsOnlyOnWarnOrBad(browser, base) {
+  const probe = async (mode) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const now = new Date("2026-12-04T23:59:00+08:00");
+    await page.clock.setFixedTime(now);
+    const hkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(now);
+    await stubLiveOrigin(page, { patch: (name, json) => {
+      if (name !== "overview.json" && name !== "dashboard.json") return null;
+      if (mode === "bad") return dataHealthFixture(json, { now });
+      json.build_status = json.build_status || {};
+      json.build_status.files = (json.build_status.files || []).map(f => ({
+        ...f, present: true, stale: false, health_state: "ok", status_reason: null, subsource_issues: [],
+      }));
+      json.build_status.integrity = mode === "warn"
+        ? { error_count: 0, warn_count: 1, top: [{ level: "WARN", code: "quote.us_stale", msg: "报价稍旧" }] }
+        : { error_count: 0, warn_count: 0, top: [] };
+      json.workflow_outcomes = {
+        window_hours: 36, counts: { success: 12 }, due_no_record: 0, no_record_slots: [], degraded_slots: [],
+      };
+      json.cron_schedule = { date: hkt, jobs: [
+        { job: "正常任务", last_success_at: "2026-12-04T08:05:00+08:00",
+          slots: [{ at: "08:00", state: "ok" }] },
+      ] };
+      return json;
+    } });
+    await page.goto(base, { waitUntil: "networkidle" });
+    await waitForData(page);
+    const fold = page.locator("details.reading-fold:has(#data-health)");
+    const initial = await page.evaluate(() => {
+      const f = document.querySelector("details.reading-fold:has(#data-health)");
+      const card = document.getElementById("data-health");
+      const ops = f?.querySelector(".hero-ops-group");
+      return {
+        open: !!f?.open,
+        tone: card?.dataset.tone || "",
+        pending: !!ops?.classList.contains("is-pending"),
+        summary: (document.getElementById("health-summary")?.textContent || "").trim(),
+      };
+    });
+    if (initial.open) {
+      await fold.locator("> summary").click();
+    }
+    const afterToggle = await fold.evaluate(el => el.open);
+    await context.close();
+    return { initial, afterToggle };
+  };
+
+  // All-clear: stays collapsed on initial load.
+  const ok = await probe("ok");
+  assert.equal(ok.initial.open, false, `ok health should stay collapsed: ${JSON.stringify(ok)}`);
+  assert.match(ok.initial.summary, /一切正常/);
+
+  // Warning: auto-expands and hydrates on load, still manually collapsible.
+  const warn = await probe("warn");
+  assert.equal(warn.initial.open, true, `warn health should auto-expand: ${JSON.stringify(warn)}`);
+  assert.equal(warn.initial.tone, "warn");
+  assert.equal(warn.initial.pending, false);
+  assert.equal(warn.afterToggle, false, "user must be able to collapse auto-opened warn fold");
+
+  // Bad: auto-expands and hydrates on load, still manually collapsible.
+  const bad = await probe("bad");
+  assert.equal(bad.initial.open, true, `bad health should auto-expand: ${JSON.stringify(bad)}`);
+  assert.equal(bad.initial.tone, "bad");
+  assert.equal(bad.initial.pending, false);
+  assert.equal(bad.afterToggle, false, "user must be able to collapse auto-opened bad fold");
 }
 
 // 没有一样东西伸出卡片的内容边：不横滚、不被切、不贴边。
@@ -6874,6 +6948,7 @@ async function main() {
     await run("testNoTabPrintsAMissingNumber", () => testNoTabPrintsAMissingNumber(browser, base));
     await run("testALossReadsWithOneMinusOnEveryTab", () => testALossReadsWithOneMinusOnEveryTab(browser, base));
     await run("testDataHealthAnswersIsAnythingWrongAtEveryWidth", () => testDataHealthAnswersIsAnythingWrongAtEveryWidth(browser, base));
+    await run("testHealthFoldAutoExpandsOnlyOnWarnOrBad", () => testHealthFoldAutoExpandsOnlyOnWarnOrBad(browser, base));
     await run("testCrashedCollectionFallbackNeedsAttention", () => testCrashedCollectionFallbackNeedsAttention(browser, base));
     await run("testUnconfirmedDeliveryIsNotAllDelivered", () => testUnconfirmedDeliveryIsNotAllDelivered(browser, base));
     await run("testIndependentProductEvidenceInDeliveryPanel", () => testIndependentProductEvidenceInDeliveryPanel(browser, base));

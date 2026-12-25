@@ -349,8 +349,12 @@
   function renderHeroHealthFold(forceOpen = false) {
     const fold = document.getElementById("data-health")?.closest("details.reading-fold");
     if (fold && !fold.open && !forceOpen) {
-      renderDataHealth(true);
-      return;
+      const tone = renderDataHealth(true);
+      if ((tone === "warn" || tone === "bad") && !fold.dataset.userToggled) {
+        fold.open = true;
+      } else {
+        return;
+      }
     }
     renderDataHealth(false);
     renderSearchVisibility();
@@ -384,6 +388,7 @@
       const summary = fold.querySelector(":scope > summary");
       if (summary) {
         summary.addEventListener("click", () => {
+          fold.dataset.userToggled = "1";
           if (!fold.open) hydrate(true);
         });
       }
@@ -1380,9 +1385,9 @@
 
   function renderDataHealth(summaryOnly = false) {
     const root = document.getElementById("data-health");
-    if (!root) return;
+    if (!root) return "ok";
     const bs = safe(DATA, "build_status");
-    if (!bs) { root.style.display = "none"; return; }
+    if (!bs) { root.style.display = "none"; return "ok"; }
     root.style.display = "";
     const now = new Date();
 
@@ -1512,7 +1517,7 @@
       : (watch.size ? `${watch.size} 项观察中` : "一切正常");
     const summaryEl = document.getElementById("health-summary");
     if (summaryEl) summaryEl.textContent = "· " + summaryText;
-    if (summaryOnly) return;
+    if (summaryOnly) return tone;
     root.dataset.tone = tone;
     const title = document.getElementById("dh-title");
     if (title) {
