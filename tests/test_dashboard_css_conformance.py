@@ -308,3 +308,32 @@ def test_r24_deblocked_surfaces_and_filled_block_budget():
     # 4. Track slot .mkt-bar drops double-encoded border (C-51).
     mkt_bar = css_nc.split(".mkt-bar{", 1)[1].split("}", 1)[0]
     assert "border:0" in mkt_bar and "border:1px" not in mkt_bar
+
+
+def test_r60_r69_primary_boundary_ghost_hover_and_topbar_alignment():
+    """R-60 / R-69 / C-24 / C-32 (P1-2 / P1-3 / P1-4): primary button carries
+    a semantic border (documented in spec R-60), button hover never paints a
+    --glass-track wash, and >=1280px topbar uses a two-row grid without the
+    hardcoded 320px tab margin."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+
+    # P1-2: spec defines .btn--primary / --btn-bg-1 / --btn-border-1 and CSS applies it in both themes.
+    assert ".btn--primary" in SPEC and "--btn-bg-1" in SPEC and "--btn-border-1" in SPEC
+    assert THEMES[0]["--btn-border-1"] == "color-mix(in srgb, var(--accent) var(--tint-edge), transparent)"
+    assert THEMES[1]["--btn-border-1"] == "var(--selected-border)"
+    primary = css_nc.split(".btn--primary {", 1)[1].split("}", 1)[0]
+    assert "border-color: var(--btn-border-1)" in primary
+
+    # P1-3: button hover never uses --glass-track wash; ghost hover uses text + 2px hairline indicator.
+    assert THEMES[0]["--btn-bg-2-hover"] == "transparent"
+    assert THEMES[0]["--btn-bg-3-hover"] == "transparent"
+    ghost_hover = css_nc.split('.btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {', 1)[1].split("}", 1)[0]
+    assert "background-color: transparent" in ghost_hover and "--glass-track" not in ghost_hover
+    assert "body .btn--danger:hover:enabled" in css_nc
+    danger_hover = css_nc.split("body .btn--danger:hover:enabled {", 1)[1].split("}", 1)[0]
+    assert "--glass-track" not in danger_hover
+
+    # P1-4: >=1280px topbar drops the hardcoded 320px margin and 1-row grid overlap.
+    assert "margin-left:320px" not in css_nc and "margin-left: 320px" not in css_nc
+    assert "grid-area: 1 / 1" not in css_nc
+    assert "grid-row: 2;" in css_nc
