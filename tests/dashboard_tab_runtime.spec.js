@@ -1595,8 +1595,10 @@ async function testDashboardGuides(browser, base) {
               const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
               assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
             }
-            assert.equal(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", "closed menu blends into the header");
-            assert.equal(controls.menuBtn.border, "rgba(0, 0, 0, 0)");
+            const secondarySurface = colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(23, 34, 51)";
+            const strongBorder = colorScheme === "light" ? "rgb(180, 204, 227)" : "rgb(59, 88, 121)";
+            assert.equal(controls.menuBtn.bg, secondarySurface, "closed site-menu trigger uses btn--secondary");
+            assert.equal(controls.menuBtn.border, strongBorder, "closed site-menu trigger uses --border-strong");
             assert.equal(controls.menuBtn.shadow, "none");
             if (width === 1440) {
               const plan = page.locator(".overview-jump.btn--primary");

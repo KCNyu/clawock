@@ -963,21 +963,23 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 .site-menu-item {
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--btn-h-touch); padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--btn-radius);
   background: transparent; border: 0; font-family: inherit;
   color: var(--text); text-decoration: none;
-  font-size: var(--fs-md); font-weight: 500; white-space: nowrap;
+  font-size: var(--fs-sm); font-weight: 500; white-space: nowrap;
   transition: background-color var(--duration-fast) var(--ease-out),
               color var(--duration-fast) var(--ease-out),
               transform var(--duration-fast) var(--ease-out);
 }
 .site-menu-icon {
-  width: 16px; height: 16px; flex: 0 0 auto;
+  width: 15px; height: 15px; flex: 0 0 auto;
   color: var(--text-tertiary);
   fill: none; stroke: currentColor; stroke-width: 1.6;
   stroke-linecap: round; stroke-linejoin: round;
+  transition: color var(--duration-fast) var(--ease-out),
+              transform var(--duration-fast) var(--ease-out);
 }
-.site-menu-item.is-current{background-color:var(--glass-lens);color:var(--text);font-weight:600;}
+.site-menu-item.is-current{background-color:var(--glass-lens);color:var(--accent-ink);font-weight:600;}
 .site-menu-item.is-current .site-menu-icon{color:var(--accent);}
 .site-menu-item.is-current::after{content:"✓";margin-left:auto;color:var(--accent);font-size:var(--fs-xs);}
 .site-menu-item:active{background-color:var(--glass-press);transform:scale(var(--press-scale));}
@@ -4468,16 +4470,11 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
 }
 .tabs.is-lens-ready .tab-lens{opacity:.8;}
 
-.site-menu-icon {
-  transition: color var(--duration-fast) var(--ease-out),
-              transform var(--duration-fast) var(--ease-out);
-}
 @media (hover: hover) and (pointer: fine) {
   .site-menu-item:hover .site-menu-icon {
     color: var(--accent);
   }
 }
-.site-menu[open] > .site-menu-btn .site-menu-chevron{transform:rotate(180deg);}
 
 /* Badges and chips */
 .badge {
@@ -4554,25 +4551,6 @@ code{font-family:var(--mono);font-size:var(--fs-xs);}
   .brand-mark{width:28px;height:28px;padding:var(--space-1);border-radius:var(--radius);}
   .brand h1{font-size:var(--fs-md);}
 }
-
-.site-menu-panel {
-  padding: 5px;
-  gap: 0;
-  border-radius: var(--radius-float);
-  border-color: var(--border-strong);
-}
-.site-menu-item {
-  min-height: var(--btn-h-touch);
-  padding: 0 11px;
-  border: 0;
-  border-radius: var(--btn-radius);
-  font-size: var(--fs-sm);
-  font-weight: 500;
-}
-.site-menu-icon{width:15px;height:15px;}
-.site-menu-item.is-current{border-radius:var(--btn-radius);}
-.site-menu-item.is-current::after{font-size:var(--fs-xs);}
-.site-menu-item.is-external::after{font-size:var(--fs-xs);}
 
 /* Mobile tabs: 13px down to 361px, 12px at <=360px. */
 @media (max-width: 1023px) {
@@ -4811,39 +4789,6 @@ html{scroll-padding-top:105px;}
   #curve-card .kpi-cell:first-child{grid-column:1 / -1;}
 }
 
-/* Keep outside-click dismissal without dimming any page. */
-body .topbar .site-menu-item.is-current {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--text);
-}
-body .topbar .site-menu-panel {
-  top: calc(100% + 8px);
-  right: 0;
-  padding: 4px;
-  gap: 0;
-  background: var(--glass-topbar);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background-image: radial-gradient(ellipse at top right, var(--glass-lens), transparent 68%);
-  box-shadow: var(--shadow-float);
-  -webkit-backdrop-filter: blur(10px) saturate(140%);
-  backdrop-filter: blur(10px) saturate(140%);
-  animation-duration: var(--duration-fast);
-}
-body .topbar .site-menu-item {
-  min-height: var(--btn-h-touch);
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-}
-body .topbar .site-menu-item.is-current {
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-body .site-menu-icon{width:15px;height:15px;}
 @media (min-width: 1280px) {
   .topbar, .topbar:has(.tabs){padding-block:max(8px, env(safe-area-inset-top)) 8px;}
   .topbar-row{min-height:var(--nav-height);}
@@ -5989,18 +5934,11 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
 .tr-cue{color:var(--text-tertiary);font-size:var(--fs-xs);margin-left:2px;}
 
 /* 9. Briefs Search/Filter Toolbar, FAQ On-Demand Search, Reading Chrome, Command Palette & Undo Toast */
-.inline-detail-btn, .event-link, .expo-val-btn, .sd-chip,
-.site-menu:not([open]) > .site-menu-btn {
+.inline-detail-btn, .event-link, .expo-val-btn, .sd-chip {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   color: var(--text-secondary);
-}
-@media (hover: hover) and (pointer: fine) {
-  .site-menu:not([open]) > .site-menu-btn:hover {
-    background-color: var(--btn-bg-3-hover);
-    border-color: transparent;
-  }
 }
 body[data-page] .topbar .site-menu-btn:focus-visible {
   outline: var(--focus-ring);
@@ -6122,35 +6060,19 @@ body[data-page] .field { box-shadow: none; }
 
 #book-default-sort{min-height:var(--btn-h-touch);}
 #book-default-sort[hidden]{display:none;}
-/* Holdings view menu — the Dashboard switcher's glass popover language. */
+/* Holdings view menu — shares the unified .site-menu glass popover and btn--secondary trigger. */
 .view-menu{margin-left:0;}
-.view-menu:not([open]) > .site-menu-btn {
-  background-color: var(--surface-2);
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
-}
-@media (hover: hover) and (pointer: fine) {
-  .view-menu:not([open]) > .site-menu-btn:hover {
-    background-color: var(--btn-bg-2-hover);
-    border-color: var(--btn-border-hover);
-    color: var(--text-primary);
-  }
-}
 .view-menu .site-menu-item {
   width: 100%;
   text-align: left;
   cursor: pointer;
 }
 .view-menu .site-menu-item .n {
-  margin-left: auto;
   color: var(--text-tertiary);
   font-size: var(--fs-xs);
   font-variant-numeric: tabular-nums;
 }
 .view-menu .site-menu-item.is-current .n { color: var(--text-secondary); }
-.view-menu .site-menu-item.is-current::after {
-  margin-left: var(--space-2);
-}
 #book-table [aria-sort="none"] .sort-btn::after {
   content: "";
   width: .58em;
