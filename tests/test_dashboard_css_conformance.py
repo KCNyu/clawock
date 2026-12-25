@@ -112,3 +112,71 @@ def test_c15_c21_c22_c25_c26_c29_c30_controls():
     dot = CSS.split(".risk-alert .icon {", 1)[1].split("}", 1)[0]
     assert "width: 7px" in dot and "height: 7px" in dot
     assert ".risk-alert.is-elev .icon" not in CSS
+
+
+def test_r117_r121_float_surfaces_and_zero_root_duplicates():
+    """P1-5 / P1-7 / P2-4 / P2-11: all floating layers share the topbar exemplar
+    material without scale() entrances or root-scope duplicate definitions."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    # 1. Zero root-scope duplicates for floating layers & selector controls.
+    root_sels = {}
+    depth, buf = 0, []
+    for ch in css_nc:
+        if ch == "{":
+            if depth == 0:
+                header = "".join(buf).strip()
+                if header and not header.startswith("@"):
+                    parts, cur, parens = [], [], 0
+                    for c in header:
+                        if c == "(":
+                            parens += 1
+                        elif c == ")":
+                            parens -= 1
+                        if c == "," and parens == 0:
+                            parts.append(re.sub(r"\s+", " ", "".join(cur).strip()))
+                            cur = []
+                        else:
+                            cur.append(c)
+                    if cur:
+                        parts.append(re.sub(r"\s+", " ", "".join(cur).strip()))
+                    for sel in parts:
+                        root_sels[sel] = root_sels.get(sel, 0) + 1
+                buf = []
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                buf = []
+        elif depth == 0:
+            buf.append(ch)
+    float_keys = (
+        "site-menu", "view-menu", "cw-popover", "cw-spark-tip",
+        "cw-cmdk", "native-equity-tooltip", "risk-dd-tooltip", ".seg",
+    )
+    dups = {
+        sel: count for sel, count in root_sels.items()
+        if count > 1 and any(k in sel for k in float_keys)
+    }
+    assert dups == {}, f"root-scope duplicate float/selector rules: {dups}"
+
+    # 2. All floating layers align to the topbar exemplar (--glass-topbar + radial sheen + --border-strong + --radius).
+    for sel in (".site-menu-panel", ".cw-popover", ".cw-spark-tip", ".cw-cmdk",
+                ".native-equity-tooltip, .risk-dd-tooltip"):
+        m = re.search(rf"(?m)^[ \t]*{re.escape(sel)}\s*\{{([^}}]*)\}}", css_nc)
+        assert m, f"missing rule for {sel}"
+        body = m.group(1)
+        assert "var(--glass-topbar)" in body, sel
+        assert "radial-gradient(ellipse at top right, var(--glass-lens), transparent 68%)" in body, sel
+        assert "var(--border-strong)" in body, sel
+        assert "border-radius: var(--radius)" in body or "border-radius:var(--radius)" in body, sel
+        assert "scale(" not in body, f"{sel} must not use scale() entrance"
+
+    # 3. No scale() on .cw-popover.is-open or floating entrance keyframes (R-121).
+    pop_open = css_nc.split(".cw-popover.is-open{", 1)[1].split("}", 1)[0]
+    assert "scale(" not in pop_open
+    cmdk_kf = css_nc.split("@keyframes cw-cmdk-in", 1)[1].split("}", 1)[0]
+    assert "scale(" not in cmdk_kf and "-4px" in cmdk_kf
+
+    # 4. P2-4: Holdings view switch breakpoint folded into the 1023px chain.
+    assert "@media (min-width: 1024px) { #book-view{display:none;} }" in CSS
+    assert "@media (max-width: 1023px) { #book-view-seg{display:none;} }" in CSS
