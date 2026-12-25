@@ -1660,8 +1660,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   .holdings-table thead th:first-child:not([aria-sort="ascending"]):not([aria-sort="descending"]) .sort-lbl {
     padding-inline-start: 0;
   }
-  .holdings-table thead th.num { padding-inline-end: 0; }
-  .holdings-table thead th.num:last-child .sort-lbl { padding-inline-end: 0; }
+  #book-table thead th.num .sort-lbl { padding-inline: var(--space-2) 0; }
   .holdings-table thead th.num .sort-btn { justify-content: flex-end; }
   .sort-btn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   .holdings-table thead th .arr{color:var(--accent);margin-left:2px;}
