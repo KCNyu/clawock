@@ -58,9 +58,10 @@ def test_rail_morph_is_gated_on_reduced_motion_and_uses_motion_tokens():
 def test_rail_css_contract_and_budget():
     summary = CSS.split(".hero-rail summary{", 1)[1].split("}", 1)[0]
     assert "min-height:var(--btn-h-touch)" in summary
-    assert "padding:0 var(--space-3)" in summary
-    assert "border-radius:var(--radius)" in summary
-    assert "background:var(--fill-inset-2)" in summary
+    assert "padding:0" in summary
+    assert "border-radius:0" in summary
+    assert "background:transparent" in summary
+    assert "border-top:1px solid var(--border-subtle)" in summary
     assert "list-style:none" in summary
     assert ".hero-rail summary::-webkit-details-marker{display:none;}" in CSS
     assert ".hero-rail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));" in CSS
@@ -91,10 +92,10 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-def test_compact_rail_inks_meet_aa_on_the_inset_surface_in_both_themes():
+def test_compact_rail_inks_meet_aa_on_the_canvas_in_both_themes():
     for theme, tokens in _tokens().items():
-        surface = tokens["--fill-inset-2"]
+        surface = tokens["--bg"]
         for ink in ("--text-primary", "--text-secondary", "--text-tertiary",
                     "--positive", "--negative", "--accent-ink"):
             ratio = _contrast(tokens[ink], surface)
-            assert ratio >= 4.5, f"{theme} {ink} on --fill-inset-2 is {ratio:.2f}:1"
+            assert ratio >= 4.5, f"{theme} {ink} on --bg is {ratio:.2f}:1"
