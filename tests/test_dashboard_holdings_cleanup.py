@@ -106,16 +106,20 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert 'data-view="alert" aria-selected="false"' in HTML
     assert ".book-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);min-width:0;}" in CSS
     assert ".view-menu{margin-left:0;}" in CSS
-    closed_trigger = CSS.split(".view-menu:not([open]) > .site-menu-btn {", 1)[1].split("}", 1)[0]
-    for token in ("background-color: var(--surface-2);", "border-color: var(--border-strong);",
+    assert ".site-menu:not([open]) > .site-menu-btn" not in CSS
+    assert ".view-menu:not([open]) > .site-menu-btn" not in CSS
+    secondary = CSS.split(".btn--secondary {", 1)[1].split("}", 1)[0]
+    for token in ("background: var(--surface-2);", "border-color: var(--border-strong);",
                   "color: var(--text-secondary);"):
-        assert token in closed_trigger, token
+        assert token in secondary, token
     assert ".view-menu .site-menu-panel" not in CSS
+    assert "body .topbar .site-menu-panel {" not in CSS
     assert "width: max-content;" in CSS
     assert "min-width: 140px;" in CSS
     assert "max-width: min(220px, calc(100dvw - 2 * var(--gutter)));" in CSS
     assert ".view-menu .site-menu-item .n {" in CSS
-    assert ".view-menu .site-menu-item.is-current::after {" in CSS
+    assert ".view-menu .site-menu-item.is-current::after" not in CSS
+    assert '.site-menu-item.is-current::after{content:"✓";margin-left:auto;color:var(--accent);font-size:var(--fs-xs);}' in CSS
 
     assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
     assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:color-mix(in srgb,var(--fill-inset-2) 60%,transparent);}" in CSS
