@@ -384,15 +384,25 @@ def test_p2_polish_pack_contracts():
 
     # 3. Unified 5-tab subtle entrance & fold reveal displacement (both gated by reduced-motion).
     assert ".dashboard .panel.active > :is(.section-group, .book-group, .reading-fold)" in css_nc
+    assert ":is(.section-group, .book-group, .reading-fold):nth-of-type" not in css_nc
+    assert ":nth-child(2 of .section-group,.book-group,.reading-fold)" in css_nc
     assert "@keyframes fold-reveal { from { opacity: 0; transform: translateY(-4px); } }" in css_nc
     assert "animation: fold-reveal var(--duration-enter) var(--ease-out) backwards;" in css_nc
 
-    # 4. Upright transparent empty state (no italic, no grey fill, no shadow).
+    # 4. Upright transparent empty state (no italic, no grey fill, no shadow, no floating global border-top).
     m_empty = re.search(r"(?m)^\s*\.empty-state\{([^}]*)\}", css_nc)
     assert m_empty, "missing base .empty-state rule"
     empty = m_empty.group(1)
     assert "font-style:normal" in empty and "italic" not in empty
-    assert "border-top:1px solid var(--border-subtle)" in empty
+    assert "border-top" not in empty
+    # P2-04b: .kpi-grid--sub shares the card block with primary KPIs without an extra hairline.
+    m_sub_kpi = re.search(r"(?m)^\s*\.kpi-grid--sub\{([^}]*)\}", css_nc)
+    assert m_sub_kpi and "border-top" not in m_sub_kpi.group(1)
+    # P2-02: view-switching .seg--views carries a subtle bottom rail distinct from filter .seg.
+    assert ".dashboard .panel .seg.seg--views" in css_nc
+    # P2-12 / P2-13 / P2-14: narrow-screen fold summary wrap, 320px left-edge tab alignment, 44px footer links.
+    assert ".dashboard .topbar .tabs{margin-left:0;margin-right:-6px;}" in css_nc
+    assert ".site-footer-links details > a{min-height:var(--btn-h-touch);}" in css_nc
 
     # 5. Narrow-screen #timing-events cardification, prose measure cap, and CJK status paren nowrap.
     assert "#timing-events .delta-table td::before{content:attr(data-label);}" in css_nc
