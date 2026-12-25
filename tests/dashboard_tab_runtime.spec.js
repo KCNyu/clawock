@@ -6890,6 +6890,331 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
   }
 }
 
+async function testR5DeepStateLifecycleAndOverlayContracts(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  const page = await context.newPage();
+  const now = new Date("2026-12-04T23:59:00+08:00");
+  await page.clock.setFixedTime(now);
+  const hkt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hong_Kong" }).format(now);
+  let healthMode = "ok";
+  let gen = 1;
+  await stubLiveOrigin(page, {
+    patch: (name, json) => {
+      if (name !== "overview.json" && name !== "dashboard.json") return null;
+      json.generation_id = `r5deep-gen-${gen}`;
+      json.generated_at = `2026-12-04T23:59:${String(gen).padStart(2, "0")}+08:00`;
+      if (healthMode === "bad") return dataHealthFixture(json, { now });
+      json.build_status = json.build_status || {};
+      json.build_status.files = (json.build_status.files || []).map(f => ({
+        ...f, present: true, stale: false, health_state: "ok", status_reason: null, subsource_issues: [],
+      }));
+      json.build_status.integrity = { error_count: 0, warn_count: 0, top: [] };
+      json.workflow_outcomes = {
+        window_hours: 36, counts: { success: 12 }, due_no_record: 0, no_record_slots: [], degraded_slots: [],
+      };
+      json.cron_schedule = { date: hkt, jobs: [
+        { job: "正常任务", last_success_at: "2026-12-04T08:05:00+08:00",
+          slots: [{ at: "08:00", state: "ok" }] },
+      ] };
+      return json;
+    },
+  });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+
+  // P2-15: data-tone is populated even on ok/summaryOnly path.
+  const initHealth = await page.evaluate(() => {
+    const fold = document.querySelector("details.reading-fold:has(#data-health)");
+    const card = document.getElementById("data-health");
+    const sum = document.getElementById("health-summary");
+    return {
+      open: !!fold?.open,
+      tone: card?.dataset.tone || "",
+      sumVisible: sum ? getComputedStyle(sum).display !== "none" : false,
+    };
+  });
+  assert.equal(initHealth.open, false);
+  assert.equal(initHealth.tone, "ok");
+  assert.equal(initHealth.sumVisible, true);
+
+  // P1-1 & D-5: expanding during ok must not permanently silence future alerts,
+  // and open fold hides #health-summary to avoid repeating #dh-title.
+  const healthSummary = page.locator("details.reading-fold:has(#data-health) > summary");
+  await healthSummary.click();
+  const afterOpenOk = await page.evaluate(() => {
+    const fold = document.querySelector("details.reading-fold:has(#data-health)");
+    const sum = document.getElementById("health-summary");
+    return {
+      open: !!fold?.open,
+      userToggled: fold?.dataset.userToggled || "",
+      sumDisplay: sum ? getComputedStyle(sum).display : "",
+    };
+  });
+  assert.equal(afterOpenOk.open, true);
+  assert.equal(afterOpenOk.userToggled, "", "manual expand must not set userToggled");
+  assert.equal(afterOpenOk.sumDisplay, "none", "D-5: open fold must hide duplicate #health-summary");
+
+  // Manual collapse during ok -> ok refresh clears userToggled -> bad refresh auto-expands!
+  await healthSummary.click();
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForFunction(() => !document.querySelector("details.reading-fold:has(#data-health)")?.dataset.userToggled);
+  healthMode = "bad";
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForFunction(() => document.getElementById("data-health")?.dataset.tone === "bad");
+  assert.equal(await page.evaluate(() => !!document.querySelector("details.reading-fold:has(#data-health)")?.open), true,
+    "P1-1: degrading to bad after earlier ok interaction must auto-expand");
+
+  // Manual collapse during bad -> subsequent bad refresh respects manual collapse.
+  await healthSummary.click();
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForFunction(() => document.getElementById("data-health")?.dataset.tone === "bad");
+  assert.equal(await page.evaluate(() => !!document.querySelector("details.reading-fold:has(#data-health)")?.open), false,
+    "P1-1: manual collapse during bad must survive refresh while still bad");
+
+  // Recover to ok (clears userToggled) -> degrade to bad again -> auto-expands again!
+  healthMode = "ok";
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForFunction(() => document.getElementById("data-health")?.dataset.tone === "ok");
+  healthMode = "bad";
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForFunction(() => document.getElementById("data-health")?.dataset.tone === "bad");
+  assert.equal(await page.evaluate(() => !!document.querySelector("details.reading-fold:has(#data-health)")?.open), true,
+    "P1-1: new bad episode after recovery to ok must auto-expand again");
+
+  // P1-3 & P2-07 & P2-11: site-menu -> ⌘K -> Esc restores focus to site-menu summary (not BODY).
+  await page.locator("#site-menu > summary").click();
+  await page.locator("#site-menu .site-menu-item").first().focus();
+  await page.keyboard.press("Control+k");
+  const cmdkState = await page.evaluate(() => {
+    const inp = document.getElementById("cw-cmdk-input");
+    const firstLi = document.querySelector("#cw-cmdk-list > li");
+    return {
+      open: !!window.ClawockCmdk?.isOpen?.(),
+      menuOpen: !!document.getElementById("site-menu")?.open,
+      role: inp?.getAttribute("role"),
+      expanded: inp?.getAttribute("aria-expanded"),
+      controls: inp?.getAttribute("aria-controls"),
+      liRole: firstLi?.getAttribute("role"),
+    };
+  });
+  assert.equal(cmdkState.open, true);
+  assert.equal(cmdkState.menuOpen, false);
+  assert.equal(cmdkState.role, "combobox");
+  assert.equal(cmdkState.expanded, "true");
+  assert.equal(cmdkState.controls, "cw-cmdk-list");
+  assert.equal(cmdkState.liRole, "none");
+
+  await page.keyboard.press("Escape");
+  const focusAfterEsc = await page.evaluate(() => ({
+    cmdkOpen: !!window.ClawockCmdk?.isOpen?.(),
+    activeTag: document.activeElement?.tagName,
+    inSiteMenuSummary: !!document.activeElement?.closest("#site-menu > summary"),
+  }));
+  assert.equal(focusAfterEsc.cmdkOpen, false);
+  assert.equal(focusAfterEsc.inSiteMenuSummary, true,
+    `P1-3: Esc after ⌘K from site-menu must focus summary, got ${JSON.stringify(focusAfterEsc)}`);
+
+  // P1-2: bidirectional exclusivity — opening popover closes ⌘K.
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
+  await page.keyboard.press("Control+k");
+  assert.equal(await page.evaluate(() => !!window.ClawockCmdk?.isOpen?.()), true);
+  const afterPop = await page.evaluate(() => {
+    const trig = document.querySelector("#panel-risk [data-pop-title], #panel-risk [data-popover-target]");
+    if (!trig) return { skipped: true };
+    window.ClawockPopover.show(trig, { instant: true, pin: true });
+    return {
+      skipped: false,
+      cmdkOpen: !!window.ClawockCmdk?.isOpen?.(),
+      popOpen: !document.getElementById("cw-popover")?.hidden,
+    };
+  });
+  assert.equal(afterPop.skipped, false, "expected a popover trigger on Risk tab");
+  assert.equal(afterPop.cmdkOpen, false, "P1-2: ClawockPopover.show must close #cw-cmdk");
+  assert.equal(afterPop.popOpen, true);
+  await context.close();
+}
+
+async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 840 } });
+  const page = await context.newPage();
+  let gen = 1;
+  await stubLiveOrigin(page, {
+    patch: (name, json) => {
+      if (name === "overview.json") {
+        json.generation_id = `r5deep-flag-gen-${gen}`;
+        json.generated_at = `2026-12-25T10:00:${String(gen).padStart(2, "0")}+08:00`;
+        return json;
+      }
+      if (name === "dashboard.json") {
+        json.generation_id = `r5deep-flag-gen-${gen}`;
+        json.generated_at = `2026-12-25T10:00:${String(gen).padStart(2, "0")}+08:00`;
+        json.today_movers = [
+          { ticker: "NVDA", name: "NVIDIA", region: "us", today_change_pct: 4.5, current_price: 135 },
+          { ticker: "00700", name: "Tencent", region: "hk", today_change_pct: -3.2, current_price: 410 },
+        ];
+        json.anomalies = [{ ticker: "TQQQ", severity: "high", type: "leveraged_etf_stop", detail: "test" }];
+        json.daily_actions = [{
+          market: "us", session: "pre",
+          lines: ["Action 1", "Action 2", "Action 3", "Action 4", "Action 5"],
+        }];
+        json.influencer_feed = {
+          generated_at: new Date().toISOString(),
+          items: Array.from({ length: 5 }, (_, i) => ({
+            author: "Musk", stance: "neutral", relevance: 0.8,
+            summary_cn: `Signal item ${i + 1}`, origin: "truthsocial",
+          })),
+        };
+        json.quant_signals = { rows: { NVDA: { signal: "HOLD", rsi: 55 }, AAPL: { signal: "HOLD", rsi: 50 } } };
+        json.t0_setups = { rows: { NVDA: { signal: "WATCH", range_pos: 0.5 } } };
+        json.catalysts = {
+          earnings: [{ ticker: "NVDA", date: "2026-12-28", detail: "Q4 财报" }],
+          fomc: [{ date: "2026-12-30", detail: "FOMC" }],
+          macro_events: [],
+          summary: { earnings_count: 1, fomc_in_window: 1 },
+        };
+        json.recent_decisions = Array.from({ length: 8 }, (_, i) => ({
+          date: `2026-11-${String(20 + i).padStart(2, "0")}`,
+          ticker: "NVDA", action: "hold", outcome: "pending", confidence: 0.7,
+        }));
+        return json;
+      }
+      if (name === "evidence.json") {
+        return {
+          generated_at: new Date().toISOString(),
+          sections: [
+            { id: "s1", title: "Section 1", verdict: "pass", reading: "ok", items: [{ label: "k1", value: "v1" }] },
+            { id: "s2", title: "Section 2", verdict: "warn", reading: "check", items: [{ label: "k2", value: "v2" }] },
+          ],
+        };
+      }
+      return null;
+    },
+  });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+
+  // Holdings: D-1 (#anom-count removed) + D-13 (micro-spark in #changes-summary-meta).
+  await clickTab(page, "drill");
+  await waitForTab(page, "drill");
+  const drillCheck = await page.evaluate(() => ({
+    hasAnomBadge: !!document.getElementById("anom-count"),
+    hasChangesSpark: !!document.querySelector("#changes-summary-meta svg.fold-spark"),
+    changesText: document.getElementById("changes-summary-meta")?.textContent?.trim() || "",
+  }));
+  assert.equal(drillCheck.hasAnomBadge, false, "D-1: duplicate #anom-count badge must be removed");
+  assert.equal(drillCheck.hasChangesSpark, true, "D-13: #changes-summary-meta must render micro-spark");
+  assert.match(drillCheck.changesText, /2 异动.*1 异常/);
+
+  // Signals: P2-16 #tape-view-seg + D-2 embedded counts + P2-01/P2-18 .infl-more-btn persistence + D-9 catalysts.
+  await clickTab(page, "market");
+  await waitForTab(page, "market");
+  await page.locator("#market-tape-fold > summary").click();
+  const tapeBefore = await page.evaluate(() => ({
+    segViews: document.getElementById("tape-view-seg")?.classList.contains("seg--views"),
+    qText: document.querySelector('#tape-view-seg [data-tape="quant"]')?.textContent?.trim(),
+    tText: document.querySelector('#tape-view-seg [data-tape="t0"]')?.textContent?.trim(),
+    catBtns: document.querySelectorAll("#catalysts-list .cat-plan-btn").length,
+  }));
+  assert.equal(tapeBefore.segViews, true, "P2-02: #tape-view-seg uses .seg--views");
+  assert.match(tapeBefore.qText, /量化因子\s*2/);
+  assert.match(tapeBefore.tText, /T\+0 盘面\s*1/);
+  assert.equal(tapeBefore.catBtns, 0, "D-9: per-row catalyst 查看计划 buttons must be removed");
+  await page.locator('#tape-view-seg [data-tape="t0"]').click();
+  const tapeAfter = await page.evaluate(() => ({
+    qDisp: getComputedStyle(document.getElementById("quant-card")).display,
+    tDisp: getComputedStyle(document.getElementById("t0-card")).display,
+  }));
+  assert.equal(tapeAfter.qDisp, "none");
+  assert.notEqual(tapeAfter.tDisp, "none");
+
+  await page.locator("#infl-feed .infl-more-btn").click();
+  assert.equal(await page.locator("#infl-feed .infl-more-btn").getAttribute("aria-expanded"), "true");
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator("#infl-feed .infl-more-btn").getAttribute("aria-expanded"), "true",
+    "P2-01: .infl-more-btn expanded state must persist across re-render");
+  await clickTab(page, "plan");
+  await waitForTab(page, "plan");
+  // Plan: .wl-more-btn expand + persistence across refresh + D-3/D-12 micro-histogram.
+  await page.locator("#watch-levels-list .wl-more-btn").click();
+  assert.equal(await page.locator("#watch-levels-list .wl-more-btn").getAttribute("aria-expanded"), "true");
+  gen += 1;
+  await page.evaluate(() => loadData(true));
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator("#watch-levels-list .wl-more-btn").getAttribute("aria-expanded"), "true",
+    "P2-01: .wl-more-btn expanded state must persist across re-render");
+  const tlMeta = await page.evaluate(() => ({
+    hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
+    text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
+  }));
+  assert.equal(tlMeta.hasSpark, true, "D-12: #plan-timeline-meta must render micro-histogram");
+  assert.doesNotMatch(tlMeta.text, /最新/, "D-3: duplicate latest date must be omitted");
+
+  // Reflect: D-8 (single 净本金回报率) + D-14 (readouts) + P2-16 (.lg-toggle-all) + P2-03 stagger.
+  await clickTab(page, "reflect");
+  await waitForTab(page, "reflect");
+  const reflectCheck = await page.evaluate(() => {
+    const mktLabels = [...document.querySelectorAll("#mkt-cards .mkt-ret-label")].map(e => e.textContent.trim());
+    return {
+      mktLabels,
+      eqReadout: document.getElementById("equity-readout")?.textContent?.trim() || "",
+      pnlReadout: document.getElementById("daily-pnl-readout")?.textContent?.trim() || "",
+    };
+  });
+  assert(reflectCheck.mktLabels.every(l => l !== "净本金回报率"),
+    `D-8: #mkt-cards must not repeat 净本金回报率: ${JSON.stringify(reflectCheck.mktLabels)}`);
+  assert.match(reflectCheck.eqReadout, /最新总利润/, "D-14: equity readout missing");
+  assert.match(reflectCheck.pnlReadout, /区间累计/, "D-14: daily P&L readout missing");
+
+  // Ledger batch toggle (P2-16).
+  await page.locator('.review-switch button[aria-controls="ledger-card"]').click();
+  await page.locator("#ledger-body .lg-toggle-all").waitFor({ state: "visible" });
+  const lgDelay = await page.evaluate(() => getComputedStyle(document.getElementById("ledger-card")).animationDelay);
+  assert.notEqual(lgDelay, "0s", "P2-03: #ledger-card must not get 0s stagger");
+  await page.locator("#ledger-body .lg-toggle-all").click();
+  const lgExpanded = await page.evaluate(() =>
+    document.querySelector("#ledger-body .lg-toggle-all")?.getAttribute("aria-expanded")
+  );
+  assert.ok(lgExpanded === "true" || lgExpanded === "false");
+  await context.close();
+
+  // P2-13 (320px brand vs first tab alignment) & P2-14 (390px footer details links >= 44px).
+  for (const width of [320, 390]) {
+    const mCtx = await browser.newContext({ viewport: { width, height: 844 } });
+    const mPage = await mCtx.newPage();
+    await stubLiveOrigin(mPage);
+    await mPage.goto(base, { waitUntil: "networkidle" });
+    await waitForData(mPage);
+    const geom = await mPage.evaluate(() => {
+      const brand = document.querySelector(".brand")?.getBoundingClientRect();
+      const firstTab = document.querySelector(".topbar .tabs .tab-btn")?.getBoundingClientRect();
+      const det = document.querySelector(".site-footer-links details");
+      if (det) det.open = true;
+      const linkHeights = [...document.querySelectorAll(".site-footer-links details > a")]
+        .map(a => Math.round(a.getBoundingClientRect().height));
+      return {
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        brandLeft: brand?.left ?? 0,
+        tabLeft: firstTab?.left ?? 0,
+        linkHeights,
+      };
+    });
+    assert.equal(geom.overflowX, 0, `${width}px overflowX must be 0`);
+    assert(Math.abs(geom.tabLeft - geom.brandLeft) <= 1,
+      `P2-13 (${width}px): tabLeft=${geom.tabLeft} must align with brandLeft=${geom.brandLeft}`);
+    assert(geom.linkHeights.length >= 3 && geom.linkHeights.every(h => h >= 44),
+      `P2-14 (${width}px): footer details links must be >=44px, got ${JSON.stringify(geom.linkHeights)}`);
+    await mCtx.close();
+  }
+}
+
 async function main() {
   const server = serveWorkspace();
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -6996,6 +7321,10 @@ async function main() {
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
     await run("testBookViewMenuAndHeaderSort", () => testBookViewMenuAndHeaderSort(browser, base));
     await run("testHoldingsControlsAndCopyStayCompact", () => testHoldingsControlsAndCopyStayCompact(browser, base));
+    await run("testR5DeepStateLifecycleAndOverlayContracts", () =>
+      testR5DeepStateLifecycleAndOverlayContracts(browser, base));
+    await run("testR5DeepFlagshipInteractionsAndDensity", () =>
+      testR5DeepFlagshipInteractionsAndDensity(browser, base));
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

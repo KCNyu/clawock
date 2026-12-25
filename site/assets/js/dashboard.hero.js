@@ -1522,7 +1522,13 @@
       ? `${todo.length} 项需处理${watch.size ? ` · ${watch.size} 项观察` : ""}`
       : (watch.size ? `${watch.size} 项观察中` : "一切正常");
     const summaryEl = document.getElementById("health-summary");
-    if (summaryEl) summaryEl.textContent = "· " + summaryText;
+    if (summaryEl) {
+      if (tone === "warn" || tone === "bad") {
+        summaryEl.innerHTML = `<span class="dh-dot" data-tone="${tone}" aria-hidden="true"></span>${escapeHtml(summaryText)}`;
+      } else {
+        summaryEl.textContent = "· " + summaryText;
+      }
+    }
     root.dataset.tone = tone;
     if (summaryOnly) return tone;
     const title = document.getElementById("dh-title");
