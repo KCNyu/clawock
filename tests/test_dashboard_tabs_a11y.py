@@ -125,8 +125,9 @@ def test_the_site_menu_replaces_the_link_row_without_losing_a_destination():
         "'where am I'")
     assert 'aria-current="page"' in block, (
         "the current destination needs aria-current, not just a class")
-    # <details> supplies open/close and the keyboard natively; the script is
-    # only allowed to add the two behaviours it does not have.
+    # Both documents load the shared site-menu script for outside-click and Escape.
+    assert 'assets/js/site-menu.js' in HTML, (
+        "dashboard does not load the shared site-menu script")
     assert 'getElementById("site-menu")' in JS, (
         "nothing closes the site menu on an outside click or Escape")
 
@@ -177,10 +178,11 @@ def test_the_shared_layout_carries_the_same_site_menu_as_the_dashboard():
         "Dashboard / Briefs / FAQ / GitHub is the set both headers promise")
     assert 'aria-current="page"' in block, (
         "the current destination needs aria-current, not just a class")
-    # These pages load no bundle, so the outside-click/Escape behaviour the
-    # dashboard's JS adds has to come from the layout's own script.
-    assert 'getElementById("site-menu")' in LAYOUT, (
-        "nothing closes the site menu on an outside click or Escape")
+    # Both halves load the same shared site-menu.js behaviour.
+    assert "assets/js/site-menu.js" in LAYOUT, (
+        "the shared layout does not load the shared site-menu script")
+    assert 'getElementById("site-menu")' in JS, (
+        "shared site-menu script does not wire #site-menu")
 
 
 def test_the_js_keeps_aria_selected_in_sync():

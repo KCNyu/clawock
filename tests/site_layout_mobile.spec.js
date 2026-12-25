@@ -75,7 +75,7 @@ function decimapFixture() {
         <div class="dm-row"><b>0700.HK</b><div class="dm-track" id="track">${dots}</div></div>
       </div>
       <div class="dm-board-wrap"><table class="dm-board"><tr><th class="dm-src">bar</th><td class="dm-cell">1</td></tr></table></div>
-      <aside class="dm-drawer" id="drawer"><div>body</div></aside>
+      <aside class="cw-drawer" id="drawer"><div class="cw-drawer-body">body</div></aside>
     </div>`;
 }
 
@@ -298,15 +298,19 @@ async function theDrawerBecomesASheetInsteadOfCoveringThePage(browser, base) {
     const element = document.querySelector("#drawer");
     element.classList.add("is-open");
     const box = element.getBoundingClientRect();
+    const body = element.querySelector(".cw-drawer-body");
     return { width: Math.round(box.width), top: Math.round(box.top),
-             bottom: Math.round(box.bottom), viewport: window.innerHeight };
+             bottom: Math.round(box.bottom), viewport: window.innerHeight,
+             overflowX: body ? getComputedStyle(body).overflowX : "" };
   });
   assert.equal(drawer.width, 390,
     `the phone drawer is ${drawer.width}px wide; a 6% sliver of scrim is not a panel`);
-  assert(drawer.top > 40,
-    `the sheet starts at ${drawer.top}px — the page underneath must stay reachable`);
+  assert.equal(drawer.top, 0,
+    `the unified drawer starts at ${drawer.top}px instead of filling the phone viewport`);
   assert(drawer.bottom >= drawer.viewport - 1,
-    "the sheet does not reach the bottom of the screen");
+    "the drawer does not reach the bottom of the screen");
+  assert.equal(drawer.overflowX, "auto",
+    `drawer body overflow-x is ${drawer.overflowX}, expected auto`);
   await context.close();
 }
 

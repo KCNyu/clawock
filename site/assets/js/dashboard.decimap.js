@@ -420,59 +420,17 @@
   // the browser's own chrome — `wrapDrawerTab` below closes that edge.
   // The drawer and its scrim are children of #decimap too, so they are skipped
   // by identity rather than by making the whole container inert.
-  let drawerReturnFocus = null;
-
-  // Every ancestor level, not just #decimap: the page grew a shared header and
-  // footer (#1211) that live outside #decimap, so inerting only the drawer's
-  // siblings left nine real links in the tab order behind the scrim. It stayed
-  // green because the test's 12 tabs happened to be fewer than the drawer's own
-  // focusables — until a smaller payload (data commit 09f0b71c, no code change)
-  // made the drawer short enough for Tab to reach them. Walking up to <body> is
-  // the version that does not depend on how much is in the drawer.
-  function setBackgroundInert(on) {
-    const drawer = el('dm-drawer');
-    const scrim = el('dm-scrim');
-    if (!drawer) return;
-    for (let node = drawer; node && node.parentElement && node !== document.body;
-         node = node.parentElement) {
-      for (const sibling of node.parentElement.children) {
-        if (sibling === node || sibling === scrim) continue;
-        sibling.inert = on;
-      }
-    }
-  }
-
-  // `inert` empties the page behind the drawer; it does not make the drawer a
-  // loop. Tab on the last control (Shift+Tab on the first) walked focus out of
-  // the document — `document.activeElement` became <body>, the reader's next
-  // Tab started from the address bar. Which press did it depended on how many
-  // decisions the open bucket listed, so it showed up as a payload-dependent
-  // red: eleven rows plus 「×」 is exactly the twelve stops the contract tabbed.
-  function wrapDrawerTab(event) {
-    const drawer = el('dm-drawer');
-    const stops = [...drawer.querySelectorAll(
-      'a[href], button, input, select, textarea, [tabindex]')]
-      .filter(node => !node.disabled && node.tabIndex >= 0 && node.offsetParent !== null);
-    if (!stops.length) return;
-    const first = stops[0], last = stops[stops.length - 1];
-    const at = document.activeElement;
-    if (!drawer.contains(at)) { event.preventDefault(); first.focus(); return; }
-    if (event.shiftKey && at === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && at === last) { event.preventDefault(); first.focus(); }
-  }
-
-  function showDrawer(html) {
-    // Captured before focus moves, so closing can put the reader back on the
-    // cell or timeline marker they opened — not on <body>.
-    drawerReturnFocus = document.activeElement;
-    el('dm-drawer-body').innerHTML = html;
-    el('dm-drawer').classList.add('is-open');
-    el('dm-drawer').setAttribute('aria-hidden', 'false');
-    // Before focus(): focus() on an inert element is a no-op.
-    el('dm-drawer').inert = false;
-    el('dm-scrim').hidden = false;
-    setBackgroundInert(true);
-    el('dm-close').focus();
+  function showDrawer(html, title, kicker) {
+    if (!window.ClawockDrawer) return;
+    window.ClawockDrawer.open({
+      kicker: kicker || '决策地图',
+      title: title || '决策详情',
+      html: html,
+      onBodyClick: function (event) {
+        var hit = event.target.closest('.dm-hits button[data-i]');
+        if (hit) openDecision(Number(hit.dataset.i));
+      },
+    });
   }
 
   // A cell is a bucket, so opening one lists the decisions in it. The list is a
@@ -490,13 +448,13 @@
       .filter(function (row) { return row.signal === name; })[0];
     var bucket = ((card || {}).by_action || {})[action] || {};
 
-    var html = '<h3>' + esc(name) + ' · ' + esc(action) + '</h3>'
-      + '<p class="dm-sub">' + (bucket.count || 0) + ' 条决策 · '
+    var title = name + ' · ' + action;
+    var html = '<p class="dm-sub">' + (bucket.count || 0) + ' 条决策 · '
       + (bucket['n_' + horizon] || 0) + ' 条在 ' + esc(horizon) + ' 上已结算 · 中位 '
       + signed(bucket['median_' + horizon + '_pct'], 2)
       + '% · 胜率 ' + pct(bucket['win_rate_' + horizon]) + '</p>';
     if ((d.degradation || {}).level === 'cards_and_matrix_only') {
-      showDrawer(html + '<p class="dm-sub">当前降级档位未保留逐笔记录，上面的计数来自全量聚合。</p>');
+      showDrawer(html + '<p class="dm-sub">当前降级档位未保留逐笔记录，上面的计数来自全量聚合。</p>', title, '决策地图 · 桶明细');
       return;
     }
 
@@ -527,15 +485,14 @@
               ? '未结算' : signed(d.decisions[horizon][index], 2) + '%')
         + '</em></button></li>';
     }).join('') + '</ul>';
-    showDrawer(html);
+    showDrawer(html, title, '决策地图 · 桶明细');
   }
 
   function openDecision(index) {
     var d = state.data;
     var snapshot = (d.decision_snapshots || [])[index];
-    var html = '<h3>' + esc(cell('ticker', index)) + ' · '
-      + esc(cell('action', index)) + '</h3>'
-      + '<p class="dm-sub">' + esc(cell('plan_date', index)) + ' · '
+    var title = cell('ticker', index) + ' · ' + cell('action', index);
+    var html = '<p class="dm-sub">' + esc(cell('plan_date', index)) + ' · '
       + esc(cell('driven_by', index) || '—') + ' · '
       + esc(cell('strategy_id', index) || '—') + '</p>';
     html += '<table class="dm-kv"><tbody>'
@@ -568,23 +525,7 @@
         + '<p class="dm-sub">这条决策早于 payload 的快照保留窗口（见顶部降级提示）。'
         + '完整值在 <code>memory/decisions.jsonl</code> 与注册历史里。</p>';
     }
-    showDrawer(html);
-  }
-
-  function closeDrawer() {
-    el('dm-drawer').classList.remove('is-open');
-    el('dm-drawer').setAttribute('aria-hidden', 'true');
-    el('dm-scrim').hidden = true;
-    setBackgroundInert(false);
-    // Lift inert before restoring focus: focus() on an inert element is a no-op.
-    if (drawerReturnFocus && document.contains(drawerReturnFocus)) {
-      drawerReturnFocus.focus();
-    }
-    drawerReturnFocus = null;
-    // Closed = out of the Tab order as well as the accessibility tree. With
-    // aria-hidden alone the off-screen 「×」 took a Tab stop no reader
-    // announced (#2220).
-    el('dm-drawer').inert = true;
+    showDrawer(html, title, '决策地图 · 决策快照');
   }
 
   function renderAll() { renderKpi(); renderActionBar(); renderBoard(); renderTimeline(); }
@@ -677,35 +618,12 @@
       var dot = event.target.closest('.dm-dot');
       if (dot) openDecision(Number(dot.dataset.i));
     });
-    el('dm-drawer-body').addEventListener('click', function (event) {
-      var hit = event.target.closest('.dm-hits button');
-      if (hit) openDecision(Number(hit.dataset.i));
-    });
     el('dm-ticker-chips').addEventListener('click', function (event) {
       var button = event.target.closest('[data-ticker]');
       if (!button) return;
       var select = el('dm-ticker');
       select.value = button.dataset.ticker;
       select.dispatchEvent(new Event('change'));
-    });
-    el('dm-ticker-chips').addEventListener('keydown', function (event) {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      var tabs = [].slice.call(this.querySelectorAll('[data-ticker]'));
-      var at = tabs.indexOf(document.activeElement);
-      if (at < 0) return;
-      event.preventDefault();
-      var next = tabs[(at + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-      next.focus();
-      var select = el('dm-ticker');
-      select.value = next.dataset.ticker;
-      select.dispatchEvent(new Event('change'));
-    });
-    el('dm-close').addEventListener('click', closeDrawer);
-    el('dm-scrim').addEventListener('click', closeDrawer);
-    document.addEventListener('keydown', function (event) {
-      if (!el('dm-drawer').classList.contains('is-open')) return;
-      if (event.key === 'Escape') closeDrawer();
-      else if (event.key === 'Tab') wrapDrawerTab(event);
     });
   }
 

@@ -37,6 +37,7 @@
     "assets/js/dashboard.render.js",
     "assets/js/dashboard.decimap.js",
     "assets/js/dashboard.ui.js",
+    "assets/js/site-menu.js",
     "assets/js/echarts.min.js"
   ],
   "artifact_include": [

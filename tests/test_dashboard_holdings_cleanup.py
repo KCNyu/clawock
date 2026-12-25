@@ -98,7 +98,10 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert 'aria-haspopup="listbox"' in HTML and 'aria-controls="book-view-panel"' in HTML
     assert '<span class="site-menu-label" id="book-view-label">全部持仓</span>' in HTML
     assert '<div class="site-menu-panel" id="book-view-panel" role="listbox" aria-label="持仓显示范围">' in HTML
-    assert HTML.count('data-view="') == 2
+    assert HTML.count('data-view="') == 4
+    assert 'id="book-view-seg"' in HTML
+    assert 'data-view="all" aria-pressed="true"' in HTML
+    assert 'data-view="alert" aria-pressed="false"' in HTML
     assert 'data-view="all" aria-selected="true"' in HTML
     assert 'data-view="alert" aria-selected="false"' in HTML
     assert ".book-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);min-width:0;}" in CSS
@@ -118,7 +121,7 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:color-mix(in srgb,var(--fill-inset-2) 60%,transparent);}" in CSS
     assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
-    assert ".dashboard .panel :is(.mkt-seg-btn.active, .filter-tab[aria-pressed=\"true\"]" in CSS
+    assert ".dashboard .panel :is(.seg-btn[aria-pressed=\"true\"], .filter-tab[aria-pressed=\"true\"]" in CSS
     assert "background: var(--glass-lens);" in CSS
     assert "background:none; border-radius:0; padding:4px; margin:-4px" not in CSS
     assert ".book-tools{gap:0;margin-bottom:0;}" not in CSS

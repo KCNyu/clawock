@@ -523,32 +523,7 @@
   </div>
 </footer>
 
-<script>
-  /* Site menu: <details> gives open/close and the keyboard for free; these are
-     the two behaviours it does not — close when the pointer goes elsewhere,
-     and close on Escape with focus back on the trigger. The dashboard's own
-     bundle wires the identical logic; this copy exists because these pages
-     load no bundle. */
-  (function () {
-    var menu = document.getElementById("site-menu");
-    if (!menu) return;
-    function closeMenu() { menu.open = false; }
-    document.addEventListener("click", function (e) {
-      if (menu.open && !menu.contains(e.target)) closeMenu();
-    });
-    menu.querySelectorAll(".site-menu-item").forEach(function (link) {
-      link.addEventListener("click", closeMenu);
-    });
-    menu.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && menu.open) {
-        e.preventDefault();
-        closeMenu();
-        var s = menu.querySelector("summary");
-        if (s) s.focus();
-      }
-    });
-  })();
-</script>
+<script defer src="{{ '/assets/js/site-menu.js' | relative_url }}"></script>
 <script>
   /* Phone-width brief entries: clamp the prose, tap to open (see the
      `.brief-js` rules above). A page with no `.brief-entries` — every page on

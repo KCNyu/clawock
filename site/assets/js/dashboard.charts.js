@@ -175,8 +175,8 @@
   function setMarketView(v) {
     if (v === MARKET_VIEW) return;
     MARKET_VIEW = v;
-    document.querySelectorAll(".mkt-seg-btn[data-mkt]").forEach(b =>
-      b.classList.toggle("active", b.dataset.mkt === v));
+    document.querySelectorAll(".seg-btn[data-mkt]").forEach(b =>
+      b.setAttribute("aria-pressed", String(b.dataset.mkt === v)));
     const sfx = v === "us" ? "· 美股 USD" : v === "hk" ? "· 港股 HKD" : "· USD-eq";
     const et = document.getElementById("equity-title");
     if (et) et.textContent = `净值曲线 ${sfx}`;
