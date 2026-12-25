@@ -6134,7 +6134,8 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   }));
   const layoutBefore = await layoutState();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(120);
+  await panel.waitFor({ state: "visible" });
+  await panel.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
   assert.equal(await details.evaluate(el => el.open), true);
   assert.equal(await panel.isVisible(), true);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all",
@@ -6219,7 +6220,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await page.locator("#book-filter").inputValue(), "alert");
   assert.match(await page.locator("#book-result").textContent(), /^需处理 · \d+\/\d+$/);
 
-  // Space opens on the current selection; Escape closes and restores focus.
+  // Space opens on the current selection; Escape and Tab close and restore focus.
   await page.keyboard.press(" ");
   await page.waitForTimeout(120);
   assert.equal(await details.evaluate(el => el.open), true);
@@ -6229,6 +6230,14 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await details.evaluate(el => el.open), false);
   assert.equal(await page.evaluate(() => document.activeElement?.id), "book-view-trigger",
     "Escape closes the view menu and focuses the trigger");
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  assert.equal(await details.evaluate(el => el.open), true);
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(100);
+  assert.equal(await details.evaluate(el => el.open), false);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "book-view-trigger",
+    "Tab closes the view menu and restores focus to the trigger");
 
   // Mouse click outside closes without changing the selection.
   await trigger.click();

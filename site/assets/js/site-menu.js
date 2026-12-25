@@ -31,10 +31,12 @@
     window.visualViewport?.addEventListener("scroll", update);
   }
 
-  function wireSiteMenu(menu) {
+  function wireSiteMenu(menu, opts = {}) {
     if (!menu || menu.dataset.siteMenuWired === "1") return;
     menu.dataset.siteMenuWired = "1";
+    const { listbox = false, onSelect = null } = opts;
     const panel = menu.querySelector(".site-menu-panel");
+    const trigger = menu.querySelector("summary");
     const position = () => {
       if (!menu.open || !panel) return;
       const bounds = floatBounds();
@@ -43,26 +45,107 @@
       const panelTop = anchor.top + panel.offsetTop;
       panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
     };
-    watchViewport(position);
-    menu.addEventListener("toggle", position);
-    position();
-    const closeMenu = () => {
+    const closeMenu = (restoreFocus = false) => {
+      if (!menu.open) return;
       menu.open = false;
-      position();
+      if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
+    watchViewport(position);
     document.addEventListener("click", e => {
-      if (menu.open && !menu.contains(e.target)) closeMenu();
+      if (menu.open && !menu.contains(e.target)) closeMenu(false);
     });
-    menu.querySelectorAll(".site-menu-item").forEach(link => {
-      link.addEventListener("click", closeMenu);
+
+    if (!listbox) {
+      menu.addEventListener("toggle", position);
+      position();
+      menu.querySelectorAll(".site-menu-item").forEach(link => {
+        link.addEventListener("click", () => closeMenu(false));
+      });
+      menu.addEventListener("keydown", e => {
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Escape" && menu.open) {
+          e.preventDefault();
+          closeMenu(true);
+        }
+      });
+      return;
+    }
+
+    const options = () =>
+      [...menu.querySelectorAll('.site-menu-panel [role="option"]')].filter(opt => !opt.disabled);
+    const focusOption = index => {
+      const list = options();
+      if (!list.length || !panel) return;
+      const target = list[((index % list.length) + list.length) % list.length];
+      target.focus({ preventScroll: true });
+      const delta = target.offsetTop - panel.scrollTop;
+      if (delta < 0) panel.scrollTop = target.offsetTop;
+      else if (delta + target.offsetHeight > panel.clientHeight)
+        panel.scrollTop += delta + target.offsetHeight - panel.clientHeight;
+    };
+    const focusCurrent = mode => {
+      const list = options();
+      if (!list.length) return;
+      if (mode === "last") return focusOption(list.length - 1);
+      const selected = list.findIndex(opt => opt.getAttribute("aria-selected") === "true");
+      focusOption(selected >= 0 ? selected : 0);
+    };
+    const choose = opt => {
+      if (!opt || opt.disabled) return;
+      if (typeof onSelect === "function") onSelect(opt);
+      closeMenu(true);
+    };
+
+    let focusOnOpen = false;
+    menu.addEventListener("toggle", () => {
+      if (!menu.open) { focusOnOpen = false; return; }
+      position();
+      if (focusOnOpen) {
+        focusOnOpen = false;
+        focusCurrent("selected");
+      }
     });
-    menu.addEventListener("keydown", e => {
+    position();
+
+    trigger?.addEventListener("keydown", e => {
       if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === "Escape" && menu.open) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        closeMenu();
-        const summary = menu.querySelector("summary");
-        if (summary) summary.focus();
+        if (!menu.open) {
+          menu.open = true;
+          position();
+        }
+        focusCurrent(e.key === "ArrowDown" ? "selected" : "last");
+      } else if (e.key === "Escape" && menu.open) {
+        e.preventDefault();
+        closeMenu(true);
+      } else if ((e.key === "Enter" || e.key === " ") && !menu.open) {
+        focusOnOpen = true;
+      }
+    });
+    panel?.addEventListener("click", e => {
+      const opt = e.target.closest('[role="option"]');
+      if (!opt || !panel.contains(opt)) return;
+      choose(opt);
+    });
+    panel?.addEventListener("keydown", e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      const list = options();
+      const at = list.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); focusOption(at < 0 ? 0 : at + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); focusOption(at < 0 ? list.length - 1 : at - 1); }
+      else if (e.key === "Home") { e.preventDefault(); focusOption(0); }
+      else if (e.key === "End") { e.preventDefault(); focusOption(list.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (at >= 0) choose(list[at]);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu(true);
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        closeMenu(true);
       }
     });
   }
