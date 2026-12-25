@@ -6145,7 +6145,7 @@ body[data-page] .field { box-shadow: none; }
 #book-table .critical{--chip-tone:var(--negative);--tone:var(--negative-ink);}
 #book-table .elevated{--chip-tone:var(--warning);--tone:var(--warning-ink);}
 #book-table .positive{--chip-tone:var(--positive);--tone:var(--positive-ink);}
-#changes :is(.mover-card,.anomaly,.add-campaign-leg){background:transparent;border:0;border-top:1px solid var(--border-subtle);border-radius:0;padding:var(--space-3) 0;--leg-inset:0;}
+#changes :is(.mover-card,.anomaly,.add-campaign-leg){background:transparent;border:0;border-top:1px solid var(--border-subtle);border-radius:0;padding:var(--space-3) 0;}
 #changes :is(.mover-card,.anomaly,.add-campaign-leg):first-child{border-top:0;padding-top:0;}
 .cw-drawer-body :is(.mover-card,.anomaly) { background:none; border-radius:0; border:0; }
 .cw-drawer-body .mover-card.up .tk{color:var(--positive);}
