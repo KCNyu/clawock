@@ -210,3 +210,53 @@ def test_c53_table_alignment_sort_lens_headings_and_line_height_tiers():
     assert THEMES[0]["--lh-body"] == "1.5"
     off_scale = re.findall(r"(?:line-height\s*:\s*|/)(1\.(?:25|32|35|45|55|65|6))\b", css_nc)
     assert off_scale == [], f"off-scale line-height values remain: {off_scale}"
+
+
+def test_c27_c28_borderless_underline_selection_paradigm_and_chart_zoom_clearance():
+    """R-63 / R-64: abolish capsule tracks and solid --glass-lens selection blocks
+    across segmented controls, filter tabs, sort headers, disclosure triggers, and
+    KPI cards; separate outer .review-switch from inner .traces-sub-switch; keep
+    Reflect Daily P&L dataZoom cleanly above the legend."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+
+    # 1. Segmented controls & deck dots drop pill track fills and 999px corners.
+    seg_track = css_nc.split(".dashboard .panel :is(.deck-dots, .seg) {", 1)[1].split("}", 1)[0]
+    assert "background: transparent" in seg_track and "border-radius: 0" in seg_track
+    assert "--fill-inset" not in seg_track and "--btn-radius-pill" not in seg_track
+
+    # 2. Unified ink + 2px baseline selection state (no --glass-lens block, no background shorthand reset).
+    active_sel = css_nc.split('.seg-btn[aria-pressed="true"],\n.filter-tab[aria-pressed="true"] {', 1)[1].split("}", 1)[0]
+    assert "background-color: transparent" in active_sel
+    assert "linear-gradient(var(--selected-border), var(--selected-border))" in active_sel
+    assert "--glass-lens" not in active_sel
+    assert not re.search(r"(?<![-\w])background\s*:", active_sel), "background shorthand would reset background-clip: padding-box"
+
+    # 3. No solid --glass-lens selection fills on disclosure toggles, sort headers, dm-actionbar, add-chip, or selection-slide.
+    for selector in (
+        ':is(.dbt-more, .pt-fold)[aria-expanded="true"]',
+        ':is(.fold-inline, .fold-note)[open] > summary',
+        '.dm-actionbar button[aria-pressed="true"]',
+        '.holdings-table.signal-matrix thead th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn',
+        '.dashboard .panel th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn .sort-lbl',
+        '.dashboard #panel-plan .add-counts > button.add-chip[aria-pressed="true"]',
+        '.selection-slide',
+    ):
+        body = css_nc.split(selector + " {", 1)[1].split("}", 1)[0]
+        assert "--glass-lens" not in body, f"{selector} still paints a --glass-lens block"
+
+    # 4. Outer .review-switch (rail + --fs-md) vs inner .traces-sub-switch (no rail + --fs-sm).
+    outer_rail = css_nc.split(".dashboard .panel .review-switch {", 1)[1].split("}", 1)[0]
+    assert "border-bottom: 1px solid var(--border-subtle)" in outer_rail and "width: 100%" in outer_rail
+    outer_btn = css_nc.split(".dashboard .review-switch .seg-btn {", 1)[1].split("}", 1)[0]
+    assert "font-size: var(--fs-md)" in outer_btn
+    inner_btn = css_nc.split(".traces-sub-switch .seg-btn{", 1)[1].split("}", 1)[0]
+    assert "font-size:var(--fs-sm)" in inner_btn and "var(--text-tertiary)" in inner_btn
+
+    # 5. Reflect Daily P&L slider sits cleanly above the legend (no bottom-band collision).
+    charts_js = (SITE / "assets/js/dashboard.charts.js").read_text(encoding="utf-8")
+    m_zoom = re.search(r"function chartDataZoom\(start,\s*bottom\s*=\s*(\d+)\)", charts_js)
+    m_leg = re.search(r"legend:\s*\{\s*data:\s*\[`\$\{period\} P&L`,\s*cumName\],\s*textStyle:\s*\{[^}]*\},\s*bottom:\s*(\d+)", charts_js)
+    assert m_zoom and m_leg, "missing Daily P&L dataZoom or legend bottom offset"
+    assert int(m_zoom.group(1)) - int(m_leg.group(1)) >= 32, (
+        f"dataZoom bottom ({m_zoom.group(1)}) too close to legend bottom ({m_leg.group(1)})"
+    )

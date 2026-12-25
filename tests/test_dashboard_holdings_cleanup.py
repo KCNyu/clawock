@@ -117,11 +117,11 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
     assert '.site-menu-item.is-current::after{content:"✓";margin-left:auto;color:var(--accent);font-size:var(--fs-xs);}' in CSS
 
     assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
-    assert ".filter-tab{gap:var(--space-1);white-space:nowrap;background:transparent;}" in CSS
+    assert "background-color: transparent; border-radius: var(--radius-sm);" in CSS
     assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
-    assert ".dashboard .panel :is(.seg-btn[aria-pressed=\"true\"], .filter-tab[aria-pressed=\"true\"]" in CSS
-    assert "background: var(--glass-lens);" in CSS
+    assert '.seg-btn[aria-pressed="true"],\n.filter-tab[aria-pressed="true"] {' in CSS
+    assert "background-image: linear-gradient(var(--selected-border), var(--selected-border));" in CSS
     assert "background:none; border-radius:0; padding:4px; margin:-4px" not in CSS
     assert ".book-tools{gap:0;margin-bottom:0;}" not in CSS
     assert "data-short" not in CSS and "data-short" not in RENDER

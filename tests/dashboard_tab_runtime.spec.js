@@ -1591,9 +1591,7 @@ async function testDashboardGuides(browser, base) {
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
-              const track = selector === ".deck-dots" || selector === ".seg, .mkt-seg";
-              const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
-              assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
+              assert.equal(fill, "rgba(0, 0, 0, 0)", selector);
             }
             assert.equal(controls.menuBtn.bg, "rgba(0, 0, 0, 0)", "closed menu blends into the header");
             assert.equal(controls.menuBtn.border, "rgba(0, 0, 0, 0)");

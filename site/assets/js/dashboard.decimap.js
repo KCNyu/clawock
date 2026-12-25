@@ -214,7 +214,7 @@
     var totals = actionTotals(), live = liveActions();
     visibleActions();   // 归一化 state.action
     bar.innerHTML = '<span class="dm-barlabel">动作</span>' + live.map(function (action) {
-      return '<button type="button" class="btn btn--secondary btn--pill" data-action="' + esc(action) + '"'
+      return '<button type="button" class="seg-btn btn btn--ghost" data-action="' + esc(action) + '"'
         + ' title="' + esc(action) + '"'
         + ' aria-pressed="' + (action === state.action ? 'true' : 'false') + '">'
         + esc(actionCn(action)) + ' <em>' + totals[action] + '</em></button>';
@@ -650,7 +650,7 @@
     var host = el('dm-ticker-chips');
     if (!select || !host) return;
     host.innerHTML = [].map.call(select.options, function (option) {
-      return '<button type="button" class="filter-tab btn btn--ghost btn--pill" data-ticker="' + esc(option.value)
+      return '<button type="button" class="filter-tab btn btn--ghost" data-ticker="' + esc(option.value)
         + '" aria-pressed="' + (select.value === option.value) + '">'
         + esc(option.value ? option.text : '全部') + '</button>';
     }).join('');
