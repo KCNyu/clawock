@@ -100,6 +100,7 @@ layout: null
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
 </script>
+<script defer src="assets/js/site-menu.js"></script>
 <script defer src="assets/js/dashboard.core.js"></script>
 <script defer src="assets/js/dashboard.hero.js"></script>
 <script defer src="assets/js/dashboard.ui.js"></script>
@@ -407,6 +408,10 @@ layout: null
         </div>
         <div class="book-head-actions">
           <button type="button" id="book-default-sort" class="btn btn--ghost" hidden title="恢复默认排序（需动作优先）" aria-label="恢复默认排序（需动作优先）">恢复默认排序</button>
+          <div class="seg book-view-seg" id="book-view-seg" role="group" aria-label="持仓显示范围">
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-view="all" aria-pressed="true"><span class="view-seg-label">全部持仓</span><span class="n"></span></button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-view="alert" aria-pressed="false"><span class="view-seg-label">需处理</span><span class="n"></span></button>
+          </div>
           <details class="site-menu view-menu" id="book-view">
             <summary class="site-menu-btn btn btn--secondary" id="book-view-trigger" aria-label="持仓显示范围" aria-haspopup="listbox" aria-controls="book-view-panel">
               <span class="site-menu-label" id="book-view-label">全部持仓</span>
@@ -694,10 +699,10 @@ layout: null
     <div class="section-group lead desktop-wide profit-extremes-card" id="recovery-card">
       <div class="card-head">
         <h3>回撤与总利润走势</h3>
-        <div class="mkt-seg" id="risk-dd-seg" role="group" aria-label="切换回撤曲线市场">
-          <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-risk-mkt="combined" aria-pressed="true"><span class="seg-dot"></span>合计</button>
-          <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-risk-mkt="us" aria-pressed="false"><span class="seg-dot us"></span>美股</button>
-          <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-risk-mkt="hk" aria-pressed="false"><span class="seg-dot hk"></span>港股</button>
+        <div class="seg" id="risk-dd-seg" role="group" aria-label="切换回撤曲线市场">
+          <button type="button" class="seg-btn btn btn--ghost btn--pill" data-risk-mkt="combined" aria-pressed="true"><span class="seg-dot"></span>合计</button>
+          <button type="button" class="seg-btn btn btn--ghost btn--pill" data-risk-mkt="us" aria-pressed="false"><span class="seg-dot us"></span>美股</button>
+          <button type="button" class="seg-btn btn btn--ghost btn--pill" data-risk-mkt="hk" aria-pressed="false"><span class="seg-dot hk"></span>港股</button>
         </div>
       </div>
       <div class="sub-block" id="risk-dd-chart-block">
@@ -730,10 +735,10 @@ layout: null
               <svg class="ui-ic" aria-hidden="true" focusable="false"><use href="#ic-info"/></svg>
             </button>
           </div>
-          <div class="mkt-seg" id="signal-cat-seg" role="group" aria-label="信号分类筛选">
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-sig-cat="all" aria-pressed="true">全部</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-sig-cat="pref" aria-pressed="false">风险偏好</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-sig-cat="index" aria-pressed="false">市场指数</button>
+          <div class="seg" id="signal-cat-seg" role="group" aria-label="信号分类筛选">
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-sig-cat="all" aria-pressed="true">全部</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-sig-cat="pref" aria-pressed="false">风险偏好</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-sig-cat="index" aria-pressed="false">市场指数</button>
           </div>
         </div>
         <div class="sub-block">
@@ -846,11 +851,11 @@ layout: null
       <div class="reading-section llm-card" id="bear-cases-card" style="display:none">
         <div class="card-head">
           <h3>唱反调</h3>
-          <div class="mkt-seg" id="bear-view-seg" role="group" aria-label="反方视图切换">
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-bear-mode="thesis" aria-pressed="true">反方论点</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="falsifier" aria-pressed="false">证伪条件</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="watch" aria-pressed="false">关注信号</button>
-            <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-bear-mode="all" aria-pressed="false">全部</button>
+          <div class="seg" id="bear-view-seg" role="group" aria-label="反方视图切换">
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-bear-mode="thesis" aria-pressed="true">反方论点</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-bear-mode="falsifier" aria-pressed="false">证伪条件</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-bear-mode="watch" aria-pressed="false">关注信号</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-bear-mode="all" aria-pressed="false">全部</button>
           </div>
         </div>
         <div id="bear-cases-body"></div>
@@ -974,10 +979,10 @@ layout: null
                 <button type="button" class="filter-tab btn btn--ghost btn--pill" data-bench="spy" aria-pressed="true">SPY 等值</button>
                 <button type="button" class="filter-tab btn btn--ghost btn--pill" data-bench="hstech" aria-pressed="true">恒科等值</button>
               </div>
-              <div class="mkt-seg" role="group" aria-label="市场切换">
-                <button class="mkt-seg-btn btn btn--ghost btn--pill active" data-mkt="combined"><span class="seg-dot"></span>总览</button>
-                <button class="mkt-seg-btn btn btn--ghost btn--pill" data-mkt="us"><span class="seg-dot us"></span>美股</button>
-                <button class="mkt-seg-btn btn btn--ghost btn--pill" data-mkt="hk"><span class="seg-dot hk"></span>港股</button>
+              <div class="seg" role="group" aria-label="市场切换">
+                <button type="button" class="seg-btn btn btn--ghost btn--pill" data-mkt="combined" aria-pressed="true"><span class="seg-dot"></span>总览</button>
+                <button type="button" class="seg-btn btn btn--ghost btn--pill" data-mkt="us" aria-pressed="false"><span class="seg-dot us"></span>美股</button>
+                <button type="button" class="seg-btn btn btn--ghost btn--pill" data-mkt="hk" aria-pressed="false"><span class="seg-dot hk"></span>港股</button>
               </div>
             </div>
           </div>
@@ -991,9 +996,9 @@ layout: null
       <div class="reading-section" id="daily-performance">
           <div class="card-head">
             <h3 id="dailypnl-title">每日与累计盈亏 · USD-eq</h3>
-            <div class="mkt-seg" role="group" aria-label="盈亏周期">
-              <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill active" data-period="daily" aria-pressed="true">日度</button>
-              <button type="button" class="mkt-seg-btn btn btn--ghost btn--pill" data-period="weekly" aria-pressed="false">周度</button>
+            <div class="seg" role="group" aria-label="盈亏周期">
+              <button type="button" class="seg-btn btn btn--ghost btn--pill" data-period="daily" aria-pressed="true">日度</button>
+              <button type="button" class="seg-btn btn btn--ghost btn--pill" data-period="weekly" aria-pressed="false">周度</button>
             </div>
             <span id="daily-pnl-window" class="muted daily-pnl-window"></span>
           </div>
@@ -1002,11 +1007,11 @@ layout: null
       </div>
     </div>
 
-    <div class="sect-divider review-switch" role="group" aria-label="复盘明细">
-      <button type="button" class="btn btn--ghost btn--pill" aria-controls="self-grade-card" aria-pressed="false">自评</button>
-      <button type="button" class="btn btn--ghost btn--pill" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
-      <button type="button" class="btn btn--ghost btn--pill" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
-      <button type="button" class="btn btn--ghost btn--pill" aria-controls="ledger-card" aria-pressed="false">验证台账</button>
+    <div class="seg review-switch" role="group" aria-label="复盘明细">
+      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="self-grade-card" aria-pressed="false">自评</button>
+      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-traces-card" aria-pressed="true">逐笔成交</button>
+      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="decision-map-card" aria-pressed="false">决策地图</button>
+      <button type="button" class="seg-btn btn btn--ghost btn--pill" aria-controls="ledger-card" aria-pressed="false">验证台账</button>
     </div>
     <div class="section-group desktop-wide" id="self-grade-card" hidden>
       <div class="card-head"><h3>自评</h3></div>
@@ -1112,10 +1117,10 @@ layout: null
       <div class="reading-section" id="decision-map-card" hidden>
         <div class="card-head">
           <h3>决策地图</h3>
-          <span class="dm-seg" id="dm-horizon" role="group" aria-label="横期">
-            <button type="button" class="btn btn--ghost btn--pill" data-h="t1" aria-pressed="false">t1</button>
-            <button type="button" class="btn btn--ghost btn--pill" data-h="t5" aria-pressed="true">t5</button>
-            <button type="button" class="btn btn--ghost btn--pill" data-h="t20" aria-pressed="false">t20</button>
+          <span class="seg dm-horizon-seg" id="dm-horizon" role="group" aria-label="横期">
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-h="t1" aria-pressed="false">t1</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-h="t5" aria-pressed="true">t5</button>
+            <button type="button" class="seg-btn btn btn--ghost btn--pill" data-h="t20" aria-pressed="false">t20</button>
           </span>
         </div>
         <div class="decimap" id="decimap">
@@ -1166,16 +1171,7 @@ layout: null
 
 </main>
 
-<!-- 决策地图的抽屉与遮罩挂在面板外面：`.panel` 是 content-visibility: auto，
-     等于 paint containment，会把 position:fixed 的后代锁进面板自己的盒子里。 -->
-<div class="dm-scrim" id="dm-scrim" hidden></div>
-<aside class="dm-drawer" id="dm-drawer" role="dialog" aria-modal="true"
-       aria-hidden="true" inert aria-label="决策详情">
-  <button class="dm-close btn btn--icon btn--ghost" type="button" id="dm-close" aria-label="关闭"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-  <div id="dm-drawer-body"></div>
-</aside>
-
-<!-- 全站复用交互层：右侧详情抽屉（持仓/信号/计划共用）+ 通用 Popover + Sparkline 十字线浮层 -->
+<!-- 全站复用交互层：右侧详情抽屉（持仓/信号/计划/决策地图共用）+ 通用 Popover + Sparkline 十字线浮层 -->
 <div class="cw-scrim" id="cw-scrim" hidden></div>
 <aside class="cw-drawer" id="cw-drawer" role="dialog" aria-modal="true"
        aria-hidden="true" aria-labelledby="cw-drawer-title" inert>

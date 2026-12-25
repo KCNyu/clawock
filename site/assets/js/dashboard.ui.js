@@ -85,14 +85,14 @@
   // Capture the source before a filter or sort can rebuild its buttons.
   // The destination owns the decoration only for the duration of the move.
   document.addEventListener("click", event => {
-    const button = event.target.closest?.(".filter-tab, .mkt-seg-btn, .review-switch button, .sort-btn");
+    const button = event.target.closest?.(".filter-tab, .seg-btn, .sort-btn");
     if (!button || !button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const table = button.closest("table");
     const group = button.matches(".sort-btn") ? table?.parentElement.parentElement : button.parentElement;
     if (!group || group.id === "equity-bench-toggles") return;
     const selected = table && button.matches(".sort-btn")
       ? 'th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn'
-      : ':scope > :is(.filter-tab[aria-pressed="true"], .mkt-seg-btn.active, button[aria-pressed="true"])';
+      : ':scope > :is(.filter-tab[aria-pressed="true"], .seg-btn[aria-pressed="true"])';
     const previous = group.querySelector(selected);
     if (!previous || previous === button) return;
     const from = previous.getBoundingClientRect();
@@ -343,69 +343,71 @@
   }
 
   // Layout coordinates, including the visible slice after pinch zoom.
-  function floatBounds() {
+  const _menuApi = window.ClawockSiteMenu;
+  const floatBounds = _menuApi?.floatBounds || (() => {
     const v = window.visualViewport;
     const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 12;
     const x = v?.offsetLeft || 0, y = v?.offsetTop || 0;
     const width = Math.min(document.documentElement.clientWidth, v?.width || innerWidth);
     return { left: x + gutter, right: x + width - gutter, top: y + 8, bottom: y + (v?.height || innerHeight) - 8 };
-  }
-
-  function alignFloat(element, anchor, bounds, centered = false, cap = Infinity) {
+  });
+  const alignFloat = _menuApi?.alignFloat || ((element, anchor, bounds, centered = false, cap = Infinity) => {
     element.style.maxWidth = Math.min(cap, bounds.right - bounds.left) + "px";
     const cssMin = parseFloat(getComputedStyle(element).minWidth);
     const minWidth = Number.isFinite(cssMin) && cssMin > 0 ? cssMin : 156;
     element.style.minWidth = Math.min(minWidth, bounds.right - bounds.left) + "px";
-    // offsetWidth ignores the entrance scale.
     const width = element.offsetWidth;
     const preferred = centered ? anchor.left + (anchor.width - width) / 2 : anchor.right - width;
     const left = Math.max(bounds.left, Math.min(bounds.right - width, preferred));
     if (centered) element.style.left = left + "px";
     else element.style.right = (anchor.right - left - width) + "px";
     return left;
-  }
-
-  function watchViewport(update) {
+  });
+  const watchViewport = _menuApi?.watchViewport || (update => {
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, { passive: true, capture: true });
     window.visualViewport?.addEventListener("resize", update);
     window.visualViewport?.addEventListener("scroll", update);
-  }
+  });
 
-  const siteMenu = document.getElementById("site-menu");
-  if (siteMenu) {
-    const panel = siteMenu.querySelector(".site-menu-panel");
-    const positionSiteMenu = () => {
-      if (!siteMenu.open || !panel) return;
-      const bounds = floatBounds();
-      const anchor = siteMenu.getBoundingClientRect();
-      alignFloat(panel, anchor, bounds, false, 220);
-      const panelTop = anchor.top + panel.offsetTop;
-      panel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
-    };
-    watchViewport(positionSiteMenu);
-    siteMenu.addEventListener("toggle", positionSiteMenu);
-    positionSiteMenu();
-    // Keep the menu stable until the pressed target receives its click.
-    const closeSiteMenu = () => {
-      siteMenu.open = false;
-      positionSiteMenu();
-    };
-    document.addEventListener("click", e => {
-      if (siteMenu.open && !siteMenu.contains(e.target)) closeSiteMenu();
-    });
-    siteMenu.querySelectorAll(".site-menu-item").forEach(link => {
-      link.addEventListener("click", closeSiteMenu);
-    });
-    siteMenu.addEventListener("keydown", e => {
-      if (e.key === "Escape" && siteMenu.open) {
-        e.preventDefault();
-        closeSiteMenu();
-        const summary = siteMenu.querySelector("summary");
-        if (summary) summary.focus();
+  // Topbar site-menu behaviour lives in shared assets/js/site-menu.js.
+  _menuApi?.wireSiteMenu(document.getElementById("site-menu"));
+
+  // Desktop Holdings view segmented control (pairs with mobile #book-view popover).
+  const bookViewSeg = document.getElementById("book-view-seg");
+  if (bookViewSeg) {
+    bookViewSeg.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-view]");
+      if (!btn || btn.disabled) return;
+      const viewFilter = document.getElementById("book-filter");
+      if (viewFilter && viewFilter.value !== (btn.dataset.view || "all")) {
+        viewFilter.value = btn.dataset.view || "all";
+        viewFilter.dispatchEvent(new Event("change"));
       }
     });
   }
+
+  // Unified keyboard navigation for segmented controls (.seg) and filter pill groups (.filter-tabs).
+  document.addEventListener("keydown", e => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
+    const btn = e.target?.closest?.(".seg > button, .filter-tabs > button");
+    if (!btn) return;
+    const group = btn.parentElement;
+    const list = [...group.querySelectorAll(":scope > button")].filter(b => !b.disabled && b.offsetWidth > 0);
+    const at = list.indexOf(btn);
+    if (at < 0 || list.length < 2) return;
+    e.preventDefault();
+    let nextIdx = at;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (at + 1) % list.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (at - 1 + list.length) % list.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = list.length - 1;
+    const target = list[nextIdx];
+    target.focus({ preventScroll: true });
+    // Multi-toggle groups keep activation on Space/Enter; exclusive segments & filters switch immediately.
+    if (group.id !== "equity-bench-toggles") target.click();
+  });
 
   // Holdings view menu: the same anchored glass popover as the site switcher,
   // with a two-item listbox (all holdings / needs action) over the bridge select.
@@ -670,12 +672,11 @@
   });
 
   document.addEventListener("click", (e) => {
-    const b = e.target.closest(".mkt-seg-btn");
+    const b = e.target.closest(".seg-btn");
     if (b && b.dataset.mkt) setMarketView(b.dataset.mkt);
     if (b?.dataset.period && b.dataset.period !== PNL_PERIOD) {
       PNL_PERIOD = b.dataset.period;
-      document.querySelectorAll(".mkt-seg-btn[data-period]").forEach(button => {
-        button.classList.toggle("active", button === b);
+      document.querySelectorAll(".seg-btn[data-period]").forEach(button => {
         button.setAttribute("aria-pressed", String(button === b));
       });
       renderDailyPnlChart();
@@ -1730,7 +1731,26 @@
     const bodyEl = document.getElementById("cw-drawer-body");
     let triggerEl = null;
     let onCloseCb = null;
+    let onBodyClickCb = null;
+    let inerted = [];
     const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function setBackgroundInert(on) {
+      if (!drawer) return;
+      if (on) {
+        if (inerted.length) return;
+        for (let node = drawer; node && node.parentElement && node !== document.body; node = node.parentElement) {
+          for (const sibling of node.parentElement.children) {
+            if (sibling === node || sibling === scrim || sibling.tagName === "SCRIPT" || sibling.inert) continue;
+            sibling.inert = true;
+            inerted.push(sibling);
+          }
+        }
+      } else {
+        for (const sibling of inerted) sibling.inert = false;
+        inerted = [];
+      }
+    }
 
     function isOpen() {
       return Boolean(drawer && drawer.classList.contains("is-open"));
@@ -1739,8 +1759,9 @@
       if (!drawer || !isOpen()) return;
       drawer.classList.remove("is-open");
       drawer.setAttribute("aria-hidden", "true");
-      drawer.inert = true;
       if (scrim) scrim.hidden = true;
+      setBackgroundInert(false);
+      onBodyClickCb = null;
       const cb = onCloseCb;
       onCloseCb = null;
       if (typeof cb === "function") cb();
@@ -1748,16 +1769,20 @@
         triggerEl.focus({ preventScroll: true });
       }
       triggerEl = null;
+      drawer.inert = true;
     }
-    function open({ title = "详情", kicker = "", html = "", trigger = null, onClose = null } = {}) {
+    function open({ title = "详情", kicker = "", html = "", trigger = null, onClose = null, onBodyClick = null } = {}) {
       if (!drawer || !bodyEl) return;
+      const wasOpen = isOpen();
       if (typeof onCloseCb === "function") {
         const prev = onCloseCb;
         onCloseCb = null;
         prev();
       }
-      triggerEl = trigger || document.activeElement;
+      if (!wasOpen) triggerEl = trigger || document.activeElement;
+      else if (trigger) triggerEl = trigger;
       onCloseCb = onClose || null;
+      onBodyClickCb = onBodyClick || null;
       if (titleEl) titleEl.textContent = title;
       if (kickerEl) {
         kickerEl.textContent = kicker;
@@ -1765,12 +1790,17 @@
       }
       bodyEl.innerHTML = html;
       bodyEl.scrollTop = 0;
+      bodyEl.scrollLeft = 0;
       if (scrim) scrim.hidden = false;
       drawer.inert = false;
       drawer.setAttribute("aria-hidden", "false");
       drawer.classList.add("is-open");
+      setBackgroundInert(true);
       if (closeBtn) closeBtn.focus({ preventScroll: true });
     }
+    if (bodyEl) bodyEl.addEventListener("click", e => {
+      if (typeof onBodyClickCb === "function") onBodyClickCb(e);
+    });
     if (closeBtn) closeBtn.addEventListener("click", () => close(true));
     if (scrim) scrim.addEventListener("click", () => close(true));
     document.addEventListener("keydown", e => {
@@ -2194,9 +2224,7 @@
         const btn = e.target.closest("[data-risk-mkt]");
         if (!btn) return;
         riskSeg.querySelectorAll("[data-risk-mkt]").forEach(b => {
-          const on = b === btn;
-          b.classList.toggle("active", on);
-          b.setAttribute("aria-pressed", String(on));
+          b.setAttribute("aria-pressed", String(b === btn));
         });
         renderRiskDrawdownChart(btn.dataset.riskMkt);
       });

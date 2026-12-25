@@ -976,7 +976,7 @@ async function testEquityTouch(browser, base) {
   await page.waitForTimeout(100);
   assert(await page.locator(".native-equity-tooltip").isVisible(), "chart tap did not open its tooltip");
 
-  await page.locator('.mkt-seg-btn[data-mkt="hk"]').first().click();
+  await page.locator('.seg-btn[data-mkt="hk"]').first().click();
   await page.waitForFunction(() =>
     document.querySelector("#equity-title")?.textContent.includes("港股 HKD"));
   await dispatchTouch(session, "touchStart", [{ x: box.x + box.width / 2, y }]);
@@ -1532,7 +1532,7 @@ async function testDashboardGuides(browser, base) {
             const beam = document.querySelector(".tab-lens");
             const br = beam?.getBoundingClientRect(), ar = active.getBoundingClientRect();
             return {
-              buttons: [...document.querySelectorAll(".overview-jump, .mkt-seg-btn, #book-view-trigger, #book-view-panel .site-menu-item, #book-table .sort-btn, .site-menu-btn")]
+              buttons: [...document.querySelectorAll(".overview-jump, .seg-btn, #book-view-trigger, #book-view-panel .site-menu-item, #book-table .sort-btn, .site-menu-btn")]
                 .filter(el => el.offsetWidth).map(el => {
                   const css = getComputedStyle(el);
                   return [el.id || el.textContent.trim(), el.offsetWidth, el.offsetHeight,
@@ -1540,7 +1540,7 @@ async function testDashboardGuides(browser, base) {
                 }),
               blur: getComputedStyle(document.querySelector(".topbar")).backdropFilter,
               flatSurfaces: [".tabs", ".overview-strip",
-                ".deck-dots", ".mkt-seg"].map(selector => {
+                ".deck-dots", ".seg"].map(selector => {
                 const surface = getComputedStyle(document.querySelector(selector));
                 return [selector, surface.boxShadow, surface.borderBottomColor, surface.backgroundColor];
               }),
@@ -1576,7 +1576,7 @@ async function testDashboardGuides(browser, base) {
                 centerDelta: +Math.abs((br.left + br.width / 2) - (ar.left + ar.width / 2)).toFixed(2),
               } : null,
               overflow: document.documentElement.scrollWidth - innerWidth,
-              clipped: [...document.querySelectorAll(".tab-btn, .site-menu-btn, .mkt-seg-btn, .fold-inline > summary")]
+              clipped: [...document.querySelectorAll(".tab-btn, .site-menu-btn, .seg-btn, .fold-inline > summary")]
                 .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
                 .map(el => el.className),
             };
@@ -1591,7 +1591,7 @@ async function testDashboardGuides(browser, base) {
             for (const [selector, shadow, edge, fill] of controls.flatSurfaces) {
               assert.equal(shadow, "none", selector);
               assert.equal(edge, "rgba(0, 0, 0, 0)", selector);
-              const track = selector === ".deck-dots" || selector === ".mkt-seg";
+              const track = selector === ".deck-dots" || selector === ".seg";
               const inset = colorScheme === "light" ? "rgb(246, 249, 254)" : "rgb(13, 22, 36)";
               assert.equal(fill, track ? inset : "rgba(0, 0, 0, 0)", selector);
             }
@@ -2095,7 +2095,7 @@ async function testDashboardShellAndFilters(browser, base) {
         titleHeight: h2 ? h2.getBoundingClientRect().height : 0,
         metaVisible: !!meta && getComputedStyle(meta).display !== "none",
         deskVisible: !!desk && getComputedStyle(desk).display !== "none",
-        viewVisible: !!document.querySelector("#book-view-trigger")?.offsetWidth,
+        viewVisible: !!document.querySelector("#book-view-seg")?.offsetWidth,
         active: document.querySelector(".tab-btn.active")?.dataset.tab,
         hash: location.hash,
       };
@@ -4576,7 +4576,7 @@ async function testEveryControlAnswersAPress(browser, base) {
       ".topbar button", ".topbar summary", ".tabs button",
       ".panel.active button", ".panel.active summary",
       ".panel.active [role='button']",
-      ".site-menu[open] .site-menu-item", ".dm-drawer.is-open button",
+      ".site-menu[open] .site-menu-item", ".cw-drawer.is-open button",
     ].join(",");
     const out = [];
     for (const el of new Set(document.querySelectorAll(scope))) {
@@ -4638,7 +4638,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
       ".panel.active button:not(.deck-dot):not(.dm-dot)",
       ".panel.active summary", ".panel.active select", ".panel.active input",
       ".panel.active [role='button']", ".panel.active [tabindex='0']",
-      ".site-menu[open] .site-menu-item", ".dm-drawer.is-open button",
+      ".site-menu[open] .site-menu-item", ".cw-drawer.is-open button",
     ].join(",");
     window.__targets = [...new Set(document.querySelectorAll(selector))]
       .filter(el => {
@@ -4716,7 +4716,7 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
   if (await bucket.count()) {
     await bucket.click();
     await page.waitForTimeout(300);
-    await collect("drawer-open", ".dm-drawer.is-open button");
+    await collect("drawer-open", ".cw-drawer.is-open button");
     await page.keyboard.press("Escape");
   }
   assert.deepEqual(short, [],
@@ -6551,21 +6551,49 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert.equal(drill.cardHeadPanels, 1, label);
     assert.equal(drill.openDetails, false, label);
     assert.equal(drill.panelDisplay, "none", `${label}: closed view menu must be hidden`);
-    assert.equal(drill.closedTriggerStyle.label, "全部持仓", label);
-    assert.equal(drill.triggerText, "全部持仓", label);
+    const cardHeadCheck = await page.evaluate(() => {
+      const seg = document.getElementById("book-view-seg");
+      const segButtons = [...document.querySelectorAll("#book-view-seg [data-view]")];
+      return {
+        segVisible: !!seg && seg.offsetWidth > 0,
+        segButtons: segButtons.map(b => ({
+          view: b.dataset.view,
+          label: b.querySelector(".view-seg-label")?.textContent.trim(),
+          n: b.querySelector(".n")?.textContent.trim(),
+          pressed: b.getAttribute("aria-pressed"),
+          height: b.offsetHeight,
+        })),
+      };
+    });
+    if (width <= 900) {
+      assert.equal(cardHeadCheck.segVisible, false, `${label}: mobile hides desktop seg`);
+      assert.equal(drill.closedTriggerStyle.label, "全部持仓", label);
+      assert.equal(drill.triggerText, "全部持仓", label);
+      const triggerStyle = drill.closedTriggerStyle;
+      assert(triggerStyle.background !== "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
+        !/rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
+        triggerStyle.radius === "10px",
+      `${label}: view trigger must keep the secondary button form: ${JSON.stringify(triggerStyle)}`);
+      assert.equal(triggerStyle.chevronWidth, 12, label);
+      assert.equal(triggerStyle.chevronHeight, 12, label);
+      assert(triggerStyle.width >= 44 && triggerStyle.height >= 44,
+        `${label}: view trigger target too small: ${JSON.stringify(triggerStyle)}`);
+      assert(Math.abs(drill.titleMid - drill.triggerMid) <= 8,
+        `${label}: title and view trigger not aligned`);
+    } else {
+      assert.equal(cardHeadCheck.segVisible, true, `${label}: desktop shows segmented control`);
+      assert.equal(drill.closedTriggerStyle.width, 0, `${label}: desktop hides mobile view popover`);
+      assert.deepEqual(cardHeadCheck.segButtons.map(b => b.view), ["all", "alert"], label);
+      assert.deepEqual(cardHeadCheck.segButtons.map(b => b.label), ["全部持仓", "需处理"], label);
+      assert.deepEqual(cardHeadCheck.segButtons.map(b => b.pressed), ["true", "false"], label);
+      assert.equal(Number(cardHeadCheck.segButtons[0].n), drill.rowHeights.length,
+        `${label}: desktop seg all count drifted`);
+      assert.match(cardHeadCheck.segButtons[1].n, /^\d+$/, label);
+    }
     assert.equal(drill.defaultSortHidden, true, label);
     assert.equal(drill.defaultSortText, "恢复默认排序", label);
     assert.equal(drill.defaultSortTitle, "恢复默认排序（需动作优先）", label);
     assert.equal(drill.defaultSortAria, "恢复默认排序（需动作优先）", label);
-    const triggerStyle = drill.closedTriggerStyle;
-    assert(triggerStyle.background !== "rgba(0, 0, 0, 0)" && triggerStyle.borderWidth === "1px" &&
-      !/rgba\(0, 0, 0, 0\)|transparent/.test(triggerStyle.borderColor) &&
-      triggerStyle.radius === "10px",
-    `${label}: view trigger must keep the secondary button form: ${JSON.stringify(triggerStyle)}`);
-    assert.equal(triggerStyle.chevronWidth, 12, label);
-    assert.equal(triggerStyle.chevronHeight, 12, label);
-    assert(triggerStyle.width >= 44 && (width <= 430 ? triggerStyle.height >= 44 : triggerStyle.height >= 30),
-      `${label}: view trigger target too small: ${JSON.stringify(triggerStyle)}`);
     assert.deepEqual(drill.viewOptions.map(o => o.view), ["all", "alert"], label);
     assert.deepEqual(drill.viewOptions.map(o => o.label), ["全部持仓", "需处理"], label);
     assert.deepEqual(drill.viewOptions.map(o => o.selected), ["true", "false"], label);
@@ -6575,9 +6603,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: all count drifted`);
     assert.match(drill.viewOptions[1].n, /^\d+$/, label);
     assert(drill.cardHeadHeight <= 52,
-      `${label}: view trigger wrapped off the heading row (${drill.cardHeadHeight}px)`);
-    assert(Math.abs(drill.titleMid - drill.triggerMid) <= 8,
-      `${label}: title and view trigger not aligned`);
+      `${label}: view control wrapped off the heading row (${drill.cardHeadHeight}px)`);
     assert.equal(drill.resultHidden, true, `${label}: all-holdings result count must be hidden`);
     assert.equal(drill.resultDisplay, "none", `${label}: empty result slot is still painted`);
     assert.equal(drill.resultText, "", `${label}: all-holdings result count duplicated the header`);
@@ -6631,63 +6657,67 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert(!/点击行看依据|色阶参考|市场内权重|当日收益：|高风险（仓位/.test(drill.cardText),
       `${label}: explanatory copy still in Holdings`);
 
-    const viewTrigger = page.locator("#book-view-trigger");
-    await viewTrigger.click();
-    await page.waitForTimeout(160);
-    const openState = await page.evaluate(() => {
-      const trigger = document.getElementById("book-view-trigger");
-      const panel = document.getElementById("book-view-panel");
-      const tr = trigger.getBoundingClientRect(), pr = panel.getBoundingClientRect();
-      const tcs = getComputedStyle(trigger), pcs = getComputedStyle(panel);
-      const current = panel.querySelector('[data-view="all"]');
-      return {
-        open: document.getElementById("book-view").open,
-        label: document.getElementById("book-view-label").textContent.trim(),
-        panelPosition: pcs.position,
-        blur: pcs.backdropFilter,
-        borderWidth: pcs.borderTopWidth,
-        radius: pcs.borderRadius,
-        align: Math.abs(pr.right - tr.right),
-        gap: pr.top - tr.bottom,
-        fits: pr.left >= 0 && pr.right <= innerWidth + 1 && pr.bottom <= innerHeight,
-        triggerBackground: tcs.backgroundColor,
-        chevron: getComputedStyle(trigger.querySelector(".site-menu-chevron")).transform,
-        currentBackground: current ? getComputedStyle(current).backgroundColor : "",
-        currentCheck: current ? getComputedStyle(current, "::after").content : "",
-        currentHeight: current ? current.getBoundingClientRect().height : 0,
-        optionsHeight: [...panel.querySelectorAll('[role="option"]')].map(o => o.getBoundingClientRect().height),
-        optionsWidth: [...panel.querySelectorAll('[role="option"]')].map(o => [o.scrollWidth, o.clientWidth]),
-        panelBg: pcs.backgroundColor,
-        panelPlacement: panel.getAttribute("data-placement"),
-        fixed: pcs.position === "fixed",
-        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
-        tableTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
-      };
-    });
-    assert.equal(openState.open, true, label);
-    assert.equal(openState.label, "全部持仓", label);
-    assert.equal(openState.panelPosition, "absolute", `${label}: view popover must anchor`);
-    assert.equal(openState.fixed, false, label);
-    assert.equal(openState.panelPlacement, null, label);
-    assert.equal(openState.scrims, 0, `${label}: view popover must not add a scrim`);
-    assert.match(openState.blur, /blur\(10px\).*saturate\(1\.4\)/, `${label}: view popover blur`);
-    assert.equal(openState.borderWidth, "1px", label);
-    assert.equal(openState.radius, "12px", label);
-    assert(openState.align <= 1 && openState.gap >= 4 && openState.gap <= 12,
-      `${label}: view popover not anchored to trigger: ${JSON.stringify(openState)}`);
-    assert(openState.fits, `${label}: view popover leaves viewport`);
-    assert.notEqual(openState.triggerBackground, triggerStyle.background,
-      `${label}: open trigger must change background`);
-    assert(openState.chevron !== "none", `${label}: open trigger rotates its chevron`);
-    assert.notEqual(openState.currentBackground, "rgba(0, 0, 0, 0)",
-      `${label}: current option needs --glass-lens fill`);
-    assert.equal(openState.currentCheck.replaceAll('"', ""), "✓", `${label}: current option check`);
-    assert(openState.currentHeight >= 44, label);
-    assert(openState.optionsHeight.every(h => h >= 44), `${label}: view options under 44px`);
-    assert(openState.optionsWidth.every(([sw, cw]) => sw <= cw + 1), `${label}: view option clipped`);
-    assert.notEqual(openState.panelBg, "rgba(0, 0, 0, 0)", label);
-    assert(Math.abs(openState.tableTop - drill.tableTop) <= 1, `${label}: opening view popover reflowed`);
-    await page.locator('#book-view-panel [data-view="alert"]').click();
+    if (width <= 900) {
+      const viewTrigger = page.locator("#book-view-trigger");
+      await viewTrigger.click();
+      await page.waitForTimeout(160);
+      const openState = await page.evaluate(() => {
+        const trigger = document.getElementById("book-view-trigger");
+        const panel = document.getElementById("book-view-panel");
+        const tr = trigger.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+        const tcs = getComputedStyle(trigger), pcs = getComputedStyle(panel);
+        const current = panel.querySelector('[data-view="all"]');
+        return {
+          open: document.getElementById("book-view").open,
+          label: document.getElementById("book-view-label").textContent.trim(),
+          panelPosition: pcs.position,
+          blur: pcs.backdropFilter,
+          borderWidth: pcs.borderTopWidth,
+          radius: pcs.borderRadius,
+          align: Math.abs(pr.right - tr.right),
+          gap: pr.top - tr.bottom,
+          fits: pr.left >= 0 && pr.right <= innerWidth + 1 && pr.bottom <= innerHeight,
+          triggerBackground: tcs.backgroundColor,
+          chevron: getComputedStyle(trigger.querySelector(".site-menu-chevron")).transform,
+          currentBackground: current ? getComputedStyle(current).backgroundColor : "",
+          currentCheck: current ? getComputedStyle(current, "::after").content : "",
+          currentHeight: current ? current.getBoundingClientRect().height : 0,
+          optionsHeight: [...panel.querySelectorAll('[role="option"]')].map(o => o.getBoundingClientRect().height),
+          optionsWidth: [...panel.querySelectorAll('[role="option"]')].map(o => [o.scrollWidth, o.clientWidth]),
+          panelBg: pcs.backgroundColor,
+          panelPlacement: panel.getAttribute("data-placement"),
+          fixed: pcs.position === "fixed",
+          scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+          tableTop: Math.round(document.querySelector("#book-card .table-wrap").getBoundingClientRect().top),
+        };
+      });
+      assert.equal(openState.open, true, label);
+      assert.equal(openState.label, "全部持仓", label);
+      assert.equal(openState.panelPosition, "absolute", `${label}: view popover must anchor`);
+      assert.equal(openState.fixed, false, label);
+      assert.equal(openState.panelPlacement, null, label);
+      assert.equal(openState.scrims, 0, `${label}: view popover must not add a scrim`);
+      assert.match(openState.blur, /blur\(10px\).*saturate\(1\.4\)/, `${label}: view popover blur`);
+      assert.equal(openState.borderWidth, "1px", label);
+      assert.equal(openState.radius, "12px", label);
+      assert(openState.align <= 1 && openState.gap >= 4 && openState.gap <= 12,
+        `${label}: view popover not anchored to trigger: ${JSON.stringify(openState)}`);
+      assert(openState.fits, `${label}: view popover leaves viewport`);
+      assert.notEqual(openState.triggerBackground, drill.closedTriggerStyle.background,
+        `${label}: open trigger must change background`);
+      assert(openState.chevron !== "none", `${label}: open trigger rotates its chevron`);
+      assert.notEqual(openState.currentBackground, "rgba(0, 0, 0, 0)",
+        `${label}: current option needs --glass-lens fill`);
+      assert.equal(openState.currentCheck.replaceAll('"', ""), "✓", `${label}: current option check`);
+      assert(openState.currentHeight >= 44, label);
+      assert(openState.optionsHeight.every(h => h >= 44), `${label}: view options under 44px`);
+      assert(openState.optionsWidth.every(([sw, cw]) => sw <= cw + 1), `${label}: view option clipped`);
+      assert.notEqual(openState.panelBg, "rgba(0, 0, 0, 0)", label);
+      assert(Math.abs(openState.tableTop - drill.tableTop) <= 1, `${label}: opening view popover reflowed`);
+      await page.locator('#book-view-panel [data-view="alert"]').click();
+    } else {
+      await page.locator('#book-view-seg [data-view="alert"]').click();
+    }
     const active = await page.evaluate(() => {
       const result = document.getElementById("book-result");
       return {
@@ -6699,6 +6729,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
           view: opt.dataset.view, selected: opt.getAttribute("aria-selected"),
           current: opt.classList.contains("is-current"),
         })),
+        segState: [...document.querySelectorAll("#book-view-seg [data-view]")].map(btn => btn.getAttribute("aria-pressed")),
         scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
       };
     });
@@ -6710,6 +6741,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert.equal(active.panelHidden, true, `${label}: selecting a view closes the popover`);
     assert.deepEqual(active.state.map(o => o.selected), ["false", "true"], label);
     assert.deepEqual(active.state.map(o => o.current), [false, true], label);
+    assert.deepEqual(active.segState, ["false", "true"], label);
     assert.equal(active.scrims, 0, `${label}: no scrim/sheet after selecting a view`);
     const heatAfterFilter = await page.evaluate(() => ({
       table: [...document.querySelectorAll("#book-table tbody tr.book-row")]
@@ -6719,8 +6751,12 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     }));
     assert(heatAfterFilter.heat.every(t => heatAfterFilter.table.includes(t)),
       `${label}: the heat map still lists filtered-out holdings: ${JSON.stringify(heatAfterFilter)}`);
-    await viewTrigger.click();
-    await page.locator('#book-view-panel [data-view="all"]').click();
+    if (width <= 900) {
+      await page.locator("#book-view-trigger").click();
+      await page.locator('#book-view-panel [data-view="all"]').click();
+    } else {
+      await page.locator('#book-view-seg [data-view="all"]').click();
+    }
     const all = await page.evaluate(() => {
       const result = document.getElementById("book-result");
       return {

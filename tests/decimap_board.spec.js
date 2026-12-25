@@ -185,15 +185,15 @@ async function aCellOpensTheDecisionsItCounts(browser, base, { fixture, kind, ac
   const { context, page } = await open(browser, base, 1280, JSON.stringify(fixture));
   await page.click(`#dm-board .dm-cell[data-row=${JSON.stringify(kind)}]`
     + `[data-action=${JSON.stringify(action)}]`);
-  await page.waitForSelector(".dm-drawer.is-open");
-  const heading = await page.textContent(".dm-drawer h3");
+  await page.waitForSelector(".cw-drawer.is-open");
+  const heading = await page.textContent(".cw-drawer h3");
   assert(heading.includes("·"), `drawer heading is not "source · action": ${heading}`);
   const hits = await page.evaluate(() =>
     document.querySelectorAll(".dm-hits button").length);
   assert(hits > 0, "the bucket drawer listed no decisions");
   await page.click(".dm-hits button");
   await page.waitForTimeout(120);
-  const detail = await page.textContent(".dm-drawer");
+  const detail = await page.textContent(".cw-drawer");
   assert(detail.includes("决策时的信号") && detail.includes(signal),
     "a decision in the bucket does not open its own snapshot");
   await context.close();
@@ -214,14 +214,14 @@ async function theDrawerTrapsFocusAndGivesItBack(browser, base, { fixture, kind,
   const opener = await page.locator(selector).textContent();
   await page.locator(selector).focus();
   await page.keyboard.press("Enter");
-  await page.waitForSelector(".dm-drawer.is-open");
+  await page.waitForSelector(".cw-drawer.is-open");
 
   // 抽屉与遮罩挂在 <body> 下（面板是 content-visibility: auto ⇒ paint
   // containment，position:fixed 的后代会被锁进面板的盒子）。所以「背景」是
   // body 的其余子节点：顶栏、tab 条、整个 pager、页脚，一个都不许留下。
   const outside = await page.evaluate(() =>
     [...document.body.children]
-      .filter(el => el.id !== "dm-drawer" && el.id !== "dm-scrim"
+      .filter(el => el.id !== "cw-drawer" && el.id !== "cw-scrim"
         && el.tagName !== "SCRIPT" && !el.inert)
       .map(el => el.id || el.tagName));
   assert.deepEqual(outside, [],
@@ -233,7 +233,7 @@ async function theDrawerTrapsFocusAndGivesItBack(browser, base, { fixture, kind,
   // made Tab reach them). Enumerate instead: nothing focusable anywhere on the
   // page may be reachable while the drawer is open.
   const reachable = await page.evaluate(() => {
-    const drawer = document.getElementById("dm-drawer");
+    const drawer = document.getElementById("cw-drawer");
     const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
     return [...document.querySelectorAll(FOCUSABLE)]
       .filter(el => !drawer.contains(el) && !el.closest("[inert]") && !el.inert
@@ -249,14 +249,14 @@ async function theDrawerTrapsFocusAndGivesItBack(browser, base, { fixture, kind,
   // no other day. So the walk is sized by the drawer that is actually open:
   // two full laps forward and one back, focus inside after every single press.
   const stops = await page.evaluate(() =>
-    [...document.querySelectorAll("#dm-drawer button, #dm-drawer a[href]")]
+    [...document.querySelectorAll("#cw-drawer button, #cw-drawer a[href]")]
       .filter(el => el.offsetParent !== null).length);
   assert(stops > 1, `the open drawer has ${stops} tab stop(s); nothing to walk`);
   const focusLeft = async (key, presses) => {
     for (let i = 1; i <= presses; i++) {
       await page.keyboard.press(key);
       const inside = await page.evaluate(() =>
-        document.getElementById("dm-drawer").contains(document.activeElement));
+        document.getElementById("cw-drawer").contains(document.activeElement));
       if (!inside) return i;
     }
     return 0;
@@ -284,7 +284,7 @@ async function theDrawerTrapsFocusAndGivesItBack(browser, base, { fixture, kind,
   // Closed is the other half of the contract: aria-hidden alone left the
   // off-screen 「×」 in the Tab order with nothing announced (#2220).
   const closedTabStop = await page.evaluate(() =>
-    !document.getElementById("dm-close").closest("[inert]"));
+    !document.getElementById("cw-drawer-close").closest("[inert]"));
   assert(!closedTabStop, "the closed drawer's close button is still a Tab stop");
   await context.close();
 }

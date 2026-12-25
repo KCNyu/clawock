@@ -111,7 +111,8 @@ def test_markup_and_renderers_apply_unified_primitives():
     # P0-4 & Criterion #16: site-menu trigger uses secondary primitive on both templates.
     assert 'class="site-menu-btn btn btn--secondary"' in index_html
     assert 'class="site-menu-btn btn btn--secondary"' in layout_html
-    # Holdings reuses the switcher's popover language for its single view menu (R-117/R-118).
+    # Holdings keeps desktop segmented control (#book-view-seg) + mobile popover (#book-view).
+    assert '<div class="seg book-view-seg" id="book-view-seg"' in index_html
     assert '<details class="site-menu view-menu" id="book-view">' in index_html
     assert 'id="book-view-trigger"' in index_html
     assert 'aria-controls="book-view-panel"' in index_html
@@ -119,10 +120,10 @@ def test_markup_and_renderers_apply_unified_primitives():
     assert "ClawockSelect" not in ui_js and "ClawockSelect" not in render_js
     assert ".cw-select" not in CSS and ".cw-select" not in index_html
 
-    # P1-7 & Criterion #13: drawer close controls share icon ghost primitive & 18px SVG.
-    assert 'class="dm-close btn btn--icon btn--ghost"' in index_html
+    # P1-7 & Criterion #13: single unified drawer close control uses icon ghost primitive & 18px SVG.
+    assert 'id="dm-drawer"' not in index_html and 'id="dm-scrim"' not in index_html
     assert 'class="cw-drawer-close btn btn--icon btn--ghost"' in index_html
-    assert 'id="dm-close"' in index_html and 'id="cw-drawer-close"' in index_html
+    assert 'id="cw-drawer-close"' in index_html
 
     # P1-8 & Criterion #17: retry button uses secondary button primitive.
     assert 'retry.className = "panel-load-retry btn btn--secondary btn--sm"' in ui_js

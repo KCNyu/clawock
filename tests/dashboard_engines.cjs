@@ -39,6 +39,13 @@ async function holdings(page, key, width, verify) {
           borderColor: cs.borderTopColor, radius: cs.borderRadius,
         };
       })(),
+      viewSeg: [...document.querySelectorAll("#book-view-seg [data-view]")].map(btn => ({
+        view: btn.dataset.view,
+        label: btn.querySelector(".view-seg-label")?.textContent.trim(),
+        count: btn.querySelector(".n")?.textContent.trim(),
+        pressed: btn.getAttribute("aria-pressed"),
+        width: btn.offsetWidth, height: btn.offsetHeight,
+      })),
       viewOptions: [...document.querySelectorAll("#book-view-panel [data-view]")].map(opt => ({
         view: opt.dataset.view,
         label: opt.querySelector(".view-menu-label")?.textContent.trim(),
@@ -193,101 +200,126 @@ async function holdings(page, key, width, verify) {
     assert.equal(await defaultSort.getAttribute("title"), "恢复默认排序（需动作优先）", key);
     assert.equal(await defaultSort.getAttribute("aria-label"), "恢复默认排序（需动作优先）", key);
     assert.equal(await page.locator("#book-sort, #book-sort-menu, .cw-select, .cw-select-scrim, [data-placement='sheet']").count(), 0, key);
-    await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const layoutState = () => page.evaluate(() => {
       const wrap = document.querySelector("#book-card .table-wrap").getBoundingClientRect();
       const tools = document.querySelector(".book-tools").getBoundingClientRect();
       return { wrapTop: Math.round(wrap.top), toolsTop: Math.round(tools.top),
         toolsHeight: Math.round(tools.height), scrollY: Math.round(scrollY) };
     });
-    const layoutBefore = await layoutState();
-    await trigger.click();
-    const menu = page.locator("#book-view-panel");
-    await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
-    await shot("more-view");
-    const layoutAfterOpen = await layoutState();
-    results[key + "-view-layout"] = { before: layoutBefore, afterOpen: layoutAfterOpen };
-    if (verify) assert.deepEqual(layoutAfterOpen, layoutBefore, key + " view menu reflowed the page");
-    const measure = () => menu.evaluate(el => {
-      const r = el.getBoundingClientRect();
-      const button = document.getElementById("book-view-trigger").getBoundingClientRect();
-      const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
-      const cs = getComputedStyle(el);
-      return {
-        left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
-        triggerLeft: button.left, width: r.width, height: r.height, anchorGap: button.right - r.right,
-        placement: el.getAttribute("data-placement"), position: cs.position,
-        bottomPinned: Math.abs(r.bottom - innerHeight) <= 1,
-        blur: cs.backdropFilter, background: cs.backgroundColor,
-        options: [...el.querySelectorAll('[role="option"]')].map(o => ({
-          view: o.dataset.view, height: o.offsetHeight, selected: o.getAttribute("aria-selected"),
-          count: o.querySelector(".n")?.textContent.trim(),
-          fits: o.scrollWidth <= o.clientWidth + 1,
-        })),
-        separate: r.top >= button.bottom || r.bottom <= button.top,
-        overflow: el.scrollWidth - el.clientWidth,
-        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
-      };
-    });
-    const opened = results[key + "-view-menu"] = await measure();
-    if (verify) {
-      assert.deepEqual(opened.options.map(o => o.view), ["all", "alert"], key);
-      assert.deepEqual(opened.options.map(o => o.selected), ["true", "false"], key);
-      assert.equal(opened.options[0].count, String(await page.locator("#book-tbody .book-row").count()), key);
-      assert.deepEqual(await layoutState(), layoutBefore, key + " open view menu moved layout");
-      assert.equal(opened.position, "absolute", key + JSON.stringify(opened));
-      assert.equal(opened.placement, null, key + JSON.stringify(opened));
-      assert.equal(opened.bottomPinned, false, key + JSON.stringify(opened));
-      assert.equal(opened.scrims, 0, key + JSON.stringify(opened));
-      assert.notEqual(opened.background, "rgba(0, 0, 0, 0)", key);
-      assert.match(opened.blur, /blur\(10px\).*saturate\(1\.4\)/, key);
-      assert(Math.abs(opened.anchorGap) <= 1 && opened.width >= 140 && opened.width <= 220,
-        key + JSON.stringify(opened));
-      assert(opened.separate && opened.options.every(o => o.height >= 44 && o.fits) && opened.overflow <= 1,
-        key + JSON.stringify(opened));
-      const edgesOk = width < 400
-        ? opened.left >= 0 && opened.right >= 0
-        : opened.left >= opened.gutter - 1 && opened.right >= opened.gutter - 1;
-      assert(edgesOk && opened.top >= 0 && opened.bottom >= 0, key + JSON.stringify(opened));
-    }
-    if (await menu.locator('[data-view="alert"]').isDisabled()) {
-      if (verify) {
-        assert.equal(await menu.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
-        assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
-      }
-      await page.keyboard.press("Escape");
-      if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
-    } else {
-      await menu.locator('[data-view="alert"]').click();
-      await page.waitForTimeout(120);
-      const filtered = results[key + "-view-filter"] = await page.evaluate(() => ({
-        open: document.getElementById("book-view").open,
-        label: document.getElementById("book-view-label").textContent.trim(),
-        result: document.getElementById("book-result").textContent.trim(),
-        visible: [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length,
-        selected: [...document.querySelectorAll('#book-view-panel [data-view]')]
-          .map(o => [o.dataset.view, o.getAttribute("aria-selected"), o.classList.contains("is-current")]),
-        defaultSortVisible: !document.getElementById("book-default-sort").hidden,
-        scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
-      }));
-      if (verify) {
-        assert.equal(filtered.open, false, key);
-        assert.equal(filtered.label, "需处理", key);
-        assert(/^需处理 · \d+\/\d+$/.test(filtered.result) || filtered.result === "需处理 · 风控数据不可用", key + filtered.result);
-        assert.equal(filtered.visible, Number(opened.options[1].count), key);
-        assert.deepEqual(filtered.selected, [["all", "false", false], ["alert", "true", true]], key);
-        assert.equal(filtered.defaultSortVisible, true, key);
-        assert.equal(filtered.scrims, 0, key);
-      }
-      await shot("selected-view");
-      // Return to all so the restore-default check is independent of the filter.
+    if (width <= 900) {
+      await trigger.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const layoutBefore = await layoutState();
       await trigger.click();
-      await page.locator('#book-view-panel [data-view="all"]').click();
-      await page.waitForTimeout(120);
+      const menu = page.locator("#book-view-panel");
+      await menu.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      await shot("more-view");
+      const layoutAfterOpen = await layoutState();
+      results[key + "-view-layout"] = { before: layoutBefore, afterOpen: layoutAfterOpen };
+      if (verify) assert.deepEqual(layoutAfterOpen, layoutBefore, key + " view menu reflowed the page");
+      const measure = () => menu.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const button = document.getElementById("book-view-trigger").getBoundingClientRect();
+        const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter"));
+        const cs = getComputedStyle(el);
+        return {
+          left: r.left, right: innerWidth - r.right, gutter, top: r.top, bottom: innerHeight - r.bottom,
+          triggerLeft: button.left, width: r.width, height: r.height, anchorGap: button.right - r.right,
+          placement: el.getAttribute("data-placement"), position: cs.position,
+          bottomPinned: Math.abs(r.bottom - innerHeight) <= 1,
+          blur: cs.backdropFilter, background: cs.backgroundColor,
+          options: [...el.querySelectorAll('[role="option"]')].map(o => ({
+            view: o.dataset.view, height: o.offsetHeight, selected: o.getAttribute("aria-selected"),
+            count: o.querySelector(".n")?.textContent.trim(),
+            fits: o.scrollWidth <= o.clientWidth + 1,
+          })),
+          separate: r.top >= button.bottom || r.bottom <= button.top,
+          overflow: el.scrollWidth - el.clientWidth,
+          scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+        };
+      });
+      const opened = results[key + "-view-menu"] = await measure();
       if (verify) {
-        assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
-        assert.equal(await page.locator("#book-result").isHidden(), true, key);
-        assert.equal((await page.locator("#book-result").textContent()).trim(), "", key);
+        assert.deepEqual(opened.options.map(o => o.view), ["all", "alert"], key);
+        assert.deepEqual(opened.options.map(o => o.selected), ["true", "false"], key);
+        assert.equal(opened.options[0].count, String(await page.locator("#book-tbody .book-row").count()), key);
+        assert.deepEqual(await layoutState(), layoutBefore, key + " open view menu moved layout");
+        assert.equal(opened.position, "absolute", key + JSON.stringify(opened));
+        assert.equal(opened.placement, null, key + JSON.stringify(opened));
+        assert.equal(opened.bottomPinned, false, key + JSON.stringify(opened));
+        assert.equal(opened.scrims, 0, key + JSON.stringify(opened));
+        assert.notEqual(opened.background, "rgba(0, 0, 0, 0)", key);
+        assert.match(opened.blur, /blur\(10px\).*saturate\(1\.4\)/, key);
+        assert(Math.abs(opened.anchorGap) <= 1 && opened.width >= 140 && opened.width <= 220,
+          key + JSON.stringify(opened));
+        assert(opened.separate && opened.options.every(o => o.height >= 44 && o.fits) && opened.overflow <= 1,
+          key + JSON.stringify(opened));
+        const edgesOk = width < 400
+          ? opened.left >= 0 && opened.right >= 0
+          : opened.left >= opened.gutter - 1 && opened.right >= opened.gutter - 1;
+        assert(edgesOk && opened.top >= 0 && opened.bottom >= 0, key + JSON.stringify(opened));
+      }
+      if (await menu.locator('[data-view="alert"]').isDisabled()) {
+        if (verify) {
+          assert.equal(await menu.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
+          assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
+        }
+        await page.keyboard.press("Escape");
+        if (verify) assert(await trigger.evaluate(el => el === document.activeElement), key);
+      } else {
+        await menu.locator('[data-view="alert"]').click();
+        await page.waitForTimeout(120);
+        const filtered = results[key + "-view-filter"] = await page.evaluate(() => ({
+          open: document.getElementById("book-view").open,
+          label: document.getElementById("book-view-label").textContent.trim(),
+          result: document.getElementById("book-result").textContent.trim(),
+          visible: [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length,
+          selected: [...document.querySelectorAll('#book-view-panel [data-view]')]
+            .map(o => [o.dataset.view, o.getAttribute("aria-selected"), o.classList.contains("is-current")]),
+          defaultSortVisible: !document.getElementById("book-default-sort").hidden,
+          scrims: document.querySelectorAll(".cw-select-scrim, .cw-select-menu, [data-placement='sheet']").length,
+        }));
+        if (verify) {
+          assert.equal(filtered.open, false, key);
+          assert.equal(filtered.label, "需处理", key);
+          assert(/^需处理 · \d+\/\d+$/.test(filtered.result) || filtered.result === "需处理 · 风控数据不可用", key + filtered.result);
+          assert.equal(filtered.visible, Number(opened.options[1].count), key);
+          assert.deepEqual(filtered.selected, [["all", "false", false], ["alert", "true", true]], key);
+          assert.equal(filtered.defaultSortVisible, true, key);
+          assert.equal(filtered.scrims, 0, key);
+        }
+        await shot("selected-view");
+        await trigger.click();
+        await page.locator('#book-view-panel [data-view="all"]').click();
+        await page.waitForTimeout(120);
+        if (verify) {
+          assert.equal((await page.locator("#book-view-label").innerText()).trim(), "全部持仓", key);
+          assert.equal(await page.locator("#book-result").isHidden(), true, key);
+          assert.equal((await page.locator("#book-result").textContent()).trim(), "", key);
+        }
+      }
+    } else {
+      const seg = page.locator("#book-view-seg");
+      await seg.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      const layoutBefore = await layoutState();
+      const alertBtn = seg.locator('[data-view="alert"]');
+      const allBtn = seg.locator('[data-view="all"]');
+      if (await alertBtn.isDisabled()) {
+        if (verify) assert.equal(await alertBtn.getAttribute("aria-disabled"), "true", key);
+      } else {
+        await alertBtn.click();
+        await page.waitForTimeout(120);
+        if (verify) {
+          assert.equal(await alertBtn.getAttribute("aria-pressed"), "true", key);
+          assert.equal(await allBtn.getAttribute("aria-pressed"), "false", key);
+          assert.deepEqual(await layoutState(), layoutBefore, key + " desktop view seg reflowed");
+        }
+        await shot("selected-view");
+        await allBtn.click();
+        await page.waitForTimeout(120);
+        if (verify) {
+          assert.equal(await allBtn.getAttribute("aria-pressed"), "true", key);
+          assert.equal(await page.locator("#book-result").isHidden(), true, key);
+        }
       }
     }
     await defaultSort.click();
@@ -337,21 +369,36 @@ async function holdings(page, key, width, verify) {
     assert(await page.locator("#changes :is(.anomaly,.mover-card,.add-campaign-leg)").evaluateAll(items =>
       items.every(el => getComputedStyle(el).borderRadius === "6px")), key);
     await page.locator("#changes > summary").click();
-    const viewTrigger = page.locator("#book-view-trigger");
-    const viewPanel = page.locator("#book-view-panel");
-    await viewTrigger.focus();
-    await page.keyboard.press("ArrowDown");
-    assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all", key);
-    if (await viewPanel.locator('[data-view="alert"]').isDisabled()) {
-      assert.equal(await viewPanel.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
-      await shot("filter");
-      await page.keyboard.press("Escape");
-    } else {
+    if (width <= 900) {
+      const viewTrigger = page.locator("#book-view-trigger");
+      const viewPanel = page.locator("#book-view-panel");
+      await viewTrigger.focus();
       await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
-      await page.waitForTimeout(120);
-      assert.equal((await page.locator("#book-view-label").innerText()).trim(), "需处理", key);
-      await shot("filter");
+      assert.equal(await page.evaluate(() => document.activeElement?.dataset?.view), "all", key);
+      if (await viewPanel.locator('[data-view="alert"]').isDisabled()) {
+        assert.equal(await viewPanel.locator('[data-view="alert"]').getAttribute("aria-disabled"), "true", key);
+        await shot("filter");
+        await page.keyboard.press("Escape");
+      } else {
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(120);
+        assert.equal((await page.locator("#book-view-label").innerText()).trim(), "需处理", key);
+        await shot("filter");
+      }
+    } else {
+      const segAll = page.locator('#book-view-seg [data-view="all"]');
+      const segAlert = page.locator('#book-view-seg [data-view="alert"]');
+      await segAll.focus();
+      if (await segAlert.isDisabled()) {
+        assert.equal(await segAlert.getAttribute("aria-disabled"), "true", key);
+        await shot("filter");
+      } else {
+        await page.keyboard.press("ArrowRight");
+        await page.waitForTimeout(120);
+        assert.equal(await segAlert.getAttribute("aria-pressed"), "true", key);
+        await shot("filter");
+      }
     }
     // Drive the real zero-match branch without relying on today's portfolio.
     await page.locator("#book-filter").evaluate(select => {
@@ -466,12 +513,18 @@ async function holdings(page, key, width, verify) {
     assert.equal(styles.rule, "1px", key);
     assert(styles.groupInset === 0 && styles.status >= 24, key);
     assert(styles.session > 0, key);
-    const view = styles.viewTrigger;
-    assert(view && view.label === "全部持仓" && view.background !== "rgba(0, 0, 0, 0)" &&
-      view.border === "1px" && !/rgba\(0, 0, 0, 0\)|transparent/.test(view.borderColor) &&
-      view.radius === "10px", key + " view trigger " + JSON.stringify(view));
-    assert(view.width >= 44 && (width < 1024 ? view.height >= 44 : view.height >= 30),
-      key + " view target " + JSON.stringify(view));
+    if (width <= 900) {
+      const view = styles.viewTrigger;
+      assert(view && view.label === "全部持仓" && view.background !== "rgba(0, 0, 0, 0)" &&
+        view.border === "1px" && !/rgba\(0, 0, 0, 0\)|transparent/.test(view.borderColor) &&
+        view.radius === "10px", key + " view trigger " + JSON.stringify(view));
+      assert(view.width >= 44 && view.height >= 44, key + " view target " + JSON.stringify(view));
+    } else {
+      assert.deepEqual(styles.viewSeg.map(b => b.view), ["all", "alert"], key);
+      assert.deepEqual(styles.viewSeg.map(b => b.label), ["全部持仓", "需处理"], key);
+      assert.deepEqual(styles.viewSeg.map(b => b.pressed), ["true", "false"], key);
+      assert(styles.viewSeg.every(b => b.width > 0 && b.height >= 30), key + " view seg " + JSON.stringify(styles.viewSeg));
+    }
     assert.deepEqual(styles.viewOptions.map(o => o.view), ["all", "alert"], key);
     assert.deepEqual(styles.viewOptions.map(o => o.label), ["全部持仓", "需处理"], key);
     assert.deepEqual(styles.viewOptions.map(o => o.selected), ["true", "false"], key);

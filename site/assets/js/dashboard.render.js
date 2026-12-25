@@ -1270,9 +1270,7 @@
           const b = e.target.closest("[data-sig-cat]");
           if (!b) return;
           catSeg.querySelectorAll("[data-sig-cat]").forEach(x => {
-            const on = x === b;
-            x.classList.toggle("active", on);
-            x.setAttribute("aria-pressed", String(on));
+            x.setAttribute("aria-pressed", String(x === b));
           });
           sigCat = b.dataset.sigCat;
           paintMatrix();
@@ -2005,6 +2003,7 @@
       if (riskUnavailable && filter.value === "alert") filter.value = "all";
       const viewLabel = document.getElementById("book-view-label");
       const viewOptions = [...document.querySelectorAll("#book-view-panel [data-view]")];
+      const viewSegButtons = [...document.querySelectorAll("#book-view-seg [data-view]")];
       const apply = () => {
         let count = 0;
         const visibleRows = [];
@@ -2037,6 +2036,23 @@
           opt.classList.toggle("is-current", on);
           opt.setAttribute("aria-selected", String(on));
           if (label) label.textContent = disabled ? "需处理 · 风控数据不可用" : (VIEWS[key] || key);
+          if (n) n.textContent = disabled ? "" : String(counts[key] ?? 0);
+        });
+        viewSegButtons.forEach(btn => {
+          const key = btn.dataset.view;
+          const label = btn.querySelector(".view-seg-label");
+          const n = btn.querySelector(".n");
+          const disabled = key === "alert" && riskUnavailable;
+          btn.disabled = disabled;
+          if (disabled) {
+            btn.setAttribute("aria-disabled", "true");
+            btn.title = "需处理 · 风控数据不可用";
+          } else {
+            btn.removeAttribute("aria-disabled");
+            btn.removeAttribute("title");
+          }
+          btn.setAttribute("aria-pressed", String(key === filter.value));
+          if (label) label.textContent = VIEWS[key] || key;
           if (n) n.textContent = disabled ? "" : String(counts[key] ?? 0);
         });
         window.updatePageMeta?.();
@@ -2154,7 +2170,10 @@
       defaultSort?.addEventListener("click", () => {
         const activeHead = bookSort ? sortHeads.find(th => th.dataset.sort === bookSort.key) : null;
         const headBtn = activeHead?.querySelector("button.sort-btn");
-        const target = headBtn && headBtn.offsetParent ? headBtn : document.getElementById("book-view-trigger");
+        const viewTrigger = document.getElementById("book-view-trigger");
+        const segActive = document.querySelector("#book-view-seg .seg-btn[aria-pressed='true']");
+        const fallback = viewTrigger && viewTrigger.offsetParent ? viewTrigger : segActive;
+        const target = headBtn && headBtn.offsetParent ? headBtn : fallback;
         selectSort(null);
         target?.focus({ preventScroll: true });
       });
@@ -3135,16 +3154,25 @@
     if (!cases.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const seg = document.getElementById("bear-view-seg");
-    const paint = mode => {
+    body.innerHTML = cases.map(c => `
+      <div class="bear-case">
+        <div class="bear-tk">${escLLM(c.ticker)}</div>
+        <div class="bear-thesis">${escLLM(c.thesis)}</div>
+        <div class="bear-meta bear-meta-fal"><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
+        <div class="bear-meta bear-meta-watch"><span class="bear-lbl bl-watch">关注</span>${escLLM(c.watch)}</div>
+      </div>
+    `).join("");
+    const applyMode = mode => {
       body.dataset.bearMode = mode;
-      body.innerHTML = cases.map(c => `
-        <div class="bear-case">
-          <div class="bear-tk">${escLLM(c.ticker)}</div>
-          <div class="bear-thesis"${mode === "falsifier" || mode === "watch" ? " hidden" : ""}>${escLLM(c.thesis)}</div>
-          <div class="bear-meta bear-meta-fal"${mode === "thesis" || mode === "watch" ? " hidden" : ""}><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
-          <div class="bear-meta bear-meta-watch"${mode === "thesis" || mode === "falsifier" ? " hidden" : ""}><span class="bear-lbl bl-watch">关注</span>${escLLM(c.watch)}</div>
-        </div>
-      `).join("");
+      body.querySelectorAll(".bear-thesis").forEach(el => {
+        el.hidden = mode === "falsifier" || mode === "watch";
+      });
+      body.querySelectorAll(".bear-meta-fal").forEach(el => {
+        el.hidden = mode === "thesis" || mode === "watch";
+      });
+      body.querySelectorAll(".bear-meta-watch").forEach(el => {
+        el.hidden = mode === "thesis" || mode === "falsifier";
+      });
     };
     if (seg && seg.dataset.wired !== "1") {
       seg.dataset.wired = "1";
@@ -3152,14 +3180,12 @@
         const b = e.target.closest("[data-bear-mode]");
         if (!b) return;
         seg.querySelectorAll("[data-bear-mode]").forEach(x => {
-          const on = x === b;
-          x.classList.toggle("active", on);
-          x.setAttribute("aria-pressed", String(on));
+          x.setAttribute("aria-pressed", String(x === b));
         });
-        paint(b.dataset.bearMode);
+        applyMode(b.dataset.bearMode);
       });
     }
-    paint(body.dataset.bearMode || "thesis");
+    applyMode(body.dataset.bearMode || "thesis");
     const meta = safe(DATA, "insights_meta") || {};
     document.getElementById("bear-src").textContent = insightsSource(meta);
   }

@@ -87,6 +87,7 @@ def test_every_browser_fetch_is_declared_public():
         # 卡在线上是空的，本地一切正常。
         "assets/js/dashboard.decimap.js",
         "assets/js/dashboard.ui.js",
+        "assets/js/site-menu.js",
         "assets/js/echarts.min.js",
     ):
         assert asset in CONTRACT["required_pages"]
