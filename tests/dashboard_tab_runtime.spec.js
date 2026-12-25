@@ -6011,32 +6011,14 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await page.locator(".cw-select-scrim").count(), 0);
   assert.equal(await page.locator("#book-card .filter-tab").count(), 0);
 
-  const trigger = page.locator("#book-view-trigger");
-  const details = page.locator("#book-view");
-  const panel = page.locator("#book-view-panel");
-  assert.equal(await trigger.getAttribute("aria-haspopup"), "listbox");
-  assert.equal(await trigger.getAttribute("aria-controls"), "book-view-panel");
-  assert.equal(await trigger.getAttribute("aria-label"), "持仓显示范围");
-  assert.equal(await details.evaluate(el => el.open), false);
-  assert.equal(await panel.isHidden(), true);
-  assert.equal((await page.locator("#book-view-label").textContent()).trim(), "全部持仓");
-  assert.equal(await page.locator("#book-card .card-head details.site-menu").count(), 1,
-    "the card head holds one popover trigger");
-  assert.equal(await page.locator("#book-card .card-head .site-menu-panel").count(), 1);
-
-  const closedTrigger = await trigger.evaluate(el => {
-    const cs = getComputedStyle(el);
-    return {
-      background: cs.backgroundColor, borderWidth: cs.borderTopWidth,
-      borderColor: cs.borderTopColor, radius: cs.borderRadius,
-      display: cs.display, height: el.offsetHeight,
-    };
-  });
-  assert(closedTrigger.background !== "rgba(0, 0, 0, 0)" &&
-    closedTrigger.borderWidth === "1px" &&
-    !/rgba\(0, 0, 0, 0\)|transparent/.test(closedTrigger.borderColor) &&
-    closedTrigger.radius === "10px" && closedTrigger.height >= 30,
-  `closed view trigger must keep the secondary button form: ${JSON.stringify(closedTrigger)}`);
+  // Desktop (>=901px) uses the unified #book-view-seg segmented control; mobile keeps #book-view popover.
+  const seg = page.locator("#book-view-seg");
+  const segAll = seg.locator('[data-view="all"]');
+  const segAlert = seg.locator('[data-view="alert"]');
+  assert.equal(await seg.isVisible(), true, "desktop must show #book-view-seg");
+  assert.equal(await page.locator("#book-view").isHidden(), true, "desktop hides mobile #book-view popover");
+  assert.equal(await segAll.getAttribute("aria-pressed"), "true");
+  assert.equal(await segAlert.getAttribute("aria-pressed"), "false");
 
   // sr-only bridge selects stay hidden (display:none, 0x0) and keep only all/alert.
   const hiddenSelects = await page.evaluate(() => ["book-filter", "dm-ticker"].map(id => {
@@ -6075,6 +6057,65 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await page.locator("#book-result").textContent(), "");
   assert.equal(await page.locator("#book-result").isHidden(), true,
     "the all-holdings view hides the duplicate tool-row count");
+
+  // Desktop keyboard ArrowRight / Home / End switches #book-view-seg and filters rows + heat map.
+  await segAll.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(150);
+  assert.equal(await segAlert.getAttribute("aria-pressed"), "true");
+  assert.equal(await segAll.getAttribute("aria-pressed"), "false");
+  assert.equal(await page.locator("#book-filter").inputValue(), "alert");
+  assert.match(await page.locator("#book-result").textContent(), /^需处理 · \d+\/\d+$/);
+  const alertState = await optionState();
+  assert.deepEqual(alertState.map(o => o.selected), ["false", "true"]);
+  assert.deepEqual(alertState.map(o => o.current), [false, true]);
+  const alertCount = Number(alertState.find(o => o.view === "alert").n);
+  const visibleAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length);
+  assert.equal(visibleAfterAlert, alertCount, "visible rows must match the alert count");
+  const heatAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-heat .bh-row:not(.bh-head) .bh-tk")]
+      .map(el => el.textContent.trim()).filter(Boolean));
+  const tickersAfterAlert = await page.evaluate(() =>
+    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).map(r => r.dataset.ticker));
+  assert(heatAfterAlert.every(t => tickersAfterAlert.includes(t)),
+    "heat map must follow the alert filter");
+  await page.keyboard.press("Home");
+  await page.waitForTimeout(150);
+  assert.equal(await segAll.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator("#book-filter").inputValue(), "all");
+  assert.equal(await page.locator("#book-result").isHidden(), true);
+
+  // Mobile (<=900px) preserves the anchored glass popover (#book-view) with full listbox keyboard UX.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(150);
+  assert.equal(await seg.isHidden(), true, "mobile hides desktop #book-view-seg");
+  const trigger = page.locator("#book-view-trigger");
+  const details = page.locator("#book-view");
+  const panel = page.locator("#book-view-panel");
+  assert.equal(await trigger.getAttribute("aria-haspopup"), "listbox");
+  assert.equal(await trigger.getAttribute("aria-controls"), "book-view-panel");
+  assert.equal(await trigger.getAttribute("aria-label"), "持仓显示范围");
+  assert.equal(await details.evaluate(el => el.open), false);
+  assert.equal(await panel.isHidden(), true);
+  assert.equal((await page.locator("#book-view-label").textContent()).trim(), "全部持仓");
+  assert.equal(await page.locator("#book-card .card-head details.site-menu").count(), 1,
+    "the card head holds one popover trigger");
+  assert.equal(await page.locator("#book-card .card-head .site-menu-panel").count(), 1);
+
+  const closedTrigger = await trigger.evaluate(el => {
+    const cs = getComputedStyle(el);
+    return {
+      background: cs.backgroundColor, borderWidth: cs.borderTopWidth,
+      borderColor: cs.borderTopColor, radius: cs.borderRadius,
+      display: cs.display, height: el.offsetHeight,
+    };
+  });
+  assert(closedTrigger.background !== "rgba(0, 0, 0, 0)" &&
+    closedTrigger.borderWidth === "1px" &&
+    !/rgba\(0, 0, 0, 0\)|transparent/.test(closedTrigger.borderColor) &&
+    closedTrigger.radius === "10px" && closedTrigger.height >= 44,
+  `closed view trigger must keep the secondary button form: ${JSON.stringify(closedTrigger)}`);
 
   // Keyboard opens onto the selected option and anchors the panel to its trigger.
   await trigger.focus();
@@ -6140,7 +6181,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.match(menuPaint.panel.blur, /blur\(10px\).*saturate\(1\.4\)/);
   assert(menuPaint.align <= 1, `view menu must right-align to its trigger: ${JSON.stringify(menuPaint)}`);
   assert(menuPaint.gap >= 0 && menuPaint.gap <= 12, `view menu anchor gap: ${JSON.stringify(menuPaint)}`);
-  assert(menuPaint.panel.left >= 0 && menuPaint.panel.right <= 1440 && menuPaint.panel.bottom <= 900);
+  assert(menuPaint.panel.left >= 0 && menuPaint.panel.right <= 390 && menuPaint.panel.bottom <= 844);
   assert.equal(menuPaint.scrims, 0, "the view menu must not mount a scrim or sheet");
   assert.notEqual(menuPaint.trigger.background, closedTrigger.background,
     "open trigger uses the --glass-lens state");
@@ -6174,20 +6215,6 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal((await page.locator("#book-view-label").textContent()).trim(), "需处理");
   assert.equal(await page.locator("#book-filter").inputValue(), "alert");
   assert.match(await page.locator("#book-result").textContent(), /^需处理 · \d+\/\d+$/);
-  const alertState = await optionState();
-  assert.deepEqual(alertState.map(o => o.selected), ["false", "true"]);
-  assert.deepEqual(alertState.map(o => o.current), [false, true]);
-  const alertCount = Number(alertState.find(o => o.view === "alert").n);
-  const visibleAfterAlert = await page.evaluate(() =>
-    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).length);
-  assert.equal(visibleAfterAlert, alertCount, "visible rows must match the alert count");
-  const heatAfterAlert = await page.evaluate(() =>
-    [...document.querySelectorAll("#book-heat .bh-row:not(.bh-head) .bh-tk")]
-      .map(el => el.textContent.trim()).filter(Boolean));
-  const tickersAfterAlert = await page.evaluate(() =>
-    [...document.querySelectorAll("#book-tbody .book-row")].filter(r => !r.hidden).map(r => r.dataset.ticker));
-  assert(heatAfterAlert.every(t => tickersAfterAlert.includes(t)),
-    "heat map must follow the alert filter");
 
   // Space opens on the current selection; Escape closes and restores focus.
   await page.keyboard.press(" ");
@@ -6209,7 +6236,7 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await panel.isHidden(), true);
   assert.equal(await page.locator("#book-filter").inputValue(), "alert");
 
-  // Return to all through the menu.
+  // Return to all through the menu, then restore desktop viewport for header sort checks.
   await trigger.click();
   await panel.locator('[data-view="all"]').click();
   await page.waitForTimeout(150);
@@ -6217,6 +6244,9 @@ async function testBookViewMenuAndHeaderSort(browser, base) {
   assert.equal(await page.locator("#book-filter").inputValue(), "all");
   assert.equal(await page.locator("#book-result").textContent(), "");
   assert.equal(await page.locator("#book-result").isHidden(), true);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(150);
 
   // Column sorting (table headers) shows the restore ghost only while active.
   const defaultSort = page.locator("#book-default-sort");
