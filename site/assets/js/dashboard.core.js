@@ -131,6 +131,9 @@
     return String(escapedHtml || "").replace(
       /(硬止损|杠杆|集中度|证据|反方|对账)/g,
       '<mark class="kw-hl">$1</mark>'
+    ).replace(
+      /\((green|red|yellow|amber|ok|warn|bad)\)/gi,
+      '<span class="u-white-space-nowrap">($1)</span>'
     );
   }
 

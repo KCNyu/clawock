@@ -360,3 +360,41 @@ def test_r60_r69_primary_boundary_ghost_hover_and_topbar_alignment():
     assert "grid-row: 2;" in css_nc
     # Open site-menu trigger keeps its --glass-lens fill even while pointer hovers it.
     assert ".site-menu[open] > .site-menu-btn.btn--secondary:hover:not(:disabled)" in css_nc
+
+
+def test_p2_polish_pack_contracts():
+    """R4/R3 P2 polish pack: semantic negative chart bars/lines, balanced Plan
+    dual columns & Reflect KPI weights, equal market cards, unified 5-tab
+    entrance & fold translateY reveal, upright transparent empty states,
+    390px #timing-events cardification, prose measure cap, and CJK paren nowrap."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    charts_js = (SITE / "assets/js/dashboard.charts.js").read_text(encoding="utf-8")
+    core_js = (SITE / "assets/js/dashboard.core.js").read_text(encoding="utf-8")
+
+    # 1. Negative chart values use semantic --negative, never --accent blue.
+    assert "ctx.strokeStyle = last.val >= 0 ? pos : neg;" in charts_js
+    assert "ctx.fillStyle = last.val >= 0 ? pos : neg;" in charts_js
+    assert "color: v < 0 ? red : posColor" in charts_js
+
+    # 2. Plan dual-column balance (5fr/6fr), Reflect KPI hierarchy (24/21/17px), equal market split.
+    assert "grid-template-columns: minmax(0, 5fr) minmax(0, 6fr)" in css_nc
+    assert "#curve-card #kpi-floatpct{font-size:var(--fs-xxl);line-height:1.15;}" in css_nc
+    assert "#curve-card .kpi-grid:not(.kpi-grid--sub) .kpi-cell .val{font-size:var(--fs-xl);line-height:1.2;}" in css_nc
+    assert ".mkt-cards{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:var(--space-3);}" in css_nc
+
+    # 3. Unified 5-tab subtle entrance & fold reveal displacement (both gated by reduced-motion).
+    assert ".dashboard .panel.active > :is(.section-group, .book-group, .reading-fold)" in css_nc
+    assert "@keyframes fold-reveal { from { opacity: 0; transform: translateY(-4px); } }" in css_nc
+    assert "animation: fold-reveal var(--duration-enter) var(--ease-out) backwards;" in css_nc
+
+    # 4. Upright transparent empty state (no italic, no grey fill, no shadow).
+    m_empty = re.search(r"(?m)^\s*\.empty-state\{([^}]*)\}", css_nc)
+    assert m_empty, "missing base .empty-state rule"
+    empty = m_empty.group(1)
+    assert "font-style:normal" in empty and "italic" not in empty
+    assert "border-top:1px solid var(--border-subtle)" in empty
+
+    # 5. Narrow-screen #timing-events cardification, prose measure cap, and CJK status paren nowrap.
+    assert "#timing-events .delta-table td::before{content:attr(data-label);}" in css_nc
+    assert ".add-why,.lg-reading,.retired-note{max-width:65ch;}" in css_nc
+    assert "u-white-space-nowrap" in core_js
