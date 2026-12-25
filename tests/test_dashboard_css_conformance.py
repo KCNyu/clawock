@@ -90,6 +90,13 @@ def test_c05_c06_c08_c11_c12_surfaces_and_status():
         body = CSS.split(selector, 1)[1].split("}", 1)[0]
         assert "background: transparent" in body or "background:transparent" in body, selector
         assert "border-radius: 0" in body or "border-radius:0" in body, selector
+    # P1-3 / P1-4: single reading-section separator rhythm & consolidated overrides.
+    assert ".panel:not(#panel-hero) .reading-section + .reading-section" not in CSS
+    assert ".dashboard .panel .section-group > .reading-section + .reading-section" not in CSS
+    assert len(re.findall(r"(?m)^\s*\.status-banner\s*\{", CSS)) == 1
+    assert len(re.findall(r"(?m)^\.dashboard \.topbar \.tabs\{", CSS)) == 1
+    assert len(re.findall(r"(?m)^\s*\.verdict-deck \.deck-card:first-child\s*\{", CSS)) == 2
+    assert not re.search(r"(?m)^\s*\.verdict-deck\s*\{[^}]*min-height:", CSS)
 
 
 def test_c15_c21_c22_c25_c26_c29_c30_controls():
