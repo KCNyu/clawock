@@ -342,36 +342,9 @@
       el => el.classList.remove("is-changed", "is-sliding-up", "is-sliding-down")), 1700);
   }
 
-  // Layout coordinates, including the visible slice after pinch zoom.
-  const _menuApi = window.ClawockSiteMenu;
-  const floatBounds = _menuApi?.floatBounds || (() => {
-    const v = window.visualViewport;
-    const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gutter")) || 12;
-    const x = v?.offsetLeft || 0, y = v?.offsetTop || 0;
-    const width = Math.min(document.documentElement.clientWidth, v?.width || innerWidth);
-    return { left: x + gutter, right: x + width - gutter, top: y + 8, bottom: y + (v?.height || innerHeight) - 8 };
-  });
-  const alignFloat = _menuApi?.alignFloat || ((element, anchor, bounds, centered = false, cap = Infinity) => {
-    element.style.maxWidth = Math.min(cap, bounds.right - bounds.left) + "px";
-    const cssMin = parseFloat(getComputedStyle(element).minWidth);
-    const minWidth = Number.isFinite(cssMin) && cssMin > 0 ? cssMin : 156;
-    element.style.minWidth = Math.min(minWidth, bounds.right - bounds.left) + "px";
-    const width = element.offsetWidth;
-    const preferred = centered ? anchor.left + (anchor.width - width) / 2 : anchor.right - width;
-    const left = Math.max(bounds.left, Math.min(bounds.right - width, preferred));
-    if (centered) element.style.left = left + "px";
-    else element.style.right = (anchor.right - left - width) + "px";
-    return left;
-  });
-  const watchViewport = _menuApi?.watchViewport || (update => {
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, { passive: true, capture: true });
-    window.visualViewport?.addEventListener("resize", update);
-    window.visualViewport?.addEventListener("scroll", update);
-  });
-
-  // Topbar site-menu behaviour lives in shared assets/js/site-menu.js.
-  _menuApi?.wireSiteMenu(document.getElementById("site-menu"));
+  // Shared popover geometry and menu wiring from assets/js/site-menu.js.
+  const { floatBounds, alignFloat, watchViewport, wireSiteMenu } = window.ClawockSiteMenu;
+  wireSiteMenu(document.getElementById("site-menu"));
 
   // Desktop Holdings view segmented control (pairs with mobile #book-view popover).
   const bookViewSeg = document.getElementById("book-view-seg");
@@ -409,105 +382,18 @@
     if (group.id !== "equity-bench-toggles") target.click();
   });
 
-  // Holdings view menu: the same anchored glass popover as the site switcher,
-  // with a two-item listbox (all holdings / needs action) over the bridge select.
+  // Holdings view menu: reuse the shared site-menu popover in listbox mode.
   const bookView = document.getElementById("book-view");
   if (bookView) {
-    const viewPanel = bookView.querySelector(".site-menu-panel");
-    const viewTrigger = bookView.querySelector("summary");
     const viewFilter = document.getElementById("book-filter");
-    const viewOptions = () =>
-      [...bookView.querySelectorAll('.site-menu-panel [role="option"]')].filter(opt => !opt.disabled);
-    const positionBookView = () => {
-      if (!bookView.open || !viewPanel) return;
-      const bounds = floatBounds();
-      const anchor = bookView.getBoundingClientRect();
-      alignFloat(viewPanel, anchor, bounds, false, 220);
-      const panelTop = anchor.top + viewPanel.offsetTop;
-      viewPanel.style.maxHeight = Math.max(0, bounds.bottom - panelTop) + "px";
-    };
-    const focusViewOption = index => {
-      const list = viewOptions();
-      if (!list.length) return;
-      const target = list[((index % list.length) + list.length) % list.length];
-      target.focus({ preventScroll: true });
-      const delta = target.offsetTop - viewPanel.scrollTop;
-      if (delta < 0) viewPanel.scrollTop = target.offsetTop;
-      else if (delta + target.offsetHeight > viewPanel.clientHeight)
-        viewPanel.scrollTop += delta + target.offsetHeight - viewPanel.clientHeight;
-    };
-    const focusCurrentView = mode => {
-      const list = viewOptions();
-      if (!list.length) return;
-      if (mode === "last") return focusViewOption(list.length - 1);
-      const selected = list.findIndex(opt => opt.getAttribute("aria-selected") === "true");
-      focusViewOption(selected >= 0 ? selected : 0);
-    };
-    const closeBookView = restoreFocus => {
-      if (!bookView.open) return;
-      bookView.open = false;
-      if (restoreFocus && viewTrigger?.isConnected) viewTrigger.focus({ preventScroll: true });
-    };
-    const chooseView = opt => {
-      if (!opt || opt.disabled) return;
-      if (viewFilter) {
-        viewFilter.value = opt.dataset.view || "all";
-        viewFilter.dispatchEvent(new Event("change"));
-      }
-      closeBookView(true);
-    };
-    let focusOnOpen = false;
-    watchViewport(positionBookView);
-    bookView.addEventListener("toggle", () => {
-      if (!bookView.open) { focusOnOpen = false; return; }
-      positionBookView();
-      if (focusOnOpen) {
-        focusOnOpen = false;
-        focusCurrentView("selected");
-      }
-    });
-    document.addEventListener("click", e => {
-      if (bookView.open && !bookView.contains(e.target)) closeBookView(false);
-    });
-    viewTrigger.addEventListener("keydown", e => {
-      if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (!bookView.open) {
-          bookView.open = true;
-          positionBookView();
+    wireSiteMenu(bookView, {
+      listbox: true,
+      onSelect(opt) {
+        if (viewFilter) {
+          viewFilter.value = opt.dataset.view || "all";
+          viewFilter.dispatchEvent(new Event("change"));
         }
-        focusCurrentView(e.key === "ArrowDown" ? "selected" : "last");
-      } else if (e.key === "Escape" && bookView.open) {
-        e.preventDefault();
-        closeBookView(true);
-      } else if ((e.key === "Enter" || e.key === " ") && !bookView.open) {
-        focusOnOpen = true;
-      }
-    });
-    viewPanel.addEventListener("click", e => {
-      const opt = e.target.closest('[role="option"]');
-      if (!opt || !viewPanel.contains(opt)) return;
-      chooseView(opt);
-    });
-    viewPanel.addEventListener("keydown", e => {
-      if (e.isComposing || e.keyCode === 229) return;
-      const list = viewOptions();
-      const at = list.indexOf(document.activeElement);
-      if (e.key === "ArrowDown") { e.preventDefault(); focusViewOption(at < 0 ? 0 : at + 1); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); focusViewOption(at < 0 ? list.length - 1 : at - 1); }
-      else if (e.key === "Home") { e.preventDefault(); focusViewOption(0); }
-      else if (e.key === "End") { e.preventDefault(); focusViewOption(list.length - 1); }
-      else if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        if (at >= 0) chooseView(list[at]);
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeBookView(true);
-      } else if (e.key === "Tab") {
-        closeBookView(false);
-      }
+      },
     });
   }
 

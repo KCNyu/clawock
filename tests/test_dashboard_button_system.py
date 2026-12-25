@@ -220,15 +220,18 @@ def test_native_controls_audit_contracts():
         assert 'class="sr-only"' in tag, f"visible native <select> found: {tag}"
     assert "#book-filter, #dm-ticker { display: none; }" in CSS
 
-    # 2. Holdings view menu reuses the site-menu listbox contract + keyboard/IME guard.
+    # 2. Holdings view menu delegates to shared site-menu.js listbox contract + keyboard/IME guard.
     assert '<details class="site-menu view-menu" id="book-view">' in index_html
     assert 'id="book-view-trigger" aria-label="持仓显示范围" aria-haspopup="listbox" aria-controls="book-view-panel"' in index_html
     assert index_html.count('role="option"') == 2
+    site_menu_js = (ROOT / "site" / "assets" / "js" / "site-menu.js").read_text(encoding="utf-8")
     view_impl = ui_js[ui_js.index('const bookView = document.getElementById("book-view")'):
                       ui_js.index("if (pager) {")]
+    assert "wireSiteMenu(bookView" in view_impl and "listbox: true" in view_impl
+    assert "positionBookView" not in ui_js and "_menuApi?.floatBounds ||" not in ui_js
     for token in ("ArrowDown", "ArrowUp", "Home", "End", "Escape", "Tab",
-                  "isComposing", "229", "aria-selected", "closeBookView", "focus"):
-        assert token in view_impl, f"Holdings view menu missing {token}"
+                  "isComposing", "229", "aria-selected", "closeMenu(true)", "focus"):
+        assert token in site_menu_js, f"shared site-menu.js missing {token}"
 
     # 3. Command palette & field search inputs suppress native webkit cancel/decoration chrome.
     assert re.search(r"\.cw-cmdk-input\s*\{[^}]*appearance:\s*none", CSS)
