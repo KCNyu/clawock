@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T19:16:59.000499+00:00",
+  "generated_at": "2026-12-25T01:43:05.811679+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -16,7 +16,7 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "failed",
+    "serenity": "success_empty",
     "duan": "success_empty",
     "honghao": "success",
     "burry": "success",
@@ -27,7 +27,7 @@
   "counts": {
     "total": 17,
     "held_hits": 0,
-    "new_ideas": 9,
+    "new_ideas": 8,
     "sector_hits": 6
   },
   "items": [
@@ -47,14 +47,53 @@
       ],
       "sectors": [
         "半导体",
-        "AI芯片"
+        "人工智能",
+        "芯片",
+        "定制ASIC"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 85,
-      "summary_cn": "据报道，Michael Burry买入博通并称其是英伟达AI优势消退时的“自然赢家”，同时表达看空英伟达主导地位的判断。",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry买入Broadcom并称其为英伟达AI优势消退时的“自然赢家”，看多其定制芯片与AI半导体业务。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "FTAI Aviation Stock Jumps 5% as Jefferies Spots SpaceX in a Texas Permit",
+      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPcjk0VHhMd280bGRkM285UnJBMlA3V2JrYWk0NTZ5NEJfT0htU3ZWQklaRDlNcU0yY1NMZkJmTnczdHZDclltcXM3dGhaLV9wVlZQeUVGWUEzN01JX3dTNklQTjNEQjJuWElYR2ZvUnFkWEY0Y21QMlg5TDZSX2xpNmdJU0t0d0hJNi1aeFl4SHpLWnlTVFV5RFJqTG5MX0ZWeEs4QkUyWEI1TnFfNERFWTJKaW14Zw?oc=5",
+      "published": "2026-12-24T16:12:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "FTAI"
+      ],
+      "held": [],
+      "new_ideas": [
+        "FTAI"
+      ],
+      "sectors": [
+        "航空",
+        "航天",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Jefferies注意到SpaceX在得州申请许可后，航空股FTAI上涨5%，显示该许可进展对FTAI构成利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -78,14 +117,19 @@
       ],
       "sectors": [
         "半导体",
-        "晶圆代工"
+        "晶圆代工",
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 79,
-      "summary_cn": "ARK Invest在两只ETF中合计买入台积电16,557股和9,176股，单只ETF最大占比0.20%，属于规模较大的机构加仓。",
+      "relevance": 72,
+      "summary_cn": "ARK于2026年12月23日买入台积电16557股ARKK份额及9176股ARKW份额，最大单只ETF占比0.20%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -109,162 +153,13 @@
       ],
       "sectors": [
         "电商",
-        "软件"
+        "软件",
+        "互联网零售"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 77,
-      "summary_cn": "ARK Invest在两只ETF中合计卖出Shopify 48,328股和8,927股，单只ETF最大占比0.15%，反映机构减仓而非看空表态。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk's $29,990 Tesla Cybercab could be a wake-up call for investors",
-      "url": "",
-      "published": "Thu, 24 Dec 2026 15:47:16 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "Robotaxi"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "媒体报道称Musk旗下售价29,990美元的特斯拉Cybercab可能成为投资者的警钟，隐含对特斯拉自动驾驶商业化的看好。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Burry of 'Big Short' fame takes stake in UK's largest housebuilder Barratt",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPaGd2b29xeHlmakdlTlJYNW5UQnBnZUo1ZEw1cmhDVG5UM2ctYVJVOVFKcl81QnBSelYwWDU3RGxlTkM3bzlDNjdPbkhvNGROWUpaUUJ0RGNkU1RLSXBwa0NVX0VldUlvUmN0d0FwOXdNb1pnc2pYOXlrVjVPOG9DUGVfLVZ4VjRkUGVLQ2JrQTZIV3lFc1dqcC1MZ0JqdFJmaHQtY1BkMmlMMnc2R1FXclZhRnE3S1BNMUE?oc=5",
-      "published": "2026-12-24T17:07:35+00:00",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "BXT.L"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BXT.L"
-      ],
-      "sectors": [
-        "英国房地产",
-        "住房建筑"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry押注英国最大住宅建筑商Barratt Redrow，仓位押注指向英国住房市场复苏。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：Anthropic, PBC(ANT) 卖出 ARKW 10,463 股（最大单只 ETF 占比 0.10%）",
-      "url": "https://www.ark-funds.com/funds/arkw/",
-      "published": "2026-12-23T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1015,
-      "tickers": [
-        "ANT"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ANT"
-      ],
-      "sectors": [
-        "AI",
-        "大语言模型"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 70,
-      "summary_cn": "ARK Invest从ARKW卖出Anthropic 10,463股，占ETF比重0.10%，属于达到规模门槛的机构减仓。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "FTAI Aviation Stock Jumps 5% as Jefferies Spots SpaceX in a Texas Permit",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPcjk0VHhMd280bGRkM285UnJBMlA3V2JrYWk0NTZ5NEJfT0htU3ZWQklaRDlNcU0yY1NMZkJmTnczdHZDclltcXM3dGhaLV9wVlZQeUVGWUEzN01JX3dTNklQTjNEQjJuWElYR2ZvUnFkWEY0Y21QMlg5TDZSX2xpNmdJU0t0d0hJNi1aeFl4SHpLWnlTVFV5RFJqTG5MX0ZWeEs4QkUyWEI1TnFfNERFWTJKaW14Zw?oc=5",
-      "published": "2026-12-24T16:12:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "FTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "FTR"
-      ],
-      "sectors": [
-        "航空服务",
-        "航天",
-        "监管许可"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "报道称Jefferies注意到SpaceX出现在得州许可名单后，FTAI Aviation股价上涨5%，显示市场对航天许可关联交易的关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：CRISPR Therapeutics AG(CRSP) 买入 ARKK 38,709 股（最大单只 ETF 占比 0.03%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-23T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0271,
-      "tickers": [
-        "CRSP"
-      ],
-      "held": [],
-      "new_ideas": [
-        "CRSP"
-      ],
-      "sectors": [
-        "基因编辑",
-        "生物科技"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 57,
-      "summary_cn": "ARK Invest买入CRISPR Therapeutics 38,709股，但占ARKK比重仅0.03%，属于规模较小的常规加仓。",
+      "relevance": 68,
+      "summary_cn": "ARK于2026年12月23日卖出Shopify的ARKK份额48328股及ARKW份额8927股，最大单只ETF占比0.15%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -290,8 +185,8 @@
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "特朗普感谢购买波音并称其为“伟大的美国公司”，对波音及美国航空制造业表达公开背书。",
+      "relevance": 65,
+      "summary_cn": "特朗普公开感谢购买波音的投资者，对波音及其美国航空航天产业表达支持。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -299,31 +194,86 @@
       }
     },
     {
+      "author": "Musk",
+      "text": "Elon Musk's $29,990 Tesla Cybercab could be a wake-up call for investors",
+      "url": "",
+      "published": "Thu, 24 Dec 2026 15:47:16 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "人工智能"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，马斯克推出售价29990美元的特斯拉Cybercab，并将其视为可能改变投资者预期的产品。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：CRISPR Therapeutics AG(CRSP) 买入 ARKK 38,709 股（最大单只 ETF 占比 0.03%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-23T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0271,
+      "tickers": [
+        "CRSP"
+      ],
+      "held": [],
+      "new_ideas": [
+        "CRSP"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因编辑",
+        "医药"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 55,
+      "summary_cn": "ARK于2026年12月23日买入CRISPR Therapeutics的ARKK份额38709股，占比仅0.03%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
       "author": "Pelosi",
-      "text": "Trump: US and China agree to extend trade truce",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNN2FyUGxmMDM3U0tMQU9jNk9lM2NvT2lXcEF2M3Rhb2QwM2ZZMl9uRXNEOHd6WVJrTjltbFhUUjdKd29GUm1Gb2NiQU4xRW1mWGhXX09FczZoUzNEU2xEUzFJUXRTUXZrNThyM194dkxTcWxGd1NUWWVDS1hvRzZCQjNwUzR2cC1GSWNRZXd0NTkybV9nVUpGc3RxNTZTNjdRb3VmUXYzdnNlWVU?oc=5",
-      "published": "2026-12-24T03:42:49+00:00",
+      "text": "Gilead Sciences (GILD) Stock Dips Overnight: Here's Why",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOOFVuSzNUZUs0eE1XeDNqbFNhaHlwdFdnUWtsOHp2ZE9ocnJlVWpLSHExMmIyd1Bkb2g1V19HWTBJb1czMWIyRGlocmMwTWlJdlNPNnFhVmJqbVA4TUZzYlJHRm9oUnQ0dkM1cDhka2Y2VGtHQ3RrOGJ1Qm9vcE1EdUI5VnRraDJMZExhbkNXZEdOSy1aeXEtWlVZa1VEWHV4V1NSWDhNU2M5MmZV?oc=5",
+      "published": "2026-12-23T04:12:58+00:00",
       "origin": "gnews-rss",
       "source": "NewsBreak: Local News & Alerts",
-      "tickers": [],
+      "tickers": [
+        "GILD"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "GILD"
+      ],
       "sectors": [
-        "中美贸易",
-        "关税",
-        "中国科技",
-        "半导体"
+        "医药",
+        "生物科技"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
+      "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 88,
-      "summary_cn": "据报道，特朗普称美国与中国同意延长贸易休战安排，利好中国及科技相关资产的外部环境。",
+      "relevance": 55,
+      "summary_cn": "据报道，吉利德科学股价隔夜下跌，具体原因未在标题中说明。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -353,9 +303,9 @@
         "07709",
         "CRCL"
       ],
-      "stance": "endorse",
-      "relevance": 86,
-      "summary_cn": "特朗普抨击美联储加息并主张全球最低利率，释放支持降息、利好成长股及加密资产的宏观信号。",
+      "stance": "attack",
+      "relevance": 92,
+      "summary_cn": "特朗普抨击美联储加息并主张全球最低利率，释放明显压低融资成本、利好成长股及加密资产的政策倾向。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -363,85 +313,31 @@
       }
     },
     {
-      "author": "Musk",
-      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "author": "Pelosi",
+      "text": "Trump: US and China agree to extend trade truce",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNN2FyUGxmMDM3U0tMQU9jNk9lM2NvT2lXcEF2M3Rhb2QwM2ZZMl9uRXNEOHd6WVJrTjltbFhUUjdKd29GUm1Gb2NiQU4xRW1mWGhXX09FczZoUzNEU2xEUzFJUXRTUXZrNThyM194dkxTcWxGd1NUWWVDS1hvRzZCQjNwUzR2cC1GSWNRZXd0NTkybV9nVUpGc3RxNTZTNjdRb3VmUXYzdnNlWVU?oc=5",
+      "published": "2026-12-24T03:42:49+00:00",
       "origin": "gnews-rss",
-      "source": "The New York Times",
+      "source": "NewsBreak: Local News & Alerts",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "儿童投资账户"
+        "关税",
+        "中美贸易",
+        "中国科技",
+        "半导体"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 85,
-      "summary_cn": "据报道，Musk与SpaceX向儿童投资账户捐赠价值200亿美元的股份，属于SpaceX估值及股权分配的重要事件。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Democrats vow to investigate Elon Musk and SpaceX over restrictions on Ukraine’s wartime use of Starlink",
-      "url": "",
-      "published": "Thu, 24 Dec 2026 10:29:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "监管"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道，民主党方面拟调查Musk及SpaceX限制乌克兰战时使用Starlink一事，凸显SpaceX面临政治与监管风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "WATCH: SpaceX scores its first double catch of Starship in Elon Musk's drive for full rocket reusability",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 22:56:45 GMT",
-      "origin": "gnews-rss",
-      "source": "PBS",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "火箭",
-        "可重复使用"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "报道显示SpaceX的Starship首次完成双重捕获，为Musk推进火箭完全可重复使用目标取得技术进展。",
+      "relevance": 90,
+      "summary_cn": "据报道，美中同意延长贸易休战，降低关税升级风险并利好中国科技、半导体及港股相关持仓。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -461,20 +357,132 @@
       "sectors": [
         "港股",
         "流动性",
-        "中国资产"
+        "宏观资金"
       ],
       "sector_holdings": [
-        "00100",
-        "02208",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "洪灏强调港股市场流动性决定走势，释放关注资金面及港股估值的宏观判断。",
+      "relevance": 78,
+      "summary_cn": "洪灏强调港股市场表现由流动性决定，提示资金面是判断港股及恒生科技板块走向的关键变量。",
       "news_facts": {
         "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "DW News. . For the first time, Elon Musk’s SpaceX has acknowledged that it throttled Ukraine’s use of its satellite internet service. The company said it made the decision in response to Kyiv’s unauthorized use of the platform for drone warfare. Ukraine insists that its use of drones was permitted under SpaceX contracts and that Kyiv was never told it was misusing the company's services. #dwnews",
+      "url": "",
+      "published": "Thu, 24 Dec 2026 22:30:10 GMT",
+      "origin": "gnews-rss",
+      "source": "Facebook",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "乌克兰",
+        "监管"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 75,
+      "summary_cn": "据媒体报道，SpaceX承认因乌克兰未经授权将星链用于无人机作战而限制其使用，凸显卫星互联网业务的合规与声誉风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：Anthropic, PBC(ANT) 卖出 ARKW 10,463 股（最大单只 ETF 占比 0.10%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-12-23T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1015,
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "大语言模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 67,
+      "summary_cn": "ARK于2026年12月23日卖出Anthropic对应的ARKW份额10463股，最大单只ETF占比0.10%，但Anthropic本身未上市。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "origin": "gnews-rss",
+      "source": "The New York Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人市场投资",
+        "儿童投资账户"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "据报道，马斯克与SpaceX向儿童投资账户捐赠价值约200亿美元的股份，涉及SpaceX股份的公众持有扩散。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "I have just signed documents imposing a 100% Tariff on Anthracite Coal Imports that will make our coal mines BOOM, while at the same time providing additional National Security. Merry Christmas and a Happy New Year to our great U.S. Coal Miners. President DONALD J. TRUMP",
+      "url": "https://www.trumpstruth.org/statuses/44076",
+      "published": "2026-12-25T00:07:33+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "煤炭",
+        "关税",
+        "能源"
+      ],
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 80,
+      "summary_cn": "特朗普称已签署文件，对进口无烟煤征收100%关税，明确利好美国煤矿业。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -490,14 +498,14 @@
       "new_ideas": [],
       "sectors": [
         "俄乌冲突",
-        "地缘政治",
         "能源",
-        "国防"
+        "欧洲市场",
+        "国防工业"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "特朗普宣布俄乌圣诞停火即时生效并持续至12月26日，可能降低欧洲能源价格与地缘风险溢价。",
+      "stance": "endorse",
+      "relevance": 78,
+      "summary_cn": "特朗普称俄乌圣诞停火已生效并持续至12月26日，释放地缘风险阶段性缓和信号。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -516,12 +524,13 @@
       "sectors": [
         "农业",
         "食品",
-        "国家安全政策"
+        "国家安全",
+        "监管"
       ],
       "sector_holdings": [],
       "stance": "neutral",
       "relevance": 58,
-      "summary_cn": "特朗普签署《2026年农业、食品与国家安全法案》，涉及农业和食品监管政策调整。",
+      "summary_cn": "特朗普签署《2026年农业、食品与国家安全法》，涉及农业和食品领域的联邦政策。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -547,14 +556,53 @@
       ],
       "sectors": [
         "半导体",
-        "AI芯片"
+        "人工智能",
+        "芯片",
+        "定制ASIC"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 85,
-      "summary_cn": "据报道，Michael Burry买入博通并称其是英伟达AI优势消退时的“自然赢家”，同时表达看空英伟达主导地位的判断。",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry买入Broadcom并称其为英伟达AI优势消退时的“自然赢家”，看多其定制芯片与AI半导体业务。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "FTAI Aviation Stock Jumps 5% as Jefferies Spots SpaceX in a Texas Permit",
+      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPcjk0VHhMd280bGRkM285UnJBMlA3V2JrYWk0NTZ5NEJfT0htU3ZWQklaRDlNcU0yY1NMZkJmTnczdHZDclltcXM3dGhaLV9wVlZQeUVGWUEzN01JX3dTNklQTjNEQjJuWElYR2ZvUnFkWEY0Y21QMlg5TDZSX2xpNmdJU0t0d0hJNi1aeFl4SHpLWnlTVFV5RFJqTG5MX0ZWeEs4QkUyWEI1TnFfNERFWTJKaW14Zw?oc=5",
+      "published": "2026-12-24T16:12:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "FTAI"
+      ],
+      "held": [],
+      "new_ideas": [
+        "FTAI"
+      ],
+      "sectors": [
+        "航空",
+        "航天",
+        "卫星互联网"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 72,
+      "summary_cn": "据报道，Jefferies注意到SpaceX在得州申请许可后，航空股FTAI上涨5%，显示该许可进展对FTAI构成利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -578,14 +626,19 @@
       ],
       "sectors": [
         "半导体",
-        "晶圆代工"
+        "晶圆代工",
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
       "stance": "buy",
-      "relevance": 79,
-      "summary_cn": "ARK Invest在两只ETF中合计买入台积电16,557股和9,176股，单只ETF最大占比0.20%，属于规模较大的机构加仓。",
+      "relevance": 72,
+      "summary_cn": "ARK于2026年12月23日买入台积电16557股ARKK份额及9176股ARKW份额，最大单只ETF占比0.20%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -609,162 +662,13 @@
       ],
       "sectors": [
         "电商",
-        "软件"
+        "软件",
+        "互联网零售"
       ],
       "sector_holdings": [],
       "stance": "sell",
-      "relevance": 77,
-      "summary_cn": "ARK Invest在两只ETF中合计卖出Shopify 48,328股和8,927股，单只ETF最大占比0.15%，反映机构减仓而非看空表态。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk's $29,990 Tesla Cybercab could be a wake-up call for investors",
-      "url": "",
-      "published": "Thu, 24 Dec 2026 15:47:16 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "Robotaxi"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "媒体报道称Musk旗下售价29,990美元的特斯拉Cybercab可能成为投资者的警钟，隐含对特斯拉自动驾驶商业化的看好。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Burry of 'Big Short' fame takes stake in UK's largest housebuilder Barratt",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPaGd2b29xeHlmakdlTlJYNW5UQnBnZUo1ZEw1cmhDVG5UM2ctYVJVOVFKcl81QnBSelYwWDU3RGxlTkM3bzlDNjdPbkhvNGROWUpaUUJ0RGNkU1RLSXBwa0NVX0VldUlvUmN0d0FwOXdNb1pnc2pYOXlrVjVPOG9DUGVfLVZ4VjRkUGVLQ2JrQTZIV3lFc1dqcC1MZ0JqdFJmaHQtY1BkMmlMMnc2R1FXclZhRnE3S1BNMUE?oc=5",
-      "published": "2026-12-24T17:07:35+00:00",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "BXT.L"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BXT.L"
-      ],
-      "sectors": [
-        "英国房地产",
-        "住房建筑"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry押注英国最大住宅建筑商Barratt Redrow，仓位押注指向英国住房市场复苏。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：Anthropic, PBC(ANT) 卖出 ARKW 10,463 股（最大单只 ETF 占比 0.10%）",
-      "url": "https://www.ark-funds.com/funds/arkw/",
-      "published": "2026-12-23T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.1015,
-      "tickers": [
-        "ANT"
-      ],
-      "held": [],
-      "new_ideas": [
-        "ANT"
-      ],
-      "sectors": [
-        "AI",
-        "大语言模型"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "sell",
-      "relevance": 70,
-      "summary_cn": "ARK Invest从ARKW卖出Anthropic 10,463股，占ETF比重0.10%，属于达到规模门槛的机构减仓。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "FTAI Aviation Stock Jumps 5% as Jefferies Spots SpaceX in a Texas Permit",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxPcjk0VHhMd280bGRkM285UnJBMlA3V2JrYWk0NTZ5NEJfT0htU3ZWQklaRDlNcU0yY1NMZkJmTnczdHZDclltcXM3dGhaLV9wVlZQeUVGWUEzN01JX3dTNklQTjNEQjJuWElYR2ZvUnFkWEY0Y21QMlg5TDZSX2xpNmdJU0t0d0hJNi1aeFl4SHpLWnlTVFV5RFJqTG5MX0ZWeEs4QkUyWEI1TnFfNERFWTJKaW14Zw?oc=5",
-      "published": "2026-12-24T16:12:00+00:00",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "FTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "FTR"
-      ],
-      "sectors": [
-        "航空服务",
-        "航天",
-        "监管许可"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "报道称Jefferies注意到SpaceX出现在得州许可名单后，FTAI Aviation股价上涨5%，显示市场对航天许可关联交易的关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：CRISPR Therapeutics AG(CRSP) 买入 ARKK 38,709 股（最大单只 ETF 占比 0.03%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-23T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0271,
-      "tickers": [
-        "CRSP"
-      ],
-      "held": [],
-      "new_ideas": [
-        "CRSP"
-      ],
-      "sectors": [
-        "基因编辑",
-        "生物科技"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 57,
-      "summary_cn": "ARK Invest买入CRISPR Therapeutics 38,709股，但占ARKK比重仅0.03%，属于规模较小的常规加仓。",
+      "relevance": 68,
+      "summary_cn": "ARK于2026年12月23日卖出Shopify的ARKK份额48328股及ARKW份额8927股，最大单只ETF占比0.15%。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -790,48 +694,103 @@
       ],
       "sector_holdings": [],
       "stance": "endorse",
-      "relevance": 55,
-      "summary_cn": "特朗普感谢购买波音并称其为“伟大的美国公司”，对波音及美国航空制造业表达公开背书。",
+      "relevance": 65,
+      "summary_cn": "特朗普公开感谢购买波音的投资者，对波音及其美国航空航天产业表达支持。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
-    }
-  ],
-  "sector_hits": [
+    },
     {
-      "author": "Pelosi",
-      "text": "Trump: US and China agree to extend trade truce",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNN2FyUGxmMDM3U0tMQU9jNk9lM2NvT2lXcEF2M3Rhb2QwM2ZZMl9uRXNEOHd6WVJrTjltbFhUUjdKd29GUm1Gb2NiQU4xRW1mWGhXX09FczZoUzNEU2xEUzFJUXRTUXZrNThyM194dkxTcWxGd1NUWWVDS1hvRzZCQjNwUzR2cC1GSWNRZXd0NTkybV9nVUpGc3RxNTZTNjdRb3VmUXYzdnNlWVU?oc=5",
-      "published": "2026-12-24T03:42:49+00:00",
+      "author": "Musk",
+      "text": "Elon Musk's $29,990 Tesla Cybercab could be a wake-up call for investors",
+      "url": "",
+      "published": "Thu, 24 Dec 2026 15:47:16 GMT",
       "origin": "gnews-rss",
-      "source": "NewsBreak: Local News & Alerts",
-      "tickers": [],
+      "source": "Yahoo Finance",
+      "tickers": [
+        "TSLA"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "TSLA"
+      ],
       "sectors": [
-        "中美贸易",
-        "关税",
-        "中国科技",
-        "半导体"
+        "电动车",
+        "自动驾驶",
+        "人工智能"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
+      "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 88,
-      "summary_cn": "据报道，特朗普称美国与中国同意延长贸易休战安排，利好中国及科技相关资产的外部环境。",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，马斯克推出售价29990美元的特斯拉Cybercab，并将其视为可能改变投资者预期的产品。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
     },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：CRISPR Therapeutics AG(CRSP) 买入 ARKK 38,709 股（最大单只 ETF 占比 0.03%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-23T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.0271,
+      "tickers": [
+        "CRSP"
+      ],
+      "held": [],
+      "new_ideas": [
+        "CRSP"
+      ],
+      "sectors": [
+        "生物科技",
+        "基因编辑",
+        "医药"
+      ],
+      "sector_holdings": [],
+      "stance": "buy",
+      "relevance": 55,
+      "summary_cn": "ARK于2026年12月23日买入CRISPR Therapeutics的ARKK份额38709股，占比仅0.03%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Gilead Sciences (GILD) Stock Dips Overnight: Here's Why",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOOFVuSzNUZUs0eE1XeDNqbFNhaHlwdFdnUWtsOHp2ZE9ocnJlVWpLSHExMmIyd1Bkb2g1V19HWTBJb1czMWIyRGlocmMwTWlJdlNPNnFhVmJqbVA4TUZzYlJHRm9oUnQ0dkM1cDhka2Y2VGtHQ3RrOGJ1Qm9vcE1EdUI5VnRraDJMZExhbkNXZEdOSy1aeXEtWlVZa1VEWHV4V1NSWDhNU2M5MmZV?oc=5",
+      "published": "2026-12-23T04:12:58+00:00",
+      "origin": "gnews-rss",
+      "source": "NewsBreak: Local News & Alerts",
+      "tickers": [
+        "GILD"
+      ],
+      "held": [],
+      "new_ideas": [
+        "GILD"
+      ],
+      "sectors": [
+        "医药",
+        "生物科技"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 55,
+      "summary_cn": "据报道，吉利德科学股价隔夜下跌，具体原因未在标题中说明。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ],
+  "sector_hits": [
     {
       "author": "Trump",
       "text": "The Biggest Problem we have isn’t China, it’s the Fed, and their ridiculous Interest Rate hikes! We should have the lowest Interest Rates anywhere in the World, and we would quickly reduce our Debt and Costs. President DONALD J. TRUMP",
@@ -855,9 +814,9 @@
         "07709",
         "CRCL"
       ],
-      "stance": "endorse",
-      "relevance": 86,
-      "summary_cn": "特朗普抨击美联储加息并主张全球最低利率，释放支持降息、利好成长股及加密资产的宏观信号。",
+      "stance": "attack",
+      "relevance": 92,
+      "summary_cn": "特朗普抨击美联储加息并主张全球最低利率，释放明显压低融资成本、利好成长股及加密资产的政策倾向。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -865,85 +824,31 @@
       }
     },
     {
-      "author": "Musk",
-      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "author": "Pelosi",
+      "text": "Trump: US and China agree to extend trade truce",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNN2FyUGxmMDM3U0tMQU9jNk9lM2NvT2lXcEF2M3Rhb2QwM2ZZMl9uRXNEOHd6WVJrTjltbFhUUjdKd29GUm1Gb2NiQU4xRW1mWGhXX09FczZoUzNEU2xEUzFJUXRTUXZrNThyM194dkxTcWxGd1NUWWVDS1hvRzZCQjNwUzR2cC1GSWNRZXd0NTkybV9nVUpGc3RxNTZTNjdRb3VmUXYzdnNlWVU?oc=5",
+      "published": "2026-12-24T03:42:49+00:00",
       "origin": "gnews-rss",
-      "source": "The New York Times",
+      "source": "NewsBreak: Local News & Alerts",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "儿童投资账户"
+        "关税",
+        "中美贸易",
+        "中国科技",
+        "半导体"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 85,
-      "summary_cn": "据报道，Musk与SpaceX向儿童投资账户捐赠价值200亿美元的股份，属于SpaceX估值及股权分配的重要事件。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Democrats vow to investigate Elon Musk and SpaceX over restrictions on Ukraine’s wartime use of Starlink",
-      "url": "",
-      "published": "Thu, 24 Dec 2026 10:29:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "卫星通信",
-        "监管"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道，民主党方面拟调查Musk及SpaceX限制乌克兰战时使用Starlink一事，凸显SpaceX面临政治与监管风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "WATCH: SpaceX scores its first double catch of Starship in Elon Musk's drive for full rocket reusability",
-      "url": "",
-      "published": "Mon, 21 Dec 2026 22:56:45 GMT",
-      "origin": "gnews-rss",
-      "source": "PBS",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "火箭",
-        "可重复使用"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
       ],
       "stance": "endorse",
-      "relevance": 72,
-      "summary_cn": "报道显示SpaceX的Starship首次完成双重捕获，为Musk推进火箭完全可重复使用目标取得技术进展。",
+      "relevance": 90,
+      "summary_cn": "据报道，美中同意延长贸易休战，降低关税升级风险并利好中国科技、半导体及港股相关持仓。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -963,18 +868,106 @@
       "sectors": [
         "港股",
         "流动性",
-        "中国资产"
+        "宏观资金"
       ],
       "sector_holdings": [
-        "00100",
-        "02208",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "neutral",
+      "relevance": 78,
+      "summary_cn": "洪灏强调港股市场表现由流动性决定，提示资金面是判断港股及恒生科技板块走向的关键变量。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "DW News. . For the first time, Elon Musk’s SpaceX has acknowledged that it throttled Ukraine’s use of its satellite internet service. The company said it made the decision in response to Kyiv’s unauthorized use of the platform for drone warfare. Ukraine insists that its use of drones was permitted under SpaceX contracts and that Kyiv was never told it was misusing the company's services. #dwnews",
+      "url": "",
+      "published": "Thu, 24 Dec 2026 22:30:10 GMT",
+      "origin": "gnews-rss",
+      "source": "Facebook",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "卫星互联网",
+        "乌克兰",
+        "监管"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "attack",
+      "relevance": 75,
+      "summary_cn": "据媒体报道，SpaceX承认因乌克兰未经授权将星链用于无人机作战而限制其使用，凸显卫星互联网业务的合规与声誉风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-23 调仓：Anthropic, PBC(ANT) 卖出 ARKW 10,463 股（最大单只 ETF 占比 0.10%）",
+      "url": "https://www.ark-funds.com/funds/arkw/",
+      "published": "2026-12-23T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1015,
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "大语言模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "sell",
+      "relevance": 67,
+      "summary_cn": "ARK于2026年12月23日卖出Anthropic对应的ARKW份额10463股，最大单只ETF占比0.10%，但Anthropic本身未上市。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Musk and SpaceX Donate $20 Billion to Children’s Investment Accounts",
+      "url": "",
+      "published": "Mon, 21 Dec 2026 20:03:11 GMT",
+      "origin": "gnews-rss",
+      "source": "The New York Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "私人市场投资",
+        "儿童投资账户"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
       "relevance": 64,
-      "summary_cn": "洪灏强调港股市场流动性决定走势，释放关注资金面及港股估值的宏观判断。",
+      "summary_cn": "据报道，马斯克与SpaceX向儿童投资账户捐赠价值约200亿美元的股份，涉及SpaceX股份的公众持有扩散。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
