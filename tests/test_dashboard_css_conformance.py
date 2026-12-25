@@ -160,7 +160,7 @@ def test_r117_r121_float_surfaces_and_zero_root_duplicates():
     assert dups == {}, f"root-scope duplicate float/selector rules: {dups}"
 
     # 2. All floating layers align to the topbar exemplar (--glass-topbar + radial sheen + --border-strong + --radius).
-    for sel in (".site-menu-panel", ".cw-popover", ".cw-spark-tip", ".cw-cmdk",
+    for sel in (".site-menu-panel", ".cw-popover", ".cw-spark-tip", ".cw-cmdk", ".cw-toast",
                 ".native-equity-tooltip, .risk-dd-tooltip"):
         m = re.search(rf"(?m)^[ \t]*{re.escape(sel)}\s*\{{([^}}]*)\}}", css_nc)
         assert m, f"missing rule for {sel}"
@@ -170,6 +170,11 @@ def test_r117_r121_float_surfaces_and_zero_root_duplicates():
         assert "var(--border-strong)" in body, sel
         assert "border-radius: var(--radius)" in body or "border-radius:var(--radius)" in body, sel
         assert "scale(" not in body, f"{sel} must not use scale() entrance"
+
+    # 2b. Drawer aligns with spec R-22 (saturate(135%) + --border-strong).
+    drawer = css_nc.split(".cw-drawer {", 1)[1].split("}", 1)[0]
+    assert "blur(10px) saturate(135%)" in drawer and "145%" not in drawer
+    assert "var(--border-strong)" in drawer
 
     # 3. No scale() on .cw-popover.is-open or floating entrance keyframes (R-121).
     pop_open = css_nc.split(".cw-popover.is-open{", 1)[1].split("}", 1)[0]
@@ -204,12 +209,28 @@ def test_c53_table_alignment_sort_lens_headings_and_line_height_tiers():
     assert "var(--fs-md)" in camp_h4 and "font-weight: 600" in camp_h4 and "var(--lh-heading)" in camp_h4
     assert "var(--mono)" not in camp_h4
 
-    # P2-15: 3-tier line-height tokens defined and zero off-scale intermediate values.
+    # P1-6 / R-47: strict 3-tier line-height tokens (only >=21px display numbers may use 1..1.2).
     assert THEMES[0]["--lh-tight"] == "1.3"
     assert THEMES[0]["--lh-heading"] == "1.4"
     assert THEMES[0]["--lh-body"] == "1.5"
-    off_scale = re.findall(r"(?:line-height\s*:\s*|/)(1\.(?:25|32|35|45|55|65|6))\b", css_nc)
-    assert off_scale == [], f"off-scale line-height values remain: {off_scale}"
+    allowed_lh = {"var(--lh-tight)", "var(--lh-heading)", "var(--lh-body)", "1.3", "1.4", "1.5"}
+    display_fs = ("--fs-xl", "--fs-xxl", "--fs-display")
+    bad_lh = []
+    for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css_nc):
+        sel = re.sub(r"\s+", " ", m.group(1).strip())
+        body = m.group(2)
+        if sel.startswith(":root") or sel.startswith("@"):
+            continue
+        is_display = any(tok in body for tok in display_fs) or "#kpi-floatpct" in sel
+        vals = [v.strip() for v in re.findall(r"(?<![-\w])line-height\s*:\s*([^;]+)", body)]
+        vals += [v.strip() for v in re.findall(r"(?<![-\w])font\s*:\s*[^;]+/([^\s;]+)", body)]
+        for val in vals:
+            if val in allowed_lh:
+                continue
+            if is_display and re.fullmatch(r"1(?:\.\d+)?", val) and 1.0 <= float(val) <= 1.2:
+                continue
+            bad_lh.append(f"{sel} -> {val}")
+    assert bad_lh == [], f"off-scale / px / normal line-height values remain (R-47/C-53): {bad_lh}"
 
 
 def test_c27_c28_borderless_underline_selection_paradigm_and_chart_zoom_clearance():

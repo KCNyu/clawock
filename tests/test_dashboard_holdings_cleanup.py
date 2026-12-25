@@ -118,7 +118,7 @@ def test_holdings_view_menu_and_remaining_filter_tabs_follow_r64_c28():
 
     assert "background:var(--fill-inset-2); border-radius:var(--radius); padding:var(--space-1);" not in CSS
     assert "background-color: transparent; border-radius: var(--radius-sm);" in CSS
-    assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: 1;" in CSS
+    assert ".filter-tab .n {\n  color: var(--text-secondary); font-size: inherit; line-height: var(--lh-tight);" in CSS
     assert '.filter-tab[aria-pressed="true"] .n{color:var(--selected-ink);}' in CSS
     assert '.seg-btn[aria-pressed="true"],\n.filter-tab[aria-pressed="true"] {' in CSS
     assert "background-image: linear-gradient(var(--selected-border), var(--selected-border));" in CSS
@@ -304,8 +304,10 @@ def test_holdings_width_heat_and_status_follow_the_reviewed_contract():
     assert "#book-table{table-layout:fixed;width:100%;min-width:0;max-width:100%;}" in CSS
     assert "width:750px" not in CSS
     assert "book-status-full" not in CSS and "book-status-full" not in RENDER
-    assert "const visibleDiffs = heatMobile ? Math.min(4, n) : n;" in RENDER
+    assert "const visibleDiffs = heatMobile ? Math.min(3, n) : n;" in RENDER
     assert "const spanDays = visibleDiffs + 1;" in RENDER
+    assert ".book-heat .bh-row .bh-c:nth-last-child(n+6){display:none;}" in CSS
+    assert "border-left:1px solid var(--border-subtle);white-space:nowrap;" in CSS
     assert "const scaleCells = allOrder === order ? cells : allOrder.map(cellOf).filter(Boolean);" in RENDER
     assert "renderBookHeat(visibleRows, rows);" in RENDER
     assert "flatNote: `${spanDays} 日无变化`" in RENDER
