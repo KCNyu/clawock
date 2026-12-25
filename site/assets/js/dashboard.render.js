@@ -250,7 +250,7 @@
     if (rows.length) {
       parts.push(`<div class="sub-block-head">今天的读数 <span class="muted" id="add-rows-count">${rows.length} / ${rows.length}</span></div>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table candidates"><thead><tr>` +
-        `<th>标的</th><th>判定</th><th>依据与条件</th><th class="num">距 20 日高</th>` +
+        `<th class="txt">标的</th><th class="txt">判定</th><th class="txt">依据与条件</th><th class="num">距 20 日高</th>` +
         `</tr></thead><tbody>` + rows.map((row, idx) => {
           const pct = row.pct_from_high;
           const vKey = row.verdict || "wait";
@@ -262,9 +262,9 @@
           const popBody = escapeHtml(`依据：${whyText}\n触发条件：${needsText}`);
           const snippet = whyText.length > 34 ? whyText.slice(0, 34) + "…" : whyText;
           return `<tr class="add-cand-row" tabindex="0" role="button" aria-haspopup="dialog" data-verdict="${escapeHtml(vKey)}" data-add-idx="${idx}">` +
-            `<td><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
-            `<td><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
-            `<td class="add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
+            `<td class="txt"><span class="ticker">${escapeHtml(row.ticker || DASH)}</span></td>` +
+            `<td class="txt"><span class="matrix-status ${vState}">${escapeHtml(vLabel)}</span></td>` +
+            `<td class="txt add-why-cell"><div class="add-why-row"><span class="add-why-snip">${escapeHtml(snippet)}</span>` +
             `<button type="button" class="inline-detail-btn btn btn--secondary btn--sm" data-pop-title="${popTitle}" data-pop-body="${popBody}" data-add-open="${idx}" aria-label="查看 ${escapeHtml(row.ticker || DASH)} 依据">查看依据</button></div></td>` +
             `<td class="num">${pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`}</td></tr>`;
         }).join("") + `</tbody></table></div>`);
@@ -304,14 +304,14 @@
 
       const bodyRows = Object.keys(ADD_SHAPE_LABEL)
         .filter(name => study.shapes[name])
-        .map(name => `<tr><td>${escapeHtml(ADD_SHAPE_LABEL[name])}</td>` +
+        .map(name => `<tr><td class="txt">${escapeHtml(ADD_SHAPE_LABEL[name])}</td>` +
           horizons.map(h => `<td class="num">${cell(study.shapes[name][h])}</td>`).join("") + `</tr>`)
         .join("");
-      const baseRow = `<tr class="add-baseline"><td>基线 · 随便哪一天</td>` +
+      const baseRow = `<tr class="add-baseline"><td class="txt">基线 · 随便哪一天</td>` +
         horizons.map(h => `<td class="num">${cell((study.baseline || {})[h])}</td>`).join("") + `</tr>`;
       parts.push(`<details class="reading-fold"><summary>入场形态历史命中率明细 <span class="muted">T+1 / T+5 / T+20</span></summary>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table"><thead><tr>` +
-        `<th>形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
+        `<th class="txt">形态</th><th class="num">T+1</th><th class="num">T+5</th><th class="num">T+20</th>` +
         `</tr></thead><tbody>${bodyRows}${baseRow}</tbody></table></div>`);
       parts.push(`<div class="caveat-row"><span class="caveat-chip">样本重叠</span><span class="caveat-chip">幸存者偏差</span><span class="caveat-chip">单一上行阶段</span><span class="caveat-note">历史形态统计仅作对照，不作为独立入场信号</span></div></details>`);
     }
@@ -1201,10 +1201,10 @@
             ? `<div class="sig-chg-wrap"><span class="${tone === "up" ? "pos" : tone === "down" ? "neg" : ""}">${fmtPct(c.chg)}</span><span class="macro-delta" aria-hidden="true"><i class="${tone}" style="width:${w}%"></i></span></div>`
             : `<span class="sig-chg-empty muted">${DASH}</span>`;
           return `<tr class="sig-row" tabindex="0" role="button" aria-haspopup="dialog" data-sig-id="${c.id}">` +
-            `<td class="sig-lbl"><b>${escapeHtml(c.lbl)}</b><div class="sig-sub">${escapeHtml((c.sub || "").replace("—", "待更新"))}</div></td>` +
+            `<td class="txt sig-lbl"><b>${escapeHtml(c.lbl)}</b><div class="sig-sub">${escapeHtml((c.sub || "").replace("—", "待更新"))}</div></td>` +
             `<td class="num sig-val">${escapeHtml(String(c.val))}</td>` +
             `<td class="num sig-chg">${deltaCell}</td>` +
-            `<td class="sig-status"><span class="matrix-status ${c.statusTone}">${escapeHtml(c.status)}</span></td>` +
+            `<td class="txt sig-status"><span class="matrix-status ${c.statusTone}">${escapeHtml(c.status)}</span></td>` +
             `</tr>`;
         }).join("");
 
@@ -1220,10 +1220,10 @@
 
         wrap.innerHTML = `<div class="table-wrap signal-matrix-wrap"><table class="holdings-table signal-matrix" id="signal-matrix">` +
           `<thead><tr>` +
-          `<th data-sig-sort="lbl" aria-sort="${sortAttr("lbl")}"><button type="button" class="sort-btn btn btn--ghost btn--sm">指标${sortArr("lbl")}</button></th>` +
-          `<th data-sig-sort="val" class="num" aria-sort="${sortAttr("val")}"><button type="button" class="sort-btn btn btn--ghost btn--sm">读数${sortArr("val")}</button></th>` +
-          `<th data-sig-sort="absChg" class="num" aria-sort="${sortAttr("absChg")}"><button type="button" class="sort-btn btn btn--ghost btn--sm">变化${sortArr("absChg")}</button></th>` +
-          `<th>状态</th>` +
+          `<th class="txt" data-sig-sort="lbl" aria-sort="${sortAttr("lbl")}"><button type="button" class="sort-btn btn btn--ghost btn--sm"><span class="sort-lbl">指标${sortArr("lbl")}</span></button></th>` +
+          `<th data-sig-sort="val" class="num" aria-sort="${sortAttr("val")}"><button type="button" class="sort-btn btn btn--ghost btn--sm"><span class="sort-lbl">读数${sortArr("val")}</span></button></th>` +
+          `<th data-sig-sort="absChg" class="num" aria-sort="${sortAttr("absChg")}"><button type="button" class="sort-btn btn btn--ghost btn--sm"><span class="sort-lbl">变化${sortArr("absChg")}</span></button></th>` +
+          `<th class="txt">状态</th>` +
           `</tr></thead><tbody>${rowsHtml}</tbody></table></div>` + attnHtml;
 
         if (typeof wrap.querySelectorAll === "function") {
@@ -2149,14 +2149,17 @@
           : bookSort.dir === "asc" ? "ascending" : "descending");
         const btn = th.querySelector("button.sort-btn");
         if (!btn) return;
-        btn.replaceChildren(btn.textContent.replace(/[▲▼]/g, "").trim());
+        const lbl = document.createElement("span");
+        lbl.className = "sort-lbl";
+        lbl.textContent = btn.textContent.replace(/[▲▼]/g, "").trim();
         if (isActive) {
           const arrow = document.createElement("span");
           arrow.className = "arr";
           arrow.setAttribute("aria-hidden", "true");
           arrow.textContent = bookSort.dir === "asc" ? "▲" : "▼";
-          btn.append(" ", arrow);
+          lbl.append(" ", arrow);
         }
+        btn.replaceChildren(lbl);
       });
     };
     if (thead && thead.dataset.wired !== "1") {
@@ -2716,8 +2719,8 @@
       const state = r.status && r.status !== 'fresh'
         ? `<div class="u-type-xs u-ink-warning">${escapeHtml(String(r.status))} · ${escapeHtml(String(r.row_as_of || r.last_good_as_of || '无日期'))}${r.stale_reason ? ` · ${escapeHtml(String(r.stale_reason))}` : ''}</div>`
         : '';
-      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted u-type-xs">${escapeHtml(r.note)}</div>` : ''}</td>` +
-        `<td class="u-align-left u-type-xs">${escapeHtml(String(r.tag || ''))}${state}</td>` +
+      return `<tr><td class="txt"><strong>${escapeHtml(String(k))}</strong>${r.note ? `<div class="muted u-type-xs">${escapeHtml(r.note)}</div>` : ''}</td>` +
+        `<td class="txt">${escapeHtml(String(r.tag || ''))}${state}</td>` +
         `<td class="num">${num(r.rsi14)}</td>` +
         `<td class="num">${num(r.zscore20)}</td>` +
         `<td class="num${t0Tone(r.dist_ma200_pct)}">${num(r.dist_ma200_pct, '%')}</td>` +
@@ -2787,8 +2790,8 @@
       const lev = r.leveraged ? `<span class="muted u-type-xs"> ${escapeHtml(String(r.leveraged))}</span>` : '';
       const vw = (r.vs_vwap_pct != null)
         ? `<div class="muted u-type-xs">VWAP ${num(r.vs_vwap_pct, '%', true)}</div>` : '';
-      return `<tr><td><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
-        `<td class="u-align-left u-type-xs"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
+      return `<tr><td class="txt"><strong>${escapeHtml(String(k))}</strong>${lev}</td>` +
+        `<td class="txt"><span class="grade-dot" data-tone="${gradeTone[r.grade] || 'idle'}" aria-hidden="true"></span>${escapeHtml(stripEmoji(r.grade_label) || gradeText[r.grade] || DASH)}` +
         `<div class="muted u-type-xs">${escapeHtml(stripEmoji(r.grade_reason))}</div>${vw}</td>` +
         `<td class="num">${num(r.range_pos, '%')}</td>` +
         `<td class="num${t0Tone(r.today_change_pct)}">${num(r.today_change_pct, '%', true)}</td>` +

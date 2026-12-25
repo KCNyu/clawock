@@ -180,3 +180,33 @@ def test_r117_r121_float_surfaces_and_zero_root_duplicates():
     # 4. P2-4: Holdings view switch breakpoint folded into the 1023px chain.
     assert "@media (min-width: 1024px) { #book-view{display:none;} }" in CSS
     assert "@media (max-width: 1023px) { #book-view-seg{display:none;} }" in CSS
+
+
+def test_c53_table_alignment_sort_lens_headings_and_line_height_tiers():
+    """P1-8 / P1-9 / P1-10 / P2-15: class-driven table alignment, inner .sort-lbl
+    lens, unified h4 sub-headings, and 3-tier unitless line-height scale."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    # P1-8: .holdings-table aligns via .num / .txt instead of brittle :nth-child(2).
+    assert ".holdings-table th:nth-child(2)" not in css_nc
+    assert ".holdings-table th.txt, .holdings-table td.txt" in css_nc
+    assert "#book-table th.book-status{text-align:right;}" in css_nc
+    assert "#timing-events th{text-align:right;}" in css_nc
+
+    # P1-9: active sort lens attaches to inner .sort-lbl, not full-column .sort-btn.
+    assert 'th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn .sort-lbl' in css_nc
+    assert 'th:is([aria-sort="ascending"], [aria-sort="descending"]) .sort-btn)' not in css_nc
+    render_js = (SITE / "assets/js/dashboard.render.js").read_text(encoding="utf-8")
+    assert '<span class="sort-lbl">变化' in render_js
+    assert 'lbl.className = "sort-lbl"' in render_js
+
+    # P1-10: peer h4 sub-headings unified to --fs-md / 600 / --lh-heading (1.4).
+    camp_h4 = css_nc.split(".add-campaign-leg h4, .campaign-market h4 {", 1)[1].split("}", 1)[0]
+    assert "var(--fs-md)" in camp_h4 and "font-weight: 600" in camp_h4 and "var(--lh-heading)" in camp_h4
+    assert "var(--mono)" not in camp_h4
+
+    # P2-15: 3-tier line-height tokens defined and zero off-scale intermediate values.
+    assert THEMES[0]["--lh-tight"] == "1.3"
+    assert THEMES[0]["--lh-heading"] == "1.4"
+    assert THEMES[0]["--lh-body"] == "1.5"
+    off_scale = re.findall(r"(?:line-height\s*:\s*|/)(1\.(?:25|32|35|45|55|65|6))\b", css_nc)
+    assert off_scale == [], f"off-scale line-height values remain: {off_scale}"
