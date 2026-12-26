@@ -105,6 +105,7 @@ CODE_GLOBS = [
     "examples/claude-code/*",
     "examples/codex/*",
     "site/_config.yml",
+    "site/404.html",
     "site/llms.txt",
     "site/faq.md",
     "site/robots.txt",
