@@ -232,6 +232,8 @@ def test_the_assembler_preserves_semantic_red_and_amber_on_light_canvas(tmp_path
     built = Image.open(out)
     built.seek(0)
     rgb = built.convert("RGB")
+    # The bright end of the paper gradient must survive GIF compression.
+    assert rgb.getpixel((500, 90)) != rgb.getpixel((500, 510))
     # Sample interior of each scaled 0.75x swatch: (60..120, 105..135) -> center (90, 120) etc.
     red_r, red_g, red_b = rgb.getpixel((90, 120))
     amb_r, amb_g, amb_b = rgb.getpixel((180, 120))

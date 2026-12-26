@@ -113,6 +113,9 @@ def _build_palette(key_frames, color_budget):
     if not has_cover:
         paper = [(212, 231, 252), (227, 228, 252), (221, 242, 241),
                  (250, 238, 226), (237, 243, 251), (250, 251, 254)]
+        if color_budget >= 192:
+            paper.extend([(223, 236, 252), (230, 242, 246), (244, 246, 252),
+                          (215, 236, 240), (243, 240, 239), (203, 215, 240)])
         palette = paper + [color for color in palette if min(color) < 200]
     pal = Image.new("P", (1, 1))
     flat = [v for c in palette[:color_budget] for v in c]
