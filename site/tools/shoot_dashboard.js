@@ -641,7 +641,10 @@ function gifCoverHTML(dashboard) {
         await gp.screenshot({ path: bottomPath, animations: 'disabled' });
         captures.push({ tab: TABS[i], frames: offsets.length, top: 0, offsets, bottom });
       }
-      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: false }, null, 2));
+      const theme = await gp.evaluate(() => ({
+        accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+      }));
+      fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, theme, captures, hasCover: false }, null, 2));
       await gifCtx.close();
       const totalFrames = captures.reduce((s, c) => s + c.frames, 0);
       console.log(`✓ win-rate card + social card; ${totalFrames} smooth 16:9 gif frames across ${TABS.length} tabs → ${FRAME_DIR}`);

@@ -413,3 +413,30 @@ def test_p2_polish_pack_contracts():
 def test_g7_continuous_canvas():
     assert "G-7 同色通透光影" in SPEC
     assert "--paper-surface" not in CSS
+
+
+def test_font_weight_scale_and_topbar_single_separator():
+    """Font weights stay within {400, 500, 600, 700} (no 650/760 or UA bolder->900);
+    topbar uses 1px --border-subtle bottom hairline only with --shadow-topbar retired."""
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    assert "b, strong{font-weight:700;}" in css_nc
+    allowed_weights = {"400", "500", "600", "700", "inherit"}
+    off_fw = [
+        val for val in re.findall(r"(?<![-\w])font-weight\s*:\s*([^;}\s]+)", css_nc)
+        if val not in allowed_weights
+    ]
+    assert off_fw == [], f"off-scale font-weight declarations: {off_fw}"
+    off_short = [
+        val for val in re.findall(r"(?<![-\w])font\s*:\s*(\d{3})\b", css_nc)
+        if val not in allowed_weights
+    ]
+    assert off_short == [], f"off-scale font shorthand weights: {off_short}"
+
+    assert "--shadow-topbar" not in css_nc
+    topbar = css_nc.split(".topbar {", 1)[1].split("}", 1)[0]
+    assert "border-bottom: 1px solid var(--border-subtle)" in topbar
+    assert "box-shadow: none" in topbar
+    body_topbar = css_nc.split("body .topbar {", 1)[1].split("}", 1)[0]
+    assert "border-bottom-color: var(--border-subtle)" in body_topbar
+    assert "box-shadow: none" in body_topbar
+    assert "顶栏（`.topbar`）仅用单条 1px `--border-subtle` 底发丝线分隔正文并固定 `box-shadow: none`" in SPEC

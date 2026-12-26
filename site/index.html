@@ -154,7 +154,7 @@ layout: null
      Signals/Plan have no ECharts needs (Overview's spark is inline SVG in the render
      bundle; its only former canvas chart moved to Reflect), so phones landing on
      Overview never download this bundle. -->
-<style>html,body{background:#0B0F15;color:#F4F8FF}@media(prefers-color-scheme:light){html,body{background:#F5F6F8;color:#111B27}}</style>
+<style>html,body{margin:0;background:#0B0F15;color:#F4F8FF}@media(prefers-color-scheme:light){html,body{background:#F5F6F8;color:#111B27}}</style>
 <link rel="stylesheet" href="assets/css/dashboard.css">
 <!-- First-paint data race: launch overview.json right after the stylesheet tag
      so it downloads in parallel with deferred JS without starving CSS. -->

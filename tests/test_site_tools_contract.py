@@ -243,6 +243,85 @@ def test_the_assembler_preserves_semantic_red_and_amber_on_light_canvas(tmp_path
     assert grn_g - max(grn_r, grn_b) >= 40, f"emerald collapsed to {(grn_r, grn_g, grn_b)}"
 
 
+def test_the_assembler_builds_the_real_186_frame_walkthrough_and_theme_seam(tmp_path):
+    """Exercise the real 21-frames-per-tab capture-manifest path (6 * 31 = 186 frames)
+    and verify seam color comes from theme accent rather than a hardcoded RGB literal."""
+    assert "(20, 104, 199)" not in ASSEMBLER_SRC, (
+        "assemble_dashboard_gif.py must derive the reveal seam color from theme --accent")
+    Image = pytest.importorskip("PIL.Image", reason="Pillow is the assembler's only dep")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+
+    frames = tmp_path / "frames-186"
+    frames.mkdir()
+    tabs = len(_tabs_in_shoot())
+    buttons = [{"left": 100 + tab * 100, "top": 20,
+                "right": 180 + tab * 100, "bottom": 60}
+               for tab in range(tabs)]
+    # Exact 21-frame eased scroll schedule from shoot_dashboard.js for travel=136.
+    offsets = [0]
+    while offsets[-1] < 136:
+        y = offsets[-1]
+        offsets.append(y + (4 if y < 12 or 136 - y <= 12 else 8))
+    assert len(offsets) == 21
+    assert all(b - a in (4, 8) for a, b in zip(offsets, offsets[1:]))
+
+    captures = [
+        {"tab": name, "frames": len(offsets), "top": 0, "offsets": offsets, "bottom": 240}
+        for name in _tabs_in_shoot()
+    ]
+    custom_accent = "#C83250"  # (200, 50, 80) — distinct from default blue
+    (frames / "capture-manifest.json").write_text(json.dumps({
+        "chrome": {"width": 1280, "height": 80, "buttons": buttons},
+        "theme": {"accent": custom_accent},
+        "captures": captures,
+        "hasCover": False,
+    }))
+    for tab in range(tabs):
+        base_bg = (232 + tab * 2, 238, 245 - tab * 2)
+        for index, offset in enumerate(offsets):
+            image = Image.new("RGB", (1280, 720), base_bg)
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((0, 0, 1279, 79), fill=(245, 246, 248))
+            draw.rectangle(tuple(buttons[tab].values()), fill=(20, 104, 199))
+            # Moving content strip at `offset` guarantees Pillow cannot coalesce frames.
+            band_y = 260 - offset
+            draw.rectangle((120, band_y, 1160, band_y + 44), fill=(40 + tab * 25, 90, 150))
+            image.save(frames / f"f{tab}_{index}.png")
+
+    out = tmp_path / "dashboard-186.gif"
+    done = subprocess.run(
+        [sys.executable, str(ASSEMBLER)],
+        env={**os.environ, "FRAME_DIR": str(frames), "GIF_OUT": str(out)},
+        capture_output=True, text=True, timeout=300,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "verified 186 frames in 16300 ms" in done.stdout, done.stdout
+
+    built = Image.open(out)
+    assert built.size == (960, 540)
+    assert built.n_frames == tabs * 31 == 186
+    expected_durations = []
+    for tab in range(tabs):
+        top = 1350 if tab == tabs - 1 else 950
+        expected_durations.extend([top, *([50] * 19), 350, *([40] * 10)])
+    assert len(expected_durations) == 186
+    actual_durations = []
+    for idx in range(built.n_frames):
+        built.seek(idx)
+        actual_durations.append(built.info["duration"])
+    assert actual_durations == expected_durations
+
+    # Frame 25 is tween k=5 of tab 0 -> tab 1 (t = 5/11, edge = round(960 * t^2 * (3 - 2t)) = 415).
+    built.seek(25)
+    t = 5 / 11
+    edge = round(960 * t * t * (3 - 2 * t))
+    seam_r, seam_g, seam_b = built.convert("RGB").getpixel((edge, 300))
+    assert seam_r > 150 and seam_g < 100 and seam_b < 130, (
+        f"reveal seam pixel at x={edge} did not use manifest theme.accent {custom_accent}: "
+        f"{(seam_r, seam_g, seam_b)}"
+    )
+
+
 def test_the_committed_gif_path_stays_the_default():
     """`GIF_OUT` is a test seam, not a relocation: the cron passes nothing."""
     assert 'os.environ.get("GIF_OUT")' in ASSEMBLER_SRC
