@@ -57,8 +57,8 @@
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
   --page-light: rgba(230, 240, 250, .055);
-  --book-light: rgba(174, 194, 214, .09);
-  --pnl-light: rgba(230, 240, 250, .05);
+  --book-light: rgba(174, 194, 214, .075);
+  --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
   --rail-accent: linear-gradient(180deg, var(--accent), transparent);
   --rail-positive: linear-gradient(180deg, var(--positive), transparent);
