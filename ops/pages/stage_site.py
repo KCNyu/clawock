@@ -253,6 +253,8 @@ def _stamp_core_lastmod(output_dir: Path, source_root: Path) -> None:
         "index.html": _overview_date(source_root) or _git_lastmod_date(source_root, "site/index.html"),
         "briefs.md": latest_brief or _git_lastmod_date(source_root, "site/briefs.md"),
         "faq.md": _git_lastmod_date(source_root, "site/faq.md"),
+        "claude-code-stock-analysis.md": _git_lastmod_date(source_root, "site/claude-code-stock-analysis.md") or _overview_date(source_root),
+        "ai-decision-audit.md": _git_lastmod_date(source_root, "site/ai-decision-audit.md") or _overview_date(source_root),
         "docs/reference/commands.md": _git_lastmod_date(source_root, "docs/reference/commands.md"),
         "docs/operations/research-cadence.md": _git_lastmod_date(source_root, "docs/operations/research-cadence.md"),
     }

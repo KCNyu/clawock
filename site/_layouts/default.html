@@ -50,7 +50,7 @@
   }
 }
 </script>
-{% elsif page.url contains '/docs/' %}
+{% elsif page.url contains '/docs/' or page.url contains 'claude-code-stock-analysis' or page.url contains 'ai-decision-audit' %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -126,6 +126,28 @@
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
     { "@type": "ListItem", "position": 2, "name": "FAQ", "item": "https://kcnyu.github.io/clawock/faq.html" }
+  ]
+}
+</script>
+{% elsif page.url contains 'claude-code-stock-analysis' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "Stock Analysis Skills", "item": "https://kcnyu.github.io/clawock/claude-code-stock-analysis.html" }
+  ]
+}
+</script>
+{% elsif page.url contains 'ai-decision-audit' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "AI Decision Audit Trail", "item": "https://kcnyu.github.io/clawock/ai-decision-audit.html" }
   ]
 }
 </script>
@@ -629,6 +651,8 @@
       <a href="https://github.com/KCNyu/clawock">GitHub</a>
       <a href="{{ '/' | relative_url }}">Dashboard</a>
       <a href="{{ '/briefs.html' | relative_url }}">Briefs</a>
+      <a href="{{ '/claude-code-stock-analysis.html' | relative_url }}">Agent Skills</a>
+      <a href="{{ '/ai-decision-audit.html' | relative_url }}">Decision Audit</a>
       <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
       <a href="{{ '/docs/' | relative_url }}">Docs</a>
       <a href="{{ '/llms.txt' | relative_url }}">Agent docs</a>

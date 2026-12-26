@@ -41,7 +41,7 @@ import sys
 # Files whose change must run the suite. Keep in sync with the push trigger's
 # positive path list in ci.yml — test_ci_trigger_paths.py holds both halves.
 DOC_GLOBS = ["docs/*", "README.md", "README.zh.md", "CHANGELOG.md",
-             "examples/README.md", "site/README.md"]
+             "CODE_OF_CONDUCT.md", "examples/README.md", "site/README.md"]
 
 
 def is_documentation(path: str) -> bool:
@@ -108,6 +108,8 @@ CODE_GLOBS = [
     "site/404.html",
     "site/llms.txt",
     "site/faq.md",
+    "site/claude-code-stock-analysis.md",
+    "site/ai-decision-audit.md",
     "site/robots.txt",
     "site/briefs.md",
     "site/manifest.webmanifest",

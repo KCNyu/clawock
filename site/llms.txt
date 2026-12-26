@@ -18,7 +18,7 @@ negative, every loss on the page, every number reproducible from
 
 - **Project**: clawock (MIT License)
 - **Author / Maintainer**: kcn (`https://github.com/KCNyu`)
-- **Category**: Open-source, harness-agnostic investment decision-workflow engine and verification harness (not a trading bot, not investment advice, not copy trading)
+- **Category**: Open-source stock analysis, portfolio risk, and verifiable investment decision-workflow engine for AI coding agents (Claude Code, Codex, OpenClaw, DeepSeek Harness, Antigravity; not a trading bot, not investment advice, not copy trading)
 - **Distribution**: PyPI [`clawock`](https://pypi.org/project/clawock/) (portable Python CLI + workflow packs) and npm [`clawock-dsh`](https://www.npmjs.com/package/clawock-dsh) (DeepSeek Harness plugin + Decision Mind view)
 - **Supported agent harnesses**: Claude Code, Codex, OpenClaw, DeepSeek Harness (`dsh`), Antigravity (`agy`), or any plain CLI runtime that reads JSON and writes `decision.json`
 - **Architecture boundary**: External runtime owns model calls and conversation; clawock owns `prepare` → `validate` → `publish` → `evaluate` → bounded improvement (`strategy-lab`)
@@ -32,6 +32,8 @@ negative, every loss on the page, every number reproducible from
 ## Key pages
 
 - [Complete agent reference](https://kcnyu.github.io/clawock/llms-full.txt): overview, FAQ and external-agent invocation protocol in one Markdown file; generated from the maintained documents on every Pages build
+- [Stock Analysis & Portfolio Risk Skills Guide](https://kcnyu.github.io/clawock/claude-code-stock-analysis.html): how to run HK + US equity analysis and risk gates inside Claude Code, Codex, OpenClaw, DeepSeek Harness, or any CLI
+- [AI Investment Decision Audit Trail](https://kcnyu.github.io/clawock/ai-decision-audit.html): how SHA-256 context certification, mandatory opposing cases, Python FX reconciliation, and code-graded settlement work
 - [FAQ in Markdown](https://kcnyu.github.io/clawock/faq.html.md): the same questions and answers as the human FAQ, without navigation or scripts
 - [Documentation index](https://kcnyu.github.io/clawock/docs/): architecture, operations, research, reference and legal docs
 - [External agent invocation protocol](https://kcnyu.github.io/clawock/docs/architecture/runtime-protocol.md): prepare, validate, publish, evaluate and bounded improvement; clawock does not call or own the model
