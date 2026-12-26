@@ -310,3 +310,65 @@ def test_explicit_rejection_wins_over_an_approval_for_the_same_hash(tmp_path):
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["rejected"] == 1
     assert not (ws / "memory/.dreams/promotion-approvals.json").exists()
+
+
+def test_same_source_candidates_are_batched_together_and_capped_to_one_approval(tmp_path):
+    store = tmp_path / "store"
+    store.mkdir()
+    text = (candidate("First slogan from day one.", line=4, source="memory/2026-12-20.md")
+            + candidate("Second slogan from day one.", line=11, source="memory/2026-12-20.md")
+            + candidate("Third durable lesson from day one.", line=25, source="memory/2026-12-20.md")
+            + candidate("Fourth lesson from day two.", line=9, source="memory/2026-12-21.md"))
+    ws = workspace(tmp_path, text)
+    entries = {e["key"]: e for e in load_gate().extract(text)[1]}
+    # All 4 pending candidates across 2 sources are eligible in one batch.
+    check = subprocess.run([sys.executable, str(REVIEW), "--workspace", str(ws),
+                            "--store", str(store), "--check"],
+                           capture_output=True, text=True, timeout=60)
+    assert check.returncode == 0, check.stderr
+    assert json.loads(check.stdout) == {"pending": 4, "eligible_sources": 2, "sent": 0}
+
+    # If the model tries to approve two from the same source, validate caps it to one
+    # and the accepted source closes its siblings without marking them unanswered.
+    k1 = "memory:memory/2026-12-20.md:4:4"
+    k2 = "memory:memory/2026-12-20.md:11:11"
+    k3 = "memory:memory/2026-12-20.md:25:25"
+    k4 = "memory:memory/2026-12-21.md:9:9"
+    reply = [
+        {"key": k1, "decision": "reject", "reason": "口号"},
+        {"key": k2, "decision": "approve", "conclusion": "先核实原始来源再下结论",
+         "scope": "engineering", "salience": "normal", "reason": "可复用"},
+        {"key": k3, "decision": "approve", "conclusion": "同文件另一条候选不应重复晋升",
+         "scope": "engineering", "salience": "normal", "reason": "同源第二条"},
+        {"key": k4, "decision": "reject", "reason": "已覆盖"},
+    ]
+    result = run_review(ws, store, reply)
+    assert result.returncode == 0, result.stderr
+    summary = json.loads(result.stdout)
+    assert summary["sent"] == 4
+    assert summary["approved"] == 1
+    assert summary["rejected"] == 2
+    assert summary["unanswered"] == 0
+    approvals = json.loads((ws / "memory/.dreams/promotion-approvals.json").read_text())
+    assert list(approvals) == [k2]
+    assert approvals[k2]["sha256"] == entries[k2]["sha256"]
+
+
+def test_round_robin_ordering_across_sources_respects_limit(tmp_path):
+    store = tmp_path / "store"
+    store.mkdir()
+    text = (candidate("Source A line 11.", line=11, source="memory/2026-12-20.md")
+            + candidate("Source A line 4.", line=4, source="memory/2026-12-20.md")
+            + candidate("Source B line 9.", line=9, source="memory/2026-12-21.md"))
+    ws = workspace(tmp_path, text)
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("review_rr_test", REVIEW)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    pending, _ = module.load_candidates(ws, store)
+    # Numeric line sort puts 4:4 before 11:11, and round-robin picks 1st from A, 1st from B, then 2nd from A.
+    assert [e["key"] for e in pending] == [
+        "memory:memory/2026-12-20.md:4:4",
+        "memory:memory/2026-12-21.md:9:9",
+        "memory:memory/2026-12-20.md:11:11",
+    ]

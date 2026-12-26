@@ -69,8 +69,8 @@ if [ -r "$MEMORY_KIT/scripts/intake.py" ]; then
       echo "$(date -Is) dreaming-review: direct-chat capture failed for $day" >&2
     fi
   done
-  if ! timeout 600 python3 "$MEMORY_KIT/scripts/intake.py" --store "$STORE" \
-      --repo "$WS" run --limit 20; then
+  if ! timeout 900 python3 "$MEMORY_KIT/scripts/intake.py" --store "$STORE" \
+      --repo "$WS" run --limit "${MEMORY_INTAKE_LIMIT:-40}"; then
     echo "$(date -Is) dreaming-review: memory intake failed; raw items stay queued"
     failures=$((failures + 1))
   fi
