@@ -254,3 +254,37 @@ def test_weekly_token_menu_excludes_unrenderable_raw_fields():
     assert '[[/ctx/decision_episodes/0/plan_date]]' in menu
     for root in evidence:
         assert f'[[/ctx/{root}|ack]]' in menu
+
+
+@pytest.mark.parametrize("failure", [RuntimeError("timeout"), LLMOutputError("bad numbers")])
+def test_verified_digest_on_exhausted_synthesis(tmp_path, monkeypatch, failure):
+    from clawock.publish.artifacts import validate_weekly_review
+
+    points = [{'date': '2026-12-14', 'total_nav_usd': 100},
+              {'date': '2026-12-18', 'total_nav_usd': 90}]
+    bundle = {
+        'week': '2026-W51', 'window': '2026-12-13 -> 2026-12-20',
+        'bundle_evidence': {'nav_points': points, 'nav_change': weekly.week_nav_change(points),
+                            'plan_days': 1, 'plan_decisions': 1, 'decision_episodes': 1},
+        'decision_episodes': [{'plan_date': '2026-12-14', 'ticker': 'TEST',
+                               'decision_id': 'dec-demo', 'execution': {'status': 'not_followed'}}],
+        'current_risk': {'as_of': '2026-12-24', 'combined': {'vol_30d_annualized': .4, 'max_dd_30d': -.1},
+                         'correlation': {'effective_bets': 2}, 'leveraged_exposure': {'combined_avg': 1.3}},
+        'decision_metrics': {}, 'plans': [], 'snapshots': [], 'input_warnings': [],
+    }
+
+    def reject(*args, **kwargs):
+        raise failure
+
+    monkeypatch.setenv("CLAWOCK_WORKSPACE", str(tmp_path))
+    monkeypatch.setattr(weekly, 'aggregate_week', lambda day: bundle)
+    monkeypatch.setattr(weekly, 'generate_review', reject)
+    weekly.main(['--as-of', '2026-12-20'])
+    path = tmp_path / 'memory/weekly/2026-W51.md'
+    validate_weekly_review(path)
+    body = path.read_text()
+    assert '-10 USD' in body and '未按计划执行' in body and '2026-12-24' in body
+    assert '[[' not in body and str(failure) not in body
+    del bundle['current_risk']['combined']['max_dd_30d']
+    with pytest.raises(LLMOutputError):
+        weekly.verified_digest(bundle)
