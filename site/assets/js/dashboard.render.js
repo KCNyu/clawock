@@ -448,7 +448,7 @@
       if (is20dLow(r)) return "20日低";
       if (is20dHigh(r)) return "20日高";
       if (isInvalid(r)) return "失效";
-      if (r.label === "day 低点") return "日低";
+      if (r.label === "day 低点") return "当日低";
       if (r.label === "float loss") return "浮亏";
       if (r.label === "preposition entry") return "入场";
       return r.label;
@@ -480,39 +480,41 @@
     const hoisted = focusEntries.slice(0, 2);
     hoisted.forEach(e => planContextTickers.add(e.upper));
 
-    const buildLevelSpecs = items => {
-      const low20 = items.find(is20dLow);
-      const high20 = items.find(is20dHigh);
-      const parts = [];
-      const used = new Set();
-      items.forEach(r => {
-        if (used.has(r)) return;
-        if (low20 && high20 && (r === low20 || r === high20)) {
-          parts.push(`20日 ${fmtVal(low20, low20.val)}–${fmtVal(high20, high20.val)}`);
-          used.add(low20);
-          used.add(high20);
-        } else {
-          parts.push(`${shortLbl(r)} ${fmtVal(r, r.val)}`);
-          used.add(r);
-        }
-      });
-      return parts;
-    };
+    const buildLevelSpecs = items => items.map(r => {
+      const distHtml = r.cur != null
+        ? (() => {
+          const d = fmtDist(r);
+          return ` <span class="wl-dist ${d.cls}">(${escapeHtml(d.txt)})</span>`;
+        })()
+        : "";
+      return {
+        isPct: Boolean(r.isPct),
+        html: `${escapeHtml(shortLbl(r))} ${escapeHtml(fmtVal(r, r.val))}${distHtml}`,
+      };
+    });
+
+    const joinLevelSpecs = specs => specs.map((s, i) => {
+      if (i === 0) return s.html;
+      const sep = specs[i - 1].isPct !== s.isPct ? " / " : " · ";
+      return `${sep}${s.html}`;
+    }).join("");
 
     if (ctxBar) {
       if (hoisted.length) {
         const metaParts = [];
-        if (planId) metaParts.push(planId);
+        const cleanPlanId = planId ? String(planId).replace(/-plan$/i, "") : "";
+        if (cleanPlanId && cleanPlanId !== date) {
+          const shortPlanId = /^\d{4}-\d{2}-\d{2}$/.test(cleanPlanId) ? `计划 ${cleanPlanId.slice(5)}` : cleanPlanId;
+          metaParts.push(shortPlanId);
+        }
         if (decisionsCount != null) metaParts.push(`${decisionsCount} 条决策`);
         const ctxRows = hoisted.map(({ who, items }) => {
           const lead = items[0];
-          const d = fmtDist(lead);
           const curTxt = lead.cur != null ? `<span class="plan-ctx-kv">现 <b>${escapeHtml(fmtVal(lead, lead.cur))}</b></span>` : "";
-          const specs = buildLevelSpecs(items).map(s => `<span class="plan-ctx-kv">${escapeHtml(s)}</span>`).join("");
+          const specs = buildLevelSpecs(items).map(s => `<span class="plan-ctx-kv">${s.html}</span>`).join("");
           return `<div class="plan-ctx-row">`
             + `<span class="plan-ctx-tk">${escapeHtml(who)}</span>`
             + curTxt + specs
-            + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span>`
             + `</div>`;
         }).join("");
         ctxBar.innerHTML = `<div class="plan-ctx-head"><span>计划上下文</span>`
@@ -541,12 +543,10 @@
           + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span></div>`);
       } else {
         const lead = items[0];
-        const d = fmtDist(lead);
-        const specs = buildLevelSpecs(items).join(" · ");
+        const specsHtml = joinLevelSpecs(buildLevelSpecs(items));
         const curHtml = lead.cur != null ? `<span class="wl-cur">现 ${escapeHtml(fmtVal(lead, lead.cur))}</span>` : `<span class="wl-cur"></span>`;
         mainRows.push(`<div class="wl-row wl-merged"><span class="wl-who">${escapeHtml(who)}</span>`
-          + `<span class="wl-target-mix">${escapeHtml(specs)}</span>${curHtml}`
-          + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span></div>`);
+          + `<span class="wl-target-mix">${specsHtml}</span>${curHtml}</div>`);
       }
     }
 
@@ -3443,7 +3443,7 @@
       const tk = String(c.ticker || "").trim();
       const inCtx = tk && planContextTickers.has(tk.toUpperCase());
       const tkHtml = inCtx
-        ? `<span class="plan-ctx-ref" data-ref-ticker="${escapeHtml(tk)}" title="${escapeHtml(tk)}" aria-label="引用计划上下文：${escapeHtml(tk)}">↑ 引用计划上下文</span>`
+        ? `${escLLM(c.ticker)} <span class="plan-ctx-ref">见计划上下文</span>`
         : escLLM(c.ticker);
       return `
       <div class="bear-case">
