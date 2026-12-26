@@ -8,7 +8,6 @@
   --folio-rule: #687789;
   --paper-ink: #F4F8FF;
   --paper-caption: #B9CBE0;
-  --paper-surface: #181C21;
   --surface-0: #0D1624;
   --surface-1: #131C2B;
   --surface-2: #172233;
@@ -57,8 +56,9 @@
   --elev-sheen: rgba(156, 210, 255, .06);
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
-  --overview-light: rgba(185, 208, 231, .035);
-  --pnl-light: rgba(185, 208, 231, .075);
+  --page-light: rgba(230, 240, 250, .055);
+  --book-light: rgba(174, 194, 214, .075);
+  --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
   --rail-accent: linear-gradient(180deg, var(--accent), transparent);
   --rail-positive: linear-gradient(180deg, var(--positive), transparent);
@@ -240,7 +240,6 @@
     --folio-rule: #7A8695;
     --paper-ink: #171D26;
     --paper-caption: #38485B;
-    --paper-surface: #E8EBEF;
     --shadow-float: 0 18px 40px -28px rgba(15, 35, 60, .35);
     --surface-0: #F6F9FE;
     --surface-1: #FAFCFF;
@@ -285,7 +284,8 @@
     --elev-sheen: rgba(255, 255, 255, .78);
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
-    --overview-light: rgba(255, 255, 255, .48);
+    --page-light: rgba(255, 255, 255, .52);
+    --book-light: rgba(255, 255, 255, .46);
     --pnl-light: rgba(255, 255, 255, .72);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
@@ -4967,33 +4967,13 @@ html.dashboard:root { --bg: #0B0F15; }
   --text: var(--text-primary);
   color: var(--text);
 }
-/* G-7 carrying surfaces: 1-2 neutral tonal planes per view (delta-L >= 3%,
-   chroma <= 10) paired with a single 1px hairline and zero shadow/gradient. */
-.dashboard #panel-hero .hero-today,
-.dashboard #panel-drill #book-table tbody,
-.dashboard #panel-risk #guardrail-list,
-.dashboard #panel-market #signal-matrix tbody,
-.dashboard #panel-plan #watch-levels-list,
-.dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {
-  background-color: var(--paper-surface);
-  background-image: none;
-  border-top: 1px solid var(--border-subtle);
-  box-shadow: none;
-}
-.dashboard #panel-risk #guardrail-list,
-.dashboard #panel-plan #watch-levels-list {
-  padding: var(--space-3);
-}
-.dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {
-  padding: var(--space-3) var(--space-4);
-}
 .dashboard .overview-command > .hero-deck::after,
 .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
   content: "";
   position: absolute;
   inset: 0 var(--card-inset) auto;
   height: 1px;
-  background: var(--folio-rule);
+  background: linear-gradient(100deg, transparent, var(--folio-rule) var(--light-x), transparent);
   pointer-events: none;
 }
 @media (min-width: 1024px) {
@@ -5009,14 +4989,19 @@ html.dashboard:root { --bg: #0B0F15; }
     color: var(--text-primary);
   }
 }
-/* R-20. A single falloff on Overview, with a smaller pool under the reading. */
+/* R-20. One continuous sheet, with the books.svg glint on the opening rule. */
 html.dashboard > body {
-  background-image: none;
+  --light-x: 18%;
+  background-image:
+    radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
+    linear-gradient(142deg, var(--page-light), transparent 550px);
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
-html.dashboard > body:where(:has(#panel-hero.active)) {
-  background-image: linear-gradient(166deg, var(--overview-light), transparent 420px);
-}
+html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
+html.dashboard > body:where(:has(#panel-risk.active)) { --light-x: 72%; }
+html.dashboard > body:where(:has(#panel-market.active)) { --light-x: 56%; }
+html.dashboard > body:where(:has(#panel-plan.active)) { --light-x: 28%; }
+html.dashboard > body:where(:has(#panel-reflect.active)) { --light-x: 82%; }
 .dashboard .hero-deck-pnl {
   position: relative;
   isolation: isolate;
@@ -5038,6 +5023,10 @@ html.dashboard > body:where(:has(#panel-hero.active)) {
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
   html.dashboard > body { background-image: none; }
+  .dashboard .overview-command > .hero-deck::after,
+  .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
+    background: var(--folio-rule);
+  }
   .dashboard .hero-deck-pnl::before { content: none; }
 }
 body.dashboard > main,
