@@ -295,6 +295,11 @@ def test_required_validate_context_enforces_workbench_geometry(workbench):
 
 
 
-def test_dashboard_daily_sessions_spec_selects_ui_lane():
-    result = push_scope.classify(["tests/dashboard_daily_sessions.spec.js"])
+@pytest.mark.parametrize("path", [
+    "tests/dashboard_daily_sessions.spec.js",
+    "tests/dashboard_engines.cjs",
+    "tests/dashboard_effects.json",
+])
+def test_dashboard_contract_selects_ui_lane(path):
+    result = push_scope.classify([path])
     assert result["ui"] and result["code"]

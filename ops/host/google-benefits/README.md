@@ -37,7 +37,8 @@ Use HKT host time. Run `python3 offsite_backup.py backup` locally first.
 With `--execute`, one flock protects archive creation and the GCS upload.
 A private temporary directory holds one archive and metadata pair per Hong
 Kong date. Lock files, nested links, credential and key filenames are
-excluded. Repeat runs replace the same daily names in GCS and verify object
+excluded. Missing targets, directory traversal errors and conflicting archive
+names stop the backup before upload, preserving the previous copy. Repeat runs replace the same daily names in GCS and verify object
 size and MD5. Check the GCS destination receipt and digests in
 `~/.local/state/clawock/gcs-backup/history.jsonl`. A GCS failure returns
 exit code 2 and triggers an alert with `--notify-on-failure`.

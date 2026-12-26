@@ -859,7 +859,7 @@ jobs:
   validate:
     # Required context: neither failed/skipped dependencies nor a missing shard
     # may turn the aggregate green. Floors apply to combined coverage only.
-    needs: [scope, checks, unit-tests, behavior-evals, browser-tests, workbench-overlap]
+    needs: [scope, checks, unit-tests, behavior-evals, browser-tests, dashboard-engines, workbench-overlap]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -875,6 +875,7 @@ jobs:
           EVALS: ${{ needs.behavior-evals.result }}
           UI: ${{ needs.scope.outputs.ui }}
           BROWSER: ${{ needs.browser-tests.result }}
+          ENGINES: ${{ needs.dashboard-engines.result }}
           DSPLUGIN: ${{ needs.scope.outputs.dsplugin }}
           WORKBENCH: ${{ needs.workbench-overlap.result }}
         run: |
@@ -884,7 +885,10 @@ jobs:
             test "$UNIT" = success
             test "$EVALS" = success
           fi
-          if [ "$UI" = true ]; then test "$BROWSER" = success; fi
+          if [ "$UI" = true ]; then
+            test "$BROWSER" = success
+            test "$ENGINES" = success
+          fi
           if [ "$DSPLUGIN" = true ]; then test "$WORKBENCH" = success; fi
       - uses: actions/checkout@v7
         if: needs.scope.outputs.code == 'true'

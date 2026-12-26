@@ -44,9 +44,10 @@ def test_combined_gate_requires_every_shard_and_original_floors():
     assert jobs['unit-tests']['strategy']['matrix']['shard'] == [0, 1, 2, 3]
     assert jobs['unit-tests']['strategy']['fail-fast'] is False
     gate = jobs['validate']
-    assert set(gate['needs']) == {'scope', 'checks', 'unit-tests', 'behavior-evals', 'browser-tests', 'workbench-overlap'}
+    assert set(gate['needs']) == {'scope', 'checks', 'unit-tests', 'behavior-evals', 'browser-tests', 'dashboard-engines', 'workbench-overlap'}
     steps = {s.get('name'): s for s in gate['steps']}
     assert 'test "$UNIT" = success' in steps['Require all selected lanes']['run']
+    assert steps['Require all selected lanes']['env']['ENGINES'] == '${{ needs.dashboard-engines.result }}'
     combine = steps['Coverage floors']['run']
     assert '-eq 4' in combine
     assert 'coverage combine' in combine
@@ -93,14 +94,21 @@ def test_file_fixtures_are_not_duplicated_between_shards_or_workers():
     assert '--dist loadfile' in step['run']
 
 
-@pytest.mark.parametrize('browser,ok', [('success', True), ('failure', False), ('skipped', False)])
-def test_required_gate_requires_selected_browser_shards(browser, ok):
+@pytest.mark.parametrize('browser,engines,ok', [
+    ('success', 'success', True),
+    ('failure', 'success', False),
+    ('skipped', 'success', False),
+    ('success', 'failure', False),
+    ('success', 'skipped', False),
+    ('success', 'cancelled', False),
+])
+def test_required_gate_requires_selected_browser_shards(browser, engines, ok):
     jobs = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())['jobs']
     assert jobs['browser-tests']['strategy']['matrix']['shard'] == [0, 1, 2, 3]
     script = jobs['validate']['steps'][0]['run']
     result = subprocess.run(['bash', '-e', '-c', script], env=dict(
         os.environ, SCOPE='success', CHECKS='success', CODE='true', UNIT='success', EVALS='success',
-        UI='true', BROWSER=browser))
+        UI='true', BROWSER=browser, ENGINES=engines))
     assert (result.returncode == 0) == ok
 
 
