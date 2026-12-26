@@ -7445,7 +7445,33 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   {
     const nCtx = await browser.newContext({ viewport: { width: 160, height: 844 } });
     const nPage = await nCtx.newPage();
-    await stubLiveOrigin(nPage);
+    await stubLiveOrigin(nPage, {
+      patch: (name, json) => {
+        if (name === "dashboard.json") {
+          json.recent_plans = [{
+            date: "2026-11-30",
+            file: "2026-11-30-plan.json",
+            plan: {
+              date: "2026-11-30",
+              decisions_count: 13,
+              watch_levels: {
+                "00100_oversold_reclaim_trigger_hkd": 110.1,
+                "00100_20d_low_hkd": 86.8,
+                "00100_preposition_invalidation_hkd": 58.7053,
+                "07226_day_low_hkd": 1.73,
+                "03033_20d_low_hkd": 3.3,
+                "spcX_20d_low_usd": 112.93,
+                "spcX_20d_high_usd": 147.6,
+                "hk_leg_float_loss_pct": -64.28,
+                "hk_leg_force_derisk_hkd": -90000,
+              },
+            },
+          }];
+          return json;
+        }
+        return null;
+      },
+    });
     await nPage.goto(base, { waitUntil: "networkidle" });
     await waitForData(nPage);
     await nPage.evaluate(() => document.querySelector('[role="tab"][data-tab="plan"]')?.click());
