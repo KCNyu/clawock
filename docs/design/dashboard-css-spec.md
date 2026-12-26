@@ -36,7 +36,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-20 | 画布唯一 | `--bg`（深 `#060B14`、浅 `#EDF3FB`） | `body` | 在 body 上再叠半透明色块 | 评审 |
+| R-20 | 唯一画布以 `--bg`（深 `#060B14`、浅 `#EDF3FB`）兜底。Dashboard 六页共享一层静态首屏背景，斜向明带、蓝/靛/薄荷/暖四处径向环境光与顶部点阵，底部渐隐至原色。环境色不编码市场或状态，浅色正文加强墨色，菜单保持原色 | `html.dashboard > body`，高度 720–1120px，不随内容拉伸；降低透明度、增强对比、强制色及打印回退纯底 | Dashboard 六页 | 在内容块叠光、动态光晕、固定滤镜、按状态改变环境光 | dashboard_engines.cjs 实测合成底与正文对比度 |
 | R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 全部浮层（`.site-menu-panel` / `.cw-popover` / `.cw-spark-tip` / `.native-equity-tooltip` / `.risk-dd-tooltip` / `.cw-cmdk` / `.cw-toast`）对齐顶栏站点菜单范本 `--glass-topbar` + 右上角 `--glass-lens` 渐隐高光 + `blur(10px) saturate(140%)` + `1px --border-strong`；③ 侧边抽屉 `.cw-drawer` `--glass-float` + `blur(10px) saturate(135%)` + `1px --border-strong` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
@@ -59,7 +59,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-40 | 字阶固定 7 级且每级唯一 | `--fs-display` clamp(38px,3.2vw,56px) / `--fs-xxl` 24px / `--fs-xl` 21px / `--fs-lg` 17px / `--fs-md` 14px / `--fs-sm` 13px / `--fs-xs` 12px | 全部 | 同 token 指向两个概念；出现第 8 级 | EXIST `test_every_font_size_is_a_step_of_the_type_scale` + GATE(C-16) |
+| R-40 | 字阶固定 7 级且每级唯一 | `--fs-display` clamp(38px,3.2vw,56px)（≤369px 的 Overview 总盈亏用 clamp(24px,20vw - 36px,38px) 避让站点菜单） / `--fs-xxl` 24px / `--fs-xl` 21px / `--fs-lg` 17px / `--fs-md` 14px / `--fs-sm` 13px / `--fs-xs` 12px | 全部 | 同 token 指向两个概念；出现第 8 级 | EXIST `test_every_font_size_is_a_step_of_the_type_scale` + GATE(C-16) |
 | R-41 | `--fs-micro` 废弃，全部并入 `--fs-xs` | 现 81 处使用 | 全部 | 新增 `--fs-micro` 用法 | GATE(C-17) |
 | R-42 | 禁止裸 px 字号与 em 相对字号 | 只用 `--fs-*` | 全部 | `.94em`（现存 `.overview-status .sb-n`）、`13.5px` 等 | GATE(C-18) |
 | R-43 | 中文不进等宽 | `--mono` 只用于纯 ASCII（ticker、日期、纯数字列）；含中文的行用 `--font` + tabular-nums | 全部 | `--mono` + 中文 | GATE(C-19) |

@@ -7,7 +7,7 @@ const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
   require("./dashboard_tab_runtime.spec.js");
 
 const effects = require("./dashboard_effects.json");
-const sizes = [[375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
+const sizes = [[320, 720], [375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 const out = "dashboard-engines";
 const results = {};
 const failures = [];
@@ -567,6 +567,61 @@ async function holdings(page, key, width, verify) {
   }
 }
 
+// Sample the browser's composite, including the dot texture. Keep layout intact
+// and run after the last tab so the probe cannot affect timing or captures.
+async function checkCanvas(page, key, colorScheme) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const mask = await page.addStyleTag({ content: "body > * { opacity: 0 !important; }" });
+  const png = await page.screenshot({ animations: "disabled" });
+  await mask.evaluate(el => el.remove());
+  const ratios = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + data;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    function luminance(rgb) {
+      const [r, g, b] = rgb.map(c => c / 255).map(c =>
+        c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+      return .2126 * r + .7152 * g + .0722 * b;
+    }
+    let low = 1, high = 0;
+    for (let y = 94; y < image.height; y += 7) {
+      for (let x = 4; x < image.width - 16; x += 7) {
+        const i = 4 * (y * image.width + x);
+        const l = luminance([pixels[i], pixels[i + 1], pixels[i + 2]]);
+        low = Math.min(low, l);
+        high = Math.max(high, l);
+      }
+    }
+    const probe = document.createElement("span");
+    document.querySelector("main").append(probe);
+    const report = {};
+    for (const token of ["text-primary", "text-secondary", "text-tertiary", "accent",
+      "positive", "negative", "warning", "neutral"]) {
+      probe.style.color = "var(--" + token + ")";
+      const ink = luminance(getComputedStyle(probe).color.match(/[\d.]+/g).map(Number));
+      report[token] = Math.max(1, (ink + .05) / (high + .05), (low + .05) / (ink + .05));
+    }
+    probe.remove();
+    return report;
+  }, png.toString("base64"));
+  results[key + "-hero"].canvasContrast = ratios;
+  assert(Math.min(...Object.values(ratios)) >= (colorScheme === "light" ? 5.14 : 4.5),
+    key + JSON.stringify(ratios));
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-reduced-transparency", value: "reduce" },
+    { name: "prefers-color-scheme", value: colorScheme },
+  ] });
+  assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.body).backgroundImage,
+    getComputedStyle(document.body, "::before").content]), ["none", "none"]);
+}
+
 async function capture(browser, base, width, height, colorScheme, phase) {
   const page = await browser.newPage({ viewport: { width, height }, colorScheme,
     hasTouch: width < 1024, reducedMotion: "reduce" });
@@ -993,6 +1048,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       failures.push([key, tab, error.message, metrics]);
     }
   }
+  if (phase === "after" && browser.browserType() === chromium) await checkCanvas(page, key, colorScheme);
   await page.close();
 }
 
