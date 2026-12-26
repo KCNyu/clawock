@@ -29,38 +29,92 @@ OUT = os.environ.get("GIF_OUT") or os.path.join(ROOT, "site", "assets", "dashboa
 TAB_COUNT = 6
 
 OW = 960
-COLORS = 128
-TWEENS = 4
+COLORS = 256
+TWEENS = 3
 HOLD_COVER_MS = 2200
 HOLD_TOP_MS = 1250
 HOLD_TOP_REFLECT_MS = 1650
 HOLD_BOTTOM_MS = 700
-VSCROLL_MS = 120
-SLIDE_MS = 55
+VSCROLL_MS = 160
+SLIDE_MS = 60
 MIN_GIF_BYTES = 300_000
 MAX_GIF_BYTES = 1_750_000
 
-SEED_GLOBS = [
-    os.path.join("site", "assets", "css", "dashboard.css"),
-    os.path.join("site", "_layouts", "default.html"),
-    os.path.join("site", "assets", "js", "*.js"),
-]
+
+def _quantize_bucket(pixels, n_colors):
+    """Quantize a list of RGB tuples into at most n_colors representative entries."""
+    if not pixels or n_colors <= 0:
+        return []
+    step = max(1, len(pixels) // 120_000)
+    sampled = pixels[::step]
+    w = min(512, len(sampled))
+    h = max(1, len(sampled) // w)
+    img = Image.new("RGB", (w, h))
+    img.putdata(sampled[:w * h])
+    pal = img.quantize(colors=n_colors, method=Image.MEDIANCUT).getpalette()
+    return list(zip(pal[0::3], pal[1::3], pal[2::3]))[:n_colors]
 
 
-def _ui_seed_colors():
-    """Exact chromatic hex colors the shipped dashboard sources define."""
-    found = set()
-    for pattern in SEED_GLOBS:
-        for path in glob.glob(os.path.join(ROOT, pattern)):
-            try:
-                text = open(path, encoding="utf-8", errors="ignore").read()
-            except OSError:
+def _build_palette(key_frames, color_budget):
+    """Build a hue-stratified global palette from actual rendered key frames.
+
+    A pure MEDIANCUT on light-mode dashboard frames spends most slots on the large
+    ice-blue canvas and drops small-area semantic reds/ambers into neutral grey.
+    Reserving balanced sub-budgets for red, amber, green, and vivid blue pixels
+    actually present in the frames keeps semantic accents vivid while dedicating
+    over half the palette to smooth background gradients and crisp typography.
+    """
+    stack = Image.new("RGB", (OW, VH * len(key_frames)))
+    for idx, frame in enumerate(key_frames):
+        stack.paste(frame, (0, VH * idx))
+
+    red_px, amber_px, green_px, blue_px = [], [], [], []
+    for frame in key_frames:
+        for r, g, b in frame.getdata():
+            spread = max(r, g, b) - min(r, g, b)
+            if spread < 24:
                 continue
-            for hx in re.findall(r"#[0-9a-fA-F]{6}\b", text):
-                color = tuple(int(hx[i:i + 2], 16) for i in (1, 3, 5))
-                if max(color) - min(color) > 40:
-                    found.add(color)
-    return sorted(found)
+            if r - g > 30 and r > b + 20:
+                red_px.append((r, g, b))
+            elif r >= g > b + 15 and spread >= 28:
+                amber_px.append((r, g, b))
+            elif g > r + 10 and g >= b:
+                green_px.append((r, g, b))
+            elif b > r + 25 and spread > 45:
+                blue_px.append((r, g, b))
+
+    red_n = max(8, int(color_budget * 0.14)) if red_px else 0
+    amber_n = max(6, int(color_budget * 0.10)) if amber_px else 0
+    green_n = max(8, int(color_budget * 0.12)) if green_px else 0
+    blue_n = max(8, int(color_budget * 0.12)) if blue_px else 0
+    base_n = max(24, color_budget - red_n - amber_n - green_n - blue_n)
+
+    base_raw = stack.quantize(colors=base_n, method=Image.MEDIANCUT).getpalette()
+    base_cols = list(zip(base_raw[0::3], base_raw[1::3], base_raw[2::3]))[:base_n]
+    candidates = (
+        _quantize_bucket(red_px, red_n)
+        + _quantize_bucket(amber_px, amber_n)
+        + _quantize_bucket(green_px, green_n)
+        + _quantize_bucket(blue_px, blue_n)
+        + base_cols
+    )
+    palette, seen = [], set()
+    for color in candidates:
+        if color not in seen:
+            seen.add(color)
+            palette.append(color)
+    if len(palette) < color_budget:
+        extra = stack.quantize(colors=color_budget, method=Image.MEDIANCUT).getpalette()
+        for color in zip(extra[0::3], extra[1::3], extra[2::3]):
+            if color not in seen:
+                seen.add(color)
+                palette.append(color)
+                if len(palette) >= color_budget:
+                    break
+    pal = Image.new("P", (1, 1))
+    flat = [v for c in palette[:color_budget] for v in c]
+    pal.putpalette(flat + [0] * (768 - len(flat)))
+    return pal
 
 
 def _ease(t):
@@ -114,20 +168,23 @@ def _with_nav(frame, nav):
 cover_path = os.path.join(FRAME_DIR, "cover.png")
 has_cover = os.path.isfile(cover_path)
 
-frames, durations = [], []
+frames, durations, is_tween = [], [], []
 if has_cover:
     # 7-frame mode: 1 editorial cover frame + 6 crisp 16:9 tab first-screen frames.
     cover = Image.open(cover_path).convert("RGB").resize((OW, VH), Image.LANCZOS)
     frames.append(cover)
     durations.append(HOLD_COVER_MS)
+    is_tween.append(False)
     for i in range(TAB_COUNT):
         frames.append(_with_nav(tabs[i][0], navs[i]))
         durations.append(HOLD_TOP_REFLECT_MS if i == TAB_COUNT - 1 else HOLD_TOP_MS)
+        is_tween.append(False)
 else:
     for i in range(TAB_COUNT):
         seq, nxt_top = tabs[i], tabs[(i + 1) % TAB_COUNT][0]
         for j, fr in enumerate(seq):
             frames.append(_with_nav(fr, navs[i]))
+            is_tween.append(False)
             if j == 0:
                 durations.append(HOLD_TOP_REFLECT_MS if i == TAB_COUNT - 1 else HOLD_TOP_MS)
             elif j == len(seq) - 1:
@@ -143,29 +200,18 @@ else:
             canvas.paste(nxt_top.crop((0, nav_height, OW, VH)), (OW - off, nav_height))
             canvas.paste(Image.blend(navs[i], navs[(i + 1) % TAB_COUNT], progress), (0, 0))
             frames.append(canvas)
+            is_tween.append(True)
             durations.append(SLIDE_MS)
 
-# One global palette seeded with the dashboard's exact chromatic colors so accents stay vivid.
-# Step down palette size cleanly only if needed to respect the <= 1.8 MB README budget
-# while preserving every smooth scroll and eased horizontal slide frame.
-_stack = Image.new("RGB", (OW, VH * len(frames)))
-for _i, _f in enumerate(frames):
-    _stack.paste(_f, (0, VH * _i))
-_seeds = _ui_seed_colors()
+# One hue-stratified global palette built from the real key frames (excluding
+# transient slide composites) so semantic reds/ambers/greens/blues stay vivid and
+# the light canvas stays smooth without speckle. Step down cleanly only if needed
+# to respect the <= 1.8 MB README budget.
+_key_frames = [f for f, tween in zip(frames, is_tween) if not tween]
 
 
 def _encode(color_budget, dither=Image.Dither.NONE):
-    _fill = _stack.quantize(colors=max(24, color_budget - min(len(_seeds), color_budget // 2)),
-                            method=Image.MEDIANCUT).getpalette()
-    _palette, _seen = [], set()
-    _seed_limit = min(len(_seeds), color_budget // 2)
-    for _c in _seeds[:_seed_limit] + list(zip(_fill[0::3], _fill[1::3], _fill[2::3])):
-        if _c not in _seen:
-            _seen.add(_c)
-            _palette.append(_c)
-    _pal = Image.new("P", (1, 1))
-    _flat = [v for _c in _palette[:color_budget] for v in _c]
-    _pal.putpalette(_flat + [0] * (768 - len(_flat)))
+    _pal = _build_palette(_key_frames, color_budget)
     q = [f.quantize(palette=_pal, dither=dither) for f in frames]
     q[0].save(OUT, save_all=True, append_images=q[1:],
               duration=durations, loop=0, optimize=True, disposal=1)
@@ -173,7 +219,7 @@ def _encode(color_budget, dither=Image.Dither.NONE):
 
 
 q_frames = _encode(COLORS)
-for _fallback_colors in (96, 64, 48):
+for _fallback_colors in (192, 160, 128, 96):
     if os.path.getsize(OUT) <= MAX_GIF_BYTES:
         break
     q_frames = _encode(_fallback_colors)

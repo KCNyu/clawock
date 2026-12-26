@@ -189,6 +189,59 @@ def test_the_assembler_builds_a_seven_frame_16_9_gif_when_cover_exists(tmp_path)
     assert out.stat().st_size <= 1_800_000
 
 
+def test_the_assembler_preserves_semantic_red_and_amber_on_light_canvas(tmp_path):
+    """Small-area semantic reds, ambers, and greens on a dominant light-blue canvas
+    must never collapse to grey when the GIF palette is quantized."""
+    Image = pytest.importorskip("PIL.Image", reason="Pillow is the assembler's only dep")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+
+    frames = tmp_path / "frames"
+    frames.mkdir()
+    tabs = len(_tabs_in_shoot())
+    buttons = [{"left": 100 + tab * 100, "top": 20,
+                "right": 180 + tab * 100, "bottom": 60}
+               for tab in range(tabs)]
+    (frames / "capture-manifest.json").write_text(json.dumps({
+        "chrome": {"width": 1280, "height": 80, "buttons": buttons},
+        "hasCover": False,
+    }))
+    for tab in range(tabs):
+        for index in range(3):
+            # Dominant light ice-blue gradient canvas (>95% of pixels), like the live dashboard.
+            image = Image.new("RGB", (1280, 720), (236, 243, 251))
+            draw = ImageDraw.Draw(image)
+            for band in range(24):
+                shade = (247 - band, 251 - band, 255 - band // 2)
+                draw.rectangle((0, band * 30, 1279, (band + 1) * 30 - 1), fill=shade)
+            draw.rectangle((0, 0, 1279, 79), fill=(244, 248, 253))
+            draw.rectangle(tuple(buttons[tab].values()), fill=(20, 104, 199))
+            # Small semantic accents (~0.4% area each): crimson loss, amber watch, emerald gain.
+            draw.rectangle((80, 140, 160, 180), fill=(190, 41, 69))
+            draw.rectangle((200, 140, 280, 180), fill=(179, 96, 31))
+            draw.rectangle((320, 140, 400, 180), fill=(19, 134, 95))
+            image.save(frames / f"f{tab}_{index}.png")
+
+    out = tmp_path / "dashboard-semantic.gif"
+    done = subprocess.run(
+        [sys.executable, str(ASSEMBLER)],
+        env={**os.environ, "FRAME_DIR": str(frames), "GIF_OUT": str(out)},
+        capture_output=True, text=True, timeout=300,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert out.stat().st_size <= 1_750_000
+
+    built = Image.open(out)
+    built.seek(0)
+    rgb = built.convert("RGB")
+    # Sample interior of each scaled 0.75x swatch: (60..120, 105..135) -> center (90, 120) etc.
+    red_r, red_g, red_b = rgb.getpixel((90, 120))
+    amb_r, amb_g, amb_b = rgb.getpixel((180, 120))
+    grn_r, grn_g, grn_b = rgb.getpixel((270, 120))
+    assert red_r - max(red_g, red_b) >= 90, f"crimson collapsed to {(red_r, red_g, red_b)}"
+    assert amb_r > amb_g > amb_b + 40, f"amber collapsed to {(amb_r, amb_g, amb_b)}"
+    assert grn_g - max(grn_r, grn_b) >= 40, f"emerald collapsed to {(grn_r, grn_g, grn_b)}"
+
+
 def test_the_committed_gif_path_stays_the_default():
     """`GIF_OUT` is a test seam, not a relocation: the cron passes nothing."""
     assert 'os.environ.get("GIF_OUT")' in ASSEMBLER_SRC

@@ -574,12 +574,23 @@ function gifCoverHTML(dashboard) {
       await gp.evaluate(() => document.fonts.ready);
       const chrome = await gp.evaluate((tabs) => {
         const header = document.querySelector('.topbar').getBoundingClientRect();
+        const tabsEl = document.querySelector('.topbar .tabs');
+        const tabsBottom = tabsEl ? tabsEl.getBoundingClientRect().bottom : 0;
+        const headerBottom = Math.ceil(header.bottom);
         return {
           width: innerWidth,
           height: Math.ceil(header.bottom + 4),
           buttons: tabs.map(tab => {
             const r = document.querySelector(`[data-tab=${tab}]`).getBoundingClientRect();
-            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+            // Include the 2px .tab-lens underline at the bottom of .tabs plus a 2px
+            // downscale guard so LANCZOS resizing never leaves a 1px active-tab line
+            // behind in the pinned navigation bar.
+            return {
+              left: Math.max(0, Math.floor(r.left) - 1),
+              top: Math.max(0, Math.floor(r.top)),
+              right: Math.min(innerWidth, Math.ceil(r.right) + 1),
+              bottom: Math.min(headerBottom, Math.ceil(Math.max(r.bottom, tabsBottom)) + 2),
+            };
           }),
         };
       }, TABS);
@@ -603,10 +614,10 @@ function gifCoverHTML(dashboard) {
           const se = document.scrollingElement;
           return Math.max(0, Math.round(se.scrollHeight - window.innerHeight));
         });
-        // Smooth scroll steps: capture top + intermediate stops + true bottom.
-        // Capped at 4 scroll steps per tab so the full 6-tab walkthrough stays
-        // silky smooth AND comfortably within the <= 1.8 MB README GIF budget.
-        const steps = maxScroll > 60 ? Math.min(4, Math.max(2, Math.round(maxScroll / 420))) : 0;
+        // Smooth scroll steps: capture top + midpoint + true bottom (at most 2 scroll
+        // steps = 3 captures per tab) so the 6-tab walkthrough keeps a rich 256-color
+        // palette comfortably within the <= 1.8 MB README GIF budget.
+        const steps = maxScroll > 60 ? Math.min(2, Math.max(1, Math.round(maxScroll / 500))) : 0;
         for (let j = 0; j <= steps; j++) {
           const y = steps === 0 ? 0 : Math.round((maxScroll * j) / steps);
           await gp.evaluate((scrollY) => { document.scrollingElement.scrollTop = scrollY; }, y);
