@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "purpose": "Minimal local strategy-plugins.json registering the example moving-average crossover plugin.",
+  "plugins": [
+    {
+      "id": "strategies",
+      "module": "clawock.strategies.registry"
+    },
+    {
+      "id": "ma-crossover",
+      "module": "ma_crossover",
+      "signal_source": true,
+      "config": {
+        "params": {
+          "fast_window": 5,
+          "slow_window": 20,
+          "direction": "momentum"
+        },
+        "space": {
+          "fast_window": [5, 10],
+          "slow_window": [20, 40],
+          "direction": ["momentum", "reversion"]
+        }
+      }
+    }
+  ]
+}

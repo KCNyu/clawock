@@ -334,6 +334,8 @@ the left-to-right sum on every run. The arithmetic itself is unchanged.
 ## Writing a plugin outside this repository
 
 A row's `module` is an import path, so a plugin can be any installed package.
+For a runnable copy-paste template and local registration walkthrough, see
+[`examples/strategy-plugin/`](../../examples/strategy-plugin/README.md).
 
 1. Write a module with `apply(ctx, config)`. Publish a service with
    `ctx.provide(name, service)`; name the services it reads in `inject` and the

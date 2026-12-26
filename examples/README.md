@@ -15,6 +15,8 @@ harness's way in, and the contract never changes between them.
 | CLI (no model) | a literal stands in for the agent; proves the whole loop with no model and no pinned workflow | [`cli/run.sh`](cli/run.sh) | run as-is |
 | CLI (isolated install) | clean virtualenv installs the wheel and finishes one complete run — `init` → `run prepare` → `run publish` — with no checkout, no Git, no OpenClaw and an emptied environment; exercised by `release.yml` and by `ci.yml` on every pull request | [`cli/minimal-run/run.sh`](cli/minimal-run/run.sh) | run as-is |
 | CLI (foreign workspace) | the README's own "run it on your own book" order — `workflow install` into a directory that is not a workspace yet, `init --workflow`, then a real `decision.json` from the installed pack; asserts the contract gate refuses a one-sided decision from the wheel too | [`cli/workflow-run/run.sh`](cli/workflow-run/run.sh) | run as-is |
+| CLI (broker CSV import) | dependency-free starter script (stdlib `csv` + `json`) converting an anonymized HK/US broker holdings CSV into a schema-valid `portfolio.json` | [`cli/csv-import/import_holdings_csv.py`](cli/csv-import/import_holdings_csv.py) | run against your CSV export |
+| Strategy plugin | minimal external research strategy plugin (`ma_crossover.py`) with `SIGNAL_SOURCE` declaration, local `strategy-plugins.example.json`, and `clawock strategy-lab list` / `sources` walkthrough | [`strategy-plugin/`](strategy-plugin/) | copy module & add row to local `strategy-plugins.json` |
 | OpenClaw | a SKILL.md tells the agent to read `request.json` and write `decision.json` | [`openclaw/SKILL.md`](openclaw/SKILL.md) | `<workspace>/skills/investment-decision/SKILL.md` |
 | Claude Code | a CLAUDE.md instruction block, auto-loaded per workspace | [`claude-code/CLAUDE.md`](claude-code/CLAUDE.md) | `<workspace>/CLAUDE.md` |
 | Codex | an AGENTS.md instruction block, auto-loaded from the workspace root | [`codex/AGENTS.md`](codex/AGENTS.md) | `<workspace>/AGENTS.md` |
@@ -69,6 +71,28 @@ repair — is described in the package's installed skill
 (`clawock workflow install investment-decision --workspace book`, then read
 `book/.agents/skills/investment-decision/references/decision-contract.md`)
 and enforced by `clawock run publish` itself.
+
+## Importing broker holdings from CSV
+
+Starting from `clawock init my-book --workflow investment-decision`, you can
+convert an anonymized HK/US brokerage holdings CSV export (for example from
+Interactive Brokers, Futu, Schwab, or Fidelity) into a schema-valid
+`portfolio.json` using the stdlib-only starter script:
+
+```bash
+python3 examples/cli/csv-import/import_holdings_csv.py \
+  examples/cli/csv-import/sample_holdings.csv \
+  --cash-usd 2500.50 \
+  --cash-hkd 12000 \
+  --output my-book/portfolio.json
+```
+
+Then verify the generated ledger with `clawock reconcile --path my-book/portfolio.json`.
+The script accepts standard columns (`market`, `ticker`, `name`, `shares`,
+`cost_basis`, and optional `current_price`, `prev_close`, `session_date`) as
+well as common broker aliases (`symbol`, `qty`, `avg_cost`, `exchange`),
+aggregates duplicate ticker lots with weighted-average cost basis, and
+normalizes numeric HK tickers to five digits.
 
 ## Running the pure-CLI proofs
 
