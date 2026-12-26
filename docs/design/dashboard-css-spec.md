@@ -22,7 +22,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-10 | **状态色固定绑定**：涨/盈利/通过/健康 = `--positive`；跌/亏损/破闸/失败 = `--negative`；需关注/软限/陈旧 = `--warning`；无结论/未知 = `--neutral` | 深 `#55D6A4`/`#F27C8C`/`#F2C06A`/`#9AAFC7`；浅 `#076F4E`/`#B0213C`/`#805000`/`#5F7289` | 全站 | 用状态色表示类别、市场、作者、强调 | EXIST `test_status_colours_have_one_name_each` |
+| R-10 | **状态色固定绑定**：涨/盈利/通过/健康 = `--positive`；跌/亏损/破闸/失败 = `--negative`；需关注/软限/陈旧 = `--warning`；无结论/未知 = `--neutral` | 深 `#55D6A4`/`#F27C8C`/`#F2C06A`/`#9AAFC7`；浅 `#076F4E`/`#B0213C`/`#805000`/`#526882` | 全站 | 用状态色表示类别、市场、作者、强调 | EXIST `test_status_colours_have_one_name_each` |
 | R-11 | 状态色三种用法各一 token | `--positive`（图形/线/柱）、`--positive-ink`（tint 底上的文字）、`--positive-display`（唯一 headline 数字） | 同上 | display 色用在 `--fs-xxl` 以下 | GATE(C-04) |
 | R-12 | **类别色**只能 `--accent`（当前项）或 `--neutral`（其它类别） | 见 §2.9 | 市场、板块、来源、作者、标签族 | 用 `--viz-2` 紫、`--warning` 琥珀、`--positive` 给类别上色 | GATE(C-05) |
 | R-13 | **取消第二强调色**：HK 市场不再用紫色 | HK = `--text-secondary` 文字 + 字面 HK；US = `--accent` | `.ticker.region-hk`、`.mkt-card[data-mkt=hk]`、`.hero-rail-cell[data-market=hk]`、`.overview-strip-cell` | 任何「紫色 = 港股」的用法 | GATE(C-06) |
@@ -36,14 +36,25 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-20 | 唯一画布以 `--bg`（深 `#060B14`、浅 `#EDF3FB`）兜底。Dashboard 六页共享一层静态首屏背景，斜向明带、蓝/靛/薄荷/暖四处径向环境光与顶部点阵，底部渐隐至原色。环境色不编码市场或状态，浅色正文加强墨色，菜单保持原色 | `html.dashboard > body`，高度 720–1120px，不随内容拉伸；降低透明度、增强对比、强制色及打印回退纯底 | Dashboard 六页 | 在内容块叠光、动态光晕、固定滤镜、按状态改变环境光 | dashboard_engines.cjs 实测合成底与正文对比度 |
+| R-20 | 唯一画布为 --bg（深 #060B14、浅 #EDF3FB）。仅 Overview 激活时由左上单向衰减，焦点光随 .hero-deck-pnl 的实际宽度与位置移动。浅色只向白照，深色同一冷色相。其余五页纯底、左轨和发丝线，正文与菜单共用语义色 | body 单层不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印关闭两处光 | Dashboard 六页 | 视口色团、点阵、动态或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-6（见下） |
 | R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 全部浮层（`.site-menu-panel` / `.cw-popover` / `.cw-spark-tip` / `.native-equity-tooltip` / `.risk-dd-tooltip` / `.cw-cmdk` / `.cw-toast`）对齐顶栏站点菜单范本 `--glass-topbar` + 右上角 `--glass-lens` 渐隐高光 + `blur(10px) saturate(140%)` + `1px --border-strong`；③ 侧边抽屉 `.cw-drawer` `--glass-float` + `blur(10px) saturate(135%)` + `1px --border-strong` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
-| R-24 | **纸面内块透明化与同屏底色上限**：① 静态阅读子块（`.inset-block` / `.mover-card` / `.anomaly` / `.sector-block` / `.risk-alert` / `.mkt-card` / `.hl-chip` / `.market-cell` / `.hero-rail summary` / `.hero-rail-cell`）与统计/筛选卡（`.macro-pill` / `.add-chip`）随主纸面透明拍平，以单条 1px `--border-subtle` 发丝线与留白分层；② 非粘性表头透明，粘性表头（`thead th`）用画布同色 `--bg` 遮挡滚动行并配 1px `--border-subtle` 底线（不画整行灰带）；③ `--fill-inset-2` 仅限功能性轨道槽（`.mkt-bar` 无描边、`.hl-mv-bar`）、`n/a` 格、sparkline 面积与骨架占位；④ **同屏实底色块上限 ≤ 3 处**（不含小徽章/状态标签与功能进度槽）；分段控件 `.seg` 与分页点 `.deck-dots` 不再套 `--fill-inset` 胶囊轨道（按 R-63 透明无框） | 见左 | 全站纸面内块、表头与统计/筛选卡 | 静态阅读子块/摘要带/行块叠 `--fill-inset-2` 或无语义灰底；表头画整行灰带；同一屏实底色块超过 3 处；轨道槽同时叠底色与描边（C-51）；分段/分页控件套无语义底色轨道 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` + GATE(C-51) |
+| R-24 | **纸面内块透明化与同屏底色上限**：① 静态阅读子块（`.inset-block` / `.mover-card` / `.anomaly` / `.sector-block` / `.risk-alert` / `.mkt-card` / `.hl-chip` / `.market-cell` / `.hero-rail summary` / `.hero-rail-cell`）与统计/筛选卡（`.macro-pill` / `.add-chip`）随主纸面透明拍平，以单条 1px `--border-subtle` 发丝线与留白分层；② 非粘性表头透明，粘性表头（`thead th`）用画布同色 `--bg` 遮挡滚动行并配 1px `--border-subtle` 底线（不画整行灰带）；③ `--fill-inset-2` 仅限功能性轨道槽（`.mkt-bar` 无描边、`.hl-mv-bar`）、`n/a` 格、sparkline 面积与骨架占位；④ **同屏实底色块上限 ≤ 3 处**（顶层光照色域计入总数，不含小徽章/状态标签与功能进度槽）；分段控件 `.seg` 与分页点 `.deck-dots` 不再套 `--fill-inset` 胶囊轨道（按 R-63 透明无框） | 见左 | 全站纸面内块、表头与统计/筛选卡 | 静态阅读子块/摘要带/行块叠 `--fill-inset-2` 或无语义灰底；表头画整行灰带；同一屏色域与实底色块合计超过 3 处；轨道槽同时叠底色与描边（C-51）；分段/分页控件套无语义底色轨道 | EXIST `test_a_block_inside_a_card_names_its_role_not_a_grey` + GATE(C-51) |
 | R-25 | **在用阴影阶梯**（`--elev-1` / `--elev-2` 已随 R-26 退役，`--btn-shadow` 按按钮克制化收敛为 `none`） | `--shadow-card`（none）、`--shadow-float`（仅真浮层/抽屉/吐司）、`--shadow-topbar`（顶栏）、`--btn-shadow`（none） | 见左 | 内容块、按钮、输入框或分页点引入无层级理由的投影或按压内描边闪烁 | GATE(C-10/C-11) |
 | R-26 | **全站无阴影透明纸面**：主阅读块不套外卡框、不使用 `--elev-1/2` 抬升阴影 | 透明画布（`background: transparent`、`border-radius: 0`、`box-shadow: none`），续块以单条 1px `--border-subtle` 发丝线分隔 | 六页（Overview 及 Holdings/Risk/Signals/Plan/Reflect） | 任何内容块使用 `--elev-1/2` 投影或外卡框 | GATE(C-11) |
 | R-27 | **2px 渐隐左轨**（`::before`，`width: 2px`、`--rail-accent` / `--rail-negative`）仅用于主阅读纸面锚定 | Overview `.hero-deck`、`.verdict-deck .deck-card`（硬闸用 `--rail-negative`），以及其余五页首块 `.book-group` / `.section-group` | 六页主纸面首块与 Overview 判定牌 | Risk `#guardrail-list .risk-alert.is-elev` 等普通行/列表项用侧边色条表达状态 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
+
+#### R-20 / R-24 画布验收
+
+逐页保留排版，隐去正文和控件，保留数字背光。按主题读取计算色和实际合成像素。
+
+- G-1 六页不能全同。Overview 有方向光和锚定主数的焦点光，另五页等于底色。
+- G-2 合成色相最小覆盖弧 ≤60°。两种底色本身 RGB 极差均为 14，记录绝对峰值，新增彩度（极差超过底色的部分）浅 ≤8、深 ≤12。
+- G-3 浅色最低相对亮度 ≥ 底色相对亮度。
+- G-4 新增彩度 >4/255 计有彩，首屏 ≤35%，每个 64×64 网格（含边缘余块）≤55%。
+- G-5 八种正文色与最不利合成底的对比度浅 ≥4.5，深 ≥5.18（AA 余量 ≥15%）。
+- G-6 同屏顶层渐变层和实底块合计 ≤3，底纸本身不计。
 
 ### 2.3 描边与圆角（R-30…R-34）
 
@@ -139,7 +150,7 @@
 | `--positive` / `-ink` / `-display` | `#55D6A4` / `#BFFAE5` / `#62E0B2` | `#076F4E` / `#044C37` / `#0C8360` | 语义 |
 | `--negative` / `-ink` / `-display` | `#F27C8C` / `#FFD0D6` / `#F27C8C` | `#B0213C` / `#781023` / `#BE2945` | 语义 |
 | `--warning` / `-ink` | `#F2C06A` / `#FFE9C2` | `#805000` / `#5C3600` | 语义 |
-| `--neutral` | `#9AAFC7` | `#5F7289` | 类别 |
+| `--neutral` | `#9AAFC7` | `#526882` | 类别 |
 | `--card-border` | `rgba(156,210,255,.13)` | `rgba(28,88,150,.11)` | 卡外框 |
 | `--border-subtle` | `#263A52` | `#D6E4F2` | 分隔线 |
 | `--border-strong` | `#3B5879` | `#B4CCE3` | 控件描边 |

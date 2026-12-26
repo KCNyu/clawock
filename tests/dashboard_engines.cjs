@@ -569,12 +569,15 @@ async function holdings(page, key, width, verify) {
 
 // Sample the browser's composite, including the dot texture. Keep layout intact
 // and run after the last tab so the probe cannot affect timing or captures.
-async function checkCanvas(page, key, colorScheme) {
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  const mask = await page.addStyleTag({ content: "body > * { opacity: 0 !important; }" });
+async function checkCanvas(page, key, colorScheme, tab) {
+  // Hide ink without collapsing layout or hiding the light attached to the number.
+  const mask = await page.addStyleTag({ content: `
+    body *, body *::before, body *::after { visibility: hidden !important; }
+    #panel-hero.active #hero-pnl::before { visibility: visible !important; }
+  ` });
   const png = await page.screenshot({ animations: "disabled" });
   await mask.evaluate(el => el.remove());
-  const ratios = await page.evaluate(async data => {
+  const stats = await page.evaluate(async data => {
     const image = new Image();
     image.src = "data:image/png;base64," + data;
     await image.decode();
@@ -589,37 +592,103 @@ async function checkCanvas(page, key, colorScheme) {
         c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
       return .2126 * r + .7152 * g + .0722 * b;
     }
-    let low = 1, high = 0;
-    for (let y = 94; y < image.height; y += 7) {
-      for (let x = 4; x < image.width - 16; x += 7) {
-        const i = 4 * (y * image.width + x);
-        const l = luminance([pixels[i], pixels[i + 1], pixels[i + 2]]);
-        low = Math.min(low, l);
-        high = Math.max(high, l);
-      }
-    }
     const probe = document.createElement("span");
     document.querySelector("main").append(probe);
+    function rgb(token) {
+      probe.style.color = "var(--" + token + ")";
+      return getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
+    }
+    const base = rgb("bg");
+    const paper = luminance(base);
+    const baseChroma = Math.max(...base) - Math.min(...base);
+    const hues = new Set();
+    let low = 1, high = 0, peak = 0, tinted = 0, maxTile = 0, changed = 0;
+    const { width, height } = image;
+    // Cache repeated RGB values on the flat paper. Include partial edge tiles.
+    const colors = new Map();
+    for (let top = 0; top < height; top += 64) {
+      for (let left = 0; left < width; left += 64) {
+        const bottom = Math.min(top + 64, height), right = Math.min(left + 64, width);
+        let count = 0;
+        for (let y = top; y < bottom; y++) {
+          for (let x = left; x < right; x++) {
+            const i = 4 * (y * width + x);
+            const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+            const id = (r << 16) | (g << 8) | b;
+            if (!colors.has(id)) {
+              const l = luminance([r, g, b]);
+              low = Math.min(low, l);
+              high = Math.max(high, l);
+              const max = Math.max(r, g, b), c = max - Math.min(r, g, b);
+              peak = Math.max(peak, c);
+              if (c) {
+                const h = max === r ? (g - b) / c : max === g ? 2 + (b - r) / c : 4 + (r - g) / c;
+                hues.add((360 + h * 60) % 360);
+              }
+              colors.set(id, c > baseChroma + 4);
+            }
+            if (colors.get(id)) count++;
+            if (r !== base[0] || g !== base[1] || b !== base[2]) changed++;
+          }
+        }
+        tinted += count;
+        maxTile = Math.max(maxTile, count / ((bottom - top) * (right - left)));
+      }
+    }
+    const angles = [...hues].sort((a, b) => a - b);
+    let gap = 360 + angles[0] - angles.at(-1);
+    for (let i = 1; i < angles.length; i++) gap = Math.max(gap, angles[i] - angles[i - 1]);
+    const focus = document.querySelector("#panel-hero.active #hero-pnl");
+    const layers = css => (css.backgroundImage.match(/gradient\(|url\(/g) || []).length;
+    const field = layers(getComputedStyle(document.body));
+    const glow = focus ? layers(getComputedStyle(focus, "::before")) : 0;
+    let blocks = field + glow;
+    for (const node of document.querySelectorAll("main, .panel.active, .panel.active > :is(.section-group,.book-group,.overview-command), .panel.active .card")) {
+      const rect = node.getBoundingClientRect();
+      if (!rect.height || rect.top >= innerHeight || rect.bottom <= 0) continue;
+      const css = getComputedStyle(node);
+      blocks += layers(css) + Number(css.backgroundColor !== "rgba(0, 0, 0, 0)");
+    }
     const report = {};
     for (const token of ["text-primary", "text-secondary", "text-tertiary", "accent",
       "positive", "negative", "warning", "neutral"]) {
-      probe.style.color = "var(--" + token + ")";
-      const ink = luminance(getComputedStyle(probe).color.match(/[\d.]+/g).map(Number));
+      const ink = luminance(rgb(token));
       report[token] = Math.max(1, (ink + .05) / (high + .05), (low + .05) / (ink + .05));
     }
     probe.remove();
-    return report;
+    const minimum = Math.min(...Object.values(report));
+    return { report, minimum, margin: minimum / 4.5 - 1, low, high, paper, changed,
+      span: angles.length ? 360 - gap : 0, peak, added: peak - baseChroma,
+      tinted: tinted / (width * height), maxTile, blocks, field, glow };
   }, png.toString("base64"));
-  results[key + "-hero"].canvasContrast = ratios;
-  assert(Math.min(...Object.values(ratios)) >= (colorScheme === "light" ? 5.14 : 4.5),
-    key + JSON.stringify(ratios));
+  const light = colorScheme === "light";
+  const hero = tab === "hero";
+  results[key + "-" + tab].canvasContrast = stats.report;
+  results[key + "-" + tab + "-canvas"].light = stats;
+  const label = key + "-" + tab + JSON.stringify(stats);
+  assert.equal(stats.changed > 0, hero, "G-1 " + label);
+  assert.deepEqual([stats.field, stats.glow], hero ? [1, 1] : [0, 0], "G-1 " + label);
+  assert(stats.span <= 60 && stats.added <= (light ? 8 : 12), "G-2 " + label);
+  assert(!light || stats.low >= stats.paper, "G-3 " + label);
+  assert(stats.tinted <= .35 && stats.maxTile <= .55, "G-4 " + label);
+  assert(stats.minimum >= (light ? 4.5 : 5.18), "G-5 " + label);
+  assert(stats.blocks <= 3, "G-6 " + label);
+}
+
+async function checkCanvasFallbacks(page, key, colorScheme) {
+  await clickTab(page, "hero");
+  await waitForTab(page, "hero");
   const session = await page.context().newCDPSession(page);
-  await session.send("Emulation.setEmulatedMedia", { features: [
-    { name: "prefers-reduced-transparency", value: "reduce" },
-    { name: "prefers-color-scheme", value: colorScheme },
-  ] });
-  assert.deepEqual(await page.evaluate(() => [getComputedStyle(document.body).backgroundImage,
-    getComputedStyle(document.body, "::before").content]), ["none", "none"]);
+  for (const [name, value] of [["prefers-reduced-transparency", "reduce"],
+    ["prefers-contrast", "more"], ["forced-colors", "active"], ["print", ""]]) {
+    await session.send("Emulation.setEmulatedMedia", { media: name === "print" ? "print" : "screen",
+      features: [{ name: "prefers-color-scheme", value: colorScheme },
+        ...(value ? [{ name, value }] : [])] });
+    assert.deepEqual(await page.evaluate(query => [matchMedia(query).matches,
+      getComputedStyle(document.body).backgroundImage,
+      getComputedStyle(document.querySelector("#hero-pnl"), "::before").content],
+    value ? "(" + name + ": " + value + ")" : name), [true, "none", "none"], key + name);
+  }
 }
 
 async function capture(browser, base, width, height, colorScheme, phase) {
@@ -838,6 +907,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       };
     }, tab);
     results[key + "-" + tab] = { ...metrics, readyMs };
+    if (phase === "after") await checkCanvas(page, key, colorScheme, tab);
     if (width <= 430 && metrics.contentHeight >= 2000) {
       for (const fraction of [0.5, 1]) {
         await page.locator(".panel.active").evaluate((panel, pos) => {
@@ -1048,7 +1118,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       failures.push([key, tab, error.message, metrics]);
     }
   }
-  if (phase === "after" && browser.browserType() === chromium) await checkCanvas(page, key, colorScheme);
+  if (phase === "after" && browser.browserType() === chromium) await checkCanvasFallbacks(page, key, colorScheme);
   await page.close();
 }
 
