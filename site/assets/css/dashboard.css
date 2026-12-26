@@ -284,8 +284,8 @@
     --elev-sheen: rgba(255, 255, 255, .78);
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
-    --page-light: rgba(255, 255, 255, .68);
-    --book-light: rgba(245, 248, 255, .54);
+    --page-light: rgba(255, 255, 255, .52);
+    --book-light: rgba(255, 255, 255, .46);
     --pnl-light: rgba(255, 255, 255, .72);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
