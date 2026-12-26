@@ -76,10 +76,12 @@ on:
       # to one must test the same script on master, not wait for a release tag.
       - 'examples/cli/**'
       - 'examples/openclaw/**'
+      - 'examples/openclaw-skills/**'
       - 'docs/research/run-cards/**'
       - 'examples/profiles/**'
       - 'examples/claude-code/**'
       - 'examples/codex/**'
+      - 'examples/antigravity/**'
       - 'examples/strategy-plugin/**'
       # Product research contracts are validated by the suite.
       - 'memory/theses/**'

@@ -43,6 +43,8 @@ negative, every loss on the page, every number reproducible from
 - [Data coverage reference](https://kcnyu.github.io/clawock/docs/reference/data-coverage.md): data sources, fallback hierarchy and reconciliation rules
 - [Glossary](https://kcnyu.github.io/clawock/docs/glossary.md): canonical definitions for clawock terms and scorecard metrics
 - [How the desk works](https://kcnyu.github.io/clawock/docs/how-the-desk-works.md): end-to-end daily operational flow
+- [Examples & full workbench guide](https://github.com/KCNyu/clawock/blob/master/examples/README.md): full standalone harness instructions (Claude Code, Codex, OpenClaw, Antigravity, DeepSeek Harness), CLI cookbooks across all 8 layers, strategy plugins, profiles, and optional host-side memory/dispatch modules
+- [ClawHub public skills (`clawhub install clawock`)](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/README.md): sanitized, self-contained OpenClaw / Agent Skills packages published to ClawHub at version 0.5.2
 - [GitHub repository](https://github.com/KCNyu/clawock): source, issues, PRs
 - [PyPI package (`clawock`)](https://pypi.org/project/clawock/): portable Python CLI and workflow packs
 - [npm package (`clawock-dsh`)](https://www.npmjs.com/package/clawock-dsh): DeepSeek Harness plugin, Decision Mind view and dispatch workbench
