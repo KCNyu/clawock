@@ -570,6 +570,9 @@ function gifCoverHTML(dashboard) {
       const gp = await gifCtx.newPage();
       await gp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
       await gp.evaluate(() => document.fonts.ready);
+      // Keep the canvas stationary during the short GIF scroll, just like
+      // the pinned navigation. Moving dither otherwise dirties every frame.
+      await gp.addStyleTag({ content: 'html.dashboard > body { background-attachment: fixed; }' });
       const chrome = await gp.evaluate((tabs) => {
         const header = document.querySelector('.topbar').getBoundingClientRect();
         const tabsEl = document.querySelector('.topbar .tabs');
