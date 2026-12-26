@@ -658,3 +658,103 @@ def test_provider_rate_limit_pauses_batch_without_spending_item_retries(tmp_path
     assert json.loads(result.stdout)["paused"] == "rate_limit"
     assert "private" not in result.stdout + result.stderr
     assert {p: p.read_bytes() for p in queue.glob("*.json")} == before
+
+
+def test_queued_dispatch_superseded_by_queued_outcome_skips_model_call(tmp_path):
+    store = make_store(tmp_path)
+    repo = make_repo(tmp_path, store)
+    env = env_for(tmp_path, store, repo)
+    task = tmp_path / "tasks/dup-task-20261226-120000"
+    prompt(task, "以后写发布脚本前先跑一遍 dry run。")
+    capture(env, task, "dispatch")
+    (task / "result.env").write_text("STATE=ok\nOUTCOME=DONE\nNEEDS=none\n", encoding="utf-8")
+    (task / "runner-summary.txt").write_text("验证完成。", encoding="utf-8")
+    capture(env, task, "outcome")
+    calls = tmp_path / "calls.txt"
+    stub = tmp_path / "stub.py"
+    stub.write_text(
+        f"import json, pathlib\n"
+        f"pathlib.Path({str(calls)!r}).open('a').write('call\\n')\n"
+        f"print(json.dumps({{'store': False, 'reason': 'task specific'}}))\n",
+        encoding="utf-8",
+    )
+    env["MEMORY_LLM_CMD"] = f"{sys.executable} {stub}"
+    result = run(env, tmp_path, store, repo, "run", "--limit", "1")
+    assert result.returncode == 0, result.stderr
+    summary = json.loads(result.stdout)
+    # Batch drain retires superseded dispatch locally without consuming a model call
+    # or the --limit 1 model budget, then processes the outcome in 1 model call.
+    assert summary["skipped"] == 2 and summary["failed"] == 0
+    assert calls.read_text(encoding="utf-8").splitlines() == ["call"]
+    assert any("superseded by queued outcome" in r.get("reason", "") for r in summary["results"])
+    assert not list((tmp_path / "state/intake/queue").glob("*.json"))
+
+
+def test_lock_waits_for_concurrent_holder_before_failing(tmp_path, monkeypatch):
+    import fcntl
+    import importlib.util
+    import threading
+    import time
+
+    spec = importlib.util.spec_from_file_location("intake_lock_test", INTAKE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "DEFAULT_STATE", tmp_path / "state")
+    lock_path = tmp_path / "state/intake/intake.lock"
+    lock_path.parent.mkdir(parents=True)
+    holder = lock_path.open("a+")
+    fcntl.flock(holder, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def release_soon():
+        time.sleep(0.25)
+        fcntl.flock(holder, fcntl.LOCK_UN)
+        holder.close()
+
+    t = threading.Thread(target=release_soon)
+    t.start()
+    try:
+        acquired = module.lock(wait_seconds=2.0)
+        acquired.close()
+    finally:
+        t.join()
+
+    # Zero wait still fails immediately when held.
+    holder2 = lock_path.open("a+")
+    fcntl.flock(holder2, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        with pytest.raises(BlockingIOError):
+            module.lock(wait_seconds=0.0)
+    finally:
+        holder2.close()
+
+
+def test_assertion_rate_limit_pauses_batch_instead_of_appending_fallback(tmp_path):
+    store = make_assertion_store(tmp_path)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "ops/host/shared-memory").mkdir(parents=True)
+    env = env_for(tmp_path, store, repo)
+    task = tmp_path / "tasks/assert-rl"
+    prompt(task, "额度解析里缺失重置时间的规则再说一遍。")
+    capture(env, task)
+    before_topic = (store / "feedback-agi-parser-rule.md").read_bytes()
+    reply = tmp_path / "reply.json"
+    reply.write_text(json.dumps({
+        "store": True, "kind": "rule",
+        "summary": "额度解析在剩余比例恰为百分之百时接受缺失重置时间",
+        "conclusion": "额度解析时，仅当剩余比例恰为百分之百才接受缺失重置时间，其余仍须拒绝",
+        "slug": "feedback-agi-parser-rule-rl", "scope": "engineering", "salience": "normal",
+        "publish": "private", "tags": [], "confidence": 0.9, "reason": "规则",
+        "existing_topic": None,
+    }, ensure_ascii=False), encoding="utf-8")
+    fake = tmp_path / "limited.py"
+    fake.write_text(
+        'import sys\n'
+        'sys.exit(\'Error: provider: {"type":"error","error":{"type":"rate_limit_error","message":"limit"}}\')\n'
+    )
+    env["MEMORY_LLM_CMD"] = f"{sys.executable} {fake}"
+    result = run(env, tmp_path, store, repo, "run", "--limit", "1", "--llm-response", str(reply))
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["paused"] == "rate_limit"
+    assert (store / "feedback-agi-parser-rule.md").read_bytes() == before_topic
+    assert (tmp_path / "state/intake/queue/assert-rl-dispatch.json").is_file()

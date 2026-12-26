@@ -176,11 +176,19 @@ At 03:20 `commit_dreaming.sh` runs, in order:
 
 1. `intake.py capture-chat` for yesterday and today — queue direct-chat `User:` lines
    from the private corpus;
-2. `intake.py run --limit 20` — drain dispatch, outcome and chat items (fail-soft).
-   A provider `rate_limit_error` during curation pauses that batch with
+2. `intake.py run --limit 40` (configurable via `MEMORY_INTAKE_LIMIT`) — drain
+   dispatch, outcome and chat items (fail-soft). When a queued `dispatch` item
+   is already strictly covered by a queued `outcome` for the same task
+   (matching `prompt_sha256` and `user_words`), the superseded `dispatch` item
+   is retired locally without a model call. Concurrent transient intake units
+   wait briefly on `intake.lock` (`MEMORY_INTAKE_LOCK_WAIT`, default 90s)
+   instead of failing immediately on overlap. A provider `rate_limit_error`
+   during curation or same-topic assertion pauses that batch with
    `paused=rate_limit` and exit 1 so nightly health records the interruption.
    The current and remaining items keep their queue order and retry counts.
-   The next scheduled run retries them. Other review stages continue;
+   The next scheduled run retries them. Historical consolidation (`consolidate.py`)
+   similarly pauses on `rate_limit_error` without writing permanent
+   `needs_review` receipts. Other review stages continue;
 3. `review_dreaming_llm.py` — batch-review clean candidates and write hash-bound
    receipts (`scope`/`salience` from the review now reach the topic);
 4. `promote_dreaming.py` — the existing fail-closed write + projection;

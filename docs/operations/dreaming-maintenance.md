@@ -2,7 +2,8 @@
 
 The 03:00 HKT generator and 03:20 HKT host reviewer are separate jobs.
 The generator appends private nominations. The reviewer can process up to
-40 ranking sources and four narrative sources per day, oldest nominations first.
+40 ranking candidates (interleaved round-robin across eligible sources) and
+four narrative sources per day, oldest nominations first.
 A ranking source contributes at most one accepted conclusion. A deterministic
 rejection or an explicit rejection for the exact candidate hash wins over an
 approval. An archive-only conclusion is closed after the archive receipt is saved.

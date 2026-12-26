@@ -644,6 +644,7 @@ def run_consolidation(args: argparse.Namespace) -> dict:
         kept = 0
         skipped = 0
         needs_review = 0
+        paused: str | None = None
         restore_commit: str | None = None
 
         for item in work_items:
@@ -683,14 +684,19 @@ def run_consolidation(args: argparse.Namespace) -> dict:
                 except ValueError:
                     prior = {}
                 if prior.get("status") in ("applied", "kept", "needs_review"):
-                    skipped += 1
-                    results.append({
-                        "candidate": item,
-                        "idempotency_key": key,
-                        "status": "skipped_idempotent",
-                        "prior_status": prior.get("status"),
-                    })
-                    continue
+                    prior_rate_limited = (
+                        prior.get("status") == "needs_review"
+                        and "rate_limit_error" in str(prior.get("reason") or "")
+                    )
+                    if not prior_rate_limited:
+                        skipped += 1
+                        results.append({
+                            "candidate": item,
+                            "idempotency_key": key,
+                            "status": "skipped_idempotent",
+                            "prior_status": prior.get("status"),
+                        })
+                        continue
 
             # Hard boundary guards (before even calling LLM).
             publishes = {t["publish"] for t in involved.values()}
@@ -734,6 +740,15 @@ def run_consolidation(args: argparse.Namespace) -> dict:
                     fixture_map=fixture_map, fixture_list=fixture_list, fixture_index=fixture_index,
                 )
                 parsed_json = llm_json.extract_json(raw_text)
+            except llm_json.RateLimited:
+                paused = "rate_limit"
+                results.append({
+                    "idempotency_key": key, "run_id": run_id,
+                    "candidate": item, "resolved_slugs": resolved_slugs,
+                    "status": "paused_rate_limit", "action": "keep",
+                    "reason": "provider rate limited; paused batch without writing needs_review receipt",
+                })
+                break
             except (llm_json.LLMError, ValueError, OSError) as exc:
                 needs_review += 1
                 rec = {
@@ -907,6 +922,7 @@ def run_consolidation(args: argparse.Namespace) -> dict:
             "kept": kept,
             "skipped": skipped,
             "needs_review": needs_review,
+            "paused": paused,
             "restore_commit": restore_commit,
             "backup_dir": str(backup_dir) if (not args.dry_run and applied > 0) else None,
             "reindex": reindex_result,
@@ -1028,6 +1044,8 @@ def render_summary(report: dict) -> str:
         f"- candidates: {report['candidates_total']} (applied={report['applied']}, kept={report['kept']}, "
         f"skipped={report['skipped']}, needs_review={report['needs_review']}, limit={report['limit']})",
     ]
+    if report.get("paused"):
+        lines.append(f"- paused: `{report['paused']}`")
     if report.get("restore_commit"):
         lines.append(f"- rollback snapshot: `{report['restore_commit']}`")
     if report.get("backup_dir"):
@@ -1091,6 +1109,9 @@ def main() -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(render_summary(report), end="")
+    if report.get("paused"):
+        print(f"consolidate: paused ({report['paused']})", file=sys.stderr)
+        return 1
     if not report["reindex"].get("ok", True):
         print(f"consolidate: index rebuild failed: {report['reindex'].get('error') or report['reindex'].get('stderr')}",
               file=sys.stderr)

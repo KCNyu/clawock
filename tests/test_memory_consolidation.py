@@ -768,3 +768,60 @@ def test_intake_update_existing_refuses_stale_before_sha(tmp_path, monkeypatch):
             {"conclusion": "New orthogonal detail.", "tags": ["ops"], "salience": "normal"},
         )
     assert "CONCURRENT-EDIT." in target.read_text(encoding="utf-8")
+
+
+def test_consolidate_rate_limit_pauses_and_retries_historical_rate_limit(tmp_path):
+    store, state, ws, env = _make_structured_store(tmp_path)
+    body_a = "完全相同的长正文甲用于生成合并候选，长度需要达到八十字符以上以便稳定命中。完全相同的长正文甲用于生成合并候选，长度需要达到八十字符以上。"
+    body_b = "完全相同的长正文乙用于生成另一组合并候选，内容与甲不同避免交叉，长度需要达到八十字符以上。完全相同的长正文乙用于生成另一组合并候选，长度需要达到八十字符以上。"
+    _write_topic(store, "feedback-rl-a1", desc="限额规则甲一", body=body_a)
+    _write_topic(store, "feedback-rl-a2", desc="限额规则甲二", body=body_a)
+    _write_topic(store, "feedback-rl-b1", desc="限额规则乙一", body=body_b)
+    _write_topic(store, "feedback-rl-b2", desc="限额规则乙二", body=body_b)
+    _run(MEMORY_PY, "regenerate-index", env=env)
+
+    calls = tmp_path / "rl-calls.txt"
+    fake = tmp_path / "limited.py"
+    fake.write_text(
+        f'import sys, pathlib\n'
+        f'pathlib.Path({str(calls)!r}).open("a").write("x")\n'
+        f'sys.exit(\'Error: provider: {{"type":"error","error":{{"type":"rate_limit_error","message":"2056"}}}}\')\n',
+        encoding="utf-8",
+    )
+    rl_env = {**env, "MEMORY_LLM_CMD": f"{sys.executable} {fake}"}
+    proc = _run(
+        CONSOLIDATE_PY, "--store", str(store), "--state", str(state), "--workspace", str(ws),
+        "--refresh-candidates", "--no-reindex",
+        "--now", "2026-12-26T03:30:00+08:00", "--json", env=rl_env, check=False,
+    )
+    assert proc.returncode == 1
+    assert calls.read_text(encoding="utf-8") == "x"  # stopped after 1st rate-limit hit
+    rep = json.loads(proc.stdout)
+    assert rep["paused"] == "rate_limit"
+    assert rep["needs_review"] == 0
+    decisions_dir = state / "consolidation" / "decisions"
+    assert not list(decisions_dir.glob("*.json")) if decisions_dir.exists() else True
+
+    # A legacy needs_review receipt recorded because of rate_limit_error is retried
+    # instead of staying permanently skipped_idempotent.
+    key = rep["results"][0]["idempotency_key"]
+    decisions_dir.mkdir(parents=True, exist_ok=True)
+    (decisions_dir / f"{key}.json").write_text(json.dumps({
+        "idempotency_key": key,
+        "status": "needs_review",
+        "action": "keep",
+        "reason": 'LLM judgment failed (fail-closed): {"type":"error","error":{"type":"rate_limit_error","message":"2056"}}',
+    }), encoding="utf-8")
+    keep_fixture = tmp_path / "keep.json"
+    keep_fixture.write_text(json.dumps({
+        "action": "keep", "classification": "distinct",
+        "reason": "保留独立主题", "evidence": "两者关注点不同", "confidence": 0.9,
+    }, ensure_ascii=False), encoding="utf-8")
+    rep2 = json.loads(_run(
+        CONSOLIDATE_PY, "--store", str(store), "--state", str(state), "--workspace", str(ws),
+        "--refresh-candidates", "--llm-response", str(keep_fixture), "--no-reindex",
+        "--now", "2026-12-26T03:35:00+08:00", "--json", env=env,
+    ).stdout)
+    assert rep2["paused"] is None
+    assert rep2["kept"] >= 1
+    assert rep2["skipped"] == 0

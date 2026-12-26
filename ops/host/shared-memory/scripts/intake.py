@@ -42,6 +42,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
@@ -92,12 +93,29 @@ def atomic_write(path: Path, text: str, mode: int = 0o600) -> None:
     mem.atomic_write(path, text, mode=mode, mkdir=True)
 
 
-def lock():
+DEFAULT_LOCK_WAIT = 90.0
+
+
+def lock(wait_seconds: float | None = None):
     path = state_dir() / "intake.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = path.open("a+")
-    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    return handle
+    if wait_seconds is None:
+        raw = os.environ.get("MEMORY_INTAKE_LOCK_WAIT", str(DEFAULT_LOCK_WAIT)).strip()
+        try:
+            wait_seconds = max(0.0, float(raw))
+        except ValueError:
+            wait_seconds = DEFAULT_LOCK_WAIT
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                handle.close()
+                raise
+            time.sleep(min(0.25, max(0.01, deadline - time.monotonic())))
 
 
 # --- capture ---------------------------------------------------------------
@@ -582,6 +600,10 @@ def resolve_assertion(conclusion: str, canonical: str, *, response_text: str | N
     if text is None:
         try:
             text = llm_json.run_model(assertion_prompt(canonical, conclusion))
+        except llm_json.RateLimited:
+            # Propagate provider rate limits so run_queue pauses cleanly before
+            # mutating the topic instead of appending an unchecked duplicate.
+            raise
         except llm_json.LLMError as exc:
             return {"verdict": "different", "supplement": None, "key": key,
                     "reason": f"assertion model call failed (fail-closed append): {exc}",
@@ -886,6 +908,29 @@ def queue_items(task: str | None) -> list[Path]:
     return [path for path in paths if task is None or path.name.startswith(task + "-")]
 
 
+def superseded_by_outcome(item: dict, queue_dir: Path) -> str | None:
+    """Return the queued outcome filename when it strictly covers this dispatch item."""
+    if item.get("stage") != "dispatch":
+        return None
+    task_id = str(item.get("task_id") or "")
+    if not task_id:
+        return None
+    outcome_path = queue_dir / f"{task_id}-outcome.json"
+    if not outcome_path.is_file():
+        return None
+    try:
+        outcome = json.loads(outcome_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(outcome, dict) or outcome.get("stage") != "outcome":
+        return None
+    if not item.get("prompt_sha256") or outcome.get("prompt_sha256") != item.get("prompt_sha256"):
+        return None
+    if (item.get("user_words") or "") not in (outcome.get("user_words") or ""):
+        return None
+    return outcome_path.name
+
+
 def run_queue(args) -> dict:
     item_paths = queue_items(args.task)
     summary = {"seen": len(item_paths), "written": 0, "updated": 0, "skipped": 0, "failed": 0, "results": []}
@@ -893,7 +938,10 @@ def run_queue(args) -> dict:
     repo_resolved = args.repo.resolve()
     topics_cache: list[dict] | None = None
     aliases_cache: dict[str, str] | None = None
-    for path in item_paths[:args.limit]:
+    budget_used = 0
+    for path in item_paths:
+        if budget_used >= args.limit:
+            break
         handle = lock()
         try:
             if not path.exists():
@@ -906,6 +954,27 @@ def run_queue(args) -> dict:
                 if not args.dry_run:
                     path.unlink()
                 continue
+            superseding = superseded_by_outcome(item, state_dir() / "queue")
+            if superseding:
+                result = {
+                    "id": item.get("id", ""),
+                    "task_id": item.get("task_id", ""),
+                    "stage": item.get("stage", ""),
+                    "worker_agent": item.get("worker_agent", ""),
+                    "at": datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "action": "skipped",
+                    "reason": f"superseded by queued outcome ({superseding})",
+                }
+                summary["skipped"] += 1
+                summary["results"].append(result)
+                if not args.dry_run:
+                    atomic_write(state_dir() / "processed" / path.name,
+                                 json.dumps({"item": item, "result": result}, ensure_ascii=False, indent=2) + "\n")
+                    path.unlink(missing_ok=True)
+                if args.task is not None:
+                    budget_used += 1
+                continue
+            budget_used += 1
             if topics_cache is None:
                 topics_cache = store_topics(store_resolved)
                 aliases_cache = redirects(store_resolved) if store_resolved.is_dir() else {}
