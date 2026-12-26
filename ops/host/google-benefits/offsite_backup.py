@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Daily portable tar.gz backup to private US GCS and personal Google Drive."""
+"""Daily portable tar.gz backup to private US GCS."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +21,6 @@ import tarfile
 import tempfile
 import time
 import urllib.parse
-import urllib.request
 
 DEFAULT_PROJECT = "clawock"
 DEFAULT_BUCKET = "clawock-offsite-backup-us-central1"
@@ -657,106 +656,6 @@ def upload_gcs(paths, *, bucket, project, prefix, retention_days):
     return {"objects": objects}
 
 
-DRIVE = "https://www.googleapis.com/drive/v3"
-DRIVE_ADC = Path.home() / ".config/clawock-backup/drive-adc.json"
-MARKER = {"clawockBackup": "daily-v1"}
-FOLDER = "application/vnd.google-apps.folder"
-
-
-def drive_list(token, query):
-    params = {
-        "q": f"trashed=false and {query}",
-        "fields": "nextPageToken,incompleteSearch,files(id,name,shared,ownedByMe,appProperties,mimeType)",
-        "spaces": "drive",
-    }
-    rows = []
-    while True:
-        page = _REST.rest_json("GET", DRIVE + "/files?" + urllib.parse.urlencode(params), token=token)
-        if page.get("incompleteSearch"):
-            raise RuntimeError("incomplete Drive listing")
-        rows.extend(page.get("files", []))
-        if not page.get("nextPageToken"):
-            return rows
-        params["pageToken"] = page["nextPageToken"]
-
-
-def private_id(row):
-    if (row.get("shared") is not False or not row.get("ownedByMe")
-            or row.get("appProperties") != MARKER or not re.fullmatch(r"[\w-]+", row["id"])):
-        raise RuntimeError("refusing shared, unowned or unmanaged Drive item")
-    return row["id"]
-
-
-def drive_put(token, parent, path, existing):
-    # A resumable session commits metadata and content together, including on retries.
-    endpoint = "https://www.googleapis.com/upload/drive/v3/files"
-    metadata = {"name": path.name, "appProperties": MARKER}
-    if existing:
-        endpoint += "/" + private_id(existing)
-    else:
-        metadata["parents"] = [parent]
-    mime = "application/gzip" if path.suffix == ".gz" else "application/json"
-    headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json",
-               "X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(path.stat().st_size)}
-    req = urllib.request.Request(
-        endpoint + "?uploadType=resumable", headers=headers, data=json.dumps(metadata).encode(),
-        method="PATCH" if existing else "POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as response:
-        session = response.headers["Location"]
-    if not session.startswith("https://www.googleapis.com/upload/drive/v3/files"):
-        raise RuntimeError("unexpected Drive session URL")
-    with path.open("rb") as data:
-        req = urllib.request.Request(session, data=data, method="PUT", headers={
-            "Content-Length": str(path.stat().st_size), "Content-Type": mime,
-        })
-        with urllib.request.urlopen(req, timeout=180) as response:
-            return json.load(response)["id"]
-
-
-def upload_drive(paths, day):
-    token = _REST.refresh_access_token(DRIVE_ADC) if DRIVE_ADC.exists() else _REST.refresh_access_token()
-    quota = _REST.rest_json("GET", DRIVE + "/about?fields=storageQuota", token=token)["storageQuota"]
-    folders = drive_list(token, f"'root' in parents and mimeType='{FOLDER}' and name='clawock-backup'")
-    if not folders:
-        folders.append(_REST.rest_json(
-            "POST", DRIVE + "/files?fields=id,shared,ownedByMe,appProperties", token=token,
-            payload={"name": "clawock-backup", "mimeType": FOLDER, "appProperties": MARKER},
-        ))
-    if len(folders) != 1:
-        raise RuntimeError("ambiguous Drive backup folder")
-    parent = private_id(folders[0])
-    query = f"'{parent}' in parents"
-    rows = drive_list(token, query)
-    ids = {}
-    for path in paths:
-        matches = [row for row in rows if row["name"] == path.name]
-        if len(matches) > 1:
-            raise RuntimeError("duplicate Drive name")
-        ids[path.name] = drive_put(token, parent, path, matches[0] if matches else None)
-
-    listed = drive_list(token, query)
-    verified = {}
-    for path in paths:
-        matches = [row for row in listed if row["name"] == path.name]
-        if len(matches) != 1 or private_id(matches[0]) != ids[path.name]:
-            raise RuntimeError("Drive list verification failed")
-        check = path.with_name("download-" + path.name)
-        _REST.rest_download_file(f"{DRIVE}/files/{ids[path.name]}?alt=media", check, token=token, timeout=180)
-        verified[path.name] = _sha256_file(check)
-        if verified[path.name] != _sha256_file(path):
-            raise RuntimeError("Drive SHA-256 mismatch")
-
-    cutoff = (day - timedelta(days=DEFAULT_RETENTION_DAYS)).strftime("%Y%m%d")
-    deleted = 0
-    for row in listed:
-        match = re.fullmatch(r"clawock-backup-(\d{8})\.(tar\.gz|meta\.json)", row["name"])
-        if match and match[1] <= cutoff and row.get("appProperties") == MARKER and row["mimeType"] != FOLDER:
-            _REST.rest_json("DELETE", f"{DRIVE}/files/{private_id(row)}", token=token)
-            deleted += 1
-    return {"folder": parent, "ids": ids, "verified_sha256": verified, "quota_before": quota, "deleted": deleted}
-
-
 def run_backup(
     *,
     bucket: str = DEFAULT_BUCKET,
@@ -799,20 +698,24 @@ def run_backup(
             result.update(metadata, missing_targets=archive["missing_targets"], status="ok")
             if execute:
                 paths = (tar_path, meta_path)
-                for name, upload in (
-                    ("gcs", lambda: upload_gcs(paths, bucket=bucket, project=project, prefix=prefix,
-                                               retention_days=retention_days)),
-                    ("drive", lambda: upload_drive(paths, day)),
-                ):
-                    try:
-                        receipt = {"status": "ok", **upload()}
-                    except Exception as exc:
-                        # Never persist response bodies or resumable session URLs.
-                        http = re.search(r"HTTP (?:Error )?\d{3}", str(exc))
-                        reason = type(exc).__name__ + (" " + http[0] if http else "")
-                        receipt = {"status": "error", "error": reason}
-                        result["status"] = "error"
-                    result["destinations"][name] = receipt
+                try:
+                    receipt = {
+                        "status": "ok",
+                        **upload_gcs(
+                            paths,
+                            bucket=bucket,
+                            project=project,
+                            prefix=prefix,
+                            retention_days=retention_days,
+                        ),
+                    }
+                except Exception as exc:
+                    # Never persist response bodies or upload URLs.
+                    http = re.search(r"HTTP (?:Error )?\d{3}", str(exc))
+                    reason = type(exc).__name__ + (" " + http[0] if http else "")
+                    receipt = {"status": "error", "error": reason}
+                    result["status"] = "error"
+                result["destinations"]["gcs"] = receipt
             return result
     except Exception as exc:
         result.update(status="error", error=type(exc).__name__)
@@ -903,7 +806,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("list", help="List backup objects in GCS and check 5 GiB Always Free headroom")
 
-    p_bk = sub.add_parser("backup", help="Archive and upload to GCS and Drive (dry-run by default)")
+    p_bk = sub.add_parser("backup", help="Archive and upload to GCS (dry-run by default)")
     p_bk.add_argument("--target", action="append", help="Custom target as archive_rel=host_path (repeatable)")
     p_bk.add_argument("--retention-days", type=int, default=DEFAULT_RETENTION_DAYS)
     p_bk.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
@@ -911,7 +814,7 @@ def main(argv: list[str] | None = None) -> int:
     p_bk.add_argument("--ledger-out", type=Path, default=DEFAULT_LEDGER_FILE)
     p_bk.add_argument("--no-ledger", action="store_true")
     p_bk.add_argument("--notify-on-failure", action="store_true")
-    p_bk.add_argument("--execute", action="store_true", help="Upload to both stores (default is local dry-run)")
+    p_bk.add_argument("--execute", action="store_true", help="Upload to GCS (default is local dry-run)")
 
     p_rs = sub.add_parser("restore", help="Download from GCS, verify SHA-256, extract, and check manifest")
     p_rs.add_argument("--object", dest="object_name", default=None, help="Specific GCS object (default: latest)")

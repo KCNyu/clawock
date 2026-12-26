@@ -524,7 +524,7 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
     monkeypatch.setattr(gcs_backup._REST, "rest_download_file", fake_download)
 
     now = datetime(2026, 12, 26, 20, 30, tzinfo=timezone.utc)
-    monkeypatch.setattr(gcs_backup, "upload_drive", lambda paths, day: {"ids": {}})
+    assert not hasattr(gcs_backup, "upload_drive")
     res = gcs_backup.run_backup(
         targets=targets,
         lock_file=lock_file,
@@ -533,12 +533,23 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
         now=now,
     )
     assert res["status"] == "ok"
+    assert list(res["destinations"]) == ["gcs"]
     obj, meta = res["destinations"]["gcs"]["objects"]
     assert obj == "daily/clawock-backup-20261227.tar.gz"
     assert stored_objects[obj].startswith(b"\x1f\x8b")
     meta_text = stored_objects[meta].decode()
     assert "portfolio.json" not in meta_text
     assert "positions" not in meta_text
+
+    # CLI exit code depends solely on GCS result.
+    cli_rc = gcs_backup.main([
+        "backup",
+        "--execute",
+        "--target", f"runtime/portfolio.json={portfolio}",
+        "--lock-file", str(lock_file),
+        "--no-ledger",
+    ])
+    assert cli_rc == 0
 
     # End-to-end restore from mocked GCS.
     restored_dir = tmp_path / "restored-live"
@@ -555,33 +566,40 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
     assert rest["source_comparison"]["exact_sha256_matches"] == 1
     assert rest["source_comparison"]["differences"] == []
 
-    # Simulated upload failure records error in ledger and leaves no dirty temp dir.
+    # Simulated GCS upload failure records error in ledger, alerts once, exits 2, and leaves no dirty temp dir.
     before_tmp = set(Path(gcs_backup.tempfile.gettempdir()).glob("clawock-gcs-backup-*"))
     monkeypatch.setattr(
         gcs_backup._REST,
         "rest_upload_file",
-        lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("GCP REST upload HTTP 500: boom")),
+        lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("GCP REST upload HTTP 500: private detail")),
     )
     alerts = []
     monkeypatch.setattr(gcs_backup, "_notify_failure_best_effort", alerts.append)
-    kwargs = dict(targets=targets, lock_file=lock_file, ledger_file=ledger_file,
-                  execute=True, now=now, notify_on_failure=True)
-    failed = gcs_backup.run_backup(**kwargs)["destinations"]
-    assert failed["gcs"]["status"] == "error" and failed["drive"]["status"] == "ok"
-    monkeypatch.setattr(gcs_backup._REST, "rest_upload_file", fake_upload)
-
-    def deny(*args):
-        raise RuntimeError("HTTP 403 private detail")
-
-    monkeypatch.setattr(gcs_backup, "upload_drive", deny)
-    failed = gcs_backup.run_backup(**kwargs)["destinations"]
-    assert failed["drive"]["status"] == "error" and failed["gcs"]["status"] == "ok"
-    assert len(alerts) == 2 and "gcs" in alerts[0] and "drive" in alerts[1]
+    failed = gcs_backup.run_backup(
+        targets=targets,
+        lock_file=lock_file,
+        ledger_file=ledger_file,
+        execute=True,
+        now=now,
+        notify_on_failure=True,
+    )
+    assert failed["status"] == "error"
+    assert list(failed["destinations"]) == ["gcs"]
+    assert failed["destinations"]["gcs"]["status"] == "error"
+    assert len(alerts) == 1 and "gcs" in alerts[0]
     assert "private detail" not in ledger_file.read_text()
+    fail_rc = gcs_backup.main([
+        "backup",
+        "--execute",
+        "--target", f"runtime/portfolio.json={portfolio}",
+        "--lock-file", str(lock_file),
+        "--no-ledger",
+    ])
+    assert fail_rc == 2
     after_tmp = set(Path(gcs_backup.tempfile.gettempdir()).glob("clawock-gcs-backup-*"))
     assert after_tmp == before_tmp
     ledger_rows = [json.loads(line) for line in ledger_file.read_text(encoding="utf-8").splitlines()]
-    assert [r["status"] for r in ledger_rows] == ["ok", "error", "error"]
+    assert [r["status"] for r in ledger_rows] == ["ok", "error"]
 
 
 def test_google_benefits_readme_contains_no_personal_email():
@@ -590,55 +608,6 @@ def test_google_benefits_readme_contains_no_personal_email():
     readme = (TOOLS_DIR / "README.md").read_text(encoding="utf-8")
     assert "@gmail.com" not in readme.lower()
     assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", readme) == []
-
-
-def test_drive_daily_replace_verify_and_retention(tmp_path, monkeypatch):
-    b = gcs_backup
-    monkeypatch.setattr(b._REST, "refresh_access_token", lambda *a: "fake")
-    common = dict(shared=False, ownedByMe=True, appProperties=b.MARKER, mimeType="application/gzip")
-    folder = dict(common, id="parent", name="clawock-backup", mimeType=b.FOLDER)
-    rows = [dict(common, id="old", name="clawock-backup-20261126.tar.gz"),
-            dict(common, id="keep", name="clawock-backup-20261125.tar.gz", appProperties={})]
-    data = {}
-    paths = [tmp_path / ("clawock-backup-20261226." + ext) for ext in ("tar.gz", "meta.json")]
-    day = datetime(2026, 12, 26).date()
-
-    def api(method, url, **kw):
-        if method == "DELETE":
-            assert url.endswith("/old")
-            rows.pop(0)
-            return {}
-        if "/about" in url:
-            return {"storageQuota": {"usage": "10"}}
-        return {"files": [folder] if "root" in url else rows}
-
-    def put(token, parent, path, existing):
-        assert parent == "parent"
-        if not existing:
-            existing = dict(common, name=path.name, id=f"id{len(data)}")
-            rows.append(existing)
-        data[existing["id"]] = path.read_bytes()
-        return existing["id"]
-
-    def download(url, dest, **kw):
-        dest.write_bytes(data[url.split("/")[-1].split("?")[0]])
-
-    monkeypatch.setattr(b._REST, "rest_json", api)
-    monkeypatch.setattr(b._REST, "rest_download_file", download)
-    monkeypatch.setattr(b, "drive_put", put)
-    for value in (b"first", b"second"):
-        for path in paths:
-            path.write_bytes(value)
-        result = b.upload_drive(paths, day)
-        assert len(result["verified_sha256"]) == 2
-        assert len(rows) == 3 and rows[0]["id"] == "keep"
-        assert list(data.values()) == [value, value]
-    monkeypatch.setattr(b._REST, "rest_download_file", lambda url, dest, **kw: dest.write_bytes(b"bad"))
-    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
-        b.upload_drive(paths, day)
-    folder["shared"] = True
-    with pytest.raises(RuntimeError, match="shared"):
-        b.upload_drive(paths, day)
 
 
 def test_vertex_public_batch_thinking_budget_and_thought_filtering(monkeypatch):
@@ -825,32 +794,6 @@ def test_weekly_en_recap_dry_run_execute_and_idempotency(tmp_path, monkeypatch, 
     assert rerun["results"][0]["status"] == "skipped_unchanged"
     assert rerun["est_usd"] == 0.0
     assert len(vertex_calls) == 1
-
-
-@pytest.mark.parametrize("existing,method", [(False, "POST"), (True, "PATCH")])
-def test_drive_resumable_session(tmp_path, monkeypatch, existing, method):
-    b = gcs_backup
-    path = tmp_path / "daily.tar.gz"
-    path.write_bytes(b"archive")
-    row = dict(id="daily", shared=False, ownedByMe=True, appProperties=b.MARKER)
-    session = "https://www.googleapis.com/upload/drive/v3/files?upload_id=test"
-    calls = []
-
-    def open_request(req, timeout):
-        calls.append(req.get_method())
-        if req.get_method() == "PUT":
-            assert req.full_url == session and req.data.read() == b"archive"
-            return b.io.BytesIO(b'{"id":"daily"}')
-        payload = json.loads(req.data)
-        assert payload["name"] == path.name
-        assert payload.get("parents") == (None if existing else ["parent"])
-        response = b.io.BytesIO()
-        response.headers = {"Location": session}
-        return response
-
-    monkeypatch.setattr(b.urllib.request, "urlopen", open_request)
-    assert b.drive_put("fake", "parent", path, row if existing else None) == "daily"
-    assert calls == [method, "PUT"]
 
 
 def test_weekly_publication_requires_matching_safe_draft(monkeypatch):
