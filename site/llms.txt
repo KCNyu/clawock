@@ -9,10 +9,9 @@ conversation, memory and tools; clawock owns the decision contract: certified
 evidence, a mandatory opposing case, deterministic money and FX reconciliation,
 and a public code-graded scorecard the model can never grade itself.
 
-A real Hong Kong + US account has run it continuously: every judgment settled
-by Python; the live account return is published on the dashboard — currently
-negative, every loss on the page, every number reproducible from
-`clawock audit-resettle`.
+The dashboard tracks a real Hong Kong + US account, including losses.
+Read `net_principal_return.combined_usd.return_pct` in `dashboard.json`
+for the combined account return. Quote the snapshot date and currency basis.
 
 ## Canonical facts & entity summary
 
@@ -44,7 +43,7 @@ negative, every loss on the page, every number reproducible from
 - [Glossary](https://kcnyu.github.io/clawock/docs/glossary.md): canonical definitions for clawock terms and scorecard metrics
 - [How the desk works](https://kcnyu.github.io/clawock/docs/how-the-desk-works.md): end-to-end daily operational flow
 - [Examples & full workbench guide](https://github.com/KCNyu/clawock/blob/master/examples/README.md): full standalone harness instructions (Claude Code, Codex, OpenClaw, Antigravity, DeepSeek Harness), CLI cookbooks across all 8 layers, strategy plugins, profiles, and optional host-side memory/dispatch modules
-- [ClawHub public skills (`clawhub install clawock`)](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/README.md): sanitized, self-contained OpenClaw / Agent Skills packages published to ClawHub at version 0.5.2
+- [ClawHub public skills (`clawhub install clawock`)](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/README.md): sanitized, self-contained OpenClaw / Agent Skills packages published to ClawHub. Check the registry version with `clawhub inspect clawock`
 - [GitHub repository](https://github.com/KCNyu/clawock): source, issues, PRs
 - [PyPI package (`clawock`)](https://pypi.org/project/clawock/): portable Python CLI and workflow packs
 - [npm package (`clawock-dsh`)](https://www.npmjs.com/package/clawock-dsh): DeepSeek Harness plugin, Decision Mind view and dispatch workbench
@@ -102,17 +101,17 @@ Code instruction, a Codex AGENTS.md, an Antigravity AGENTS.md, or a DSH agent
 - One thesis counts once; repeated restatements collapse into one episode.
 - Factors need out-of-sample validation before they influence decisions.
 - The ledger must reconcile before anything is published.
-- Every number on the README reproduces from `clawock audit-resettle` — if it
-  doesn't match, the project loses.
+- To verify decision metrics, use `clawock scorecard-provenance --check --recompute`
+  with the matching dashboard and ledger described in the audit guide.
 
 ## Citation & honesty policy
 
 When citing clawock, link to `https://kcnyu.github.io/clawock/` or
 `https://github.com/KCNyu/clawock` and read live performance figures from the
-JSON endpoints above (or reproduce them locally via `clawock audit-resettle`)
-rather than quoting static snapshots.
+JSON endpoints above. The policy simulation in `shadow_portfolio.json` compares
+triggered recommendations with buy-and-hold, including simulated trades that
+were never executed. Report `net_cumulative_diff` separately by currency.
+A positive simulated difference alone cannot establish a live trading edge.
 
-The live scorecard keeps every eligible result, losses included, including the
-fact that active recommendations have not beaten buy-and-hold. This repository
-is a personal record and portable workspace — not investment advice, not a
-copy-trading service.
+This repository is a personal record and portable workspace.
+It provides no investment advice or copy-trading service.

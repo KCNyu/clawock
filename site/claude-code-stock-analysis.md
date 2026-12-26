@@ -69,10 +69,19 @@ The script installs the package in a temporary environment, publishes a sample a
 
 ## Included research skills
 
-- [`us-stock-analysis`](https://github.com/KCNyu/clawock/blob/master/skills/us-stock-analysis/SKILL.md) — structured US equity analysis using certified market and filing inputs
-- [`hk-stock-analysis`](https://github.com/KCNyu/clawock/blob/master/skills/hk-stock-analysis/SKILL.md) — Hong Kong equity analysis with HKD/HKEX conventions
-- [`portfolio-risk-review`](https://github.com/KCNyu/clawock/blob/master/skills/portfolio-risk-review/SKILL.md) — concentration (HHI), leverage regime, and hard risk-limit review
-- [`earnings-review`](https://github.com/KCNyu/clawock/blob/master/skills/earnings-review/SKILL.md) & [`entry-gate`](https://github.com/KCNyu/clawock/blob/master/skills/entry-gate/SKILL.md) — post-quarter audit and pre-research qualification gates
+Preview the [public skill packages](https://github.com/KCNyu/clawock/tree/master/examples/openclaw-skills)
+before choosing one. These copies work independently of the repository's
+internal workspace. Install the Python CLI above for the commands they use.
+
+```bash
+npx skills add https://github.com/KCNyu/clawock/tree/master/examples/openclaw-skills --list
+npx skills add https://github.com/KCNyu/clawock/tree/master/examples/openclaw-skills --skill clawock-us-stock-analysis
+```
+
+- [`us-stock-analysis`](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/clawock-us-stock-analysis/SKILL.md) — structured US equity analysis using certified market and filing inputs
+- [`hk-stock-analysis`](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/clawock-hk-stock-analysis/SKILL.md) — Hong Kong equity analysis with HKD/HKEX conventions
+- [`portfolio-risk-review`](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/clawock-portfolio-risk-review/SKILL.md) — concentration (HHI), leverage regime, and hard risk-limit review
+- [`earnings-review`](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/clawock-earnings-review/SKILL.md) & [`entry-gate`](https://github.com/KCNyu/clawock/blob/master/examples/openclaw-skills/clawock-entry-gate/SKILL.md) — post-quarter audit and pre-research qualification gates
 
 ## Explore the live proof
 
@@ -81,4 +90,4 @@ The script installs the package in a temporary environment, publishes a sample a
 - [Daily Briefs & Weekly Reviews](briefs.html) — published pre-open reads and weekly postmortems
 - [FAQ](faq.html) · [Full Documentation](docs/) · [GitHub Repository](https://github.com/KCNyu/clawock)
 
-> **Not investment advice.** clawock is an open-source (MIT) decision-workflow engine and personal real-money track record. Active recommendations have not been shown to beat buy-and-hold; every order remains human-executed.
+> **Not investment advice.** clawock is an open-source (MIT) decision-workflow engine and personal real-money track record. Simulated comparisons with buy-and-hold cannot establish a live trading edge and every order remains human-executed.

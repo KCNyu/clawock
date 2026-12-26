@@ -160,6 +160,16 @@ def test_robots_and_llms_geo_contracts():
         assert required in llms
 
 
+def test_public_guides_distinguish_simulated_results_and_portable_skills():
+    for name in ("llms.txt", "faq.md", "ai-decision-audit.md"):
+        text = (ROOT / "site" / name).read_text(encoding="utf-8")
+        assert "shadow_portfolio.json" in text and "net_cumulative_diff" in text
+        assert "not beaten buy-and-hold" not in text
+    guide = (ROOT / "site/claude-code-stock-analysis.md").read_text(encoding="utf-8")
+    assert "examples/openclaw-skills --list" in guide
+    assert "/master/skills/" not in guide
+
+
 def test_evergreen_guide_pages_and_community_health():
     contract = json.loads((ROOT / "config/pages-public.json").read_text(encoding="utf-8"))
     index_html = (ROOT / "site/index.html").read_text(encoding="utf-8")

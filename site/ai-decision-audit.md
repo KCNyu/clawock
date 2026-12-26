@@ -55,7 +55,11 @@ Live scorecard figures are never hard-coded into evergreen pages; both humans an
 
 ## Honest limits of the current scorecard
 
-Publishing the audit trail does not manufacture alpha. On the live HK + US desk, active recommendations have **not been shown to beat buy-and-hold**, and directional hit-rate confidence intervals still straddle 50%. The audit trail exists so you can measure whether a new prompt, factor plugin, or agent harness actually improves out-of-sample judgment — instead of guessing from cherry-picked screenshots.
+Compare the account return in `dashboard.json` with care. The policy simulation
+in `shadow_portfolio.json` includes triggered recommendations the owner skipped.
+Read `net_cumulative_diff` separately for USD and HKD, then check the cost
+assumptions and limitations. Even a positive simulated difference from
+buy-and-hold cannot establish a live trading edge.
 
 ## Next steps
 

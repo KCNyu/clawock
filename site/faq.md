@@ -22,13 +22,14 @@ is settled by Python and published, losses included.
 
 ## Is this an AI trading bot that makes money?
 
-No. The live account return is published on the dashboard — currently
-negative — and active recommendations have **not beaten buy-and-hold**.
-Directional hit rates carry 95% confidence intervals that straddle 50%, so
-there is no edge yet. The model proposes, Python settles, and the model never
-grades itself.
+No. The [dashboard data](https://kcnyu.github.io/clawock/assets/data/dashboard.json)
+shows the account owner's combined return under `net_principal_return.combined_usd`.
+The [policy simulation](https://kcnyu.github.io/clawock/assets/data/shadow_portfolio.json)
+compares triggered recommendations with buy-and-hold, including trades the owner
+skipped. Check `as_of`, costs and `net_cumulative_diff` for each currency.
+A positive simulation result alone cannot establish a live trading edge.
 
-## Why would I install it if it doesn't beat buy-and-hold?
+## Why use it without a proven trading edge?
 
 Three things it delivers today:
 
