@@ -695,15 +695,29 @@ def retention_hold(root, path):
             or fields.get("index_pin") == "true" or "aliases" in meta):
         return "route review"
     if status == "superseded":
-        successor = fields.get("superseded_by", "")
-        if not NEW_SLUG_RE.fullmatch(successor) or meta.get("superseded_by", successor) != successor:
-            return "missing or inconsistent successor"
-        dest = topic_in_store(root, successor)
-        if not dest.is_file() or dest.resolve() != dest:
-            return "missing successor"
-        other, evidence, safe = private_record(dest)
-        if (not safe or lifecycle(other, evidence) != "active" or other.get("status", "active") != "active"
-                or path.stem not in topic_list(other, "aliases")):
+        seen = {path.stem}
+        cur_fields, cur_meta = fields, meta
+        while True:
+            successor = cur_fields.get("superseded_by", "")
+            if not NEW_SLUG_RE.fullmatch(successor) or cur_meta.get("superseded_by", successor) != successor:
+                return "missing or inconsistent successor"
+            if successor in seen:
+                return "successor cycle"
+            seen.add(successor)
+            dest = topic_in_store(root, successor)
+            if not dest.is_file() or dest.resolve() != dest:
+                return "missing successor"
+            other, evidence, safe = private_record(dest)
+            if not safe:
+                return "successor must own alias and be active and private"
+            other_lifecycle = lifecycle(other, evidence)
+            if other_lifecycle == "active" and other.get("status", "active") == "active":
+                if path.stem not in topic_list(other, "aliases"):
+                    return "successor must own alias and be active and private"
+                break
+            if other_lifecycle == "superseded" and other.get("status") == "superseded":
+                cur_fields, cur_meta = other, evidence
+                continue
             return "successor must own alias and be active and private"
     elif fields.get("superseded_by") or meta.get("superseded_by"):
         return "route review"

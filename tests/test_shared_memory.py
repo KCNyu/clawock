@@ -1585,3 +1585,46 @@ def test_retention_freshness_missing_or_stale(kit):
         (kit.state / "retention.json").write_text(json.dumps(report))
         result = kit.run("doctor")
         assert result.returncode and re.search(r"FAIL\s+retention.fresh", result.stdout)
+
+
+def test_retention_follows_chained_superseded_successors(kit):
+    """Chained merges (alpha -> beta -> gamma) must not deadlock private retention."""
+    alpha = retention_store(kit, "superseded")
+    beta = alpha.with_name("feedback-beta.md")
+    gamma = alpha.with_name("feedback-gamma.md")
+    beta.write_text(
+        "---\n"
+        "name: feedback-beta\n"
+        'description: "intermediate"\n'
+        "status: superseded\n"
+        "superseded_by: feedback-gamma\n"
+        "archived_at: 2000-01-01\n"
+        "aliases: []\n"
+        "metadata:\n"
+        "  type: feedback\n"
+        "  updated: 2000-01-01\n"
+        "  scope: engineering\n"
+        "  salience: normal\n"
+        "  status: superseded\n"
+        "  publish: private\n"
+        "  agent: test\n"
+        "  superseded_by: feedback-gamma\n"
+        "---\n\n# intermediate\n\nold\n"
+    )
+    gamma.write_text(
+        TOPIC.format(slug="feedback-gamma", desc="final", body="merged").replace(
+            "\n---\n", '\naliases: ["feedback-beta", "feedback-alpha"]\n---\n', 1
+        )
+    )
+    (kit.store / "MEMORY.md").write_text(load_memory_py().generate_index(kit.store))
+    env = kit.env.copy()
+    env["GIT_COMMITTER_DATE"] = "2000-01-02T00:00:00Z"
+    kit.ok("snapshot", "--op", "archive", env=env)
+
+    # First apply removes alpha (unblocking beta's only inbound superseded_by ref).
+    first = kit.ok("retention", "--apply").stdout
+    assert "1 ready" in first and not alpha.exists() and beta.exists()
+    # Second apply removes beta now that alpha is gone.
+    second = kit.ok("retention", "--apply").stdout
+    assert "1 ready" in second and not beta.exists() and gamma.exists()
+    kit.ok("verify", "--since", "30")
