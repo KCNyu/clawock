@@ -19,7 +19,7 @@
  * Outputs:
  *   site/assets/social-card.png       1280x640 pearl editorial card + unclipped live Overview screenshot
  *   site/assets/shadow-backtest.png   1302x422 directional hit-rate evidence card (title, n, CI, unclipped x-axis)
- *   .gifframes/cover.png              960x540 16:9 cover frame for dashboard.gif
+ *   .gifframes/bottom-{tab}.png      separate end-of-page evidence
  *   .gifframes/f{tab}_0.png           per-tab 1280x720 first-screen captures -> assemble_dashboard_gif.py
  */
 const { chromium } = require('playwright');
@@ -553,10 +553,8 @@ function gifCoverHTML(dashboard) {
     await cp.screenshot({ path: `${OUT_DIR}/social-card.png` });
     await cardCtx.close();
 
-    // 3) Silky smooth 16:9 per-tab full-scroll captures -> assemble_dashboard_gif.py
-    //    (restores smooth vertical scroll + cubic-eased horizontal tab slides with pinned nav bar)
+    // 3) Short continuous scroll previews with a pinned nav.
     if (CAPTURE_GIF) {
-      // Clear any stale frames/cover from previous runs so smooth scroll+slide mode runs cleanly.
       for (const existing of fs.readdirSync(FRAME_DIR)) {
         if (/^f\d+_\d+\.png$/.test(existing) || existing === 'cover.png') {
           fs.unlinkSync(path.join(FRAME_DIR, existing));
@@ -614,18 +612,23 @@ function gifCoverHTML(dashboard) {
           const se = document.scrollingElement;
           return Math.max(0, Math.round(se.scrollHeight - window.innerHeight));
         });
-        // Smooth scroll steps: capture top + midpoint + true bottom (at most 2 scroll
-        // steps = 3 captures per tab) so the 6-tab walkthrough keeps a rich 256-color
-        // palette comfortably within the <= 1.8 MB README GIF budget.
-        const steps = maxScroll > 60 ? Math.min(2, Math.max(1, Math.round(maxScroll / 500))) : 0;
-        for (let j = 0; j <= steps; j++) {
-          const y = steps === 0 ? 0 : Math.round((maxScroll * j) / steps);
+        // Bound displacement independently of page length. Multiples of four
+        // CSS pixels map to whole pixels at 960/1280, avoiding resampling shimmer.
+        const travel = Math.min(96, 4 * Math.floor(maxScroll / 4));
+        const offsets = travel >= 48
+          ? [0, 8, 24, 48, 72, 88, 96].map(x => 4 * Math.round(x * travel / 384))
+          : [0];
+        for (const [j, y] of offsets.entries()) {
           await gp.evaluate((scrollY) => { document.scrollingElement.scrollTop = scrollY; }, y);
           await gp.waitForTimeout(j === 0 ? 120 : 90);
           await gp.screenshot({ path: `${FRAME_DIR}/f${i}_${j}.png`, animations: 'disabled' });
         }
-        fs.copyFileSync(`${FRAME_DIR}/f${i}_${steps}.png`, `${FRAME_DIR}/bottom-${TABS[i]}.png`);
-        captures.push({ tab: TABS[i], frames: steps + 1, top: 0, bottom: maxScroll });
+        // Keep true bottom evidence separate from the preview to avoid a jump cut.
+        await gp.evaluate(y => { document.scrollingElement.scrollTop = y; }, maxScroll);
+        await gp.waitForTimeout(120);
+        const bottom = await gp.evaluate(() => document.scrollingElement.scrollTop);
+        await gp.screenshot({ path: `${FRAME_DIR}/bottom-${TABS[i]}.png`, animations: 'disabled' });
+        captures.push({ tab: TABS[i], frames: offsets.length, top: 0, offsets, bottom });
       }
       fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: false }, null, 2));
       await gifCtx.close();
