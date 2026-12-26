@@ -5,17 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clawock"
 version = "0.5.1"
-description = "Investment workflows for AI agents: evidence, opposing cases, and outcomes checked by Python."
+description = "Open-source stock analysis and portfolio risk skills for AI agents (Claude Code, Codex, OpenClaw, dsh): bull-vs-bear evidence, Python risk gates, and code-graded outcomes."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [{ name = "Shengyu Li" }]
 keywords = [
-    "agent", "ai-agents", "llm", "claude-code", "codex", "openclaw",
-    "decision-workflow", "harness", "investment", "portfolio", "stock-market",
+    "agent", "ai-agents", "agent-skills", "llm", "claude-code", "claude-code-skills",
+    "codex", "openclaw", "deepseek-harness", "decision-workflow", "harness",
+    "investment", "portfolio", "stock-market", "stock-analysis", "financial-analysis",
     "trading", "quantitative-finance", "risk-management", "provenance",
-    "reconciliation", "evidence", "audit", "mcp", "plugins", "strategy",
-    "walk-forward",
+    "reconciliation", "evidence", "audit", "plugins", "strategy", "walk-forward",
 ]
 # Trove classifiers are how PyPI's own search and category filters see this
 # package. Without them it is unlisted everywhere a prospective user would

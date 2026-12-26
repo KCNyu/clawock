@@ -151,5 +151,27 @@ def test_robots_and_llms_geo_contracts():
         "assets/data/evidence.json",
         "docs/glossary.md",
         "docs/architecture/harness.md",
+        "claude-code-stock-analysis.html",
+        "ai-decision-audit.html",
     ):
         assert required in llms
+
+
+def test_evergreen_guide_pages_and_community_health():
+    contract = json.loads((ROOT / "config/pages-public.json").read_text(encoding="utf-8"))
+    index_html = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    layout = (ROOT / "site/_layouts/default.html").read_text(encoding="utf-8")
+
+    for slug in ("claude-code-stock-analysis", "ai-decision-audit"):
+        md_path = ROOT / "site" / f"{slug}.md"
+        html_name = f"{slug}.html"
+        assert md_path.is_file(), f"missing guide page {md_path}"
+        text = md_path.read_text(encoding="utf-8")
+        assert text.startswith("---\n") and "layout: default" in text
+        assert "description:" in text
+        assert html_name in contract["required_pages"]
+        assert html_name in contract["artifact_include"]
+        assert html_name in index_html
+        assert slug in layout
+
+    assert (ROOT / "CODE_OF_CONDUCT.md").is_file()

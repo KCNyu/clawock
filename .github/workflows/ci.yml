@@ -43,6 +43,8 @@ on:
       - 'site/_config.yml'
       - 'site/llms.txt'
       - 'site/faq.md'
+      - 'site/claude-code-stock-analysis.md'
+      - 'site/ai-decision-audit.md'
       - 'site/robots.txt'
       - 'site/briefs.md'
       - 'site/manifest.webmanifest'

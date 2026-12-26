@@ -102,6 +102,23 @@ the author's own money. Open-sourcing is how the ledger and the workflow are
 kept honest. There is no paid tier, no advisory group, no copy-trading
 subscription; whether you install it has no effect on the author's income.
 
+## Can I use clawock for HK and US stock analysis in Claude Code or Codex?
+
+Yes. Install the Python package (`pip install clawock`), initialize a workspace
+with `clawock workflow install investment-decision`, and point Claude Code,
+Codex, OpenClaw, DeepSeek Harness, or Antigravity at the installed `SKILL.md`
+and `request.json`. See the
+[Stock Analysis Skills guide](claude-code-stock-analysis.html) for harness
+examples and the 5-minute quickstart.
+
+## Does clawock use MCP or Agent Skills (`SKILL.md`)?
+
+clawock uses portable **Agent Skills (`SKILL.md`)** and a local CLI/file
+contract (`request.json` → `decision.json`) rather than requiring a resident
+MCP server. Any agent that can read files, write JSON, and invoke shell
+commands can run the workflow while keeping model credentials and research
+tools inside your own runtime.
+
 ## Is this investment advice?
 
 No. The repository contains real trading positions and is a personal record
