@@ -8,6 +8,8 @@ description: Answers to the questions new users ask about clawock — an open-so
 
 # FAQ
 
+[Browse the weekly reviews and English summaries](https://kcnyu.github.io/clawock/briefs.html#weekly-reviews).
+
 ## What is clawock?
 
 clawock is an open-source, **agent-native investment decision-workflow engine**

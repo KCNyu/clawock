@@ -35,6 +35,7 @@ description: clawock 的全部历史每日深度简报与周复盘：每个工�
   {% for p in weeklies %}{% if p.path == w.path %}{% assign hit = p %}{% endif %}{% endfor %}
   <li>
     {% if hit %}<a href="{{ hit.url | relative_url }}"><span class="brief-date">{{ w.week }}</span><span class="brief-meta-right"><span class="brief-status">已发布</span><span class="brief-arrow" aria-hidden="true">→</span></span></a>
+    {% if hit.paired_week %}<a lang="en" href="{{ hit.url | replace: '.html', '-en.html' | relative_url }}">{{ w.week }} English summary</a>{% endif %}
     {% else %}<span class="brief-missing" title="该周的排程跑失败，未生成"><span class="brief-date">{{ w.week }}</span><span class="brief-status is-missing">未生成</span></span>{% endif %}
   </li>
 {% endfor %}

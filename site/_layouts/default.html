@@ -15,6 +15,14 @@
 {% else %}
 {{ page_seo }}
 {% endif %}
+{% if page.paired_week %}
+{% assign weekly_base = '/memory/weekly/' | append: page.paired_week %}
+{% assign weekly_zh = weekly_base | append: '.html' | absolute_url %}
+{% assign weekly_en = weekly_base | append: '-en.html' | absolute_url %}
+<link rel="alternate" hreflang="zh-CN" href="{{ weekly_zh }}">
+<link rel="alternate" hreflang="en" href="{{ weekly_en }}">
+<link rel="alternate" hreflang="x-default" href="{{ weekly_zh }}">
+{% endif %}
 <!-- Indexability & rich-snippet policy: pages may override via front matter `robots`. -->
 {% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% else %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">{% endif %}
 {% if page.redirect_to %}<meta http-equiv="refresh" content="0; url={{ page.redirect_to | relative_url }}">{% endif %}
@@ -647,6 +655,14 @@
 <main id="main">
   <article>
     {% if page.url contains '/memory/' %}<a class="page-back btn btn--ghost btn--sm" href="{{ '/briefs.html' | relative_url }}">← Briefs</a>{% endif %}
+    {% if page.paired_week and page.lang == 'en' %}
+        <a href="{{ weekly_zh }}" lang="zh-CN">中文原文</a> · <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
+    {% elsif page.paired_week %}
+        <a href="{{ weekly_en }}" lang="en">English summary</a>
+    {% endif %}
+    {% if page.path == 'faq.md' and site.data.latest_recap %}
+      <a href="{{ site.data.latest_recap.url | relative_url }}">Read the {{ site.data.latest_recap.week }} English recap</a>
+    {% endif %}
     {{ content }}
   </article>
 </main>

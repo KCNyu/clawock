@@ -483,6 +483,29 @@ def build_prompt_payload(bundle, budget=PROMPT_BUDGET_CHARS):
     return payload
 
 
+def weekly_tokens(payload):
+    """Offer bounded, renderable references, including a fallback for each section."""
+    renderer = prose_claims.ClaimRenderer(payload, strict_literals=True)
+    tokens = []
+    for root in dict.fromkeys(key for keys in WEEKLY_EVIDENCE.values() for key in keys):
+        if root not in payload:
+            continue
+        candidates = [f'/ctx/{root}|ack']
+        if root == 'decision_episodes' and isinstance(payload[root], list):
+            candidates.extend(f'/ctx/{root}/{i}/{key}' for i in range(min(6, len(payload[root])))
+                              for key in ('ticker', 'plan_date', 'decision_id'))
+        metrics = sorted((t for t in renderer.metrics if t.startswith(f'/ctx/{root}/')),
+                         key=lambda t: ('/nav_change/' not in t, t))
+        candidates.extend(metrics[:12])
+        for token in candidates:
+            try:
+                renderer._claim(token, renderer.roots)
+            except ValueError:
+                continue
+            tokens.append(f'[[{token}]]')
+    return ' '.join(tokens)
+
+
 def build_user_prompt(payload):
     """Assemble the user turn. The JSON fence embeds exactly the serialization
     the budget was enforced against — `_compact`, byte for byte (#1000). The
@@ -508,9 +531,10 @@ def build_user_prompt(payload):
         f"数据 bundle (JSON):\n```json\n{_compact(payload)}\n```\n\n"
         "若上面 JSON 含 `_omitted`，对应 section 因 prompt 预算被整体省略——"
         "相关小节必须如实写数据缺口，禁止编造。\n\n"
-        "标题之外用 [[/ctx/字段/...]] 引用包内事实，数组从零编号。数字、股数、金额、占比、"
-        "日期、时间、标的与决策编号都由程序从字段生成；令牌已带出的数值、符号或单位不要重复写；"
-        "状态用 |status，列表计数用 |count。"
+        "只可逐字复制下列引用，禁止自行拼路径、添加竖线、显示值或单位。"
+        "没有对应令牌时用定性分析并附该节根字段的确认引用，不手写数字、代码、日期或编号。"
+        "每节至少一处引用，确认引用放在具体分析的句末。\n"
+        f"{weekly_tokens(payload)}\n"
         "正文用交易语言。只有确实需要列项时才用列表。\n\n"
 
         "直接出 markdown, 不要客套."
@@ -596,6 +620,7 @@ def generate_review(system, user, *, clock=time.monotonic, evidence=None):
             repair.append({'role': 'assistant', 'content': out})
         repair.append({'role': 'user', 'content': (
             f"上面的回复没有通过校验：{rejection}。请输出完整的周复盘全文（不是只补缺的部分），"
+            "逐节核对所有引用，只复制原清单内令牌；无对应令牌就定性复盘并用该节的 |ack 引用。"
             "四个小节的二级标题逐字使用：\n" + '\n'.join(WEEKLY_SECTION_HEADINGS)
             + "\n\n直接出 markdown, 不要解释。")})
         try:

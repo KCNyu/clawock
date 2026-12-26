@@ -114,6 +114,11 @@ def test_stage_site_generates_faq_schema_and_backfills_archive_metadata(tmp_path
     old_weekly = source / "memory/weekly/2026-W47.md"
     old_weekly.write_text("---\nlayout: default\ntitle: 周复盘 · 2026-W47\n---\n# Body\n")
 
+    import hashlib
+    digest = hashlib.sha256(old_weekly.read_bytes().strip()).hexdigest()
+    english = old_weekly.with_name("2026-W47-en.md")
+    english.write_text(f"---\nlang: en\nsource_sha256: {digest}\n---\n# Summary")
+    english.with_name("2026-W46-en.md").write_text(english.read_text())
     out = tmp_path / "staged"
     stage_site.stage(out, source_root=source)
 
@@ -138,6 +143,12 @@ def test_stage_site_generates_faq_schema_and_backfills_archive_metadata(tmp_path
     staged_weekly = (out / "memory/weekly/2026-W47.md").read_text(encoding="utf-8")
     assert "date: 2026-11-22" in staged_weekly
     assert "clawock 2026-W47 周度组合复盘" in staged_weekly
+    assert "paired_week: 2026-W47" in staged_weekly
+    assert "paired_week: 2026-W47" in (out / "memory/weekly/2026-W47-en.md").read_text()
+    assert not (out / "memory/weekly/2026-W46-en.md").exists()
+    layout = (ROOT / "site/_layouts/default.html").read_text()
+    for lang in ("en", "zh-CN", "x-default"):
+        assert f'hreflang="{lang}"' in layout
 
 
 def test_robots_and_llms_geo_contracts():

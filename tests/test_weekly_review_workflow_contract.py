@@ -43,3 +43,15 @@ def test_review_check_and_commit_name_the_one_resolved_week():
     assert 'WEEKLY_REVIEW_WEEK: ${{ env.WEEK_ID }}' in step_block(
         WORKFLOW, 'Validate generated review')
     assert 'date -u' not in _step_run('Compose the commit target')
+
+
+def test_delayed_sunday_schedule_uses_previous_week(monkeypatch, capsys):
+    import datetime
+    import textwrap
+
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'schedule')
+    script = _step_run('Resolve the review week').split("\n", 1)[1].rsplit("PY", 1)[0]
+    script = textwrap.dedent(script).replace('datetime.datetime.now(datetime.timezone.utc).date()',
+                                           'datetime.date(2026, 12, 14)')
+    exec(script, {'datetime': datetime})
+    assert capsys.readouterr().out == 'WEEK_ID=2026-W50\nAS_OF=2026-12-13\n'

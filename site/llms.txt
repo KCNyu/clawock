@@ -48,6 +48,7 @@ for the combined account return. Quote the snapshot date and currency basis.
 - [PyPI package (`clawock`)](https://pypi.org/project/clawock/): portable Python CLI and workflow packs
 - [npm package (`clawock-dsh`)](https://www.npmjs.com/package/clawock-dsh): DeepSeek Harness plugin, Decision Mind view and dispatch workbench
 - [Live dashboard](https://kcnyu.github.io/clawock/): positions, risk, code-graded scorecard
+- [Weekly reviews and English recaps](https://kcnyu.github.io/clawock/briefs.html#weekly-reviews) — cite the dated Chinese original for figures and the linked English summary for context.
 - [Daily briefs](https://kcnyu.github.io/clawock/briefs.html): published morning reads (Chinese; the bilingual part is the data coverage behind them)
 - [Validation ledger](https://kcnyu.github.io/clawock/#reflect): what was tested and what failed (Reflect tab; `assets/data/evidence.json`)
 - [FAQ](https://kcnyu.github.io/clawock/faq.html): questions new users ask

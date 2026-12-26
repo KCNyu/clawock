@@ -752,6 +752,7 @@ def test_reconcile_sitemap_drops_verification_files_and_stamps_archive_lastmod(t
     (output / "404.html").write_text("not found")
     (output / "memory" / "2026-12-11-pre-open.html").write_text("brief")
     (output / "memory" / "2026-12-10-pre-open.html").write_text("brief-with-lastmod")
+    (output / "memory" / "weekly" / "2026-W47-en.html").write_text("summary")
     (output / "memory" / "weekly" / "2026-W47.html").write_text("weekly")
     (output / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>'
@@ -762,6 +763,8 @@ def test_reconcile_sitemap_drops_verification_files_and_stamps_archive_lastmod(t
         '<url><loc>https://kcnyu.github.io/clawock/memory/2026-12-11-pre-open.html</loc></url>'
         '<url><loc>https://kcnyu.github.io/clawock/memory/2026-12-10-pre-open.html</loc>'
         '<lastmod>2026-12-10T00:05:00+00:00</lastmod></url>'
+        '<url><loc>https://kcnyu.github.io/clawock/memory/weekly/2026-W47-en.html</loc>'
+        '<lastmod>2026-12-26</lastmod></url>'
         '<url><loc>https://kcnyu.github.io/clawock/memory/weekly/2026-W47.html</loc></url>'
         '</urlset>',
         encoding="utf-8",
@@ -784,6 +787,7 @@ def test_reconcile_sitemap_drops_verification_files_and_stamps_archive_lastmod(t
     assert entries["https://kcnyu.github.io/clawock/"] is None
     assert entries["https://kcnyu.github.io/clawock/memory/2026-12-11-pre-open.html"] == "2026-12-11"
     assert entries["https://kcnyu.github.io/clawock/memory/2026-12-10-pre-open.html"] == "2026-12-10T00:05:00+00:00"
+    assert entries["https://kcnyu.github.io/clawock/memory/weekly/2026-W47-en.html"] == "2026-12-26"
     assert entries["https://kcnyu.github.io/clawock/memory/weekly/2026-W47.html"] == "2026-11-22"
 
 

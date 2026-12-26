@@ -851,3 +851,23 @@ def test_drive_resumable_session(tmp_path, monkeypatch, existing, method):
     monkeypatch.setattr(b.urllib.request, "urlopen", open_request)
     assert b.drive_put("fake", "parent", path, row if existing else None) == "daily"
     assert calls == [method, "PUT"]
+
+
+def test_weekly_publication_requires_matching_safe_draft(monkeypatch):
+    monkeypatch.syspath_prepend(str(TOOLS_DIR))
+    publisher = _load("publish_weekly_en")
+    source = "SPCH 07226 00100 07709 RKLX 03033"
+    draft = weekly_recap.render_draft_document(
+        week_id="2026-W47", body=_sample_valid_en_recap(),
+        source_sha256=weekly_recap.sha256_text(source), source_ref="origin/data-plane",
+        model=weekly_recap.DEFAULT_MODEL, generated_at_utc="2026-12-26T00:00:00Z")
+    page = publisher.article("2026-W47", source, draft, "2026-12-26")
+    assert "Draft" not in page and "lang: en" in page and "last_modified_at: 2026-12-26" in page
+    for bad in (draft + "{{ site }}", draft + "<script>", draft.replace("2026-W47", "2026-W48")):
+        with pytest.raises(ValueError):
+            publisher.article("2026-W47", source, bad, "2026-12-26")
+    with pytest.raises(ValueError):
+        publisher.article("2026-W47", source + " corrected", draft, "2026-12-26")
+    name = "memory/weekly/2026-W47-en.md"
+    archive = publisher.brief_archive
+    archive.verify({name: page, archive.INDEX: archive.update_index(None, {name: page})})

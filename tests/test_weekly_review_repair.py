@@ -242,3 +242,15 @@ def test_weekly_rejects_74_char_ack_only_stub(gate, monkeypatch, tmp_path):
             path.write_text(front + body)
             with pytest.raises(AssertionError, match='missing section prose'):
                 validate_weekly_review(path)
+
+
+def test_weekly_token_menu_excludes_unrenderable_raw_fields():
+    evidence = {'bundle_evidence': {'nav_change': {'change_usd': 175.74, 'basis': 'flows'}},
+                'decision_episodes': [{'ticker': 'TEST', 'plan_date': '2026-12-20'}],
+                'current_risk': {}, 'plans': []}
+    menu = weekly.weekly_tokens(evidence)
+    assert '[[/ctx/bundle_evidence/nav_change/change_usd]]' in menu
+    assert 'basis' not in menu and '175.74' not in menu
+    assert '[[/ctx/decision_episodes/0/plan_date]]' in menu
+    for root in evidence:
+        assert f'[[/ctx/{root}|ack]]' in menu

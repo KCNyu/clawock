@@ -8,7 +8,7 @@ from clawock.publish.sidecars import published_brief_version
 
 INDEX = "assets/data/brief-archive.json"
 PLAN_PATH = re.compile(r"memory/\d{4}-\d{2}-\d{2}-plan\.json")
-BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}\.md)")
+BRIEF_PATH = re.compile(r"memory/(?:\d{4}-\d{2}-\d{2}-pre-open\.md|weekly/\d{4}-W\d{2}(?:-en)?\.md)")
 
 
 _GOOGLE_REDIRECT = re.compile(
