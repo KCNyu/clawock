@@ -321,6 +321,8 @@ def stage(output_dir: Path, *, source_root: Path = ROOT) -> Path:
         if destination.is_file():
             original = destination.read_text(encoding="utf-8")
             body = strip_google_news_redirects(original)
+            # Keep sample sizes visible. Kramdown reads [47–82](n=24) as a link.
+            body = re.sub(r"(?<=%)\[(\d+[-–]\d+)\]\(n=(\d+)\)", r"\\[\1](n=\2)", body)
             if body != original:
                 destination.write_text(body, encoding="utf-8")
             match = BRIEF_FILE_RE.match(report.name)

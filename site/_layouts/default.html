@@ -8,7 +8,13 @@
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/icons/app-icon.svg' | relative_url }}">
 <link rel="icon" type="image/png" sizes="64x64" href="{{ '/assets/icons/favicon-64.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/icons/apple-touch-icon.png' | relative_url }}">
-{% seo %}
+{% capture page_seo %}{% seo %}{% endcapture %}
+{% if page.url contains '/memory/' %}
+<!-- The archive Article below replaces the plugin's generic BlogPosting. -->
+{{ page_seo | split: '<script type="application/ld+json">' | first }}
+{% else %}
+{{ page_seo }}
+{% endif %}
 <!-- Indexability & rich-snippet policy: pages may override via front matter `robots`. -->
 {% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% else %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">{% endif %}
 {% if page.redirect_to %}<meta http-equiv="refresh" content="0; url={{ page.redirect_to | relative_url }}">{% endif %}

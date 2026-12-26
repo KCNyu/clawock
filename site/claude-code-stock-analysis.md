@@ -57,13 +57,15 @@ clawock run prepare > .clawock/work/request.json
 clawock run publish --request .clawock/work/request.json --artifact decision.json=decision.json
 ```
 
-Want to test the validation gate first with **no API key and no broker**? Clone the repository and run:
+### Can I test the CLI without a model API key or broker account?
+
+Yes. From a clone of the repository, run the isolated smoke test:
 
 ```bash
 bash examples/cli/minimal-run/run.sh
 ```
 
-Remove the opposing evidence from `decision.json` and `clawock run publish` rejects the run with structured validation errors (`insufficient_opposing_evidence`, `unsupported_bear_case`).
+The script installs the package in a temporary environment, publishes a sample answer and checks the receipt. It does not generate an investment decision. To test the opposing-evidence gate, use the [investment workflow example](https://github.com/KCNyu/clawock/blob/master/examples/README.md) with a copy of a valid `decision.json`. Remove the opposing citations and run the publish command above. Check the validation errors for `insufficient_opposing_evidence` or `unsupported_bear_case`.
 
 ## Included research skills
 

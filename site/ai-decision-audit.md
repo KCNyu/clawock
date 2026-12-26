@@ -3,7 +3,7 @@ layout: default
 title: AI Investment Decision Audit Trail & Code-Graded Scorecard
 lang: en
 locale: en_US
-description: How clawock enforces verifiable AI investment research: certified evidence packs, mandatory opposing cases, Python FX/book reconciliation, and a public code-graded scorecard.
+description: "How to audit AI investment decisions: trace opposing evidence, check FX and order math, and verify a public HK and US stock scorecard against its ledger."
 ---
 
 # AI Investment Decision Audit Trail & Code-Graded Scorecard
@@ -35,13 +35,13 @@ Restating "hold and watch" on the same stock across consecutive mornings does no
 clawock never executes brokerage orders. Every entry tracks whether the account owner actually followed the recommendation (`clawock mark-followed`), keeping model directional accuracy strictly separated from realized human-in-the-loop account P&L.
 
 ### 5. Independent recomputation
-Anyone can audit the public scorecard from raw ledger data instead of trusting a static chart:
+For a reproducible check, use the published [dashboard payload](assets/data/dashboard.json) and the [decision ledger](https://github.com/KCNyu/clawock/blob/data-plane/offhost/memory/decisions.jsonl) from the matching generation. A new package installation alone has neither file. In a configured workspace with the recorded ledger revision available, run:
 
 ```bash
-python -m pip install clawock
-clawock scorecard-provenance --check
-clawock audit-resettle
+clawock scorecard-provenance --check --recompute
 ```
+
+If you saved both files locally, pass `--metrics dashboard.json --ledger decisions.jsonl`. Check the evaluation window and the number of eligible calls before comparing hit rates. A directional hit does not measure position size, trading costs or portfolio return.
 
 ## Machine-readable public audit endpoints
 

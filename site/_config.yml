@@ -14,9 +14,8 @@ social:
     - https://pypi.org/project/clawock/
     - https://www.npmjs.com/package/clawock-dsh
 
-twitter:
-  card: summary_large_image
-
+# With an image, jekyll-seo-tag defaults to a large card. A twitter block
+# without a verified username would also emit a bare @ and guess the creator.
 # SEO: jekyll-sitemap auto-generates /sitemap.xml on every build (lastmod stays fresh,
 # unlike a hand-written static file). GitHub Pages supports this plugin natively.
 plugins:
