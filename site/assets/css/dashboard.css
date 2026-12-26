@@ -53,7 +53,11 @@
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
   --grid-dot: rgba(156, 210, 255, .07);
-  --hero-field-a: rgba(63, 130, 181, .14);
+  --hero-field-a: rgba(36, 132, 255, .18);
+  --field-indigo: rgba(116, 105, 255, .19);
+  --field-mint: rgba(0, 194, 162, .13);
+  --field-amber: rgba(239, 149, 75, .10);
+  --field-light: #132335;
   --rail-w: 3px;
   --rail-accent: linear-gradient(180deg, var(--accent), transparent);
   --rail-positive: linear-gradient(180deg, var(--positive), transparent);
@@ -275,8 +279,18 @@
     --elev-sheen: rgba(255, 255, 255, .78);
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
-    --grid-dot: rgba(20, 104, 199, .07);
-    --hero-field-a: rgba(63, 130, 181, .10);
+    --grid-dot: rgba(20, 104, 199, .04);
+    --hero-field-a: rgba(65, 156, 255, .19);
+    --field-indigo: rgba(118, 110, 252, .18);
+    --field-mint: rgba(18, 192, 161, .16);
+    --field-amber: rgba(255, 172, 77, .19);
+    --field-light: #FFFFFF;
+    --canvas-warning: #714300;
+    --canvas-neutral: #394E68;
+    --canvas-negative: #9E1834;
+    --canvas-positive: #005C41;
+    --canvas-accent: #094C98;
+    --canvas-text-tertiary: #3D506A;
     --accent-halo: rgba(20, 104, 199, .24);
     --shadow-card: none;
     --control-border-hover: #526B87;
@@ -4942,20 +4956,45 @@ html{scroll-padding-top:105px;}
 
 /* Round 5 — Elevation-lite hierarchy, status capsule & restrained motion */
 
-/* 0. Subtle books.svg-inspired dot-grid atmosphere band (top 120px only) */
-body.dashboard::before {
+/* R-20. One non-repeating wash, independent of each tab's document height. */
+html.dashboard > body {
+  background-image:
+    linear-gradient(transparent 65%, var(--bg)),
+    radial-gradient(ellipse 55% 48% at 3% 18%, var(--hero-field-a), transparent),
+    radial-gradient(ellipse 53% 44% at 96% 12%, var(--field-indigo), transparent),
+    radial-gradient(ellipse 49% 38% at 79% 56%, var(--field-mint), transparent),
+    radial-gradient(ellipse 40% 38% at 0% 69%, var(--field-amber), transparent),
+    linear-gradient(125deg, var(--bg), var(--field-light) 41%, var(--bg) 83%);
+  background-size: 100% clamp(720px, 110svh, 1120px);
+}
+html.dashboard > body::before {
   content: "";
-  position: fixed;
-  inset: 0 0 auto 0;
+  position: absolute;
+  inset: 0 0 auto;
   height: 168px;
   pointer-events: none;
-  z-index: 0;
-  background-image:
-    radial-gradient(circle at 12% 0%, var(--hero-field-a), transparent 56%),
-    radial-gradient(var(--grid-dot) 1px, transparent 1px);
-  background-size: 100% 100%, 18px 18px;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  background: radial-gradient(var(--grid-dot) 1px, transparent 1px) 0 0 / 18px 18px;
+  mask-image: linear-gradient(#000, transparent);
+}
+@media (prefers-color-scheme: light) {
+  /* Reserve contrast at the cool edge without changing site navigation. */
+  html.dashboard main {
+    --text-tertiary: var(--canvas-text-tertiary);
+    --accent: var(--canvas-accent);
+    --positive: var(--canvas-positive);
+    --negative: var(--canvas-negative);
+    --neutral: var(--canvas-neutral);
+    --warning: var(--canvas-warning);
+    --text-faint: var(--text-tertiary);
+    --green: var(--positive);
+    --red: var(--negative);
+    --pos: var(--positive);
+    --neg: var(--negative);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
+  html.dashboard > body { background-image: none; }
+  html.dashboard > body::before { content: none; }
 }
 body.dashboard > main,
 body.dashboard > footer{position:relative;z-index:1;}
