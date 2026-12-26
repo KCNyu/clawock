@@ -9,11 +9,126 @@
 <link rel="icon" type="image/png" sizes="64x64" href="{{ '/assets/icons/favicon-64.png' | relative_url }}">
 <link rel="apple-touch-icon" href="{{ '/assets/icons/apple-touch-icon.png' | relative_url }}">
 {% seo %}
-<!-- Pages kept only so old links still land, not as search results. -->
-{% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% endif %}
+<!-- Indexability & rich-snippet policy: pages may override via front matter `robots`. -->
+{% if page.robots %}<meta name="robots" content="{{ page.robots }}">{% else %}<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">{% endif %}
+{% if page.redirect_to %}<meta http-equiv="refresh" content="0; url={{ page.redirect_to | relative_url }}">{% endif %}
 <link rel="describedby" type="text/plain" href="{{ '/llms.txt' | relative_url }}">
+<link rel="alternate" type="text/plain" href="{{ '/llms-full.txt' | relative_url }}" title="Complete agent reference">
 {% if page.path == 'faq.md' %}
 <link rel="alternate" type="text/markdown" href="{{ '/faq.html.md' | relative_url }}">
+{% endif %}
+{% if page.path == 'faq.md' and site.data.faq_schema %}
+<script type="application/ld+json">
+{{ site.data.faq_schema | jsonify }}
+</script>
+{% endif %}
+{% if page.robots contains 'noindex' %}
+{% elsif page.url contains '/memory/' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": {{ page.title | default: site.title | jsonify }},
+  "description": {{ page.description | default: site.description | jsonify }},
+  "url": {{ page.url | absolute_url | jsonify }},
+  "mainEntityOfPage": { "@type": "WebPage", "@id": {{ page.url | absolute_url | jsonify }} },
+  "inLanguage": {{ page.lang | default: 'zh-CN' | jsonify }},
+  "datePublished": {{ page.date | default: page.last_modified_at | date_to_xmlschema | jsonify }},
+  "dateModified": {{ page.last_modified_at | default: page.date | date_to_xmlschema | jsonify }},
+  "image": "https://kcnyu.github.io/clawock/assets/social-card.png",
+  "author": { "@type": "Person", "name": "kcn", "url": "https://github.com/KCNyu" },
+  "publisher": {
+    "@type": "Organization",
+    "name": "clawock",
+    "url": "https://kcnyu.github.io/clawock/",
+    "logo": { "@type": "ImageObject", "url": "https://kcnyu.github.io/clawock/assets/logo-mark.svg" }
+  },
+  "isPartOf": {
+    "@type": "CollectionPage",
+    "name": "clawock Daily Briefs & Weekly Reviews",
+    "url": "https://kcnyu.github.io/clawock/briefs.html"
+  }
+}
+</script>
+{% elsif page.url contains '/docs/' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": {{ page.title | default: site.title | jsonify }},
+  "description": {{ page.description | default: site.description | jsonify }},
+  "url": {{ page.url | absolute_url | jsonify }},
+  "mainEntityOfPage": { "@type": "WebPage", "@id": {{ page.url | absolute_url | jsonify }} },
+  "inLanguage": {{ page.lang | default: 'en' | jsonify }},
+  "image": "https://kcnyu.github.io/clawock/assets/social-card.png",
+  "author": { "@type": "Person", "name": "kcn", "url": "https://github.com/KCNyu" },
+  "publisher": {
+    "@type": "Organization",
+    "name": "clawock",
+    "url": "https://kcnyu.github.io/clawock/",
+    "logo": { "@type": "ImageObject", "url": "https://kcnyu.github.io/clawock/assets/logo-mark.svg" }
+  }
+}
+</script>
+{% endif %}
+{% if page.robots contains 'noindex' %}
+{% elsif page.url contains '/memory/' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "Briefs", "item": "https://kcnyu.github.io/clawock/briefs.html" },
+    { "@type": "ListItem", "position": 3, "name": {{ page.title | default: 'Brief' | jsonify }}, "item": {{ page.url | absolute_url | jsonify }} }
+  ]
+}
+</script>
+{% elsif page.url == '/docs/' or page.url == '/docs/index.html' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://kcnyu.github.io/clawock/docs/" }
+  ]
+}
+</script>
+{% elsif page.url contains '/docs/' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://kcnyu.github.io/clawock/docs/" },
+    { "@type": "ListItem", "position": 3, "name": {{ page.title | default: 'Documentation' | jsonify }}, "item": {{ page.url | absolute_url | jsonify }} }
+  ]
+}
+</script>
+{% elsif page.url contains 'briefs' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "Briefs", "item": "https://kcnyu.github.io/clawock/briefs.html" }
+  ]
+}
+</script>
+{% elsif page.url contains 'faq' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "clawock", "item": "https://kcnyu.github.io/clawock/" },
+    { "@type": "ListItem", "position": 2, "name": "FAQ", "item": "https://kcnyu.github.io/clawock/faq.html" }
+  ]
+}
+</script>
 {% endif %}
 <!-- One stylesheet, not two copies of one.
 
@@ -515,6 +630,7 @@
       <a href="{{ '/' | relative_url }}">Dashboard</a>
       <a href="{{ '/briefs.html' | relative_url }}">Briefs</a>
       <a href="{{ '/faq.html' | relative_url }}">FAQ</a>
+      <a href="{{ '/docs/' | relative_url }}">Docs</a>
       <a href="{{ '/llms.txt' | relative_url }}">Agent docs</a>
     </div>
     <p class="site-footer-disclaimer disclaimer">

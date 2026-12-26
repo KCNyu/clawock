@@ -15,12 +15,14 @@ layout: null
 <meta name="theme-color" content="#EDF3FB" media="(prefers-color-scheme: light)">
 <title>clawock — investment decision workflows for AI agents</title>
 <meta name="description" content="Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <!-- link-share preview card (WeChat / Telegram / iMessage) -->
 <meta property="og:title" content="Decision workflows for any AI agent — clawock">
 <meta property="og:description" content="Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="clawock">
 <meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:url" content="https://kcnyu.github.io/clawock/">
 <meta property="og:image" content="https://kcnyu.github.io/clawock/assets/social-card.png">
 <meta property="og:image:width" content="1280">
@@ -28,6 +30,7 @@ layout: null
 <meta property="og:image:alt" content="clawock installs portable investment decision workflows into external AI agents and proves them on a live HK and US desk">
 <link rel="canonical" href="https://kcnyu.github.io/clawock/">
 <link rel="describedby" type="text/plain" href="llms.txt">
+<link rel="alternate" type="text/plain" href="llms-full.txt" title="Complete agent reference">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Decision workflows for any AI agent — clawock">
 <meta name="twitter:description" content="Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.">
@@ -36,24 +39,85 @@ layout: null
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "clawock",
-  "url": "https://kcnyu.github.io/clawock/",
-  "applicationCategory": "BusinessApplication",
-  "operatingSystem": "Any",
-  "inLanguage": ["en", "zh-CN"],
-  "description": "Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.",
-  "codeRepository": "https://github.com/KCNyu/clawock",
-  "sameAs": [
-    "https://github.com/KCNyu/clawock",
-    "https://pypi.org/project/clawock/",
-    "https://www.npmjs.com/package/clawock-dsh"
-  ],
-  "softwareHelp": "https://kcnyu.github.io/clawock/faq.html",
-  "isAccessibleForFree": true,
-  "featureList": ["Portable Agent Skills", "Evidence-linked opposing cases", "Deterministic money and FX reconciliation", "Outcome-linked bounded improvement"],
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "author": { "@type": "Person", "name": "kcn", "url": "https://github.com/KCNyu" }
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://kcnyu.github.io/clawock/#author",
+      "name": "kcn",
+      "url": "https://github.com/KCNyu",
+      "sameAs": [
+        "https://github.com/KCNyu",
+        "https://kcnyu.github.io/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://kcnyu.github.io/clawock/#website",
+      "name": "clawock",
+      "url": "https://kcnyu.github.io/clawock/",
+      "inLanguage": ["en", "zh-CN"],
+      "description": "Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.",
+      "publisher": { "@id": "https://kcnyu.github.io/clawock/#author" }
+    },
+    {
+      "@type": ["SoftwareApplication", "SoftwareSourceCode"],
+      "@id": "https://kcnyu.github.io/clawock/#software",
+      "name": "clawock",
+      "url": "https://kcnyu.github.io/clawock/",
+      "mainEntityOfPage": "https://kcnyu.github.io/clawock/",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "programmingLanguage": "Python",
+      "license": "https://github.com/KCNyu/clawock/blob/master/LICENSE",
+      "inLanguage": ["en", "zh-CN"],
+      "description": "Investment workflows for AI agents, with evidence, opposing cases, and Python-checked outcomes. Explore the live HK and US portfolio dashboard.",
+      "codeRepository": "https://github.com/KCNyu/clawock",
+      "image": "https://kcnyu.github.io/clawock/assets/social-card.png",
+      "screenshot": "https://kcnyu.github.io/clawock/assets/social-card.png",
+      "sameAs": [
+        "https://github.com/KCNyu/clawock",
+        "https://pypi.org/project/clawock/",
+        "https://www.npmjs.com/package/clawock-dsh"
+      ],
+      "softwareHelp": "https://kcnyu.github.io/clawock/faq.html",
+      "isAccessibleForFree": true,
+      "featureList": ["Portable Agent Skills", "Evidence-linked opposing cases", "Deterministic money and FX reconciliation", "Outcome-linked bounded improvement"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "author": { "@id": "https://kcnyu.github.io/clawock/#author" },
+      "creator": { "@id": "https://kcnyu.github.io/clawock/#author" }
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://kcnyu.github.io/clawock/#dataset",
+      "name": "clawock Public Investment Decision Ledger & Code-Graded Scorecard",
+      "description": "Point-in-time HK and US portfolio holdings, code-graded decision outcomes, and validation evidence published as machine-readable JSON.",
+      "url": "https://kcnyu.github.io/clawock/",
+      "inLanguage": ["en", "zh-CN"],
+      "license": "https://github.com/KCNyu/clawock/blob/master/LICENSE",
+      "isAccessibleForFree": true,
+      "creator": { "@id": "https://kcnyu.github.io/clawock/#author" },
+      "distribution": [
+        {
+          "@type": "DataDownload",
+          "name": "Dashboard overview snapshot",
+          "encodingFormat": "application/json",
+          "contentUrl": "https://kcnyu.github.io/clawock/assets/data/overview.json"
+        },
+        {
+          "@type": "DataDownload",
+          "name": "Full portfolio dashboard payload",
+          "encodingFormat": "application/json",
+          "contentUrl": "https://kcnyu.github.io/clawock/assets/data/dashboard.json"
+        },
+        {
+          "@type": "DataDownload",
+          "name": "Validation ledger evidence",
+          "encodingFormat": "application/json",
+          "contentUrl": "https://kcnyu.github.io/clawock/assets/data/evidence.json"
+        }
+      ]
+    }
+  ]
 }
 </script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -129,9 +193,9 @@ layout: null
 </svg>
 <a class="skip-link" href="#main">Skip to content</a>
 <noscript><div class="u-padding-s4 u-max-width-680 u-margin-0-auto u-ink-text-secondary u-type-md u-line-height-1-6">
-  <p><strong>clawock</strong> installs portable investment decision workflows into external AI agents. OpenClaw, Claude Code, Codex, or another runtime keeps its model, conversation, memory, and tools; clawock supplies evidence and opposition contracts, deterministic financial reconciliation, outcome evaluation, and reviewable improvement.</p>
-  <p>clawock 把可迁移的投资决策 workflow 装进外部 Agent：runtime 保留模型、对话、记忆和工具，clawock 负责证据与反方契约、确定性资金对账、结果评估和可审改进。这一页展示真实港股 + 美股实例。</p>
-  <p>This dashboard renders with JavaScript · raw data: <a href="assets/data/dashboard.json" class="u-ink-accent">dashboard.json</a> · source: <a href="https://github.com/KCNyu/clawock" class="u-ink-accent">github.com/KCNyu/clawock</a></p>
+  <p><strong>clawock</strong> installs portable investment decision workflows into external AI agents (Claude Code, Codex, OpenClaw, DeepSeek Harness, Antigravity, or a plain CLI). The runtime keeps its model, conversation, memory, and tools; clawock supplies certified evidence, a mandatory opposing case, deterministic money and FX reconciliation, and a public code-graded scorecard reproducible from <code>clawock audit-resettle</code>.</p>
+  <p>clawock 把可迁移的投资决策 workflow 装进外部 Agent：runtime 保留模型、对话、记忆和工具，clawock 负责证据与反方契约、确定性资金对账、Python 代码结算评分和可审改进。这一页展示真实港股 + 美股账户的公开运行记录（含亏损，不构成投资建议）。</p>
+  <p>Key pages: <a href="briefs.html" class="u-ink-accent">Daily Briefs &amp; Weekly Reviews</a> · <a href="faq.html" class="u-ink-accent">FAQ</a> · <a href="docs/" class="u-ink-accent">Documentation</a> · <a href="llms.txt" class="u-ink-accent">llms.txt</a> · <a href="llms-full.txt" class="u-ink-accent">llms-full.txt</a> · raw data: <a href="assets/data/dashboard.json" class="u-ink-accent">dashboard.json</a> · <a href="assets/data/evidence.json" class="u-ink-accent">evidence.json</a> · source: <a href="https://github.com/KCNyu/clawock" class="u-ink-accent">github.com/KCNyu/clawock</a></p>
 </div></noscript>
 
 <header class="topbar">
@@ -1217,6 +1281,7 @@ layout: null
       <a href="https://github.com/KCNyu/clawock">GitHub</a>
       <a href="briefs.html">Briefs</a>
       <a href="faq.html">FAQ</a>
+      <a href="docs/">Docs</a>
       <details class="fold-note"><summary>方法论与口径</summary>
         <p><b>这不是什么</b>　计划复盘统计方向命中率，不代表投资收益或业绩。胜率的 95% 区间跨过 50% 时不着色。主动建议只统计方向，不展示金额。</p>
         <p>按生成时点展示。报价估值不代表已核验新鲜度。历史表现不代表未来结果，不构成投资建议。</p>

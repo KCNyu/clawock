@@ -1,4 +1,40 @@
+# Project-path robots.txt for https://kcnyu.github.io/clawock/
+# Note: Crawlers fetch robots.txt at the origin root (https://kcnyu.github.io/robots.txt),
+# which also allows all paths and declares both sitemaps. This file mirrors the open
+# search and AI-citation policy inside the project repository.
+
 User-agent: *
+Allow: /
+
+# Explicitly allow major search and AI retrieval/citation crawlers (GEO)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Applebot-Extended
 Allow: /
 
 Sitemap: https://kcnyu.github.io/clawock/sitemap.xml

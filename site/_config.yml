@@ -7,6 +7,16 @@ baseurl: /clawock
 # rendered page's JSON-LD publisher block (#974).
 logo: /assets/logo-mark.svg
 
+social:
+  name: clawock
+  links:
+    - https://github.com/KCNyu/clawock
+    - https://pypi.org/project/clawock/
+    - https://www.npmjs.com/package/clawock-dsh
+
+twitter:
+  card: summary_large_image
+
 # SEO: jekyll-sitemap auto-generates /sitemap.xml on every build (lastmod stays fresh,
 # unlike a hand-written static file). GitHub Pages supports this plugin natively.
 plugins:
@@ -58,8 +68,13 @@ defaults:
     values:
       layout: default
       # default OpenGraph/Twitter image for pages that don't set their own (briefs) —
-      # jekyll-seo-tag picks this up so every page shares a proper social card
-      image: https://kcnyu.github.io/clawock/assets/social-card.png
+      # jekyll-seo-tag picks this up so every page shares a proper social card with
+      # explicit dimensions and alt text.
+      image:
+        path: https://kcnyu.github.io/clawock/assets/social-card.png
+        width: 1280
+        height: 640
+        alt: "clawock — investment decision workflows for AI agents with a live HK and US dashboard"
   # The briefs and weekly reviews are written in Chinese; the layout already
   # declares lang="zh-CN", and jekyll-seo-tag otherwise falls back to en_US
   # because these pages carry no `lang` of their own.

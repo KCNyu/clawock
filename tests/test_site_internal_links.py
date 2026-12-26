@@ -29,6 +29,15 @@ PUBLIC = json.loads((ROOT / "config" / "pages-public.json").read_text())
 PUBLISHED = set(PUBLIC["browser_data"]) | set(PUBLIC["required_pages"])
 
 
+def _matches_glob(artifact_path: str, pattern: str) -> bool:
+    """Match like `Path.glob`: `a/**/*` also covers direct children `a/file`."""
+    if fnmatch.fnmatch(artifact_path, pattern):
+        return True
+    if "/**/" in pattern:
+        return fnmatch.fnmatch(artifact_path, pattern.replace("/**/", "/"))
+    return False
+
+
 def published(artifact_path: str) -> bool:
     """Will the Pages artifact actually carry this path?
 
@@ -39,9 +48,9 @@ def published(artifact_path: str) -> bool:
     """
     if artifact_path in PUBLISHED:
         return True
-    return (any(fnmatch.fnmatch(artifact_path, pattern)
+    return (any(_matches_glob(artifact_path, pattern)
                 for pattern in PUBLIC["artifact_include"])
-            and not any(fnmatch.fnmatch(artifact_path, pattern)
+            and not any(_matches_glob(artifact_path, pattern)
                         for pattern in PUBLIC["repository_only"]))
 
 HREF = re.compile(r'href="([^"]+)"')
@@ -89,8 +98,11 @@ def resolves(link: str) -> bool:
     candidate = SITE / relative
     if relative.endswith("/"):
         # A directory URL is served by its index. Both halves have to hold: the
-        # source exists *and* the artifact carries it.
-        return (any((candidate / f"index{s}").exists() for s in (".html", ".md"))
+        # source exists *and* the artifact carries it. `docs/` is staged from
+        # repository root `docs/README.md` (rendered by jekyll-readme-index).
+        staged_doc = ROOT / relative / "README.md"
+        return ((any((candidate / f"index{s}").exists() for s in (".html", ".md"))
+                 or (relative == "docs/" and staged_doc.is_file()))
                 and published(f"{relative}index.html"))
     if candidate.is_file():
         return published(relative)

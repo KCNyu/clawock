@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 BRIEF_FILE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})-pre-open\.md$")
+WEEKLY_FILE_RE = re.compile(r"^(\d{4})-W(\d{2})\.md$")
 
 # The daily brief fires `3 8 * * 1-5` in Asia/Shanghai — a host cron, not a
 # GitHub schedule, so it does not drift by hours the way the weekly review does.
@@ -143,18 +145,143 @@ def _copy(source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
 
 
+def _strip_markdown(text: str) -> str:
+    """Convert a Markdown answer block into clean plain text for FAQPage JSON-LD."""
+    text = re.sub(r"```[^\n]*\n([\s\S]*?)```", lambda m: " ".join(m.group(1).split()), text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"[*_`]+", "", text)
+    text = re.sub(r"^\s*[-*+]\s+", "", text, flags=re.MULTILINE)
+    text = re.sub(r"^\s*\d+\.\s+", "", text, flags=re.MULTILINE)
+    return " ".join(text.split())
+
+
+def _build_faq_schema(faq_markdown: str, site_url: str) -> dict | None:
+    """Extract Schema.org FAQPage JSON-LD directly from site/faq.md (single source of truth)."""
+    body = faq_markdown
+    if body.startswith("---\n") and "\n---\n" in body:
+        body = body.split("\n---\n", 1)[1]
+    parts = re.split(r"^##\s+(.+)$", body, flags=re.MULTILINE)
+    entities = []
+    for idx in range(1, len(parts), 2):
+        question = _strip_markdown(parts[idx])
+        answer = _strip_markdown(parts[idx + 1] if idx + 1 < len(parts) else "")
+        if question and answer:
+            entities.append({
+                "@type": "Question",
+                "name": question,
+                "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": answer,
+                },
+            })
+    if not entities:
+        return None
+    base = site_url.rstrip("/")
+    return {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "name": "clawock FAQ",
+        "url": f"{base}/faq.html",
+        "inLanguage": "en",
+        "mainEntity": entities,
+    }
+
+
+def _git_lastmod_date(source_root: Path, relative: str) -> str | None:
+    """Return YYYY-MM-DD of the latest git commit touching `relative`, or None."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(source_root), "log", "-1", "--format=%cs", "--", relative],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    value = res.stdout.strip()
+    return value if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) else None
+
+
+def _inject_front_matter_defaults(path: Path, defaults: dict[str, str]) -> bool:
+    """Insert missing YAML front-matter keys into a staged file (never mutates source)."""
+    if not defaults or not path.is_file():
+        return False
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n") or "\n---\n" not in text[4:]:
+        return False
+    head, rest = text[4:].split("\n---\n", 1)
+    existing = {
+        line.split(":", 1)[0].strip()
+        for line in head.splitlines()
+        if ":" in line and not line.lstrip().startswith("#")
+    }
+    additions = []
+    for key, val in defaults.items():
+        if key in existing or not val:
+            continue
+        escaped = val.replace("\\", "\\\\").replace('"', '\\"')
+        additions.append(f'{key}: "{escaped}"' if any(c in val for c in ": #") else f"{key}: {val}")
+    if not additions:
+        return False
+    new_head = (head.rstrip("\n") + "\n" + "\n".join(additions)).lstrip("\n")
+    path.write_text(f"---\n{new_head}\n---\n{rest}", encoding="utf-8")
+    return True
+
+
+def _overview_date(source_root: Path) -> str | None:
+    overview = source_root / "assets" / "data" / "overview.json"
+    if not overview.is_file():
+        return None
+    try:
+        gen = json.loads(overview.read_text(encoding="utf-8")).get("generated_at", "")
+    except (OSError, ValueError, AttributeError):
+        return None
+    match = re.match(r"^(\d{4}-\d{2}-\d{2})", str(gen))
+    return match.group(1) if match else None
+
+
+def _stamp_core_lastmod(output_dir: Path, source_root: Path) -> None:
+    """Stamp content-driven `last_modified_at` onto staged core pages for sitemap.xml."""
+    daily_rows = [r["date"] for r in daily_index(source_root) if r.get("present")]
+    weekly_rows = [r["week"] for r in weekly_index(source_root) if r.get("present")]
+    latest_brief = daily_rows[0] if daily_rows else None
+    if weekly_rows:
+        m = re.match(r"^(\d{4})-W(\d{2})$", weekly_rows[0])
+        if m:
+            wk_day = date.fromisocalendar(int(m.group(1)), int(m.group(2)), 7).isoformat()
+            if not latest_brief or wk_day > latest_brief:
+                latest_brief = wk_day
+    targets = {
+        "index.html": _overview_date(source_root) or _git_lastmod_date(source_root, "site/index.html"),
+        "briefs.md": latest_brief or _git_lastmod_date(source_root, "site/briefs.md"),
+        "faq.md": _git_lastmod_date(source_root, "site/faq.md"),
+        "docs/reference/commands.md": _git_lastmod_date(source_root, "docs/reference/commands.md"),
+        "docs/operations/research-cadence.md": _git_lastmod_date(source_root, "docs/operations/research-cadence.md"),
+    }
+    for rel, lastmod in targets.items():
+        if lastmod:
+            _inject_front_matter_defaults(output_dir / rel, {"last_modified_at": lastmod})
+
+
 def _write_machine_docs(output_dir: Path, source_root: Path) -> None:
     """Publish a small, explicit set of product docs, never runtime context.
 
     The FAQ's front matter makes Jekyll emit HTML, so its Markdown alternate
-    needs a separate filename. Generate both that alternate and the one-fetch
-    reference during staging to keep them in step with the human documentation.
+    needs a separate filename. Generate both that alternate, the FAQPage JSON-LD
+    data file, and the one-fetch reference during staging to keep them in step
+    with the human documentation.
     """
     site_url = json.loads((source_root / "config/pages-public.json").read_text())["site_url"]
-    faq = (source_root / "site/faq.md").read_text(encoding="utf-8")
+    faq_raw = (source_root / "site/faq.md").read_text(encoding="utf-8")
+    faq = faq_raw
     if faq.startswith("---\n"):
         faq = faq.split("\n---\n", 1)[1].lstrip()
     (output_dir / "faq.html.md").write_text(faq, encoding="utf-8")
+    schema = _build_faq_schema(faq_raw, site_url)
+    if schema:
+        data_dir = output_dir / "_data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        (data_dir / "faq_schema.json").write_text(
+            json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
     overview = (source_root / "site/llms.txt").read_text(encoding="utf-8")
     protocol = (source_root / "docs/architecture/runtime-protocol.md").read_text(encoding="utf-8")
     full = (
@@ -194,15 +321,36 @@ def stage(output_dir: Path, *, source_root: Path = ROOT) -> Path:
             body = strip_google_news_redirects(original)
             if body != original:
                 destination.write_text(body, encoding="utf-8")
+            match = BRIEF_FILE_RE.match(report.name)
+            if match:
+                brief_day = "-".join(match.groups())
+                _inject_front_matter_defaults(destination, {
+                    "date": brief_day,
+                    "last_modified_at": brief_day,
+                    "description": f"clawock 盘前深度简报 {brief_day}：港股 + 美股真实持仓的多空辩论、量化因子、风控硬闸与决策校准。",
+                })
             lines = long_prose_lines(body)
             if lines:
                 print(f"::warning file=memory/{report.name},line={lines[0]}::"
                       f"Brief body has {len(lines)} line(s) with tokens longer than 80 characters",
                       file=sys.stderr)
     _copy(source_root / "memory" / "weekly", output_dir / "memory" / "weekly")
+    weekly_out = output_dir / "memory" / "weekly"
+    if weekly_out.is_dir():
+        for weekly in sorted(weekly_out.glob("*.md")):
+            wmatch = WEEKLY_FILE_RE.match(weekly.name)
+            if wmatch:
+                wk_label = f"{wmatch.group(1)}-W{wmatch.group(2)}"
+                wk_day = date.fromisocalendar(int(wmatch.group(1)), int(wmatch.group(2)), 7).isoformat()
+                _inject_front_matter_defaults(weekly, {
+                    "date": wk_day,
+                    "last_modified_at": wk_day,
+                    "description": f"clawock {wk_label} 周度组合复盘：港股 + 美股真实账户净值、决策兑现校准、风控复查与策略验证记录。",
+                })
     _write_weekly_index(output_dir, source_root)
     _write_daily_index(output_dir, source_root)
     _write_machine_docs(output_dir, source_root)
+    _stamp_core_lastmod(output_dir, source_root)
 
     print(f"staged Jekyll source: {site_source} + public runtime inputs -> {output_dir}")
     return output_dir

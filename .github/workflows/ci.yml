@@ -39,6 +39,7 @@ on:
       - 'site/assets/css/**'
       - 'site/assets/js/**'
       - 'site/index.html'
+      - 'site/404.html'
       - 'site/_config.yml'
       - 'site/llms.txt'
       - 'site/faq.md'
