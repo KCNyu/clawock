@@ -105,7 +105,6 @@ CODE_GLOBS = [
     "examples/claude-code/*",
     "examples/codex/*",
     "examples/antigravity/*",
-    "examples/openclaw/*",
     "examples/openclaw-skills/*",
     "examples/strategy-plugin/*",
     "site/_config.yml",
@@ -119,6 +118,7 @@ CODE_GLOBS = [
     "site/manifest.webmanifest",
     ".gitignore",
     "examples/*/SKILL.md",
+    "examples/*/references/*",
     "docs/research/run-cards/*",
 ]
 
