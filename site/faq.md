@@ -79,10 +79,10 @@ clawock run prepare > .clawock/work/request.json
 clawock run publish --request .clawock/work/request.json --artifact decision.json=decision.json
 ```
 
-Or hand the repository URL to your agent and let it run
-`bash examples/cli/minimal-run/run.sh` first — a no-model proof of one complete
-decision loop that needs no credentials and no broker (the one network step is
-installing clawock from PyPI). Model costs ride on your own API key; clawock itself is
+From a repository clone, run `bash examples/cli/minimal-run/run.sh` for a
+[smoke test](claude-code-stock-analysis.html) of CLI preparation, publication
+and receipt validation. It installs clawock from PyPI and needs no model key
+or broker account. Your agent provider handles model costs. The package is
 free and open source (MIT).
 
 ## Where does the data come from?

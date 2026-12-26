@@ -6,6 +6,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ops" / "pages"))
 import prepare_pages_artifact  # noqa: E402
@@ -108,7 +110,7 @@ def test_stage_site_generates_faq_schema_and_backfills_archive_metadata(tmp_path
     (source / "docs/reference/commands.md").write_text("---\nlayout: default\ntitle: Commands\n---\n# Commands\n")
     (source / "assets/data/overview.json").write_text('{"generated_at":"2026-12-26T08:00:00Z"}')
     old_brief = source / "memory/2026-05-16-pre-open.md"
-    old_brief.write_text("---\nlayout: default\ntitle: 盘前深度简报 · 2026-05-16\n---\n# Body\n")
+    old_brief.write_text("---\nlayout: default\ntitle: 盘前深度简报 · 2026-05-16\n---\n# Body\n67%[47–82](n=24) [ref](report.md)\n")
     old_weekly = source / "memory/weekly/2026-W47.md"
     old_weekly.write_text("---\nlayout: default\ntitle: 周复盘 · 2026-W47\n---\n# Body\n")
 
@@ -129,6 +131,7 @@ def test_stage_site_generates_faq_schema_and_backfills_archive_metadata(tmp_path
     staged_brief = (out / "memory/2026-05-16-pre-open.md").read_text(encoding="utf-8")
     assert "date: 2026-05-16" in staged_brief
     assert "clawock 盘前深度简报 2026-05-16" in staged_brief
+    assert r"67%\[47–82](n=24) [ref](report.md)" in staged_brief
     # Source file must never be mutated.
     assert "date:" not in old_brief.read_text(encoding="utf-8")
 
@@ -168,7 +171,8 @@ def test_evergreen_guide_pages_and_community_health():
         assert md_path.is_file(), f"missing guide page {md_path}"
         text = md_path.read_text(encoding="utf-8")
         assert text.startswith("---\n") and "layout: default" in text
-        assert "description:" in text
+        metadata = yaml.safe_load(text.split("---\n", 2)[1])
+        assert metadata["lang"] == "en" and metadata["description"]
         assert html_name in contract["required_pages"]
         assert html_name in contract["artifact_include"]
         assert html_name in index_html

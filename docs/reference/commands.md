@@ -291,5 +291,5 @@ e.g. `gemini-4-neon-high`). Efforts `low`, `medium`, `high`, `xhigh` and `max` s
 matching Gemini 4 IDs, with `max` selecting `xhigh`. Use `dispatch.sh status <id>`,
 `dispatch.sh result <id>`, or `/dispatch-list` to inspect a task.
 `dispatch.sh append <id> < more.md` adds work to the same conversation.
-See the [dispatch runner guide](../../ops/host/agent-dispatch/README.md) for
+See the [dispatch runner guide](https://github.com/KCNyu/clawock/blob/master/ops/host/agent-dispatch/README.md) for
 model overrides, session recovery, quota and logs.

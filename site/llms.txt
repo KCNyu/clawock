@@ -56,7 +56,7 @@ negative, every loss on the page, every number reproducible from
 
 ## Public verifiable data endpoints (JSON)
 
-All live figures are published as point-in-time JSON under `https://kcnyu.github.io/clawock/assets/data/` rather than hard-coded in prose:
+Use these point-in-time JSON files for current figures:
 
 - `https://kcnyu.github.io/clawock/assets/data/overview.json`: compact first-paint portfolio overview, PnL, and data-health summary
 - `https://kcnyu.github.io/clawock/assets/data/dashboard.json`: full HK + US holdings, signals, plans, risk breakdown, and code-graded scorecard
