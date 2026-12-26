@@ -6725,7 +6725,7 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
     assert.equal(drill.metaText, "本币", label);
     assert.equal(drill.metaTitle, "金额按本币显示", `${label}: full currency basis missing from title`);
     assert.equal(drill.metaAria, "金额按本币显示", `${label}: full currency basis missing from aria-label`);
-    assert.deepEqual(drill.titleFonts.h3, "17px", label);
+    assert.deepEqual(drill.titleFonts.h3, width >= 1024 ? "21px" : "17px", label);
     assert.deepEqual([drill.titleFonts.count, drill.titleFonts.date], ["13px", "13px"], label);
     assert.match(drill.titleFonts.countText, /^\d+$/, `${label}: count is not a structured badge: ${drill.titleFonts.countText}`);
     assert(drill.fonts.every(size => drill.allowedFonts.includes(size)),
