@@ -752,8 +752,8 @@
     }
     if (has(totalUsd)) pnlEl.dataset.numVal = String(totalUsd);
     subEl.innerHTML =
-      `<span class="hds-seg hds-pill">已实现 <b class="${pnlClass(realUsd)}">${heroMoney(realUsd, "USD")}</b></span>`
-      + `<span class="hds-seg hds-pill">浮动 <b class="${pnlClass(unrealUsd)}">${heroMoney(unrealUsd, "USD")}</b></span>`;
+      `<span class="hds-seg hds-pill"><span class="hds-k">已实现</span> <b class="${pnlClass(realUsd)}">${heroMoney(realUsd, "USD")}</b></span>`
+      + `<span class="hds-seg hds-pill"><span class="hds-k">浮动</span> <b class="${pnlClass(unrealUsd)}">${heroMoney(unrealUsd, "USD")}</b></span>`;
 
     const fxEl = document.getElementById("fx-rate-usd");
     if (fxEl) {
