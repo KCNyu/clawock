@@ -10,14 +10,16 @@ Hard guardrails:
   2. Never sends private/sensitive files (free-tier terms permit Google product
      improvement and human review; keep input strictly public).
   3. Requires explicit `billingEnabled == false` and reads the API key from
-     that project through gcloud.
+     that project through gcloud or pure-Python GCP REST (never trusts env keys).
 """
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -25,6 +27,7 @@ import urllib.error
 import urllib.request
 
 DEFAULT_PROJECT = "gen-lang-client-0590440989"
+DEFAULT_QUOTA_PROJECT = "clawock"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 API_BASE = "https://generativelanguage.googleapis.com/v1beta"
 MAX_ITEMS_HARD_CAP = 100
@@ -44,9 +47,35 @@ SECRET_RE = re.compile(
 )
 
 
+def _load_rest_helper():
+    helper_path = Path(__file__).resolve().with_name("_gcp_rest.py")
+    spec = importlib.util.spec_from_file_location("_gcp_rest", helper_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load GCP REST helper at {helper_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_REST = _load_rest_helper()
+
+
 def _gcloud_bin() -> str:
     candidate = Path.home() / "google-cloud-sdk" / "bin" / "gcloud"
     return str(candidate) if candidate.is_file() else "gcloud"
+
+
+def _has_gcloud_bin() -> bool:
+    candidate = Path.home() / "google-cloud-sdk" / "bin" / "gcloud"
+    return candidate.is_file() or shutil.which("gcloud") is not None
+
+
+def _select_transport(transport: str) -> str:
+    if transport in ("gcloud", "rest"):
+        return transport
+    if transport != "auto":
+        raise ValueError(f"unsupported transport: {transport!r}")
+    return "gcloud" if _has_gcloud_bin() else "rest"
 
 
 def check_public_input_path(path: Path) -> None:
@@ -65,10 +94,37 @@ def sanitize_public_text(text: str) -> str:
     return text.strip()
 
 
-def verify_project_unbilled(project: str = DEFAULT_PROJECT) -> bool:
-    """Return True only when gcloud confirms `billingEnabled` is explicitly false (fail-closed)."""
+def verify_project_unbilled(
+    project: str = DEFAULT_PROJECT,
+    *,
+    transport: str = "gcloud",
+    quota_project: str = DEFAULT_QUOTA_PROJECT,
+) -> bool:
+    """Return True only when GCP confirms `billingEnabled` is explicitly false (fail-closed)."""
     if not isinstance(project, str) or not project.strip():
         raise RuntimeError("cannot verify billing state: project name is empty")
+    chosen = _select_transport(transport)
+    if chosen == "rest":
+        try:
+            token = _REST.refresh_access_token()
+            data = _REST.rest_json(
+                "GET",
+                f"https://cloudbilling.googleapis.com/v1/projects/{project}/billingInfo",
+                token=token,
+                quota_project=quota_project,
+                timeout=15,
+            )
+        except RuntimeError as exc:
+            raise RuntimeError(f"cannot verify billing state for {project}: {exc}") from exc
+        enabled = data.get("billingEnabled")
+        if enabled is False:
+            return True
+        if enabled is True:
+            raise RuntimeError(f"refusing paid project {project}: billingEnabled=True")
+        raise RuntimeError(
+            f"cannot verify billing state for {project}: expected explicit False, got {enabled!r}"
+        )
+
     try:
         proc = subprocess.run(
             [_gcloud_bin(), "billing", "projects", "describe", project, "--format=value(billingEnabled)"],
@@ -91,8 +147,38 @@ def verify_project_unbilled(project: str = DEFAULT_PROJECT) -> bool:
     )
 
 
-def resolve_api_key(project: str = DEFAULT_PROJECT) -> str:
-    verify_project_unbilled(project)
+def resolve_api_key(
+    project: str = DEFAULT_PROJECT,
+    *,
+    transport: str = "gcloud",
+    quota_project: str = DEFAULT_QUOTA_PROJECT,
+) -> str:
+    chosen = _select_transport(transport)
+    verify_project_unbilled(project, transport=chosen, quota_project=quota_project)
+    if chosen == "rest":
+        token = _REST.refresh_access_token()
+        listing = _REST.rest_json(
+            "GET",
+            f"https://apikeys.googleapis.com/v2/projects/{project}/locations/global/keys",
+            token=token,
+            quota_project=quota_project,
+            timeout=15,
+        )
+        keys = [k.get("name") for k in (listing.get("keys") or []) if isinstance(k, dict) and k.get("name")]
+        if not keys:
+            raise RuntimeError(f"no Gemini API key found on {project}")
+        secret = _REST.rest_json(
+            "GET",
+            f"https://apikeys.googleapis.com/v2/{keys[0]}/keyString",
+            token=token,
+            quota_project=quota_project,
+            timeout=15,
+        )
+        key_str = str(secret.get("keyString") or "").strip()
+        if not key_str:
+            raise RuntimeError(f"failed to read Gemini API key string on {project}")
+        return key_str
+
     gcloud = _gcloud_bin()
     try:
         list_proc = subprocess.run(
@@ -152,7 +238,7 @@ def build_classify_prompt(text: str, labels: list[str]) -> str:
     joined = ", ".join(labels)
     return (
         f"Classify the following public text into exactly one label from [{joined}]. "
-        "Reply with JSON only: {\"label\": \"...\", \"reason\": \"one short phrase\"}.\n\n"
+        'Reply with JSON only: {"label": "...", "reason": "one short phrase"}.\n\n'
         f"Text:\n{text}"
     )
 
@@ -193,6 +279,8 @@ def load_items(path: Path | None, max_items: int) -> list[dict]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default=DEFAULT_PROJECT, help="Unbilled GCP project with Gemini API enabled")
+    parser.add_argument("--quota-project", default=DEFAULT_QUOTA_PROJECT, help="Quota project for REST billing/key lookup")
+    parser.add_argument("--transport", choices=("auto", "rest", "gcloud"), default="auto")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Gemini free-tier model ID")
     parser.add_argument("--task-kind", default="batch", help="Caller label; 'patrol' is explicitly refused")
     parser.add_argument("--dry-run", action="store_true", help="Validate inputs and print plan without calling API")
@@ -220,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.dry_run:
             print(json.dumps({"dry_run": True, "project": args.project, "model": args.model, "status": "ok"}))
             return 0
-        key = resolve_api_key(args.project)
+        key = resolve_api_key(args.project, transport=args.transport, quota_project=args.quota_project)
         res = generate_text("Reply with only: OK", api_key=key, model=args.model)
         print(json.dumps({"project": args.project, "billing": "free_tier_unbilled", **res}, ensure_ascii=False))
         return 0
@@ -245,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
         }, ensure_ascii=False))
         return 0
 
-    key = resolve_api_key(args.project)
+    key = resolve_api_key(args.project, transport=args.transport, quota_project=args.quota_project)
     for idx, (item_id, prompt) in enumerate(prompts):
         if idx > 0 and args.delay_sec > 0:
             time.sleep(args.delay_sec)
