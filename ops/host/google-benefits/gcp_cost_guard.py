@@ -299,7 +299,7 @@ def estimate_gcs_backup(paths: list[Path]) -> dict:
         "fits_us_always_free": within_us_free,
         "eligible_regions": ["us-east1", "us-west1", "us-central1"],
         "asia_region_note": "asia-east1/asia-east2 have NO Always Free storage tier (billed from byte 0)",
-        "restore_plan": "gcloud storage cp gs://<bucket>/<archive>.tar.gz.enc /tmp/ && decrypt && verify sha256",
+        "restore_plan": "offsite_backup.py restore --dest <empty-directory>",
         "entries": entries,
     }
 
