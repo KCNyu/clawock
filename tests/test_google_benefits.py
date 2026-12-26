@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import importlib.util
 import json
 from pathlib import Path
+import urllib.parse
 import pytest
 
 
@@ -245,7 +246,8 @@ def test_gcp_cost_guard_rest_credits_and_budgets(monkeypatch):
     monkeypatch.setattr(gcp_guard._REST, "refresh_access_token", lambda: "fake-token")
 
     def fake_rest(method, url, *, payload=None, **_kw):
-        if "bigquery.googleapis.com" in url:
+        host = urllib.parse.urlparse(url).hostname
+        if host == "bigquery.googleapis.com":
             assert payload["maximumBytesBilled"] == str(gcp_guard.MAX_BYTES_BILLED)
             if payload["dryRun"]:
                 return {"totalBytesProcessed": "46768"}
@@ -254,7 +256,7 @@ def test_gcp_cost_guard_rest_credits_and_budgets(monkeypatch):
                 "schema": {"fields": [{"name": "invoice_month"}, {"name": "credit_offset"}]},
                 "rows": [{"f": [{"v": "202612"}, {"v": "-0.045848"}]}],
             }
-        if "billingbudgets.googleapis.com" in url:
+        if host == "billingbudgets.googleapis.com":
             return {
                 "budgets": [
                     {
@@ -342,12 +344,13 @@ def test_vertex_public_batch_billing_verification_and_ledger(tmp_path, monkeypat
 
     # Expected billing account passes and writes JSONL ledger receipt on --execute.
     def fake_rest(method, url, **_kw):
-        if "cloudbilling.googleapis.com" in url:
+        host = urllib.parse.urlparse(url).hostname
+        if host == "cloudbilling.googleapis.com":
             return {
                 "billingEnabled": True,
                 "billingAccountName": f"billingAccounts/{vertex_batch.DEFAULT_BILLING_ACCOUNT}",
             }
-        if "aiplatform.googleapis.com" in url:
+        if host == "aiplatform.googleapis.com":
             return {
                 "modelVersion": "gemini-3.5-flash-lite",
                 "candidates": [{"content": {"parts": [{"text": "OK"}]}}],
