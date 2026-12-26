@@ -657,79 +657,43 @@ async function checkCanvas(page, key, colorScheme, tab) {
       const ink = luminance(rgb(token));
       report[token] = Math.max(1, (ink + .05) / (high + .05), (low + .05) / (ink + .05));
     }
-    // G-7: Each tab carries 1-2 neutral opaque carrying surfaces (>= 8% viewport,
-    // lightness delta >= 3% vs canvas, chroma <= 10, single 1px hairline, no shadow/gradient).
-    const hslL = c => (Math.max(...c) + Math.min(...c)) / 510;
-    const baseL = hslL(base);
-    const panelEl = document.querySelector(".panel.active");
-    const vw = innerWidth * innerHeight;
-    const surfaces = [];
-    if (panelEl) {
-      for (const el of panelEl.querySelectorAll("*")) {
-        if (el.matches("svg, svg *, canvas, img, script, style")) continue;
-        const rect = el.getBoundingClientRect();
-        if (!rect.width || !rect.height) continue;
-        const visW = Math.max(0, Math.min(innerWidth, rect.right) - Math.max(0, rect.left));
-        const visH = Math.max(0, Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top));
-        const areaFrac = (visW * visH) / vw;
-        if (areaFrac < 0.08) continue;
-        const css = getComputedStyle(el);
-        const m = css.backgroundColor.match(/rgba?\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\s*\)/);
-        if (!m) continue;
-        const alpha = m[4] === undefined ? 1 : Number(m[4]);
-        if (alpha < 0.99) continue;
-        const col = [Number(m[1]), Number(m[2]), Number(m[3])];
-        if (col[0] === base[0] && col[1] === base[1] && col[2] === base[2]) continue;
-        const chroma = Math.max(...col) - Math.min(...col);
-        const deltaL = Math.abs(hslL(col) - baseL);
-        const surfLum = luminance(col);
-        const minSurfaceContrast = Math.min(...["text-primary", "text-secondary", "text-tertiary",
-          "accent", "positive", "negative", "warning", "neutral"].map(token => {
-          const ink = luminance(rgb(token));
-          return Math.max(1, (ink + .05) / (surfLum + .05), (surfLum + .05) / (ink + .05));
-        }));
-        const borders = [css.borderTopWidth, css.borderRightWidth, css.borderBottomWidth, css.borderLeftWidth]
-          .filter(w => parseFloat(w) > 0);
-        surfaces.push({
-          id: el.id || el.className || el.tagName.toLowerCase(),
-          areaFrac: +areaFrac.toFixed(3),
-          rgb: col,
-          chroma,
-          deltaL: +deltaL.toFixed(4),
-          shadow: css.boxShadow,
-          gradients: layers(css),
-          borders,
-          minSurfaceContrast: +minSurfaceContrast.toFixed(2),
-        });
-      }
-    }
+    // G-7 checks the actual content even below the fold or under the old 8% threshold.
+    const panel = document.querySelector(".panel.active");
+    const target = {
+      "panel-hero": ".hero-today",
+      "panel-drill": "#book-table tbody",
+      "panel-risk": "#guardrail-list",
+      "panel-market": "#signal-matrix tbody",
+      "panel-plan": "#watch-levels-list",
+      "panel-reflect": "#curve-card .kpi-grid:not(.kpi-grid--sub)",
+    }[panel.id];
+    const surfaces = [...panel.querySelectorAll(target)].map(el => {
+      const css = getComputedStyle(el);
+      return [css.backgroundColor, css.backgroundImage, css.boxShadow];
+    });
+    const lightX = getComputedStyle(document.body).getPropertyValue("--light-x").trim();
     probe.remove();
     const minimum = Math.min(...Object.values(report));
     return { report, minimum, margin: minimum / 4.5 - 1, low, high, paper, changed,
       span: angles.length ? 360 - gap : 0, peak, added: peak - baseChroma,
-      tinted: tinted / (width * height), maxTile, blocks, field, glow, surfaces };
+      tinted: tinted / (width * height), maxTile, blocks, field, glow, lightX, surfaces };
   }, png.toString("base64"));
   const light = colorScheme === "light";
   const hero = tab === "hero";
   results[key + "-" + tab + "-canvas"].light = stats;
   const label = key + "-" + tab + JSON.stringify(stats);
-  assert.equal(stats.changed > 0, hero, "G-1 " + label);
-  assert.deepEqual([stats.field, stats.glow], hero ? [1, 1] : [0, 0], "G-1 " + label);
+  assert(stats.changed > 0, "G-1 " + label);
+  assert.deepEqual([stats.field, stats.glow], [2, Number(hero)], "G-1 " + label);
   assert(stats.span <= 60 && stats.added <= (light ? 8 : 12), "G-2 " + label);
   assert(!light || stats.low >= stats.paper, "G-3 " + label);
   assert(stats.tinted <= .35 && stats.maxTile <= .55, "G-4 " + label);
-  assert(stats.minimum >= (light ? 4.5 : 5.18), "G-5 " + label);
+  assert(stats.minimum >= (light ? 5 : 5.18), "G-5 " + label);
   assert(stats.blocks <= 3, "G-6 " + label);
-  assert(stats.surfaces.length >= 1 && stats.surfaces.length <= 2, "G-7 count " + label);
-  for (const s of stats.surfaces) {
-    assert(s.areaFrac >= 0.08, "G-7 area " + label);
-    assert(s.deltaL >= 0.03, "G-7 deltaL " + label);
-    assert(s.chroma <= 10, "G-7 chroma " + label);
-    assert.equal(s.shadow, "none", "G-7 shadow " + label);
-    assert.equal(s.gradients, 0, "G-7 gradient " + label);
-    assert(s.borders.length === 1 && s.borders[0] === "1px", "G-7 hairline " + label);
-    assert(s.minSurfaceContrast >= (light ? 4.5 : 5.18), "G-7 contrast " + label);
+  assert(stats.surfaces.length > 0, "G-7 missing content " + label);
+  for (const surface of stats.surfaces) {
+    assert.deepEqual(surface, ["rgba(0, 0, 0, 0)", "none", "none"], "G-7 " + label);
   }
+  return stats.lightX;
 }
 
 async function checkCanvasFallbacks(page, key, colorScheme) {
@@ -768,6 +732,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
   });
   await page.goto(base);
   await waitForData(page);
+  const lightPositions = new Set();
   for (const tab of ["hero", "drill", "risk", "market", "plan", "reflect"]) {
     const start = Date.now();
     if (tab !== "hero") {
@@ -824,7 +789,11 @@ async function capture(browser, base, width, height, colorScheme, phase) {
     });
     results[key + "-" + tab + "-canvas"] = canvas;
     // Sample the first viewport before the scroll test moves it by 300px.
-    if (phase === "after") await checkCanvas(page, key, colorScheme, tab);
+    if (phase === "after") {
+      const position = await checkCanvas(page, key, colorScheme, tab);
+      assert(position && !lightPositions.has(position), "G-1 duplicate light position " + key + tab);
+      lightPositions.add(position);
+    }
     if (phase === "after" && process.env.BASELINE_SITE && [375, 1440].includes(width)) {
       const file = key + "-" + tab;
       const original = fs.readFileSync(out + "/" + file.replace(/^after/, "before") + ".png");
