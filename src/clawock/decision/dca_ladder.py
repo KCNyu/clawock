@@ -1,5 +1,5 @@
 """Research-only cash scenarios for the brief. Never produce a setup or order."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_DOWN
 
 from clawock.instruments import is_leveraged_holding
@@ -8,21 +8,24 @@ from clawock.safe_io import carried_value, to_finite_number
 
 def purchases(holdings, today):
     """Gross monthly spend, including closed positions. Sales never reload it."""
-    fills = []
+    fills, previous = [], []
+    start = today.replace(day=1)
+    last_start = (start - timedelta(days=1)).replace(day=1)
     for holding in holdings:
         for trade in holding.get("trades") or []:
             if trade["action"] == "sell":
                 continue
             day = date.fromisoformat(trade["date"][:10])
-            if day > today or day < today.replace(day=1):
+            if day > today or day < last_start:
                 continue
             price = to_finite_number(trade.get("price"))
             shares = to_finite_number(trade.get("shares"))
             if trade["action"] != "buy" or min(price or 0, shares or 0) <= 0:
                 raise ValueError("unknown monthly spend")
-            fills.append(dict(ticker=holding["ticker"], date=day.isoformat(),
-                              price=price, shares=shares, amount=round(price * shares, 6)))
-    return sorted(fills, key=lambda fill: fill["date"])
+            target = fills if day >= start else previous
+            target.append(dict(ticker=holding["ticker"], date=day.isoformat(),
+                               price=price, shares=shares, amount=round(price * shares, 6)))
+    return sorted(fills, key=lambda fill: fill["date"]), previous
 
 
 def scenario(row, signal, holding, terms, capital, budget, remaining, prior):
@@ -38,19 +41,20 @@ def scenario(row, signal, holding, terms, capital, budget, remaining, prior):
     close = to_finite_number(signal.get("close"))
     ma = to_finite_number(signal.get("ma200"))
     if not tech["usable"] or min(close or 0, ma or 0) <= 0:
-        return "缺有效收盘或年线"
+        return "缺有效收盘或 MA200"
     view = row["quant"].get("left_side")
     if close <= ma:
         return f"收盘 {close:g} ≤ MA200 {ma:g}，复核减仓或退出"
     if view and close <= view["invalidation_price"]:
         return "跌至失效位，复核减仓或退出"
-    if state != "intact":
-        return "趋势未破，待核论题"
     if row["risk"] or row["facts"].get("concentration_review"):
         return "风险复核，禁止加仓"
+    if state != "intact":
+        return "趋势未破，待核论题"
     info = row["information"]
-    if (info["status"] != "active" or info.get("signed_score") is None
-            or info["signed_score"] < 0 or (view and view["gate"])):
+    score = to_finite_number(info.get("signed_score"))
+    if (info["status"] != "active" or score is None or score < 0
+            or (view and view["gate"])):
         return "资讯或同业未通过"
     if not view:
         return "持有观察，未触发左侧"
@@ -93,7 +97,7 @@ def observe(packet, portfolio, signals, policy):
         if not holdings:
             continue
         try:
-            fills = purchases(holdings, today)
+            fills, previous = purchases(holdings, today)
         except (KeyError, TypeError, ValueError):
             lines.append(f"{leg} 流水不全，暂停试算")
             continue
@@ -103,7 +107,8 @@ def observe(packet, portfolio, signals, policy):
         cash = packet["portfolio"]["cash_available"].get(leg) or 0
         remaining = max(0, min(cash, budget - sum(f["amount"] for f in fills)))
         reads = {}
-        audit[leg] = dict(currency=currency, buys=fills, budget=budget,
+        audit[leg] = dict(currency=currency, buys=fills, previous_month_buys=previous,
+                          budget=budget,
                           remaining=remaining, reads=reads)
         for holding in sorted(active, key=lambda h: h["ticker"]):
             ticker = holding["ticker"]

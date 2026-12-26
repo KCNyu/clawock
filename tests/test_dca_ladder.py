@@ -75,3 +75,14 @@ def test_break_leverage_and_closed_name_spend():
     assert "退出" in dca_ladder.observe(packet, portfolio, signals, POLICY)[1][-1]
     holdings[0]["is_leveraged_etf"] = True
     assert "排除" in dca_ladder.observe(packet, portfolio, signals, POLICY)[1][-1]
+
+
+def test_month_boundary_and_invalid_receipts():
+    packet, portfolio, signals = inputs()
+    trades = portfolio["portfolios"]["us_stocks"]["holdings"][0]["trades"]
+    trades.append(dict(action="buy", price=101, shares=2, date="2026-05-31"))
+    audit, lines = dca_ladder.observe(packet, portfolio, signals, POLICY)
+    assert audit["US"]["previous_month_buys"][0]["amount"] == 202
+    assert audit["US"]["remaining"] == 600 and "第1/3档" in lines[-1]
+    trades.append(dict(action="buy", date="2026-06-01", price=None, shares=2))
+    assert "暂停试算" in dca_ladder.observe(packet, portfolio, signals, POLICY)[1][-1]

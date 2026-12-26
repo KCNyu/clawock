@@ -551,7 +551,9 @@ The brief renders an **observe-only cash scenario** after packet compilation
 (`decision/dca_ladder.py`). It cannot change setups, scores or approved sizes.
 The daily history's optional `cash_observation[leg]` carries currency, budget,
 remaining, reads and monthly buy snapshots (ticker, date, price, shares and
-gross amount). Use the latest snapshot per calendar month, never sum snapshots.
+gross amount). `previous_month_buys` captures late fills after the last brief
+of a month without charging them to the next one. Use the latest snapshot
+per calendar month, never sum snapshots.
 All buys consume the shared leg budget, including unrelated entries and since-sold
 names. Sales do not refill it. The lower of the nominal limit and a fraction of
 current invested leg value applies, with cash also bounding remaining spend.
