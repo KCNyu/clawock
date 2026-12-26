@@ -15,6 +15,10 @@ that operate via GCP OAuth REST (`_gcp_rest.py`) without installing the ~700 MB
 | `vertex_public_batch.py` | Credit-backed Vertex AI public content helper | Dry-run default, `$0.50` default / `$2.00` hard cap, optional `--thinking-budget`, refuses patrol/private |
 | `weekly_en_recap.py` | Low-commitment pilot: English recap drafts of public `data-plane` weekly reviews | Dry-run default, reads `origin/data-plane` only, `$0.10` default cap, idempotent SHA-256 skip, quality gate, draft-only under `logs/weekly-en-drafts/` |
 
+Executed REST billing queries reject unfinished jobs and partial pages. An
+incomplete response does not establish zero spending or zero credit use.
+The tool does not automatically resubmit the query.
+
 ## Daily offsite backup
 
 Run from this directory. Keep the existing GCS authorized-user ADC.
