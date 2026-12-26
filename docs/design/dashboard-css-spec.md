@@ -36,7 +36,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-20 | 唯一画布为 --bg（深 #060B14、浅 #EDF3FB）。仅 Overview 激活时由左上单向衰减，焦点光随 .hero-deck-pnl 的实际宽度与位置移动。浅色只向白照，深色同一冷色相。其余五页纯底、左轨和发丝线，正文与菜单共用语义色 | body 单层不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印关闭两处光 | Dashboard 六页 | 视口色团、点阵、动态或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-6（见下） |
+| R-20 | 面板画布为 --bg（深 #0B0F15、浅 #F5F6F8，站点菜单保留原色）。仅 Overview 激活时由左上单向衰减，焦点光随 .hero-deck-pnl 的实际宽度与位置移动。浅色只向白照，深色同一冷色相。其余五页纯底、左轨和发丝线，正文与菜单共用语义色 | body 单层不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印关闭两处光 | Dashboard 六页 | 视口色团、点阵、动态或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-6（见下） |
 | R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 全部浮层（`.site-menu-panel` / `.cw-popover` / `.cw-spark-tip` / `.native-equity-tooltip` / `.risk-dd-tooltip` / `.cw-cmdk` / `.cw-toast`）对齐顶栏站点菜单范本 `--glass-topbar` + 右上角 `--glass-lens` 渐隐高光 + `blur(10px) saturate(140%)` + `1px --border-strong`；③ 侧边抽屉 `.cw-drawer` `--glass-float` + `blur(10px) saturate(135%)` + `1px --border-strong` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
@@ -45,12 +45,19 @@
 | R-26 | **全站无阴影透明纸面**：主阅读块不套外卡框、不使用 `--elev-1/2` 抬升阴影 | 透明画布（`background: transparent`、`border-radius: 0`、`box-shadow: none`），续块以单条 1px `--border-subtle` 发丝线分隔 | 六页（Overview 及 Holdings/Risk/Signals/Plan/Reflect） | 任何内容块使用 `--elev-1/2` 投影或外卡框 | GATE(C-11) |
 | R-27 | **2px 渐隐左轨**（`::before`，`width: 2px`、`--rail-accent` / `--rail-negative`）仅用于主阅读纸面锚定 | Overview `.hero-deck`、`.verdict-deck .deck-card`（硬闸用 `--rail-negative`），以及其余五页首块 `.book-group` / `.section-group` | 六页主纸面首块与 Overview 判定牌 | Risk `#guardrail-list .risk-alert.is-elev` 等普通行/列表项用侧边色条表达状态 | GATE(C-12)（现有 `test_no_block_carries_its_state_on_a_side_stripe` 需扩面） |
 
+#### 面板首屏排版例外
+
+- R-20 保留站点基础令牌，面板单独用珍珠灰与石墨底。浅色正文主、次墨色为 #171D26、#38485B，分隔线深 #2B3542、浅 #D8DDE4。首屏色相跨度、AA 和回退仍按 G-1 至 G-6 验收。
+- R-27 / R-70 首组左轨收为 72px，增一条内缩 1px 页首线，标出阅读起点。只画两条相互断开的线，续组不加装饰，不引入卡框或投影。
+- R-45 桌面 ≥1024px 的持仓、仓位限制、信号矩阵、今日计划、回报首题借用 21px/700，代价为多占约 10px。窄屏仍用 17px，CI 核标题裁切与首屏起点。
+- R-76 总盈亏保留单色面积图，增加渐变起止差、淡化底墨。末值双圈仅定位数据点，不给容器加阴影。
+
 #### R-20 / R-24 画布验收
 
 逐页保留排版，隐去正文和控件，保留数字背光。按主题读取计算色和实际合成像素。
 
 - G-1 六页不能全同。Overview 有方向光和锚定主数的焦点光，另五页等于底色。
-- G-2 合成色相最小覆盖弧 ≤60°。两种底色本身 RGB 极差均为 14，记录绝对峰值，新增彩度（极差超过底色的部分）浅 ≤8、深 ≤12。
+- G-2 合成色相最小覆盖弧 ≤60°。底色 RGB 极差浅 3、深 10，记录绝对峰值，新增彩度（极差超过底色的部分）浅 ≤8、深 ≤12。
 - G-3 浅色最低相对亮度 ≥ 底色相对亮度。
 - G-4 新增彩度 >4/255 计有彩，首屏 ≤35%，每个 64×64 网格（含边缘余块）≤55%。
 - G-5 八种正文色与最不利合成底的对比度浅 ≥4.5，深 ≥5.18（AA 余量 ≥15%）。

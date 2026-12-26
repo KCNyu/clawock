@@ -4,6 +4,10 @@
 
   /* Canvas and surfaces */
   --bg: #060B14;
+  --paper-divider: #2B3542;
+  --folio-rule: #687789;
+  --paper-ink: #F4F8FF;
+  --paper-caption: #B9CBE0;
   --surface-0: #0D1624;
   --surface-1: #131C2B;
   --surface-2: #172233;
@@ -231,6 +235,10 @@
     color-scheme: light;
 
     --bg: #EDF3FB;
+    --paper-divider: #D8DDE4;
+    --folio-rule: #7A8695;
+    --paper-ink: #171D26;
+    --paper-caption: #38485B;
     --shadow-float: 0 18px 40px -28px rgba(15, 35, 60, .35);
     --surface-0: #F6F9FE;
     --surface-1: #FAFCFF;
@@ -4944,6 +4952,41 @@ html{scroll-padding-top:105px;}
 
 /* Round 5 — Elevation-lite hierarchy, status capsule & restrained motion */
 
+/* Keep shared site chrome on its original ink. Neutral paper lets the
+   market colours carry meaning, with a single rule at the opening spread. */
+html.dashboard:root { --bg: #0B0F15; }
+@media (prefers-color-scheme: light) {
+  html.dashboard:root { --bg: #F5F6F8; }
+}
+.dashboard main {
+  --border-subtle: var(--paper-divider);
+  --text-primary: var(--paper-ink);
+  --text-secondary: var(--paper-caption);
+  --text: var(--text-primary);
+  color: var(--text);
+}
+.dashboard .overview-command > .hero-deck::after,
+.dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
+  content: "";
+  position: absolute;
+  inset: 0 var(--card-inset) auto;
+  height: 1px;
+  background: var(--folio-rule);
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .dashboard .panel :is(#book-card, #guardrail-card, #macro-card, #curve-card) > .card-head h3,
+  .dashboard #panel-plan #watch-levels-card > h3 {
+    font-size: var(--fs-xl);
+    font-weight: 700;
+    letter-spacing: var(--tr-xl);
+    margin-bottom: var(--space-1);
+  }
+  .dashboard .overview-command .overview-card-kicker {
+    letter-spacing: .08em;
+    color: var(--text-primary);
+  }
+}
 /* R-20. A single falloff on Overview, with a smaller pool under the reading. */
 html.dashboard > body {
   background-image: none;
@@ -5034,7 +5077,7 @@ body.dashboard > footer{position:relative;z-index:1;}
       accent rail on each view's lead sheet, zero card boxes or shadows). */
 .dashboard .overview-command > .hero-deck{background:transparent;border:0;border-radius:0;box-shadow:none;position:relative;overflow:hidden;}
 .dashboard .overview-command > .hero-deck::before,
-.dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;border-radius:999px;background:var(--rail-accent);pointer-events:none;z-index:2;}
+.dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before{content:"";position:absolute;left:0;top:18px;height:72px;width:2px;border-radius:999px;background:var(--rail-accent);pointer-events:none;z-index:2;}
 .dashboard .panel:not(#panel-hero) > .section-group ~ .section-group::before{content:none;}
 .dashboard .panel:not(#panel-hero) > .section-group ~ .section-group{border-top:1px solid var(--border-subtle);}
 .dashboard .overview-command > .overview-strip{gap:var(--grid-gap);overflow:visible;border-radius:0;}
@@ -5054,11 +5097,11 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard .ht-leg-pct{font-size:var(--fs-xs);font-weight:600;}
 .dashboard .ht-chart .rc-cap{text-align:right;}
 .dashboard .hs-area-sheen{fill:url(#hs-area-grad);}
-.dashboard .hs-area{fill:var(--accent);fill-opacity:.06;}
+.dashboard .hs-area{fill:var(--accent);fill-opacity:.025;}
 .dashboard .hs-line{stroke-width:2px;}
 .dashboard .hs-low-guide{stroke:var(--text-tertiary);stroke-width:1;opacity:.55;vector-effect:non-scaling-stroke;}
 .dashboard .hs-low-dot{fill:var(--text-secondary);}
-.dashboard .hs-end{width:8px;height:8px;margin:-4px 0 0 -4px;box-shadow:0 0 0 2px var(--bg);}
+.dashboard .hs-end{width:8px;height:8px;margin:-4px 0 0 -4px;box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--accent-soft);}
 @media (min-width: 1024px) {
   .dashboard .hero-deck-lead{grid-template-columns:minmax(390px, .95fr) minmax(440px, 1.25fr);column-gap:var(--space-5);padding-block:16px 14px;}
   .dashboard .hero-today{grid-template-columns:minmax(390px, .95fr) minmax(440px, 1.25fr);column-gap:var(--space-5);}

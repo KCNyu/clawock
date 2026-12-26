@@ -617,13 +617,20 @@ function gifCoverHTML(dashboard) {
         });
         // Bound displacement independently of page length. Multiples of four
         // CSS pixels map to whole pixels at 960/1280, avoiding resampling shimmer.
-        const travel = Math.min(80, 4 * Math.floor(maxScroll / 4));
-        const offsets = travel >= 48
-          ? [0, 8, 28, 52, 72, 80].map(x => 4 * Math.round(x * travel / 320))
-          : [0];
+        const travel = Math.min(136, 4 * Math.floor(maxScroll / 4));
+        const offsets = [0];
+        while (offsets.at(-1) < travel) {
+          const y = offsets.at(-1);
+          offsets.push(y + (y < 12 || travel - y <= 12 ? 4 : 8));
+        }
         for (const [j, y] of offsets.entries()) {
-          await gp.evaluate((scrollY) => { document.scrollingElement.scrollTop = scrollY; }, y);
-          await gp.waitForTimeout(j === 0 ? 120 : 90);
+          const actual = await gp.evaluate((scrollY) => {
+            const root = document.scrollingElement;
+            root.scrollTop = scrollY;
+            return root.scrollTop;
+          }, y);
+          if (actual !== y) throw new Error(`${TABS[i]} scroll ${actual} instead of ${y}`);
+          await gp.waitForTimeout(j === 0 ? 120 : 40);
           await gp.screenshot({ path: `${FRAME_DIR}/f${i}_${j}.png`, animations: 'disabled' });
         }
         // Keep true bottom evidence separate from the preview to avoid a jump cut.

@@ -849,8 +849,10 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       // Record computed values for each view, theme, width and engine.
       const variants = (selector, read) => [...new Set([...panel.querySelectorAll(selector)]
         .filter(node => node.offsetWidth).map(node => read(getComputedStyle(node), node)))];
+      const leadTitle = ":is(#book-card, #guardrail-card, #macro-card, #curve-card) > .card-head h3, #watch-levels-card > h3";
       const roles = {
-        heading: variants(".section-group h3, .book-group h3, .hero-section h3, .card h3", s => s.fontSize),
+        heading: variants(`:is(.section-group,.book-group,.hero-section,.card) h3:not(${leadTitle})`, s => s.fontSize),
+        leadTitle: variants(leadTitle, s => s.fontSize),
         chip: variants(".infl-chip,.infl-tag,.infl-who,.tier,.outcome,.mkt-chip,.tr-chip,.dbt-lbl,.bear-lbl",
           s => [s.fontSize, s.borderRadius, s.borderTopWidth].join("/")),
         filter: variants(".filter-tab", (s, node) =>
@@ -1091,7 +1093,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert.equal(metrics.overflow, 0);
       assert.deepEqual(metrics.small, []);
       for (const [role, expected] of Object.entries({
-        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px", filter: "44/30/13px/6px",
+        chip: "12px/6px/0px", dot: "7px/7px", heading: "17px",
+        leadTitle: width >= 1024 ? "21px" : "17px", filter: "44/30/13px/6px",
       })) {
         const values = metrics.roles[role];
         assert(values.every(value => value === expected), key + " " + tab + " " + role + " " + values);

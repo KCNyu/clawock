@@ -131,12 +131,12 @@ def test_the_assembler_really_builds_a_gif_from_real_frames(tmp_path):
     built = Image.open(out)
     assert built.width == 960, (
         f"OW is the README's desktop budget; the GIF came out {built.width}px wide")
-    # Each capture is displayed once. No extra lateral slides or duplicate holds.
-    assert built.n_frames == tabs * 3
+    # Each tab includes the ten-frame reveal, even across the loop seam.
+    assert built.n_frames == tabs * 13
     for index in range(built.n_frames):
         built.seek(index)
-        top = 1650 if index // 3 == tabs - 1 else 1250
-        assert built.info["duration"] == (top, 50, 700)[index % 3]
+        top = 1350 if index // 13 == tabs - 1 else 950
+        assert built.info["duration"] == (top, 50, 350, *([40] * 10))[index % 13]
         assert built.disposal_method == 1, f"frame {index} clears the previous frame"
         nav = built.convert("RGB").crop((0, 0, 960, 60))
         if index == 0:
@@ -227,7 +227,7 @@ def test_the_assembler_preserves_semantic_red_and_amber_on_light_canvas(tmp_path
         capture_output=True, text=True, timeout=300,
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert out.stat().st_size <= 1_750_000
+    assert out.stat().st_size <= 7_500_000
 
     built = Image.open(out)
     built.seek(0)

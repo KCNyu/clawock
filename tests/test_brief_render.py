@@ -8,6 +8,7 @@ them, and no string reaching a table can add a column to it.
 """
 import copy
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -768,6 +769,9 @@ def test_the_stylesheet_draws_the_cards_it_is_given():
     assert "box-shadow: none" in card
     shared = (ROOT / "site" / "assets" / "css" / "dashboard.css").read_text(
         encoding="utf-8")
+    # Dashboard-only paper overrides must never reach the shared reading pages.
+    assert 'class="dashboard"' not in layout
+    shared = re.sub(r"(?m)^\.dashboard main \{[^{}]*\}", "", shared)
     for token in ("--surface-1", "--border-subtle", "--shadow-card"):
         assert shared.count(token + ":") == 2, token
 
