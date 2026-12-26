@@ -13,6 +13,18 @@ function percentile(values, p) {
 function observe() {
   const stats = window.bench = { longTasks: 0, longMs: 0, cls: 0, charts: 0,
     chartMs: 0, hidden: 0, repeated: 0 };
+  // Test realm only. Count synchronous page parses, including cache reads.
+  stats.parseMs = stats.parseCalls = 0;
+  const parse = JSON.parse;
+  JSON.parse = function (...args) {
+    const start = performance.now();
+    try {
+      return Reflect.apply(parse, this, args);
+    } finally {
+      stats.parseMs += performance.now() - start;
+      stats.parseCalls++;
+    }
+  };
   function watch(type, record) {
     new PerformanceObserver(list => list.getEntries().forEach(record))
       .observe({ type, buffered: true });
@@ -76,7 +88,10 @@ async function replay(browser, viewport, base) {
       const resources = performance.getEntriesByType("resource");
       const bytes = re => resources.filter(e => re.test(new URL(e.name).pathname))
         .reduce((sum, e) => sum + e.transferSize, 0);
-      return { interactiveMs, ...bench, elements: document.querySelectorAll("*").length,
+      const [navigation] = performance.getEntriesByType("navigation");
+      const [fcp] = performance.getEntriesByName("first-contentful-paint");
+      return { interactiveMs, ...bench, domMs: navigation.domContentLoadedEventEnd,
+        loadMs: navigation.loadEventEnd, fcpMs: fcp.startTime, elements: document.querySelectorAll("*").length,
         nodes: (() => {
           const walker = document.createTreeWalker(document, NodeFilter.SHOW_ALL);
           let count = 1;
@@ -157,8 +172,11 @@ async function replay(browser, viewport, base) {
         Object.assign(window, original);
       }
     });
+    // Include input automation and readiness polling in this end-to-end span.
+    const tabStart = performance.now();
     await clickTab(page, "reflect");
     await waitForTab(page, "reflect");
+    diagnostics.reflectReadyMs = performance.now() - tabStart;
     if (await page.locator("#daily-detail").count()) {
       assert.equal(await page.locator('script[src*="echarts.min"]').count(), 0);
       await page.evaluate(() => {
@@ -183,7 +201,8 @@ async function replay(browser, viewport, base) {
       const lost = intervals.reduce((n, t) => n + Math.max(0, Math.round(t / (1000 / 60)) - 1), 0);
       return lost / (intervals.length + lost);
     }
-    return { ...initial, ...charts, ...diagnostics, heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
+    return { ...initial, ...charts, ...diagnostics, scriptMs: cold.ScriptDuration * 1000,
+      heapBytes: cold.JSHeapUsedSize, layouts: cold.LayoutCount,
       styleMs: cold.RecalcStyleDuration * 1000, layoutMs: cold.LayoutDuration * 1000,
       styles: cold.RecalcStyleCount, burstLayouts: after.LayoutCount - before.LayoutCount,
       noBlurMs: frames.flat.intervals, hoverMs: frames.hover.intervals, handlerMs: frames.hover.work, scrollMs: frames.scroll.intervals,
