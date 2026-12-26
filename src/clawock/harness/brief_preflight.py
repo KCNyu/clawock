@@ -71,7 +71,7 @@ from clawock.decision import ledger as decision_v2
 from clawock.decision.book import pnl_totals
 from clawock.portfolio import fx as fx_provider, integrity as portfolio_integrity
 from clawock.decision import packet as brief_decision_packet
-from clawock.decision import add_policy, add_side, intraday_policy, left_side, preposition
+from clawock.decision import add_policy, add_side, dca_ladder, intraday_policy, left_side, preposition
 from clawock.decision import signals as bar_signals
 from clawock.decision import plans as decision_plans
 from clawock.decision import risk as risk_discipline
@@ -2519,6 +2519,17 @@ def _collect(argv=None):
         decision_packet = brief_decision_packet.compile_packet(
             context, generation_id=generation_id
         )
+        cash_observation = {}
+        try:
+            cash_observation, lines = dca_ladder.observe(
+                decision_packet, portfolio, quant_signals.get("rows") or {},
+                left_side.load_policy())
+            if lines:
+                context["opportunity"]["cash_observation"] = lines
+                generation_id = brief_context.compute_generation_id(context)
+                decision_packet["_meta"]["generation_id"] = generation_id
+        except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
+            print(f"左侧试算不可用: {exc}", file=sys.stderr)
         # Read-budget warning is part of this generation: append it before the
         # bundle's deepcopy, so audit/core, data_holes and the ledger's
         # issue_count all carry the same list (#3343).
@@ -2553,7 +2564,7 @@ def _collect(argv=None):
     # on (`left_side.record_history`). One row per brief date, zero rows included.
     # A failed write is a warning, never a red brief.
     try:
-        left_side.record_history(decision_packet)
+        left_side.record_history(decision_packet, cash_observation=cash_observation)
     except Exception as exc:  # noqa: BLE001
         print(f'   ⚠ left_side_history not written: {type(exc).__name__}: {exc}'[:200])
 

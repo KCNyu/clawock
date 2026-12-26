@@ -250,11 +250,13 @@ def history_row(packet: dict) -> dict:
     }
 
 
-def record_history(packet: dict, path=None) -> dict:
+def record_history(packet: dict, path=None, *, cash_observation=None) -> dict:
     """Replace today's row in the forward sample (one row per brief date)."""
     from clawock import history_store
 
     row = history_row(packet)
+    if cash_observation:
+        row["cash_observation"] = cash_observation
     if not row["as_of"]:
         return row
     target = path or workspace_root() / HISTORY

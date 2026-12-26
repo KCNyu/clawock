@@ -234,7 +234,7 @@ recorded without changing these contracts.
 
 ## Fixed parameters in policy configuration
 
-Eight strategy-related config files hold 127 numeric leaves (thresholds,
+Eight strategy-related config files hold 134 numeric leaves (thresholds,
 weights, sizes, windows), not counting `schema_version` and the leverage multiple
 of an instrument, which is product metadata. They parameterise the registered
 rules. They are not facts about the market. A registered rule's output reaches a decision as an
@@ -246,7 +246,7 @@ objection (see above), not as a refusal.
 | `add-alpha-policy.json` | 32 | evidence sufficiency, ranking, confirmation, tranche sizes of the registered add rule |
 | `news-evidence-policy.json` | 49 | event gates, overlay parameters, expiry windows, source reliability scores |
 | `peer-residual-rules.json` | 10 | activation and direction of the three peer rules |
-| `left-side-policy.json` | 6 | the registered left-side ladder (observe mode) |
+| `left-side-policy.json` | 13 | the registered left-side ladder and cash scenarios (observe mode) |
 | `intraday-strategy-policies.json` | 2 | the two P0 escalation thresholds |
 | `research-governance.json` | 4 | review windows and staleness |
 | `stock-discovery.json` | 7 | screen thresholds and queue limits |
