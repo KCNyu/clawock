@@ -34,6 +34,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import stat
@@ -50,10 +51,12 @@ DEFAULT_REGION = "us-central1"
 US_ALWAYS_FREE_REGIONS = frozenset({"us-central1", "us-east1", "us-west1"})
 DEFAULT_RETENTION_DAYS = 30
 DEFAULT_PREFIX = "daily"
-DEFAULT_KEY_PATH = Path("/root/.config/clawock-backup/backup.key")
-DEFAULT_LOCK_FILE = Path("/root/.openclaw/workspace/logs/gcs-backup.lock")
-DEFAULT_LEDGER_FILE = Path("/root/.openclaw/workspace/logs/gcs-backup-history.jsonl")
+DEFAULT_KEY_PATH = Path.home() / ".config" / "clawock-backup" / "backup.key"
+DEFAULT_STATE_DIR = Path.home() / ".local" / "state" / "clawock" / "gcs-backup"
+DEFAULT_LOCK_FILE = DEFAULT_STATE_DIR / "backup.lock"
+DEFAULT_LEDGER_FILE = DEFAULT_STATE_DIR / "history.jsonl"
 DEFAULT_NOTIFY_ENV = Path("/root/tools/agent-dispatch/notify.env")
+_CHECKOUT = Path(__file__).resolve().parents[3]
 
 GCS_US_FREE_TIER_BYTES = 5 * 1024 * 1024 * 1024  # 5 GiB
 OPENSSL_CIPHER = "-aes-256-cbc"
@@ -65,12 +68,12 @@ PUBLIC_IAM_MEMBERS = frozenset({"allUsers", "allAuthenticatedUsers"})
 
 # Default irreplaceable local state whitelist: (archive_prefix, host_path).
 DEFAULT_BACKUP_TARGETS: tuple[tuple[str, Path], ...] = (
-    ("runtime/portfolio.json", Path("/root/.local/share/clawock/runtime/portfolio.json")),
-    ("runtime/memory/decisions.jsonl", Path("/root/.local/share/clawock/runtime/memory/decisions.jsonl")),
-    ("runtime/memory/proposals.jsonl", Path("/root/.local/share/clawock/runtime/memory/proposals.jsonl")),
-    ("runtime/memory/weekly", Path("/root/.local/share/clawock/runtime/memory/weekly")),
-    ("runtime/memory/brief-versions", Path("/root/.local/share/clawock/runtime/memory/brief-versions")),
-    ("shared-memory", Path("/root/.shared-memory")),
+    ("runtime/portfolio.json", Path.home() / ".local/share/clawock/runtime/portfolio.json"),
+    ("runtime/memory/decisions.jsonl", Path.home() / ".local/share/clawock/runtime/memory/decisions.jsonl"),
+    ("runtime/memory/proposals.jsonl", Path.home() / ".local/share/clawock/runtime/memory/proposals.jsonl"),
+    ("runtime/memory/weekly", Path.home() / ".local/share/clawock/runtime/memory/weekly"),
+    ("runtime/memory/brief-versions", Path.home() / ".local/share/clawock/runtime/memory/brief-versions"),
+    ("shared-memory", Path.home() / ".shared-memory"),
 )
 
 # Source root path components that must never be backed up to cloud storage.
@@ -113,12 +116,14 @@ EXCLUDED_FILENAME_GLOBS = (
     ".credentials.yaml",
     "*credentials*.db",
     "*access_tokens*.db",
-    "openclaw.json",
     ".netrc",
     "id_rsa",
     "id_rsa.*",
     "id_ed25519",
     "id_ed25519.*",
+)
+EXCLUDED_FILENAME_REGEXES = (
+    re.compile(r"^openclaw\.json$", re.IGNORECASE),
 )
 
 
@@ -281,7 +286,9 @@ def _check_source_allowed(src_path: Path) -> None:
 
 def is_excluded_filename(name: str) -> bool:
     low = name.lower()
-    return any(fnmatch.fnmatchcase(low, pat) for pat in EXCLUDED_FILENAME_GLOBS)
+    if any(fnmatch.fnmatchcase(low, pat) for pat in EXCLUDED_FILENAME_GLOBS):
+        return True
+    return any(rx.search(name) for rx in EXCLUDED_FILENAME_REGEXES)
 
 
 def _sha256_file(path: Path) -> str:
@@ -778,7 +785,9 @@ def _notify_failure_best_effort(message: str, notify_env: Path = DEFAULT_NOTIFY_
         if not target:
             return
         channel = conf.get("TELEGRAM_CHANNEL", "telegram") or "telegram"
-        checkout_src = Path(__file__).resolve().parents[3] / "src"
+        if str(_CHECKOUT) not in sys.path:
+            sys.path.insert(0, str(_CHECKOUT))
+        checkout_src = _CHECKOUT / "src"
         if checkout_src.is_dir() and str(checkout_src) not in sys.path:
             sys.path.insert(0, str(checkout_src))
         from clawock.providers.delivery import OpenClawDelivery
