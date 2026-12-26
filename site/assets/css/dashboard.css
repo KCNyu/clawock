@@ -285,6 +285,8 @@
     --field-mint: rgba(18, 192, 161, .16);
     --field-amber: rgba(255, 172, 77, .19);
     --field-light: #FFFFFF;
+    --menu-accent: #1468C7;
+    --menu-tertiary: #526882;
     --canvas-warning: #714300;
     --canvas-neutral: #394E68;
     --canvas-negative: #9E1834;
@@ -4978,18 +4980,18 @@ html.dashboard > body::before {
 }
 @media (prefers-color-scheme: light) {
   /* Reserve contrast at the cool edge without changing site navigation. */
-  html.dashboard main {
+  html.dashboard {
     --text-tertiary: var(--canvas-text-tertiary);
     --accent: var(--canvas-accent);
     --positive: var(--canvas-positive);
     --negative: var(--canvas-negative);
     --neutral: var(--canvas-neutral);
     --warning: var(--canvas-warning);
+  }
+  html.dashboard .topbar {
+    --accent: var(--menu-accent);
+    --text-tertiary: var(--menu-tertiary);
     --text-faint: var(--text-tertiary);
-    --green: var(--positive);
-    --red: var(--negative);
-    --pos: var(--positive);
-    --neg: var(--negative);
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
@@ -5064,6 +5066,10 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard .overview-command .verdict-deck .deck-card[data-theme="硬闸"]::before{background:var(--rail-negative);}
 .dashboard .hero-deck-pnl{font-size:var(--fs-display);font-weight:760;line-height:1.04;letter-spacing:var(--tr-display);font-variant-numeric:tabular-nums lining-nums;}
 .num-glyph{display:inline-block;}
+@media (max-width: 369px) {
+  /* Keep the figure clear of the open site menu without moving either. */
+  .dashboard .hero-deck-pnl { --fs-display: clamp(24px, 20vw - 36px, 38px); }
+}
 .dashboard .hero-deck-sub{gap:var(--space-2);margin-top:0;}
 .dashboard .hero-deck-sub .hds-pill{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;padding:4px 10px;border-radius:var(--radius-sm);background:var(--fill-inset);box-shadow:none;border:0;}
 .dashboard .hero-deck-fx{font-family:var(--font);font-variant-numeric:tabular-nums;}

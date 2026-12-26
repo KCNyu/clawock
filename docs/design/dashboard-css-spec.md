@@ -59,7 +59,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-40 | 字阶固定 7 级且每级唯一 | `--fs-display` clamp(38px,3.2vw,56px) / `--fs-xxl` 24px / `--fs-xl` 21px / `--fs-lg` 17px / `--fs-md` 14px / `--fs-sm` 13px / `--fs-xs` 12px | 全部 | 同 token 指向两个概念；出现第 8 级 | EXIST `test_every_font_size_is_a_step_of_the_type_scale` + GATE(C-16) |
+| R-40 | 字阶固定 7 级且每级唯一 | `--fs-display` clamp(38px,3.2vw,56px)（≤369px 的 Overview 总盈亏用 clamp(24px,20vw - 36px,38px) 避让站点菜单） / `--fs-xxl` 24px / `--fs-xl` 21px / `--fs-lg` 17px / `--fs-md` 14px / `--fs-sm` 13px / `--fs-xs` 12px | 全部 | 同 token 指向两个概念；出现第 8 级 | EXIST `test_every_font_size_is_a_step_of_the_type_scale` + GATE(C-16) |
 | R-41 | `--fs-micro` 废弃，全部并入 `--fs-xs` | 现 81 处使用 | 全部 | 新增 `--fs-micro` 用法 | GATE(C-17) |
 | R-42 | 禁止裸 px 字号与 em 相对字号 | 只用 `--fs-*` | 全部 | `.94em`（现存 `.overview-status .sb-n`）、`13.5px` 等 | GATE(C-18) |
 | R-43 | 中文不进等宽 | `--mono` 只用于纯 ASCII（ticker、日期、纯数字列）；含中文的行用 `--font` + tabular-nums | 全部 | `--mono` + 中文 | GATE(C-19) |
