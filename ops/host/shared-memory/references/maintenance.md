@@ -9,7 +9,9 @@ Use `memory.py search --type TYPE --scope SCOPE` for facets and `memory.py read 
 for the canonical or aliased topic. `memory.py archive --reason REASON SLUG`
 records lifecycle in frontmatter and keeps the path and body. `--pin` sets
 `index_pin: true` on a topic for the generated store index.
-Run `memctl regenerate-index` after a manual pin or description edit.
+Pinned entries use the topic description verbatim. Regenerate once after
+upgrading an index with generated date prefixes, or after a manual pin or
+description edit, using `memctl regenerate-index`. Then run `memctl doctor`.
 
 For a rename or merge, put previous slugs in a top-level `aliases` flow list.
 Put consolidated names in `replaces` and `merged_from`. For a superseded

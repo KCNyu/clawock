@@ -137,7 +137,9 @@ def generate_index(root: Path) -> str:
     for path in topic_files(root):
         parsed = split_frontmatter(path.read_text(encoding="utf-8"))
         if parsed and lifecycle(parsed[0], parsed[1]) == "active" and parsed[0].get("index_pin") == "true":
-            lines.append(_format_entry(str(path.relative_to(root)), parsed[0]["description"]))
+            # Doctor regenerates this projection on every read. A write-time
+            # date (used by flat journal entries) would expire it at midnight.
+            lines.append(f"- `{path.relative_to(root)}` — {parsed[0]['description']}")
     lines.extend(("", "### 主题类型", "",
                   "feedback 偏好与规则 · project 系统机制 · incident 事故 · decision 决策",
                   "· reference 查法 · lessons 跨事件教训。", ""))
@@ -571,6 +573,7 @@ def cmd_regenerate_index(args: argparse.Namespace) -> int:
     guard_write_isolation()
     with locked(root):
         atomic_write(root / MAIN_INDEX, generate_index(root))
+        remember_write(root / MAIN_INDEX)
     return 0
 
 
@@ -2424,6 +2427,8 @@ def wrote(args: argparse.Namespace) -> list[str] | None:
         if getattr(args, "redirect", None):
             targets.append(args.redirect)
         return targets
+    if args.command == "regenerate-index":
+        return [MAIN_INDEX]
     if args.command == "normalize" and args.apply:
         return []
     return None

@@ -1628,3 +1628,36 @@ def test_retention_follows_chained_superseded_successors(kit):
     second = kit.ok("retention", "--apply").stdout
     assert "1 ready" in second and not beta.exists() and gamma.exists()
     kit.ok("verify", "--since", "30")
+
+
+def test_structured_pins_survive_midnight_and_detect_real_edits(tmp_path, monkeypatch):
+    memory = load_memory_py()
+    root = tmp_path / "store"
+    folder = root / "topics" / "feedback"
+    folder.mkdir(parents=True)
+    path = folder / "feedback-pinned.md"
+    topic = TOPIC.format(slug=path.stem, desc="Pinned rule", body="Body")
+    path.write_text(topic.replace("metadata:", "index_pin: true\nmetadata:"))
+    monkeypatch.setattr(memory, "DEFAULT_ROOT", root)
+    monkeypatch.setenv("SHARED_MEMORY_STATE", str(tmp_path / "state"))
+    doctor = memory.build_parser().parse_args(["doctor"])
+
+    class Clock(memory.dt.date):
+        day_offset = 0
+
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 26 + cls.day_offset)
+
+    monkeypatch.setattr(memory.dt, "date", Clock)
+    index = root / "MEMORY.md"
+    regenerate = memory.build_parser().parse_args(["regenerate-index"])
+    assert memory.cmd_regenerate_index(regenerate) == 0
+    assert memory.wrote(regenerate) == ["MEMORY.md"]
+    assert memory.WRITE_RECEIPTS["MEMORY.md"] == hashlib.sha256(index.read_bytes()).hexdigest()
+    assert "Pinned rule" in index.read_text()
+    assert memory.cmd_doctor(doctor) == 0
+    Clock.day_offset = 1
+    assert memory.cmd_doctor(doctor) == 0
+    path.write_text(path.read_text().replace("Pinned rule", "Edited rule"))
+    assert memory.cmd_doctor(doctor) == 1
