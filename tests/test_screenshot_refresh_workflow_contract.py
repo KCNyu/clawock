@@ -209,3 +209,143 @@ def test_metrics_refresh_only_writes_placeholder_contents_and_audit(metrics_refr
 
     assert refresh.main() == 1
     assert audit.read_bytes() == current_files[audit]
+
+
+def test_gif_refresh_is_gated_by_visual_input_blobs_in_workflow_and_ci():
+    """README Refresh must skip GIF rebuilds when dashboard.css and dashboard.*.js
+    blobs have not changed since the last GIF commit, and both screenshot-refresh
+    and ci.yml must guard against non-visual GIF blob rewrites."""
+    workflow_text = WORKFLOW.read_text(encoding='utf-8')
+    assert 'fetch-depth: 0' in workflow_text
+
+    names = [name for _, name in _steps()]
+    guard = 'Check dashboard visual inputs for GIF refresh'
+    capture = 'Capture win-rate chart + social card'
+    assemble = 'Assemble tab-cycle GIF'
+    validate = 'Validate tab-cycle GIF'
+    pre_commit = 'Guard GIF blob against non-visual refresh'
+    commit = 'Commit if changed'
+    assert names.index(guard) < names.index(capture) < names.index(assemble) < names.index(validate) < names.index(pre_commit) < names.index(commit)
+
+    assert 'ops/ci/gif_refresh_guard.py --github-output' in _step_run(guard)
+    assert "steps.gif_guard.outputs.should_refresh == 'true'" in _step_block(capture)
+    assert "steps.gif_guard.outputs.should_refresh == 'true'" in _step_block(assemble)
+    assert "steps.gif_guard.outputs.should_refresh == 'true'" in _step_block(validate)
+    assert 'steps.gif_guard.outputs.should_refresh' in _step_run('Compose the commit target')
+    assert 'ops/ci/gif_refresh_guard.py --check-working-tree' in _step_run(pre_commit)
+
+    ci_text = (ROOT / '.github' / 'workflows' / 'ci.yml').read_text(encoding='utf-8')
+    assert 'ops/ci/gif_refresh_guard.py --check-range' in ci_text
+
+
+def _gif_guard_module():
+    import importlib.util
+    path = ROOT / 'ops' / 'ci' / 'gif_refresh_guard.py'
+    spec = importlib.util.spec_from_file_location('gif_refresh_guard', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_gif_refresh_guard_blocks_non_visual_rewrites_and_keeps_consecutive_refreshes_idempotent(tmp_path):
+    """End-to-end git repo test:
+    1. Non-visual changes keep should_refresh=False; mutating dashboard.gif fails both
+       working-tree and commit-range guards.
+    2. Visual input change (dashboard.css or dashboard.*.js) flips should_refresh=True;
+       first refresh commit updating dashboard.gif passes the commit-range guard.
+    3. Immediate second refresh sees should_refresh=False, leaves GIF blob count
+       unchanged, and rejects any attempt to commit a rewritten GIF blob.
+    """
+    import subprocess
+
+    guard = _gif_guard_module()
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.run(
+            ['git', *args], cwd=repo, check=True, capture_output=True, text=True,
+        ).stdout.strip()
+
+    git('init', '-b', 'master')
+    git('config', 'user.email', 'test@example.com')
+    git('config', 'user.name', 'Test')
+
+    (repo / 'site/assets/css').mkdir(parents=True)
+    (repo / 'site/assets/js').mkdir(parents=True)
+    (repo / 'site/assets/css/dashboard.css').write_text(':root { --bg: #0B0F15; }\n')
+    (repo / 'site/assets/js/dashboard.hero.js').write_text('console.log("v1");\n')
+    (repo / 'site/assets/dashboard.gif').write_bytes(b'GIF89a-v1')
+    (repo / 'README.md').write_text('v1\n')
+    git('add', '.')
+    git('commit', '-m', 'initial')
+    c0 = git('rev-parse', 'HEAD')
+
+    # Unchanged visual inputs -> should not refresh.
+    should_refresh, _ = guard.visual_inputs_changed_since_last_gif(repo)
+    assert should_refresh is False
+    assert guard.check_working_tree(repo) == []
+
+    # Mutating GIF on disk without visual changes fails working-tree guard.
+    (repo / 'site/assets/dashboard.gif').write_bytes(b'GIF89a-spurious')
+    assert guard.check_working_tree(repo)
+    # Restore clean GIF.
+    (repo / 'site/assets/dashboard.gif').write_bytes(b'GIF89a-v1')
+
+    # Non-visual commit (README only) still keeps should_refresh=False.
+    (repo / 'README.md').write_text('v2\n')
+    git('add', 'README.md')
+    git('commit', '-m', 'docs: README metrics refresh')
+    c_nonvis = git('rev-parse', 'HEAD')
+    should_refresh, _ = guard.visual_inputs_changed_since_last_gif(repo)
+    assert should_refresh is False
+    assert guard.check_commit_range(repo, c0, c_nonvis) == []
+
+    # Visual CSS change flips should_refresh=True.
+    (repo / 'site/assets/css/dashboard.css').write_text(':root { --bg: #0B0F15; --paper-surface: #181C21; }\n')
+    git('add', 'site/assets/css/dashboard.css')
+    git('commit', '-m', 'feat(ui): add carrying surface')
+    c_css = git('rev-parse', 'HEAD')
+    should_refresh, info = guard.visual_inputs_changed_since_last_gif(repo)
+    assert should_refresh is True
+    assert info['changed_files'] == ['site/assets/css/dashboard.css']
+
+    # First refresh after visual change is allowed to update dashboard.gif.
+    (repo / 'site/assets/dashboard.gif').write_bytes(b'GIF89a-v2')
+    assert guard.check_working_tree(repo) == []
+    git('add', 'site/assets/dashboard.gif')
+    git('commit', '-m', 'docs: README refresh (visuals + metrics)')
+    c_refresh1 = git('rev-parse', 'HEAD')
+    assert guard.check_commit_range(repo, c_css, c_refresh1) == []
+
+    gif_blobs_after_r1 = set(
+        line.split()[0]
+        for line in git('rev-list', '--all', '--objects', '--', 'site/assets/dashboard.gif').splitlines()
+        if 'site/assets/dashboard.gif' in line
+    )
+    assert len(gif_blobs_after_r1) == 2
+
+    # Second consecutive refresh sees unchanged visual inputs -> skips GIF, blob count stays 2.
+    should_refresh, _ = guard.visual_inputs_changed_since_last_gif(repo)
+    assert should_refresh is False
+    (repo / 'README.md').write_text('v3\n')
+    git('add', 'README.md')
+    git('commit', '-m', 'docs: README refresh (visuals + metrics) #2')
+    c_refresh2 = git('rev-parse', 'HEAD')
+    assert guard.check_commit_range(repo, c_refresh1, c_refresh2) == []
+
+    gif_blobs_after_r2 = set(
+        line.split()[0]
+        for line in git('rev-list', '--all', '--objects', '--', 'site/assets/dashboard.gif').splitlines()
+        if 'site/assets/dashboard.gif' in line
+    )
+    assert gif_blobs_after_r2 == gif_blobs_after_r1
+
+    # A rogue non-visual refresh commit that rewrites dashboard.gif MUST fail CI range guard.
+    (repo / 'site/assets/dashboard.gif').write_bytes(b'GIF89a-v3-bloat')
+    git('add', 'site/assets/dashboard.gif')
+    git('commit', '-m', 'docs: README refresh rogue rewrite')
+    c_rogue = git('rev-parse', 'HEAD')
+    violations = guard.check_commit_range(repo, c_refresh2, c_rogue)
+    assert len(violations) == 1
+    assert 'without changing site/assets/css/dashboard.css' in violations[0]

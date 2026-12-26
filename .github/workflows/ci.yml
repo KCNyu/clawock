@@ -347,6 +347,24 @@ jobs:
             python3 ops/ci/commit_secret_scan.py --commit HEAD
           fi
 
+      - name: Guard dashboard GIF against non-visual refresh commits
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            python3 ops/ci/gif_refresh_guard.py --check-range "$PR_BASE" "$PR_HEAD"
+          elif [ "$EVENT" = push ] && [ -n "${PUSH_BEFORE:-}" ] \
+               && [ "$PUSH_BEFORE" != 0000000000000000000000000000000000000000 ] \
+               && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            python3 ops/ci/gif_refresh_guard.py --check-range "$PUSH_BEFORE" HEAD
+          else
+            python3 ops/ci/gif_refresh_guard.py --check-range "" HEAD
+          fi
+
       - name: Read classified lanes
         id: changes
         env:

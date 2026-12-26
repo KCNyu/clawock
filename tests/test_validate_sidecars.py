@@ -1146,11 +1146,47 @@ def test_real_multiframe_gif_and_real_png_decode_and_pass(tmp_path):
     validators.validate_screenshots(((png, 100, 1000, 500),))
 
     gif = tmp_path / 'ok.gif'
-    frames = [Image.new('RGB', (640, 1376), c) for c in ('white', 'black', 'white')]
-    frames[0].save(gif, 'GIF', save_all=True, append_images=frames[1:], duration=100)
+    base_a = Image.new('P', (300, 500), 0)
+    base_b = Image.new('P', (300, 500), 1)
+    palette = [255, 255, 255, 0, 0, 0] + [0] * 762
+    base_a.putpalette(palette)
+    base_b.putpalette(palette)
+    frames = [base_a if i % 2 == 0 else base_b for i in range(120)]
+    frames[0].save(gif, 'GIF', save_all=True, append_images=frames[1:], duration=100, optimize=False)
     with gif.open('ab') as f:
         f.write(b'\x00' * 300_000)  # clear the size floor
     validators.validate_gif(gif)
+
+
+def test_gif_smoothness_floor_rejects_short_frame_count_duration_and_zero_delay(tmp_path):
+    from PIL import Image
+
+    def _write_gif(name: str, n_frames: int, durations) -> Path:
+        path = tmp_path / name
+        base_a = Image.new('P', (300, 500), 0)
+        base_b = Image.new('P', (300, 500), 1)
+        palette = [255, 255, 255, 0, 0, 0] + [0] * 762
+        base_a.putpalette(palette)
+        base_b.putpalette(palette)
+        frames = [base_a if i % 2 == 0 else base_b for i in range(n_frames)]
+        frames[0].save(path, 'GIF', save_all=True, append_images=frames[1:], duration=durations, optimize=False)
+        with path.open('ab') as f:
+            f.write(b'\x00' * 300_000)
+        return path
+
+    # Legacy 36-frame GIF must fail the frame-count gate.
+    with pytest.raises(AssertionError, match='expected >= 120'):
+        validators.validate_gif(_write_gif('legacy36.gif', 36, 400))
+
+    # 120 frames with total duration below 12_000 ms must fail.
+    with pytest.raises(AssertionError, match='expected >= 12000 ms'):
+        validators.validate_gif(_write_gif('too_fast.gif', 120, 50))
+
+    # Any frame with 0 ms delay must fail.
+    durs = [100] * 120
+    durs[17] = 0
+    with pytest.raises(AssertionError, match='non-positive duration'):
+        validators.validate_gif(_write_gif('zero_delay.gif', 120, durs))
 
 
 @pytest.mark.parametrize('exc', [EOFError, OSError, SyntaxError, ValueError])

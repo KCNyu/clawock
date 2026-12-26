@@ -702,6 +702,8 @@ def validate_gif(path: Path | str = 'site/assets/dashboard.gif') -> None:
     GIF_MAGICS = (b'GIF89a', b'GIF87a')
     MIN_GIF_SIZE = 300_000
     MAX_GIF_SIZE = 7_500_000
+    MIN_GIF_FRAMES = 120
+    MIN_GIF_DURATION_MS = 12_000
     path = Path(path)
 
     assert path.is_file(), f'missing GIF: {path}'
@@ -713,16 +715,20 @@ def validate_gif(path: Path | str = 'site/assets/dashboard.gif') -> None:
     with path.open('rb') as gif:
         header = gif.read(10)
     assert header[:6] in GIF_MAGICS, f'invalid GIF magic: {path}'
-    # Decode for real + count frames: a valid GIF header on padding passes the
-    # magic/dimension byte checks but has no decodable frames (2026-07 audit). The
-    # dashboard GIF is an animation, so require at least 2 frames.
+    # Decode for real + inspect every frame: a valid GIF header on padding passes
+    # byte checks with no decodable frames (2026-07 audit), and a 36-frame jerky
+    # walkthrough passes a bare >=2 frame floor (r11 audit). Enforce frame count,
+    # total playback duration, and positive per-frame delays.
     from PIL import Image, UnidentifiedImageError
     try:
         with Image.open(path) as im:
             assert im.format == 'GIF', f'{path}: not a GIF after decode ({im.format})'
             width, height = im.size
             frames = getattr(im, 'n_frames', 1)
-            im.seek(frames - 1)  # force-decode to the last frame
+            durations: list[int] = []
+            for idx in range(frames):
+                im.seek(idx)
+                durations.append(int(im.info.get('duration', 0)))
     except (UnidentifiedImageError, OSError, SyntaxError, EOFError) as e:
         raise AssertionError(f'{path}: GIF does not decode ({type(e).__name__}: {e})') from None
     assert frames >= 2, f'{path}: GIF has {frames} frame(s), expected an animation (>= 2)'
@@ -730,7 +736,19 @@ def validate_gif(path: Path | str = 'site/assets/dashboard.gif') -> None:
         f'implausible GIF dimensions: {path} is {width}x{height}; '
         'expected >= 300x500'
     )
-    print(f'validated {path}: {size} bytes, {width}x{height}, {frames} frames')
+    assert frames >= MIN_GIF_FRAMES, (
+        f'{path}: GIF has {frames} frame(s), expected >= {MIN_GIF_FRAMES} for smooth playback'
+    )
+    non_positive = [idx for idx, dur in enumerate(durations) if dur <= 0]
+    assert not non_positive, (
+        f'{path}: GIF frame(s) have non-positive duration (<= 0 ms): {non_positive[:10]}'
+    )
+    total_duration_ms = sum(durations)
+    assert total_duration_ms >= MIN_GIF_DURATION_MS, (
+        f'{path}: GIF total duration is {total_duration_ms} ms, '
+        f'expected >= {MIN_GIF_DURATION_MS} ms'
+    )
+    print(f'validated {path}: {size} bytes, {width}x{height}, {frames} frames, {total_duration_ms} ms')
 
 
 def _book_generation(stamp: object, label: str) -> datetime:
