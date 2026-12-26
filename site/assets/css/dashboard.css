@@ -4748,6 +4748,11 @@ html{scroll-padding-top:105px;}
   #panel-reflect .mkt-stat{gap:0;}
   #panel-reflect .review-switch{gap:var(--space-4);}
 }
+@media (max-width: 200px) {
+  #panel-plan .wl-row:not(.wl-cond){display:flex;flex-wrap:wrap;align-items:baseline;row-gap:var(--space-1);}
+  #panel-plan .wl-row.wl-merged .wl-target-mix{flex:1 0 100%;order:3;}
+  #panel-plan .wl-row.wl-merged .wl-cur{margin-inline-start:auto;}
+}
 @media (max-width: 900px) {
   .dashboard .brand{display:grid;grid-template-columns:auto minmax(0, 1fr);grid-template-rows:auto auto;gap:0 6px;align-items:center;}
   .dashboard .brand-home {
