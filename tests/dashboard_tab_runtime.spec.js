@@ -7098,10 +7098,13 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
               "00100_preposition_entry_hkd": 110.1,
               "00100_20d_low_hkd": 86.8,
               "00100_preposition_invalidation_hkd": 58.7053,
+              "07226_day_low_hkd": 1.73,
               "03033_20d_low_hkd": 3.3,
               "03032_20d_low_hkd": 3.366,
               "spcX_20d_low_usd": 112.93,
               "spcX_20d_high_usd": 147.6,
+              "hk_leg_float_loss_pct": -64.28,
+              "hk_leg_force_derisk_hkd": -90000,
             },
           },
         }];
@@ -7268,24 +7271,46 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
     const ctxBar = document.getElementById("plan-context-bar");
     const wlText = document.getElementById("watch-levels-list")?.innerText || "";
     const bearText = document.getElementById("bear-cases-body")?.innerText || "";
+    const bearRef = document.querySelector("#bear-cases-body .plan-ctx-ref");
+    const mergedRows = [...document.querySelectorAll("#watch-levels-list .wl-merged")].map(r => ({
+      text: (r.innerText || "").replace(/\s+/g, " ").trim(),
+      distCount: r.querySelectorAll(".wl-dist").length,
+    }));
     return {
       hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
       text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
       panelEmptyCount: document.querySelectorAll("#panel-plan .plan-panel-empty").length,
       groupEmptyCount: document.querySelectorAll("#panel-plan .plan-group-empty").length,
-      ctxVisible: !!(ctxBar && !ctxBar.hidden && ctxBar.offsetHeight > 0),
+      ctxVisible: !!(ctxBar && !ctxBar.hidden && ctxBar.getBoundingClientRect().height > 0),
+      ctxHead: ctxBar?.querySelector(".plan-ctx-head")?.innerText?.replace(/\s+/g, " ").trim() || "",
       ctxText: ctxBar?.innerText?.trim() || "",
+      ctxDistCount: ctxBar ? ctxBar.querySelectorAll(".wl-dist").length : 0,
       wlHas00100: /00100/.test(wlText),
-      bearHasRef: /引用计划上下文/.test(bearText),
+      wlHasDayLow: /当日低/.test(wlText),
+      mergedRows,
+      bearText,
+      bearHasRefTicker: !!bearRef?.hasAttribute("data-ref-ticker"),
+      bearHasArrow: /↑/.test(bearText),
       low20Count: (planText.match(/20日\s*低点/g) || []).length,
     };
   });
   assert.equal(tlMeta.panelEmptyCount, 0, "N1: unreachable .plan-panel-empty dead node must be removed");
   assert.equal(tlMeta.groupEmptyCount, 1, "N1: only #plan-opposition-card carries a reachable .plan-group-empty");
   assert.equal(tlMeta.ctxVisible, true, "D-10: #plan-context-bar must render for active focus ticker");
+  assert.match(tlMeta.ctxHead, /13 条决策/, "P2-5: context bar head must keep decision count");
+  assert.doesNotMatch(tlMeta.ctxHead, /2026-11-30|-plan/, "P2-5: context bar head must not repeat card date or raw -plan suffix");
   assert.match(tlMeta.ctxText, /00100[\s\S]*现\s*HK\$/, "D-10: #plan-context-bar must anchor focus ticker & price");
+  assert(tlMeta.ctxDistCount >= 3, `P2-1: context bar must keep per-level distances for all 3 levels, got ${tlMeta.ctxDistCount}`);
   assert.equal(tlMeta.wlHas00100, false, "D-10: focus ticker 00100 must not repeat in #watch-levels-list");
-  assert.equal(tlMeta.bearHasRef, true, "D-10: #bear-cases-body must reference #plan-context-bar instead of repeating ticker");
+  assert.equal(tlMeta.wlHasDayLow, true, "P2-4: day low must read 当日低 (distinct from 20日低)");
+  const spcxRow = tlMeta.mergedRows.find(r => /SPCX/.test(r.text));
+  assert(spcxRow && spcxRow.distCount === 2, `P2-1: SPCX merged row must carry both per-level distances: ${JSON.stringify(spcxRow)}`);
+  const hkBookRow = tlMeta.mergedRows.find(r => /账面 HK/.test(r.text));
+  assert(hkBookRow && hkBookRow.distCount === 2 && /\//.test(hkBookRow.text),
+    `P2-1/P2-4: mixed pct/money merged row must keep both distances and separate with /: ${JSON.stringify(hkBookRow)}`);
+  assert.match(tlMeta.bearText, /00100[\s\S]*见计划上下文/, "P2-2: #bear-cases-body must keep ticker text + static context tag");
+  assert.equal(tlMeta.bearHasRefTicker, false, "P2-2: static context tag must not carry unused data-ref-ticker");
+  assert.equal(tlMeta.bearHasArrow, false, "P2-2: static context tag must not show clickable ↑ arrow");
   assert(tlMeta.low20Count <= 1, `D-10: repeated '20日 低点' labels must be consolidated, got ${tlMeta.low20Count}`);
   assert.equal(tlMeta.hasSpark, true, "N3: >=3 distinct dates must render real-span micro-histogram");
   assert.match(tlMeta.text, /8 条 · 最新 11-27/, "N3: #plan-timeline-meta must retain latest MM-DD date");
@@ -7317,6 +7342,30 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   );
   assert.ok(lgExpanded === "true" || lgExpanded === "false");
   await context.close();
+
+  // P2-3: 1024px desktop table widens ticker column so long holding names fit without truncation or row growth.
+  {
+    const dCtx = await browser.newContext({ viewport: { width: 1024, height: 844 } });
+    const dPage = await dCtx.newPage();
+    await stubLiveOrigin(dPage);
+    await dPage.goto(base, { waitUntil: "networkidle" });
+    await waitForData(dPage);
+    await clickTab(dPage, "drill");
+    await waitForTab(dPage, "drill");
+    const book1024 = await dPage.evaluate(() => {
+      const names = [...document.querySelectorAll("#book-table .book-name")];
+      const rows = [...document.querySelectorAll("#book-table .book-row")];
+      return {
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        truncated: names.filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent.trim()),
+        rowHeights: [...new Set(rows.map(r => r.offsetHeight))],
+      };
+    });
+    assert.equal(book1024.overflowX, 0, "P2-3 (1024px drill): overflowX must be 0");
+    assert.deepEqual(book1024.truncated, [], `P2-3 (1024px): .book-name must not truncate: ${JSON.stringify(book1024.truncated)}`);
+    assert(book1024.rowHeights.every(h => h >= 44 && h <= 46), `P2-3 (1024px): desktop rows must stay single-line (44-46px), got ${JSON.stringify(book1024.rowHeights)}`);
+    await dCtx.close();
+  }
 
   // P2-13 (320px brand vs first tab alignment), P2-14 (footer details links >= 44px),
   // N3 (<3 distinct days omits histogram while keeping latest date), and N4 (narrow .book-name wraps cleanly).
