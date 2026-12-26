@@ -7089,6 +7089,15 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
         }));
         return json;
       }
+      if (name === "influencer_feed.json") {
+        return {
+          generated_at: new Date().toISOString(),
+          items: Array.from({ length: 5 }, (_, i) => ({
+            author: "Musk", stance: "neutral", relevance: 0.8,
+            summary_cn: `Signal item ${i + 1}`, origin: "truthsocial",
+          })),
+        };
+      }
       if (name === "decision_trail.json") {
         json.plan_timeline = Array.from({ length: 8 }, (_, i) => ({
           date: `2026-11-${String(20 + i).padStart(2, "0")}`,
@@ -7259,7 +7268,16 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
           { date: "2026-11-27", ticker: "AAPL", action: "hold", outcome: "pending", confidence: 0.7 },
         ];
         if (name === "dashboard.json") { json.recent_decisions = twoDays; return json; }
-        if (name === "decision_trail.json") { json.plan_timeline = twoDays; return json; }
+        if (name === "influencer_feed.json") {
+        return {
+          generated_at: new Date().toISOString(),
+          items: Array.from({ length: 5 }, (_, i) => ({
+            author: "Musk", stance: "neutral", relevance: 0.8,
+            summary_cn: `Signal item ${i + 1}`, origin: "truthsocial",
+          })),
+        };
+      }
+      if (name === "decision_trail.json") { json.plan_timeline = twoDays; return json; }
         return null;
       },
     });
