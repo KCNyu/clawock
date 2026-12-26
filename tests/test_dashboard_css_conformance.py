@@ -408,3 +408,29 @@ def test_p2_polish_pack_contracts():
     assert "#timing-events .delta-table td::before{content:attr(data-label);}" in css_nc
     assert ".add-why,.lg-reading{max-width:65ch;}" in css_nc
     assert "u-white-space-nowrap" in core_js
+
+
+def test_g7_carrying_surface_token_and_spec_contract():
+    """R-20 / G-7: each of the six dashboard tabs has a neutral carrying surface
+    (--paper-surface, chroma <= 10, delta-L >= 3%) with a single 1px hairline and
+    no shadow or gradient."""
+    assert "G-7" in SPEC and "--paper-surface" in SPEC
+    for theme, expected_bg in zip(THEMES, ("#0B0F15", "#F5F6F8"), strict=True):
+        val = theme["--paper-surface"]
+        assert re.fullmatch(r"#[0-9A-Fa-f]{6}", val), val
+        rgb = tuple(int(val[i:i + 2], 16) for i in (1, 3, 5))
+        bg = tuple(int(expected_bg[i:i + 2], 16) for i in (1, 3, 5))
+        assert max(rgb) - min(rgb) <= 10, f"carrying surface chroma > 10: {val}"
+        delta_l = abs((max(rgb) + min(rgb)) - (max(bg) + min(bg))) / 510.0
+        assert delta_l >= 0.03, f"carrying surface delta-L < 3%: {val} vs {expected_bg}"
+    css_nc = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    assert "background-color: var(--paper-surface);" in css_nc
+    for sel in (
+        ".dashboard #panel-hero .hero-today",
+        ".dashboard #panel-drill #book-table tbody",
+        ".dashboard #panel-risk #guardrail-card",
+        ".dashboard #panel-market #signal-matrix tbody",
+        ".dashboard #panel-plan #watch-levels-card",
+        ".dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub)",
+    ):
+        assert sel in css_nc, f"missing G-7 carrying surface selector: {sel}"

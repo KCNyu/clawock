@@ -36,7 +36,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-20 | 面板画布为 --bg（深 #0B0F15、浅 #F5F6F8，站点菜单保留原色）。仅 Overview 激活时由左上单向衰减，焦点光随 .hero-deck-pnl 的实际宽度与位置移动。浅色只向白照，深色同一冷色相。其余五页纯底、左轨和发丝线，正文与菜单共用语义色 | body 单层不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印关闭两处光 | Dashboard 六页 | 视口色团、点阵、动态或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-6（见下） |
+| R-20 | 面板画布为 --bg（深 #0B0F15、浅 #F5F6F8，站点菜单保留原色）。仅 Overview 激活时由左上单向衰减，焦点光随 .hero-deck-pnl 的实际宽度与位置移动。浅色只向白照，深色同一冷色相。其余五页纯底、左轨和发丝线，六页各设 1–2 个纯色主承载面（--paper-surface：深 #181C21、浅 #E8EBEF，明度差 ≥3%、base chroma ≤10 + 单条 1px 发丝线，无投影/无渐变），正文与菜单共用语义色 | body 单层不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印关闭两处光 | Dashboard 六页 | 视口色团、点阵、动态或随涨跌变色、按页面覆盖语义色、彩块或投影承载面 | dashboard_engines.cjs G-1…G-7（见下） |
 | R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 全部浮层（`.site-menu-panel` / `.cw-popover` / `.cw-spark-tip` / `.native-equity-tooltip` / `.risk-dd-tooltip` / `.cw-cmdk` / `.cw-toast`）对齐顶栏站点菜单范本 `--glass-topbar` + 右上角 `--glass-lens` 渐隐高光 + `blur(10px) saturate(140%)` + `1px --border-strong`；③ 侧边抽屉 `.cw-drawer` `--glass-float` + `blur(10px) saturate(135%)` + `1px --border-strong` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |
@@ -47,7 +47,7 @@
 
 #### 面板首屏排版例外
 
-- R-20 保留站点基础令牌，面板单独用珍珠灰与石墨底。浅色正文主、次墨色为 #171D26、#38485B，分隔线深 #2B3542、浅 #D8DDE4。首屏色相跨度、AA 和回退仍按 G-1 至 G-6 验收。
+- R-20 保留站点基础令牌，面板单独用珍珠灰与石墨底，主承载面用 `--paper-surface`（深 #181C21、浅 #E8EBEF，base chroma ≤10、与画布明度差 ≥3% + 单条 1px 发丝线，无投影无渐变）。浅色正文主、次墨色为 #171D26、#38485B，分隔线深 #2B3542、浅 #D8DDE4。首屏色相跨度、AA、承载面与回退仍按 G-1 至 G-7 验收。
 - R-27 / R-70 首组左轨收为 72px，增一条内缩 1px 页首线，标出阅读起点。只画两条相互断开的线，续组不加装饰，不引入卡框或投影。
 - R-45 桌面 ≥1024px 的持仓、仓位限制、信号矩阵、今日计划、回报首题借用 21px/700，代价为多占约 10px。窄屏仍用 17px，CI 核标题裁切与首屏起点。
 - R-76 总盈亏保留单色面积图，增加渐变起止差、淡化底墨。末值双圈仅定位数据点，不给容器加阴影。
@@ -62,6 +62,7 @@
 - G-4 新增彩度 >4/255 计有彩，首屏 ≤35%，每个 64×64 网格（含边缘余块）≤55%。
 - G-5 八种正文色与最不利合成底的对比度浅 ≥4.5，深 ≥5.18（AA 余量 ≥15%）。
 - G-6 同屏顶层渐变层和实底块合计 ≤3，底纸本身不计。
+- G-7 每页至少 1 个（1–2 个）≥8% 视口面积的纯色主承载面：相对画布明度差 ≥3%、base chroma ≤10、单条 1px 发丝线（无阴影、无渐变、无彩块），且八种正文色在该承载面上仍满足 G-5 对比度下限。
 
 ### 2.3 描边与圆角（R-30…R-34）
 

@@ -8,6 +8,7 @@
   --folio-rule: #687789;
   --paper-ink: #F4F8FF;
   --paper-caption: #B9CBE0;
+  --paper-surface: #181C21;
   --surface-0: #0D1624;
   --surface-1: #131C2B;
   --surface-2: #172233;
@@ -239,6 +240,7 @@
     --folio-rule: #7A8695;
     --paper-ink: #171D26;
     --paper-caption: #38485B;
+    --paper-surface: #E8EBEF;
     --shadow-float: 0 18px 40px -28px rgba(15, 35, 60, .35);
     --surface-0: #F6F9FE;
     --surface-1: #FAFCFF;
@@ -4964,6 +4966,27 @@ html.dashboard:root { --bg: #0B0F15; }
   --text-secondary: var(--paper-caption);
   --text: var(--text-primary);
   color: var(--text);
+}
+/* G-7 carrying surfaces: 1-2 neutral tonal planes per view (delta-L >= 3%,
+   chroma <= 10) paired with a single 1px hairline and zero shadow/gradient. */
+.dashboard #panel-hero .hero-today,
+.dashboard #panel-drill #book-table tbody,
+.dashboard #panel-risk #guardrail-card,
+.dashboard #panel-market #signal-matrix tbody,
+.dashboard #panel-plan #watch-levels-card,
+.dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {
+  background-color: var(--paper-surface);
+  background-image: none;
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+.dashboard #panel-risk #guardrail-card,
+.dashboard #panel-plan #watch-levels-card {
+  margin-inline: calc(var(--space-3) * -1);
+  padding: var(--space-3);
+}
+.dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {
+  padding: var(--space-3) var(--space-4);
 }
 .dashboard .overview-command > .hero-deck::after,
 .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {

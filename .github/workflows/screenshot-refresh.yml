@@ -40,6 +40,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
 
       # Use the published dashboard and decision ledger from one data-plane
       # checkout. The READMEs live on master.
@@ -57,6 +58,11 @@ jobs:
         with:
           install: '.[imaging]'
 
+      - name: Check dashboard visual inputs for GIF refresh
+        id: gif_guard
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 ops/ci/gif_refresh_guard.py --github-output "$GITHUB_OUTPUT"
+
       # Same door as the CI browser contract (#884): one version pin, one
       # browser cache key, so this weekly run hits whatever ci.yml cached and
       # vice versa instead of re-downloading ~150MB of Chromium every Sunday.
@@ -66,22 +72,22 @@ jobs:
       - name: Capture win-rate chart + social card
         run: |
           mkdir -p site/assets
-          # Weekly runs skip the expensive uncommitted GIF frames. A manual
-          # dispatch captures frames because the next step will assemble them.
-          CAPTURE_GIF=${{ github.event_name == 'workflow_dispatch' && '1' || '0' }} \
+          # Weekly runs and non-visual manual refreshes skip GIF capture so
+          # unchanged dashboard visuals never bloat git history with new blobs.
+          CAPTURE_GIF=${{ (github.event_name == 'workflow_dispatch' && steps.gif_guard.outputs.should_refresh == 'true') && '1' || '0' }} \
             NODE_PATH="$GITHUB_WORKSPACE/node_modules" \
             node site/tools/shoot_dashboard.js
 
       # The GIF is a product demo of the tab layout, not a price feed — it does not
-      # need to track today's quotes. At ~8MB a weekly rebuild had already put 11
-      # blobs / ~48MB into a 109MB repo. Rebuild it only when asked (i.e. when the
-      # UI actually changed); the two small PNGs still refresh every week.
+      # need to track today's quotes. Rebuild it only on manual dispatch when
+      # dashboard.css or dashboard.*.js changed since the last GIF commit; the two
+      # small PNGs still refresh every week.
       - name: Assemble tab-cycle GIF
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.gif_guard.outputs.should_refresh == 'true'
         run: python3 site/tools/assemble_dashboard_gif.py
 
       - name: Validate tab-cycle GIF
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && steps.gif_guard.outputs.should_refresh == 'true'
         run: clawock validate-sidecar gif
 
       - name: Validate screenshots
@@ -90,7 +96,7 @@ jobs:
       # A branch dispatch lets a PR carry fresh captured assets through CI before
       # merge. The master dispatch still uses the publisher step below.
       - name: Upload branch screenshots and GIF
-        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master'
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master' && steps.gif_guard.outputs.should_refresh == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: dashboard-assets
@@ -134,9 +140,10 @@ jobs:
 
       - name: Compose the commit target
         run: |
-          # Only a manual run rebuilds the GIF, so only a manual run may commit it.
+          # Only a manual run with changed dashboard visuals rebuilds the GIF,
+          # so only that path may stage and commit it.
           paths="site/assets/shadow-backtest.png site/assets/social-card.png"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ steps.gif_guard.outputs.should_refresh }}" = "true" ]; then
             paths="$paths site/assets/dashboard.gif"
           fi
           # README metrics placeholders (refreshed above).
@@ -149,6 +156,9 @@ jobs:
           fi
           echo "COMMIT_PATHS=$paths" >> "$GITHUB_ENV"
           echo "COMMIT_MESSAGE=docs: README refresh (visuals + metrics) $(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+
+      - name: Guard GIF blob against non-visual refresh
+        run: python3 ops/ci/gif_refresh_guard.py --check-working-tree
 
       - name: Commit if changed
         if: github.ref == 'refs/heads/master'
