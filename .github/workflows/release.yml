@@ -15,6 +15,14 @@ on:
         default: testpypi
         type: choice
         options: [testpypi, pypi]
+      clawhub:
+        description: 'ClawHub only (preview from master, repair from a released tag)'
+        type: choice
+        default: 'off'
+        options: ['off', preview, repair]
+      clawhub_slug:
+        description: 'Optional single skill for ClawHub preview or repair'
+        type: string
       npm_only:
         description: >-
           publish only clawock-dsh to npm. Skips the PyPI publish job and never
@@ -30,6 +38,8 @@ permissions:
 
 jobs:
   build:
+    # Skipping the common prerequisite isolates both package publishers.
+    if: (!inputs.clawhub || inputs.clawhub == 'off') && !inputs.clawhub_slug
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -388,3 +398,41 @@ jobs:
         run: |
           gh release edit "$GITHUB_REF_NAME" --discussion-category Announcements \
             || echo "::warning::no Announcements thread for $GITHUB_REF_NAME — the release itself is unaffected"
+
+  clawhub:
+    needs: github-release
+    if: >-
+      !cancelled() && (needs.github-release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' &&
+      (inputs.clawhub == 'preview' || inputs.clawhub == 'repair' || inputs.clawhub_slug != '')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: clawhub-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate ClawHub target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.clawhub }}
+          NPM_ONLY: ${{ inputs.npm_only }}
+        run: |
+          test "$NPM_ONLY" != true
+          case "$MODE" in
+            preview) test "$GITHUB_REF" = refs/heads/master ;;
+            repair)
+              [[ "$GITHUB_REF" == refs/tags/v* ]]
+              test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = false ;;
+            *) test "${{ needs.github-release.result }}" = success ;;
+          esac
+      - uses: ./.github/actions/clawock-node
+      - run: npm install -g --ignore-scripts clawhub@0.28.3
+      - name: Sync public skills
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          CLAWHUB_SLUG: ${{ inputs.clawhub_slug }}
+          CLAWHUB_MODE: ${{ inputs.clawhub }}
+        run: python3 -m ops.publish.clawhub
