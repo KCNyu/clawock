@@ -63,8 +63,10 @@ cp echarts.min.js ../site/assets/js/echarts.min.js
 Serve the site and, in headless Chromium, drive all 6 tabs in both color schemes
 against the OLD (full dist) and NEW bundle; assert: no new console warnings, identical
 `canvas.width×height` per tab, and ~0% pixel diff between the two screenshot sets. Then
-run `site/tools/shoot_dashboard.js` with `CAPTURE_GIF=1` and confirm 6 frames/tab and
-the win-rate chart + social card render.
+run `site/tools/shoot_dashboard.js` with `CAPTURE_GIF=1` and check the capture manifest.
+Long tabs have six preview frames (0–80 CSS px) and a separate true-bottom PNG.
+Check the 960×540 GIF for 50 ms interior frames, a stationary header and direct
+tab cuts, 300,000–1,750,000 bytes, plus the win-rate chart and social card.
 
 Keep the previous `site/assets/js/echarts.min.js` recoverable via git history as a one-commit
 rollback if a rebuild regresses.

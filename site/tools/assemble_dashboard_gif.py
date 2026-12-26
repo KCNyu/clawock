@@ -192,6 +192,7 @@ def _encode(color_budget, dither=Image.Dither.NONE):
     q = [f.quantize(palette=_pal, dither=dither) for f in frames]
     q[0].save(OUT, save_all=True, append_images=q[1:],
               duration=durations, loop=0, optimize=True, disposal=1)
+    print(f"{color_budget} colors, {len(q)} frames: {os.path.getsize(OUT)} bytes")
     return q
 
 

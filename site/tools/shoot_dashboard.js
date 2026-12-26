@@ -614,9 +614,9 @@ function gifCoverHTML(dashboard) {
         });
         // Bound displacement independently of page length. Multiples of four
         // CSS pixels map to whole pixels at 960/1280, avoiding resampling shimmer.
-        const travel = Math.min(96, 4 * Math.floor(maxScroll / 4));
+        const travel = Math.min(80, 4 * Math.floor(maxScroll / 4));
         const offsets = travel >= 48
-          ? [0, 8, 24, 48, 72, 88, 96].map(x => 4 * Math.round(x * travel / 384))
+          ? [0, 8, 28, 52, 72, 80].map(x => 4 * Math.round(x * travel / 320))
           : [0];
         for (const [j, y] of offsets.entries()) {
           await gp.evaluate((scrollY) => { document.scrollingElement.scrollTop = scrollY; }, y);
@@ -627,7 +627,8 @@ function gifCoverHTML(dashboard) {
         await gp.evaluate(y => { document.scrollingElement.scrollTop = y; }, maxScroll);
         await gp.waitForTimeout(120);
         const bottom = await gp.evaluate(() => document.scrollingElement.scrollTop);
-        await gp.screenshot({ path: `${FRAME_DIR}/bottom-${TABS[i]}.png`, animations: 'disabled' });
+        const bottomPath = path.join(FRAME_DIR, `bottom-${TABS[i]}.png`);
+        await gp.screenshot({ path: bottomPath, animations: 'disabled' });
         captures.push({ tab: TABS[i], frames: offsets.length, top: 0, offsets, bottom });
       }
       fs.writeFileSync(`${FRAME_DIR}/capture-manifest.json`, JSON.stringify({ chrome, captures, hasCover: false }, null, 2));

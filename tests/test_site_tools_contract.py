@@ -110,7 +110,7 @@ def test_the_assembler_really_builds_a_gif_from_real_frames(tmp_path):
         "chrome": {"width": 1280, "height": 80, "buttons": buttons},
     }))
     for tab in range(tabs):
-        for index in range(2):
+        for index in range(3):
             # 1280x800 like the real desktop capture, so the 960 downscale is exercised.
             colour = (10 + tab * 30, 40 + index * 60, 90)
             image = Image.new("RGB", (1280, 800), colour)
@@ -131,13 +131,12 @@ def test_the_assembler_really_builds_a_gif_from_real_frames(tmp_path):
     built = Image.open(out)
     assert built.width == 960, (
         f"OW is the README's desktop budget; the GIF came out {built.width}px wide")
-    # Six tabs × (hold + one scroll frame) plus the horizontal tweens between
-    # them: the exact count is the assembler's business, but it must be an
-    # animation, not a single frame, and every tab must be represented.
-    assert getattr(built, "n_frames", 1) > tabs, (
-        f"only {getattr(built, 'n_frames', 1)} frames for {tabs} tabs")
+    # Each capture is displayed once. No extra lateral slides or duplicate holds.
+    assert built.n_frames == tabs * 3
     for index in range(built.n_frames):
         built.seek(index)
+        top = 1650 if index // 3 == tabs - 1 else 1250
+        assert built.info["duration"] == (top, 50, 700)[index % 3]
         assert built.disposal_method == 1, f"frame {index} clears the previous frame"
         nav = built.convert("RGB").crop((0, 0, 960, 60))
         if index == 0:
