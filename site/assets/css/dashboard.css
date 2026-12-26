@@ -4169,9 +4169,6 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--space-5);
     align-items: start;
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-subtle);
   }
   .curve-split > .sub-block {
     min-width: 0;
@@ -4519,7 +4516,7 @@ body .topbar .site-menu{margin-left:0;}
 .dashboard .panel :is(#regime-card, #today-action-card) > .sub-block + .sub-block,
 .dashboard .panel :is(.hero-rail, .hero-today, .reading-section + .reading-section,
     .sub-block + .sub-block, .perf-charts-split,
-    .curve-split, .self-grade-grid > .sub-block) {
+    .self-grade-grid > .sub-block) {
   border-top-color: var(--border-subtle);
 }
 .dashboard .panel :is(.card,.section-group,.hero-section) .card-head h3{margin:0;}

@@ -1593,7 +1593,7 @@
     if (!hits.length) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
     wrap.style.display = '';
     wrap.innerHTML =
-      `<div class="rb-hdr">Risk keywords (${hits.length})</div>` +
+      `<div class="rb-hdr">标题含风险词 · ${hits.length} 个标的</div>` +
       hits.map(h =>
         `<div class="rb-row"><span class="rb-tk">${escapeHtml(h.ticker)}</span>` +
         h.kws.map(k => `<span class="rb-kw">${k}</span>`).join('') +
