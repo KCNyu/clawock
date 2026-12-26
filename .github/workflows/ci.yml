@@ -80,6 +80,7 @@ on:
       - 'examples/profiles/**'
       - 'examples/claude-code/**'
       - 'examples/codex/**'
+      - 'examples/strategy-plugin/**'
       # Product research contracts are validated by the suite.
       - 'memory/theses/**'
       - 'memory/earnings/**'

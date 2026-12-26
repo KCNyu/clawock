@@ -1,0 +1,5 @@
+market,ticker,name,shares,cost_basis,current_price,prev_close,session_date
+US,AAPL,Apple Inc.,25,180.50,195.20,193.80,2026-12-24
+US,MSFT,Microsoft Corp.,10,410.00,428.50,425.00,2026-12-24
+HK,00700,Tencent Holdings,100,340.00,382.40,378.00,2026-12-24
+HK,09988,Alibaba Group,200,82.50,88.20,87.10,2026-12-24
