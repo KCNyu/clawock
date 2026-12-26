@@ -1,9 +1,9 @@
 ---
 name: clawock-strategy-lab
-description: Strategy plugin composition, declared SIGNAL_SOURCE contracts, and walk-forward out-of-sample parameter evaluation powered by clawock strategy-lab (v0.5.2). Covers list, sources, optimize, record, ledger, evolution, row-edits, verify, intraday-study, intraday-replay, and external plugin authoring. Research and evaluation only; zero live trading permission.
+description: Strategy plugin composition, declared SIGNAL_SOURCE contracts, and walk-forward out-of-sample parameter evaluation powered by clawock strategy-lab (v0.5.3). Covers list, sources, optimize, record, ledger, evolution, row-edits, verify, intraday-study, intraday-replay, and external plugin authoring. Research and evaluation only; zero live trading permission.
 ---
 
-# Clawock Strategy Lab & Plugin System (`v0.5.2`)
+# Clawock Strategy Lab & Plugin System (`v0.5.3`)
 
 **Everything that computes is a plugin; what a result may do is not.**
 
@@ -16,7 +16,7 @@ Clawock mounts quantitative indicators and research strategies from a declarativ
 ```bash
 python -m pip install clawock
 # Optional: pip install 'clawock[evaluation]' for matplotlib regime backtest charts
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 clawock strategy-lab --help
 ```
 

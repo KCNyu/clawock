@@ -1,15 +1,15 @@
 ---
 name: clawock-agent-workbench
-description: Complete guide to Clawock's multi-agent workbench (v0.5.2) covering portable CLI profiles and dashboard/doctor contracts, companion clawock-dsh npm plugin (Decision Mind + Workbench), and optional host-side repository modules for cross-agent shared Markdown memory (memory.py, memctl, publish.py, dreaming promotion), background multi-agent dispatch (dispatch.sh, mandate.json, quota-aware queue, person-stage questions/answers), autonomous patrol, and Pages/SEO automation.
+description: Complete guide to Clawock's multi-agent workbench (v0.5.3) covering portable CLI profiles and dashboard/doctor contracts, companion clawock-dsh npm plugin (Decision Mind + Workbench), and optional host-side repository modules for cross-agent shared Markdown memory (memory.py, memctl, publish.py, dreaming promotion), background multi-agent dispatch (dispatch.sh, mandate.json, quota-aware queue, person-stage questions/answers), autonomous patrol, and Pages/SEO automation.
 ---
 
-# Clawock Multi-Agent Workbench (`v0.5.2`)
+# Clawock Multi-Agent Workbench (`v0.5.3`)
 
 Beyond single-run stock analysis and `decision.json`, Clawock is a complete **multi-agent operating workbench** connecting portable Python CLI contracts with optional host-side memory, background task dispatch, patrol, and UI tooling.
 
 **Clear boundary before you start:**
 - **Portable (works anywhere with `pip install clawock`)**: all 91 CLI commands, declarative desk profiles (`clawock profile`), `clawock doctor --json`, decision ledger (`clawock record` / `audit-resettle`), `strategy-lab`, and report/dashboard builders.
-- **Companion npm plugin (`clawock-dsh@0.5.2`)**: Decision Mind trace tab and Workbench UI inside DeepSeek Harness (`dsh`), plus read-only OpenClaw chat commands (`/dispatch-list`, `/dispatch-stats`).
+- **Companion npm plugin (`clawock-dsh@0.5.3`)**: Decision Mind trace tab and Workbench UI inside DeepSeek Harness (`dsh`), plus read-only OpenClaw chat commands (`/dispatch-list`, `/dispatch-stats`).
 - **Host-side operator modules (requires a `KCNyu/clawock` Git checkout on Linux)**: `ops/host/shared-memory/`, `ops/host/agent-dispatch/`, `ops/host/patrol.sh` + `ops/host/clawock-patrol/`, `ops/host/skillhub/`, `ops/pages/`, and `ops/growth/`.
 
 ---
@@ -18,7 +18,7 @@ Beyond single-run stock analysis and `decision.json`, Clawock is a complete **mu
 
 ```bash
 python -m pip install clawock
-clawock --version                                     # expect: clawock 0.5.2
+clawock --version                                     # expect: clawock 0.5.3
 clawock doctor --workspace ./my-book --json           # workspace & ledger health contract
 clawock profile examples/profiles/two-market/profile.json  # validate declarative desk profile
 clawock calendar --help                               # HK/US market session checks
@@ -92,7 +92,7 @@ dispatch.sh result <task-id>
 
 ---
 
-## 4. DeepSeek Harness plugin (`clawock-dsh@0.5.2`)
+## 4. DeepSeek Harness plugin (`clawock-dsh@0.5.3`)
 
 ```bash
 python -m pip install clawock

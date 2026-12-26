@@ -13,6 +13,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 The newest heading here has to match the version in `pyproject.toml` — CI fails
 otherwise, so a release cannot ship an entry that was never written.
 
+## [0.5.3] — 2026-12-26
+
+### Added
+
+- Automated ClawHub public-skill sync job in `.github/workflows/release.yml` (`ops/publish/clawhub.py`) publishing all 11 reviewed public skills (`examples/openclaw-skills/*` and `examples/openclaw`) after each GitHub Release, preserving display names and moving tags. [#4510](https://github.com/KCNyu/clawock/pull/4510)
+- Complete harness onboarding guides (`examples/claude-code/CLAUDE.md`, `examples/codex/AGENTS.md`, `examples/antigravity/AGENTS.md`, `examples/dsh/instruction.md`, `examples/openclaw/SKILL.md`), sanitized ClawHub skill suite, broker CSV importer, and external strategy plugin template. [#4504](https://github.com/KCNyu/clawock/pull/4504), [#4507](https://github.com/KCNyu/clawock/pull/4507)
+- GIF smoothness gate (`validate_gif` frame/duration floors and `tests/test_dashboard_gif_smoothness.py`), visual-input hash guard for `screenshot-refresh.yml`, and CI cold-load CLS (`p50`/`p75 <= 0.1`) and font-weight assertions. [#4518](https://github.com/KCNyu/clawock/pull/4518), [#4521](https://github.com/KCNyu/clawock/pull/4521)
+
+### Changed
+
+- Public dashboard adopts continuous book-style canvas light without opaque grey surface blocks, converges typography weights to `{400, 500, 600, 700}`, standardizes `.topbar` on a single 1px bottom hairline (`--shadow-topbar` retired), and resolves README GIF reveal seam colors from the active light theme `--accent`. [#4506](https://github.com/KCNyu/clawock/pull/4506), [#4519](https://github.com/KCNyu/clawock/pull/4519), [#4521](https://github.com/KCNyu/clawock/pull/4521)
+- Updated version references across the 11 public OpenClaw / ClawHub skills to `0.5.3`.
+
+### Fixed
+
+- Fixed YAML frontmatter parsing in `examples/openclaw-skills/clawock-agent-workbench/SKILL.md` (unquoted colon+space in `description`) so `clawock-agent-workbench` parses cleanly and all 10 skills under `examples/openclaw-skills/` are discoverable on ClawHub, and clarified public scorecard citations. [#4513](https://github.com/KCNyu/clawock/pull/4513)
+- Eliminated mobile (`390px`) and desktop (`1440px`) cold-load layout shifts caused by pre-CSS body margin, mobile flex shrink-wrap on `.app main`, and pre-data height growth on `.hero-today` and `.status-capsule`. [#4521](https://github.com/KCNyu/clawock/pull/4521)
+- Fixed Pages metadata/archive schema, broken research links, and weekly review synthesis/English recap publishing. [#4508](https://github.com/KCNyu/clawock/pull/4508), [#4515](https://github.com/KCNyu/clawock/pull/4515), [#4517](https://github.com/KCNyu/clawock/pull/4517)
+
 ## [0.5.2] — 2026-12-26
 
 ### Added

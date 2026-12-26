@@ -1,4 +1,4 @@
-# Clawock CLI Reference (`v0.5.2`)
+# Clawock CLI Reference (`v0.5.3`)
 
 Install with `python -m pip install clawock` (Python >= 3.11; optional extras: `[market]`, `[evaluation]`, `[imaging]`). The package installs **91 commands** (12 lifecycle subcommands, 67 `clawock <utility>` commands, and 12 standalone `clawock-*` automation scripts).
 
@@ -38,5 +38,5 @@ Install with `python -m pip install clawock` (Python >= 3.11; optional extras: `
 Not bundled in the PyPI wheel; installed from a `KCNyu/clawock` git checkout on a persistent host:
 - **Shared memory** (`ops/host/shared-memory/`): `memory.py`, `memctl`, `publish.py`, `replay.py`, `retire.py`, `consolidate.py`, dreaming promotion, OpenClaw read-only corpus plugin.
 - **Multi-agent dispatch & patrol** (`ops/host/agent-dispatch/`, `ops/host/patrol.sh`): `dispatch.sh` supervising `claude`/`codex`/`opencode`/`dsh`/`agy`/`mcode` with `mandate.json`, quota waits, person-stage `questions`/`answer`, and `clawock-patrol`.
-- **DSH plugin**: npm `clawock-dsh@0.5.2` (Decision Mind + Workbench UI + `/dispatch-list` & `/dispatch-stats`).
+- **DSH plugin**: npm `clawock-dsh@0.5.3` (Decision Mind + Workbench UI + `/dispatch-list` & `/dispatch-stats`).
 - **Site & growth** (`ops/pages/`, `ops/growth/`): static dashboard staging, IndexNow, Google Search Console visibility, repo traffic.

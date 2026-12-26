@@ -1,9 +1,9 @@
 ---
 name: clawock-earnings-review
-description: Event-driven, primary-source earnings review for US and HK equities powered by the clawock CLI (v0.5.2). Builds memory/earnings/<TICKER>/<period>.json and delegates source grading (A/B/C), cash conversion, FCF, dilution, promise roll-forward, dual-source provenance gating, and thesis-evidence emission to clawock earnings and clawock thesis drift. Never places trades and never edits thesis state automatically.
+description: Event-driven, primary-source earnings review for US and HK equities powered by the clawock CLI (v0.5.3). Builds memory/earnings/<TICKER>/<period>.json and delegates source grading (A/B/C), cash conversion, FCF, dilution, promise roll-forward, dual-source provenance gating, and thesis-evidence emission to clawock earnings and clawock thesis drift. Never places trades and never edits thesis state automatically.
 ---
 
-# Clawock Earnings Review (`v0.5.2`)
+# Clawock Earnings Review (`v0.5.3`)
 
 An event-driven primary-source earnings review workflow. Run it when an issuer reports results, when a management commitment comes due, or before a thesis review requiring audited numbers.
 
@@ -15,7 +15,7 @@ The authoritative output is **`memory/earnings/<TICKER>/<period>.json`**; any Ma
 
 ```bash
 python -m pip install clawock
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 clawock earnings --help                # inspect subcommands: validate, review, promises, thesis-evidence
 ```
 

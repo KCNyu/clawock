@@ -1,4 +1,4 @@
-# Clawock CLI Commands & Workflow Reference (`v0.5.2`)
+# Clawock CLI Commands & Workflow Reference (`v0.5.3`)
 
 Install: `python -m pip install clawock` (Python >= 3.11). Optional extras: `clawock[market]` (`yfinance`), `clawock[evaluation]` (`matplotlib`), `clawock[imaging]` (`Pillow`).
 

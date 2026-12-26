@@ -38,6 +38,33 @@ TWEENS = 10
 REVEAL_MS = 40
 MIN_GIF_BYTES = 300_000
 MAX_GIF_BYTES = 7_500_000
+DASHBOARD_CSS = os.path.join(ROOT, "site", "assets", "css", "dashboard.css")
+
+
+def _parse_css_rgb(value):
+    """Parse a CSS #RRGGBB or rgb(r, g, b) color into an (r, g, b) tuple."""
+    text = (value or "").strip()
+    hex_match = re.fullmatch(r"#([0-9a-fA-F]{6})", text)
+    if hex_match:
+        raw = hex_match.group(1)
+        return tuple(int(raw[i:i + 2], 16) for i in (0, 2, 4))
+    rgb_match = re.fullmatch(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", text, re.I)
+    if rgb_match:
+        return tuple(int(part) for part in rgb_match.groups())
+    raise ValueError(f"unsupported CSS accent color: {value!r}")
+
+
+def _resolve_seam_color(manifest):
+    """Resolve the tab-reveal seam color from the capture manifest or light --accent CSS token."""
+    accent = (manifest.get("theme") or {}).get("accent") or manifest.get("accent")
+    if accent:
+        return _parse_css_rgb(accent)
+    css = open(DASHBOARD_CSS, encoding="utf-8").read()
+    light_block = css.split("prefers-color-scheme: light", 1)[1]
+    match = re.search(r"--accent\s*:\s*([^;]+);", light_block)
+    if not match:
+        raise ValueError("light-theme --accent token not found in dashboard.css")
+    return _parse_css_rgb(match.group(1))
 
 
 def _quantize_bucket(pixels, n_colors):
@@ -117,7 +144,9 @@ def _build_palette(key_frames, color_budget):
                  (216, 221, 228), (229, 234, 241), (203, 215, 240)]
         if color_budget >= 160:
             paper.append((223, 236, 252))
-        palette = paper + [color for color in palette if min(color) < 200]
+        if seam_color not in paper:
+            paper.append(seam_color)
+        palette = paper + [color for color in palette if min(color) < 200 and color != seam_color]
     pal = Image.new("P", (1, 1))
     flat = [v for c in palette[:color_budget] for v in c]
     pal.putpalette(flat + [0] * (768 - len(flat)))
@@ -143,6 +172,7 @@ VH = tabs[0][0].height
 with open(os.path.join(FRAME_DIR, "capture-manifest.json"), encoding="utf-8") as manifest_file:
     manifest = json.load(manifest_file)
 chrome = manifest["chrome"]
+seam_color = _resolve_seam_color(manifest)
 scale = OW / chrome["width"]
 nav_height = round(chrome["height"] * scale)
 if not 0 < nav_height < VH or len(chrome["buttons"]) != TAB_COUNT:
@@ -201,7 +231,7 @@ else:
             edge = round(OW * t * t * (3 - 2 * t))
             frame = _with_nav(outgoing, navs[i if t < .5 else following])
             frame.paste(incoming.crop((0, nav_height, edge, VH)), (0, nav_height))
-            frame.paste((20, 104, 199), (edge, nav_height, edge + 2, VH))
+            frame.paste(seam_color, (edge, nav_height, edge + 2, VH))
             frames.append(frame)
             durations.append(REVEAL_MS)
 
