@@ -1,6 +1,6 @@
-# Examples — Full Clawock Capability & Harness Guide (`v0.5.2`)
+# Examples — Full Clawock Capability & Harness Guide (`v0.5.3`)
 
-Runnable proofs, standalone harness instructions, broker import helpers, external strategy plugins, declarative desk profiles, and sanitized ClawHub-ready OpenClaw skills for **`clawock` 0.5.2**.
+Runnable proofs, standalone harness instructions, broker import helpers, external strategy plugins, declarative desk profiles, and sanitized ClawHub-ready OpenClaw skills for **`clawock` 0.5.3**.
 
 One decision contract, one files-and-CLI interface, one full workbench: swap **Claude Code**, **Codex**, **OpenClaw**, **DeepSeek Harness (`dsh`)**, **Antigravity (`agy`)**, or any plain CLI without changing `request.json`, `decision.json`, `memory/decisions.jsonl`, or deterministic Python settlement.
 
@@ -12,8 +12,8 @@ Read this table first so you know what installs directly with `pip install clawo
 
 | Layer | How you install it | What it gives you | Runs standalone anywhere? |
 |---|---|---|---|
-| **1. Portable Python CLI & Workflow Engine** | `pip install clawock` (v0.5.2; optional extras `[market]`, `[evaluation]`, `[imaging]`) | **91 installed commands** (12 lifecycle subcommands + 67 `clawock <utility>` commands + 12 standalone scripts), 8 market/research/risk/backtest data layers, `investment-decision` workflow pack (`1.1.0`), deterministic FX/book reconciliation, `strategy-lab`, decision ledger & settlement | **Yes** — zero repo checkout, zero Git, zero OpenClaw required |
-| **2. Agent Harness Instructions, Public Skills & DSH Plugin** | Copy a file from `examples/<harness>/`, install from ClawHub (`clawhub install clawock`), or `dsh plugin --profile web add clawock-dsh` (`0.5.2`) | Drop-in `CLAUDE.md`, `AGENTS.md`, `instruction.md`, `SKILL.md`, 11 sanitized public OpenClaw/ClawHub skills (`examples/openclaw/` + `examples/openclaw-skills/`), plus the DSH Decision Mind & Workbench UI plugin | **Yes** — pairs with your own agent runtime, model, and API keys |
+| **1. Portable Python CLI & Workflow Engine** | `pip install clawock` (v0.5.3; optional extras `[market]`, `[evaluation]`, `[imaging]`) | **91 installed commands** (12 lifecycle subcommands + 67 `clawock <utility>` commands + 12 standalone scripts), 8 market/research/risk/backtest data layers, `investment-decision` workflow pack (`1.1.0`), deterministic FX/book reconciliation, `strategy-lab`, decision ledger & settlement | **Yes** — zero repo checkout, zero Git, zero OpenClaw required |
+| **2. Agent Harness Instructions, Public Skills & DSH Plugin** | Copy a file from `examples/<harness>/`, install from ClawHub (`clawhub install clawock`), or `dsh plugin --profile web add clawock-dsh` (`0.5.3`) | Drop-in `CLAUDE.md`, `AGENTS.md`, `instruction.md`, `SKILL.md`, 11 sanitized public OpenClaw/ClawHub skills (`examples/openclaw/` + `examples/openclaw-skills/`), plus the DSH Decision Mind & Workbench UI plugin | **Yes** — pairs with your own agent runtime, model, and API keys |
 | **3. Host-Side Operator Workbench (Repository `ops/`)** | Clone `KCNyu/clawock` and run the installers under `ops/host/` | Multi-agent **shared memory** (`ops/host/shared-memory/`), **agent-dispatch** background task queue & **patrol** (`ops/host/agent-dispatch/`, `ops/host/patrol.sh`, `ops/host/clawock-patrol/`), **skillhub** host extension, **cron/watchdogs** (`config/cron-schedules.json`), **Pages** static dashboard staging (`ops/pages/`), and **SEO/growth** collectors (`ops/growth/`) | **Host-side only** — operator infrastructure for running a persistent multi-agent machine; not bundled in the PyPI wheel |
 
 ---
@@ -28,7 +28,7 @@ Every directory in `examples/` is indexed here and checked by CI (`tests/test_ex
 | [`claude-code/`](claude-code/) | Complete Claude Code workspace instructions (full CLI + decision loop + schema + error codes + toolkit) | [`claude-code/CLAUDE.md`](claude-code/CLAUDE.md) | Copy to `<workspace>/CLAUDE.md` |
 | [`codex/`](codex/) | Complete Codex CLI workspace instructions (auto-loaded from workspace root) | [`codex/AGENTS.md`](codex/AGENTS.md) | Copy to `<workspace>/AGENTS.md` |
 | [`antigravity/`](antigravity/) | Complete Antigravity (`agy`) workspace instructions (auto-discovered alongside `.agents/skills`) | [`antigravity/AGENTS.md`](antigravity/AGENTS.md) | Copy to `<workspace>/AGENTS.md` |
-| [`dsh/`](dsh/) | DeepSeek Harness standalone instruction sheet + `clawock-dsh@0.5.2` npm plugin package (Decision Mind + Workbench) | [`dsh/instruction.md`](dsh/instruction.md) · [`dsh/packages/clawock-dsh/`](dsh/packages/clawock-dsh/) | Use `instruction.md` as workspace instruction, or `dsh plugin --profile web add clawock-dsh` |
+| [`dsh/`](dsh/) | DeepSeek Harness standalone instruction sheet + `clawock-dsh@0.5.3` npm plugin package (Decision Mind + Workbench) | [`dsh/instruction.md`](dsh/instruction.md) · [`dsh/packages/clawock-dsh/`](dsh/packages/clawock-dsh/) | Use `instruction.md` as workspace instruction, or `dsh plugin --profile web add clawock-dsh` |
 | [`openclaw/`](openclaw/) | Portable `clawock-investment-decision` OpenClaw / ClawHub skill (`SKILL.md` + bundled `references/`) | [`openclaw/SKILL.md`](openclaw/SKILL.md) | Copy to `<workspace>/skills/investment-decision/` or `clawhub install clawock-investment-decision` |
 | [`openclaw-skills/`](openclaw-skills/) | Sanitized, self-contained public ClawHub skill suite (flagship `clawock` umbrella + US/HK analysis, portfolio risk/swarm, earnings, entry-gate, daily brief, strategy-lab, agent-workbench) | [`openclaw-skills/README.md`](openclaw-skills/README.md) | `clawhub install clawock` (or individual slugs) or copy any folder into your skills directory |
 | [`strategy-plugin/`](strategy-plugin/) | External research strategy plugin template (`ma_crossover.py` + `SIGNAL_SOURCE` + `strategy-plugins.example.json`) | [`strategy-plugin/README.md`](strategy-plugin/README.md) | Copy module, register in `config/strategy-plugins.json`, run `clawock strategy-lab` |
@@ -38,13 +38,13 @@ Every directory in `examples/` is indexed here and checked by CI (`tests/test_ex
 
 ## Scenario cookbook: "I want to do X -> run these commands"
 
-All CLI commands below are verified against `clawock 0.5.2` (`docs/reference/commands.md`). Run `clawock <command> --help` for exact flags.
+All CLI commands below are verified against `clawock 0.5.3` (`docs/reference/commands.md`). Run `clawock <command> --help` for exact flags.
 
 ### 1. Run a certified investment decision (prepare -> decide -> publish -> evaluate -> improve)
 
 ```bash
 python -m pip install clawock                          # or: uv tool install clawock / pipx install clawock
-clawock --version                                      # clawock 0.5.2
+clawock --version                                      # clawock 0.5.3
 clawock workflow install investment-decision --workspace ./my-book
 clawock init ./my-book --workflow investment-decision
 cd my-book
@@ -256,7 +256,7 @@ Full reference: [`ops/host/shared-memory/README.md`](../ops/host/shared-memory/R
 
 ### 9. Host-side multi-agent dispatch, patrol & DSH Workbench (`ops/host/agent-dispatch/`)
 
-> **Host-side module** — requires a repository checkout and systemd on Linux; pairs optionally with the `clawock-dsh@0.5.2` npm plugin.
+> **Host-side module** — requires a repository checkout and systemd on Linux; pairs optionally with the `clawock-dsh@0.5.3` npm plugin.
 
 Queue and supervise background coding tasks across **Claude Code (`claude`)**, **Codex (`codex`)**, **OpenCode (`opencode`)**, **DeepSeek Harness (`dsh`)**, **Antigravity (`agy`)**, and **MiniMax Code (`mcode`)** with machine-readable `mandate.json` permissions, quota-aware waits, idempotency keys (`--key`), immutable `--context-file` manifests, person-stage `questions`/`answer`, and autonomous code patrol (`ops/host/patrol.sh` + `ops/host/clawock-patrol/`):
 
@@ -286,7 +286,7 @@ Full reference: [`ops/host/agent-dispatch/README.md`](../ops/host/agent-dispatch
 
 ## Install from ClawHub
 
-All sanitized public skills under [`examples/openclaw/`](openclaw/) and [`examples/openclaw-skills/`](openclaw-skills/) are published to [ClawHub](https://clawhub.ai) at version `0.5.2`:
+All sanitized public skills under [`examples/openclaw/`](openclaw/) and [`examples/openclaw-skills/`](openclaw-skills/) are published to [ClawHub](https://clawhub.ai) at version `0.5.3`:
 
 ```bash
 # Flagship umbrella skill (CLI + full workflow + workbench map)

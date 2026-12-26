@@ -1,9 +1,9 @@
 ---
 name: clawock-entry-gate
-description: Pre-investment screening gate powered by the clawock CLI (v0.5.2). Separates information richness (A/B/C) from investment quality, applies four deterministic hard vetoes via clawock entry-gate validate and assess, handles leveraged ETF look-through checks, and returns pass_to_deep_research, gray_needs_evidence, or reject. Recommends whether to spend deep research time; never sizes or places trades.
+description: Pre-investment screening gate powered by the clawock CLI (v0.5.3). Separates information richness (A/B/C) from investment quality, applies four deterministic hard vetoes via clawock entry-gate validate and assess, handles leveraged ETF look-through checks, and returns pass_to_deep_research, gray_needs_evidence, or reject. Recommends whether to spend deep research time; never sizes or places trades.
 ---
 
-# Clawock Entry Gate (`v0.5.2`)
+# Clawock Entry Gate (`v0.5.3`)
 
 A lightweight, deterministic pre-investment screening gate run once per candidate name **before** spending time on a full deep-research report or considering new exposure. It answers exactly one question: *"Is this security understandable and researchable enough to warrant deep research?"*
 
@@ -15,7 +15,7 @@ Write `memory/entry-gates/<TICKER>-<YYYY-MM-DD>.json`, then let **`clawock entry
 
 ```bash
 python -m pip install clawock
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 clawock entry-gate --help              # validate, assess
 clawock fetch-peers --help             # quote lookup for unheld candidates
 ```

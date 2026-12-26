@@ -1,21 +1,21 @@
-# Clawock Public OpenClaw / ClawHub Skills (`v0.5.2`)
+# Clawock Public OpenClaw / ClawHub Skills (`v0.5.3`)
 
 Self-contained, sanitized public editions of Clawock's complete skill suite — ready to install from [ClawHub](https://clawhub.ai) or copy directly into any Agent Skills-compatible runtime (OpenClaw, Claude Code, Codex, Antigravity, DeepSeek Harness).
 
-> **Skills + CLI together form the full capability.** Every skill below instructs your agent how to drive the portable **`clawock` Python CLI (`0.5.2`)** (`python -m pip install clawock`, 91 commands across 8 layers). Installing a skill without the CLI gives you the methodology; installing both gives you certified context, live market/filing pipelines, deterministic FX/book reconciliation, and code-graded settlement.
+> **Skills + CLI together form the full capability.** Every skill below instructs your agent how to drive the portable **`clawock` Python CLI (`0.5.3`)** (`python -m pip install clawock`, 91 commands across 8 layers). Installing a skill without the CLI gives you the methodology; installing both gives you certified context, live market/filing pipelines, deterministic FX/book reconciliation, and code-graded settlement.
 
 ## Quick install
 
 ```bash
 # 1. Install the portable Python CLI (Python >= 3.11)
 python -m pip install clawock
-clawock --version                      # clawock 0.5.2
+clawock --version                      # clawock 0.5.3
 
 # 2. Install the flagship umbrella skill (or any specialized skill below)
 clawhub install clawock
 ```
 
-## Published skill catalog (`v0.5.2`)
+## Published skill catalog (`v0.5.3`)
 
 | ClawHub Slug | Folder | Scope | Needs `pip install clawock`? | Needs repo checkout (`ops/host/`)? |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ clawhub install clawock
 Unlike the private desk's workspace-native skills under `skills/` (which carry personal account preferences, cron payload paths, and relative `../_shared/` links), every package here is verified by CI (`tests/test_examples_and_public_skills_contract.py`) to be:
 - **Self-contained**: zero broken cross-directory relative links (`../_shared/`, `config/cron-payloads/`).
 - **Sanitized**: zero personal names, private chat IDs, personal holdings/P&L, host absolute paths (`/root/`), or credentials.
-- **CLI-grounded**: every command and flag matches `clawock 0.5.2` (`docs/reference/commands.md`).
+- **CLI-grounded**: every command and flag matches `clawock 0.5.3` (`docs/reference/commands.md`).
 - **Execution-safe**: research and structured planning only — human places every order, and Python owns settlement and accounting.
 
 > **Optional manual framework in the repository:** `skills/serenity-skill/SKILL.md` is an independent community-style supply-chain bottleneck research framework retained in the repository for manual research; it is intentionally excluded from ClawHub publishing here to preserve third-party attribution boundaries.

@@ -1,9 +1,9 @@
 ---
 name: clawock-portfolio-swarm-review
-description: Multi-role portfolio swarm review powered by the clawock CLI (v0.5.2). Runs Regime Detection -> Tier 1 (4 independent Analysts) -> Tier 2 (Bull vs Bear Debate) -> Tier 3 (Aggressive/Conservative/Neutral Risk Voices + Judge synthesis) with guardrail checks, calibration discipline, and confidence scoring. Use for deep post-close reviews, pre-add sizing, or contested positions. Research only; no automated trading.
+description: Multi-role portfolio swarm review powered by the clawock CLI (v0.5.3). Runs Regime Detection -> Tier 1 (4 independent Analysts) -> Tier 2 (Bull vs Bear Debate) -> Tier 3 (Aggressive/Conservative/Neutral Risk Voices + Judge synthesis) with guardrail checks, calibration discipline, and confidence scoring. Use for deep post-close reviews, pre-add sizing, or contested positions. Research only; no automated trading.
 ---
 
-# Clawock Portfolio Swarm Review (`v0.5.2`)
+# Clawock Portfolio Swarm Review (`v0.5.3`)
 
 A structured multi-role decision review inspired by the TradingAgents architecture (Analysts -> Researchers -> Risk Debators -> Judge), grounded in deterministic `clawock` CLI market, risk, and ledger outputs. For lighter single-pass checks, use `clawock-portfolio-risk-review`.
 
@@ -13,7 +13,7 @@ A structured multi-role decision review inspired by the TradingAgents architectu
 
 ```bash
 python -m pip install clawock
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 
 # Refresh live market & risk context before any role speaks
 clawock analyze-us

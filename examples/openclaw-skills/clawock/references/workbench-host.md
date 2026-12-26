@@ -18,7 +18,7 @@ Queue and supervise independent systemd tasks across `claude`, `codex`, `opencod
 - `mandate.json`: machine-readable permission boundary (e.g., `gateway.restart: allow|deny`, `live.refresh: allow|deny`).
 - `ops/host/patrol.sh` & `ops/host/clawock-patrol/`: low-priority autonomous repository audit rounds with evidence filing gates (`gate_issue.py`, `triage.py`, `patrol_intel.py`).
 
-## 3. DeepSeek Harness plugin (`clawock-dsh@0.5.2` on npm)
+## 3. DeepSeek Harness plugin (`clawock-dsh@0.5.3` on npm)
 
 ```bash
 python -m pip install clawock

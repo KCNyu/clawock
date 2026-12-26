@@ -1,9 +1,9 @@
 ---
 name: clawock-portfolio-risk-review
-description: Single-pass multi-market (HK + US) portfolio risk review powered by the clawock CLI (v0.5.2). Refreshes live quotes, reconciles FX and derived totals, computes beta/volatility/drawdown/concentration via clawock portfolio-risk and regime, and organizes active holdings into a 4-lens risk and action-priority review. Research and risk governance only; no automated trading.
+description: Single-pass multi-market (HK + US) portfolio risk review powered by the clawock CLI (v0.5.3). Refreshes live quotes, reconciles FX and derived totals, computes beta/volatility/drawdown/concentration via clawock portfolio-risk and regime, and organizes active holdings into a 4-lens risk and action-priority review. Research and risk governance only; no automated trading.
 ---
 
-# Clawock Portfolio Risk Review (`v0.5.2`)
+# Clawock Portfolio Risk Review (`v0.5.3`)
 
 A structured single-pass portfolio review for Hong Kong and US holdings backed by deterministic Python accounting and risk metrics. For a deeper multi-role analyst/debate review, use `clawock-portfolio-swarm-review`.
 
@@ -13,7 +13,7 @@ A structured single-pass portfolio review for Hong Kong and US holdings backed b
 
 ```bash
 python -m pip install clawock
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 clawock doctor --workspace . --json    # verify portfolio.json and config prerequisites
 ```
 
