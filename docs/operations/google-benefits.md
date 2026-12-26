@@ -16,7 +16,7 @@
 | **Google AI Pro $10/月 Cloud Credits**（`Google Developer Program premium benefit - CREDIT_TYPE_MONTHLY`） | **已激活 · 可程序化使用** | 结算账户 `016A15-562508-EC0FC6`（HKD，OPEN）已绑定 `clawock` 与 `gen-lang-client-0373464573`；BigQuery 导出实证 `Vertex AI` 费用 100% 由 `CREDIT_TYPE_MONTHLY` 抵扣（前期毛费用 HKD 0.0458、净 HKD 0.00）；公开周复盘英文摘要试点实测 `gemini-3.5-flash`（`thinkingBudget=0`）单篇 ~$0.007–$0.009（月估 ~$0.03–$0.04，占赠金 < 0.5%）；月度赠金按月累积、每笔 12 个月滚动有效（剩余余额无 API，需在 Cloud Console 查看） | **已接入公开批处理与英文周复盘低承诺草稿试点**（`vertex_public_batch.py` + `weekly_en_recap.py`，默认 dry-run、仅读 `origin/data-plane` 公开周复盘、默认仅输出本地 `logs/weekly-en-drafts/` 草稿、不上站点/不默认开定时） |
 | **Gemini Developer API 免费层**（`gen-lang-client-0590440989`） | 可程序化使用 | `billingEnabled: false`，`generativelanguage.googleapis.com` 已开，已有 API Key；免 `gcloud` CLI 可经纯 Python REST 验单并读取 Key | **已接入**（`ops/host/google-benefits/gemini_free_batch.py`，仅用于非 patrol、非私有文本的批量分类/摘要） |
 | **BigQuery 账单导出 & Budgets 监控**（`clawock:billing_export`，`asia-east1`） | 可程序化使用 | 已存在标准表 `gcp_billing_export_v1_016A15_562508_EC0FC6` 与详细表；1 TiB/月免费扫描；已配全账户毛额 HKD 62 (~USD 8) 赠金预警 + 全账户净额 HKD 8 (~USD 1) 超支兜底 + 原 `clawock` HKD 8 告警 | **已接入（REST 优先，免装 700 MB SDK）**（`ops/host/google-benefits/gcp_cost_guard.py billing-summary / credits-summary / budgets`，默认 dry-run + 10 MiB 扫描上限） |
-| **GCS + Google Drive 异地备份** | 美区 Standard 免费额度内预计 $0，Drive 需单独授权 | 每日同一份可直接解压的私有归档，保留 30 天。Drive 占用个人存储额度。 |
+| **GCS 异地备份**（`clawock-offsite-backup-us-central1`） | 可程序化使用（美区 Standard Always Free 5 GiB 内预计 $0） | 每日 04:30 HKT 生成可直接解压的私有 `.tar.gz` 归档与 `.meta.json`，上传至美区单区域私有桶并校验大小与 MD5，30 天 Delete 生命周期自动清理（Drive 第二路已停用） | **已接入**（`ops/host/google-benefits/offsite_backup.py`，仅 GCS 单路，默认 dry-run） |
 | **Google AI Pro 1,000/月消费端 AI Credits** | 不可程序化当 API | 仅限 Antigravity / Flow / Gemini App 消费端超额使用，不能转作 Gemini / Vertex API 费用 | **不接** |
 | **Google Search Console / Maps / Discovery Engine**（`clawock`） | 已有存量使用 | 已有 Maps API（Places/Static Maps/Routes/Maps Tools）与 Search Console，近 120 天毛费用均为 HKD 0.00 | **维持现状**（不新增付费调用） |
 | **Google One 2TB/5TB 存储 / NotebookLM / Workspace Gemini** | 无适配 API | 无官方自动化 API 可安全接入 clawock ops 链路 | **不接** |
@@ -32,8 +32,8 @@
   - `gcs-backup-dry-run <paths...>`：本地测算归档体积对照美区 5 GiB Always Free，不建桶、不写云端。
 - **`offsite_backup.py`** 每日 04:30 HKT 在同一把锁内生成带 `manifest.sha256` 的明文压缩包，排除锁和凭据文件。
   - `ensure-bucket [--execute]` / `verify-bucket`：校验并创建 `us-central1` 单区域 `STANDARD` 私有桶（强制 UBLA、PAP `enforced`、关闭 versioning、30 天 Delete 生命周期、零公开 IAM；fail-closed 拒绝亚洲区/多区域）。
-  - `backup --execute --notify-on-failure` 分别上传到 GCS 和个人 Drive，独立记账告警。Drive 会下载回读校验。省略 `--execute` 仅本地打包。
-  - `list` 与 `restore --dest <dir> --compare-source` 用于 GCS 列举、核验和恢复。授权、旧密文恢复和回滚见 [操作手册](../../ops/host/google-benefits/README.md)。
+  - `backup --execute --notify-on-failure` 上传至 GCS 并校验大小与 MD5，失败时记账并告警、返回退出码 2；省略 `--execute` 仅本地打包。
+  - `list` 与 `restore --dest <dir> --compare-source` 用于 GCS 列举、核验和恢复。旧密文恢复和回滚见 [操作手册](../../ops/host/google-benefits/README.md)。
 - **`gemini_free_batch.py`**（零费用免费层）：
   - 先核实目标项目 `billingEnabled == false`（支持 `--transport auto|rest|gcloud`），再从同一项目读取 API key；仅配置环境变量 `GEMINI_API_KEY` 无法运行真实请求。
 - **`vertex_public_batch.py`**（月度赠金公开内容批处理）：
