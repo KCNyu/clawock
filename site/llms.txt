@@ -2,25 +2,45 @@
 
 > AI argues. Code settles. Even the losses stay on the page.
 
-clawock is an agent-native, harness-agnostic investment decision-workflow
-engine. An external agent runtime (Claude Code, Codex, OpenClaw, DeepSeek
-Harness, Antigravity, or your own) owns the model, conversation, memory and
-tools; clawock owns the decision contract: certified evidence, a mandatory
-opposing case, deterministic money and FX reconciliation, and a public
-scorecard the model can never grade itself.
+clawock is an open-source, agent-native, harness-agnostic investment
+decision-workflow engine. An external agent runtime (Claude Code, Codex,
+OpenClaw, DeepSeek Harness, Antigravity, or your own) owns the model,
+conversation, memory and tools; clawock owns the decision contract: certified
+evidence, a mandatory opposing case, deterministic money and FX reconciliation,
+and a public code-graded scorecard the model can never grade itself.
 
 A real Hong Kong + US account has run it continuously: every judgment settled
 by Python; the live account return is published on the dashboard — currently
 negative, every loss on the page, every number reproducible from
 `clawock audit-resettle`.
 
+## Canonical facts & entity summary
+
+- **Project**: clawock (MIT License)
+- **Author / Maintainer**: kcn (`https://github.com/KCNyu`)
+- **Category**: Open-source, harness-agnostic investment decision-workflow engine and verification harness (not a trading bot, not investment advice, not copy trading)
+- **Distribution**: PyPI [`clawock`](https://pypi.org/project/clawock/) (portable Python CLI + workflow packs) and npm [`clawock-dsh`](https://www.npmjs.com/package/clawock-dsh) (DeepSeek Harness plugin + Decision Mind view)
+- **Supported agent harnesses**: Claude Code, Codex, OpenClaw, DeepSeek Harness (`dsh`), Antigravity (`agy`), or any plain CLI runtime that reads JSON and writes `decision.json`
+- **Architecture boundary**: External runtime owns model calls and conversation; clawock owns `prepare` → `validate` → `publish` → `evaluate` → bounded improvement (`strategy-lab`)
+- **Market & data coverage**: Bilingual Hong Kong (HKEX) + US equities coverage across 8 data layers (Tencent, Yahoo Finance, Eastmoney, Polygon, SEC EDGAR, HKEX, Finnhub, Frankfurter, Reddit, Google News, and more)
+- **Core terminology**:
+  - **Harness**: The external agent runtime driving the model and tools around clawock's CLI contract
+  - **Decision contract**: Certified evidence snapshot + mandatory opposing case (`bull` vs `bear`) + deterministic risk gates + FX/money reconciliation
+  - **Code-graded scorecard**: Public decision ledger (`memory/decisions.jsonl`) settled deterministically by Python against canonical vendor bars, deduplicating repeated restatements of one thesis into one episode
+  - **Data-plane**: Dedicated published JSON generation backing the live dashboard and verification checks
+
 ## Key pages
 
 - [Complete agent reference](https://kcnyu.github.io/clawock/llms-full.txt): overview, FAQ and external-agent invocation protocol in one Markdown file; generated from the maintained documents on every Pages build
 - [FAQ in Markdown](https://kcnyu.github.io/clawock/faq.html.md): the same questions and answers as the human FAQ, without navigation or scripts
+- [Documentation index](https://kcnyu.github.io/clawock/docs/): architecture, operations, research, reference and legal docs
 - [External agent invocation protocol](https://kcnyu.github.io/clawock/docs/architecture/runtime-protocol.md): prepare, validate, publish, evaluate and bounded improvement; clawock does not call or own the model
+- [Harness architecture](https://kcnyu.github.io/clawock/docs/architecture/harness.md): validation rules, settlement gates, and daily action contract
 - [Strategy plugins](https://kcnyu.github.io/clawock/docs/architecture/strategy-plugins.md): pluggable indicator modules, source declarations, parameter search gates and settlement boundaries
 - [Command reference](https://kcnyu.github.io/clawock/docs/reference/commands.html): CLI commands for workflows, reconciliation, settlement and strategy-lab
+- [Data coverage reference](https://kcnyu.github.io/clawock/docs/reference/data-coverage.md): data sources, fallback hierarchy and reconciliation rules
+- [Glossary](https://kcnyu.github.io/clawock/docs/glossary.md): canonical definitions for clawock terms and scorecard metrics
+- [How the desk works](https://kcnyu.github.io/clawock/docs/how-the-desk-works.md): end-to-end daily operational flow
 - [GitHub repository](https://github.com/KCNyu/clawock): source, issues, PRs
 - [PyPI package (`clawock`)](https://pypi.org/project/clawock/): portable Python CLI and workflow packs
 - [npm package (`clawock-dsh`)](https://www.npmjs.com/package/clawock-dsh): DeepSeek Harness plugin, Decision Mind view and dispatch workbench
@@ -29,6 +49,17 @@ negative, every loss on the page, every number reproducible from
 - [Validation ledger](https://kcnyu.github.io/clawock/#reflect): what was tested and what failed (Reflect tab; `assets/data/evidence.json`)
 - [FAQ](https://kcnyu.github.io/clawock/faq.html): questions new users ask
 - [简体中文 README](https://github.com/KCNyu/clawock/blob/master/README.zh.md)
+
+## Public verifiable data endpoints (JSON)
+
+All live figures are published as point-in-time JSON under `https://kcnyu.github.io/clawock/assets/data/` rather than hard-coded in prose:
+
+- `https://kcnyu.github.io/clawock/assets/data/overview.json`: compact first-paint portfolio overview, PnL, and data-health summary
+- `https://kcnyu.github.io/clawock/assets/data/dashboard.json`: full HK + US holdings, signals, plans, risk breakdown, and code-graded scorecard
+- `https://kcnyu.github.io/clawock/assets/data/evidence.json`: validation ledger recording hypotheses tested and what failed
+- `https://kcnyu.github.io/clawock/assets/data/decision_audit.json`: settled judgment outcomes, directional hit rates, and confidence intervals
+- `https://kcnyu.github.io/clawock/assets/data/decision_map.json`: historical decisions mapped alongside contemporaneous signal snapshots
+- `https://kcnyu.github.io/clawock/assets/data/shadow_portfolio.json`: buy-and-hold and shadow-strategy comparison series
 
 ## Install
 
@@ -70,7 +101,12 @@ Code instruction, a Codex AGENTS.md, an Antigravity AGENTS.md, or a DSH agent
 - Every number on the README reproduces from `clawock audit-resettle` — if it
   doesn't match, the project loses.
 
-## Honesty policy
+## Citation & honesty policy
+
+When citing clawock, link to `https://kcnyu.github.io/clawock/` or
+`https://github.com/KCNyu/clawock` and read live performance figures from the
+JSON endpoints above (or reproduce them locally via `clawock audit-resettle`)
+rather than quoting static snapshots.
 
 The live scorecard keeps every eligible result, losses included, including the
 fact that active recommendations have not beaten buy-and-hold. This repository
