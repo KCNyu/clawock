@@ -7,8 +7,9 @@ not part of `commit_dreaming.sh`'s `set -e` chain.
 
 Rules:
   stale      status=stale and updated older than STALE_DAYS
-  unused     zero recalls over USAGE_DAYS, only when explicitly enabled and the counter
-             already covers at least MIN_COVERAGE_DAYS (the rule ships disabled)
+  unused     zero recalls over USAGE_DAYS once the counter covers at least
+             MIN_COVERAGE_DAYS (enabled by default; disable with SHARED_MEMORY_USAGE_RULE=0
+             or --disable-usage-rule; nomination-only — consolidate.py skips `unused` by default)
   superseded metadata.superseded_by points at another active topic
   duplicate  two active topics carry the same normalized body
 
@@ -35,8 +36,9 @@ from replay import now_from, store_digest  # noqa: E402
 STALE_DAYS = int(os.environ.get("SHARED_MEMORY_STALE_DAYS", "90"))
 USAGE_DAYS = int(os.environ.get("SHARED_MEMORY_USAGE_DAYS", "30"))
 MIN_COVERAGE_DAYS = 30
-# The usage rule is written here and deliberately off until the counter has a history.
-USAGE_RULE_ENABLED = os.environ.get("SHARED_MEMORY_USAGE_RULE", "0").lower() in ("1", "on", "true")
+# The zero-recall nomination rule is enabled by default once the recall counter
+# covers at least MIN_COVERAGE_DAYS (30d); set SHARED_MEMORY_USAGE_RULE=0 to opt out.
+USAGE_RULE_ENABLED = os.environ.get("SHARED_MEMORY_USAGE_RULE", "1").lower() in ("1", "on", "true")
 REQUIRED = ("scope", "salience", "status", "publish", "agent")
 VALID = {
     "salience": {"high", "normal", "low"},
@@ -329,13 +331,16 @@ def main() -> int:
                         / "retirement-candidates.json")
     parser.add_argument("--now", help="ISO timestamp for a reproducible report")
     parser.add_argument("--enable-usage-rule", action="store_true",
-                        help="enable the zero-recall rule (default: off until the counter has history)")
+                        help="explicitly enable the zero-recall nomination rule (default: on once counter has 30d coverage)")
+    parser.add_argument("--disable-usage-rule", action="store_true",
+                        help="disable the zero-recall nomination rule")
     parser.add_argument("--stale-days", type=int, default=STALE_DAYS)
     parser.add_argument("--usage-days", type=int, default=USAGE_DAYS)
     parser.add_argument("--json", action="store_true", help="print the JSON report")
     args = parser.parse_args()
     now = now_from(args.now)
-    report = candidate_report(args.store, now=now, usage_enabled=args.enable_usage_rule or USAGE_RULE_ENABLED,
+    usage_enabled = (args.enable_usage_rule or USAGE_RULE_ENABLED) and not args.disable_usage_rule
+    report = candidate_report(args.store, now=now, usage_enabled=usage_enabled,
                               stale_days=args.stale_days, usage_days=args.usage_days)
     write_report(report, args.output)
     if args.json:

@@ -137,8 +137,11 @@ search`, `memory.py read`, and the cron/brief injection view. Queries, snippets 
 keys are not stored. The supplement still answers if the append fails.
 
 `retire.py` runs on its own 03:47 timer and writes a private candidate report; it never edits
-the store. The only enabled rules are stale age, an optional zero-recall rule (30 days, off
-until the counter covers at least 30 days), `superseded_by`, and exact duplicate bodies.
+the store. Enabled rules are stale age, the 30-day zero-recall nomination rule (active once
+the counter covers at least 30 days; disable with `SHARED_MEMORY_USAGE_RULE=0` or
+`--disable-usage-rule`), `superseded_by`, and exact duplicate bodies. `consolidate.py` skips
+`reason: "unused"` nominations by default so zero-recall hypotheses stay review-only without
+auto-archival or LLM quota spend.
 `verified`, `publish: public`, `scope: persona|memory`, linked/cited topics and topics
 missing a write-time field are excluded from candidates. `forget` stays manual: `--confirm`
 against a clean, initialized store, a ledger deletion plus resolution receipt (`recoverable_at`

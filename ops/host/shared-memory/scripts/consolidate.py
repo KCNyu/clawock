@@ -52,6 +52,7 @@ DEFAULT_WORKSPACE = (
     else (Path(os.environ["OPENCLAW_WORKSPACE"]).expanduser() if os.environ.get("OPENCLAW_WORKSPACE") else None)
 )
 DEFAULT_LIMIT = int(os.environ.get("SHARED_MEMORY_CONSOLIDATE_LIMIT", "5"))
+DEFAULT_INCLUDE_UNUSED = os.environ.get("SHARED_MEMORY_CONSOLIDATE_UNUSED", "0").lower() in ("1", "on", "true")
 DEFAULT_MAX_AGE_MINUTES = 120
 DEFAULT_MIN_CONFIDENCE = 0.75
 ALLOWED_ACTIONS = ("merge", "update", "retire", "keep")
@@ -228,6 +229,7 @@ def collect_work_items(
     retire_report: dict,
     *,
     slug_prefix: str | None = None,
+    include_unused: bool = False,
 ) -> list[dict]:
     """Normalize replay + retire candidates into a deduplicated, bounded queue."""
     items: list[dict] = []
@@ -281,6 +283,11 @@ def collect_work_items(
     # 2. Retirement & duplicate candidates from retire.py.
     for row in retire_report.get("candidates") or []:
         reason = row.get("reason")
+        if reason == "unused" and not include_unused:
+            # Zero-recall nominations stay review-only by default: `inject-worker` only
+            # auto-injects `status=verified` topics, so unverified hypotheses can show
+            # zero recalls without being obsolete. Passing --include-unused opts in.
+            continue
         if reason == "duplicate":
             related = [str(s) for s in (row.get("related") or []) if s]
             if len(related) >= 2 and matches_prefix(related[:2]):
@@ -633,7 +640,12 @@ def run_consolidation(args: argparse.Namespace) -> dict:
             max_age_minutes=args.max_age_minutes, expected_digest=expected_digest,
             slug_prefix=args.slug_prefix,
         )
-        work_items = collect_work_items(replay_report, retire_report, slug_prefix=args.slug_prefix)
+        work_items = collect_work_items(
+            replay_report,
+            retire_report,
+            slug_prefix=args.slug_prefix,
+            include_unused=bool(getattr(args, "include_unused", False)),
+        )
         fixture_map, fixture_list = load_fixture_responses(args.llm_response)
         fixture_index = [0]
 
@@ -1089,6 +1101,8 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="judge and plan without mutating store or index")
     parser.add_argument("--allow-public", action="store_true",
                         help="allow mutating publish=public topics after review/attestation")
+    parser.add_argument("--include-unused", action="store_true", default=DEFAULT_INCLUDE_UNUSED,
+                        help="also judge retire.py zero-recall (`unused`) nominations with the LLM (default: off; nomination-only)")
     parser.add_argument("--llm-response", type=Path, help="fixture JSON replies for tests")
     parser.add_argument("--reindex-cmd", help="command to rebuild embedding index after mutations")
     parser.add_argument("--always-reindex", action="store_true", help="run reindex even if zero mutations applied")
