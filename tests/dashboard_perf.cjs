@@ -11,7 +11,7 @@ function percentile(values, p) {
 }
 
 function observe() {
-  const stats = window.bench = { longTasks: 0, longMs: 0, cls: 0, charts: 0,
+  const stats = window.bench = { longTasks: 0, longMs: 0, cls: 0, clsEvents: [], charts: 0,
     chartMs: 0, hidden: 0, repeated: 0 };
   // Test realm only. Count synchronous page parses, including cache reads.
   stats.parseMs = stats.parseCalls = 0;
@@ -40,6 +40,15 @@ function observe() {
     }
     last = e.startTime;
     stats.cls = Math.max(stats.cls, score += e.value);
+    const sources = (e.sources || []).map(s => {
+      const el = s.node;
+      const node = el && el.nodeType === 1
+        ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 3).join(".") : ""}`
+        : String(el);
+      const rect = r => r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null;
+      return { node, prev: rect(s.previousRect), curr: rect(s.currentRect) };
+    });
+    stats.clsEvents.push({ t: +e.startTime.toFixed(1), val: +e.value.toFixed(5), session: +score.toFixed(5), sources });
   });
 }
 
@@ -234,14 +243,26 @@ async function main() {
         if (!runs.length) continue;
         const summary = {};
         for (const key of Object.keys(runs[0])) {
+          if (key === "clsEvents") continue;
           const values = runs.flatMap(r => r[key]);
           assert(values.every(Number.isFinite), key);
           summary[key] = [0.5, 0.95].map(p => +percentile(values, p).toFixed(4));
         }
+        const clsValues = runs.map(r => r.cls);
+        const clsSummary = {
+          p50: +percentile(clsValues, 0.5).toFixed(4),
+          p75: +percentile(clsValues, 0.75).toFixed(4),
+          p95: +percentile(clsValues, 0.95).toFixed(4),
+          runs: clsValues.map(v => +v.toFixed(5)),
+          sources: runs.slice(0, 3).map(r => r.clsEvents),
+        };
         console.log("PERF", phase, width, JSON.stringify(summary));
+        console.log("CLS", phase, width, JSON.stringify(clsSummary));
         assert(summary.lcpMs[0] > 0 && summary.charts[0] >= 2);
         if (phase === "after") {
           assert(runs.every(run => run.disposed === run.charts), "Theme change leaked a chart");
+          assert(clsSummary.p50 <= 0.1, width + " cls p50 exceeds 0.1: " + JSON.stringify(clsSummary));
+          assert(clsSummary.p75 <= 0.1, width + " cls p75 exceeds 0.1: " + JSON.stringify(clsSummary));
           // Five runs make p95 the worst cold start. Gate noisy timings on
           // medians and structural violations on the worst observation.
           for (const [key, limit] of Object.entries({

@@ -885,8 +885,13 @@ async function capture(browser, base, width, height, colorScheme, phase) {
             s.fontSize, s.borderRadius].join("/")),
         dot: variants(".risk-alert .icon", s => s.width + "/" + s.height),
         muted: variants(".muted", s => s.color),
+        weight: [...new Set([...panel.querySelectorAll("*")]
+          .filter(node => node.offsetWidth && node.offsetHeight &&
+            [...node.childNodes].some(c => c.nodeType === 3 && c.nodeValue.trim()))
+          .map(node => Number(getComputedStyle(node).fontWeight)))].sort((a, b) => a - b),
       };
       scroller.scrollTop = 300;
+      const headerStyle = getComputedStyle(header);
       return {
         ...window.vitals, roles,
         contentHeight: panel.scrollHeight,
@@ -896,7 +901,9 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         restingLoops: document.getAnimations().filter(a =>
           a.effect?.getTiming().iterations === Infinity &&
           !a.effect.target?.matches(".skeleton, .refresh-btn.is-loading .ic")).length,
-        bar: getComputedStyle(header).backgroundColor,
+        bar: headerStyle.backgroundColor,
+        barShadow: headerStyle.boxShadow,
+        barBorder: headerStyle.borderBottomWidth,
         height: header.offsetHeight, tabs: tabs.backgroundColor, shadow: tabs.boxShadow,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         overlap: header.getBoundingClientRect().bottom - panel.getBoundingClientRect().top,
@@ -1111,6 +1118,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       assert(canvas.topGap >= -1 && canvas.bottomGap >= -1 && canvas.overflow <= 1, JSON.stringify(canvas));
       assert.deepEqual(canvas.clipped, []);
       assert.equal(metrics.bar, colorScheme === "light" ? "rgba(237, 243, 251, 0.92)" : "rgba(6, 11, 20, 0.88)");
+      assert.equal(metrics.barShadow, "none", key + " " + tab + " topbar shadow");
+      assert.equal(metrics.barBorder, "1px", key + " " + tab + " topbar bottom hairline");
       assert(metrics.blurFraction <= effects.maxRestingBlurViewportFraction, key);
       assert(metrics.restingLoops <= effects.maxRestingLoops, key);
       assert.equal(metrics.tabs, "rgba(0, 0, 0, 0)");
@@ -1124,6 +1133,9 @@ async function capture(browser, base, width, height, colorScheme, phase) {
         const values = metrics.roles[role];
         assert(values.every(value => value === expected), key + " " + tab + " " + role + " " + values);
       }
+      assert(metrics.roles.weight.length > 0 &&
+        metrics.roles.weight.every(w => [400, 500, 600, 700].includes(w)),
+        key + " " + tab + " weight " + JSON.stringify(metrics.roles.weight));
       assert.deepEqual(metrics.desktop44, []);
       assert.equal(metrics.leaked, false);
       assert(metrics.methodsVisible);
