@@ -1,9 +1,9 @@
 ---
 name: clawock-daily-brief
-description: Pre-open daily brief and scheduled market-report workflow powered by the clawock CLI (v0.5.2). Covers clawock brief preflight/postflight, bounded context tools (decision_packet_summary, decision_packet_query, context_bundle), 3-channel plan validation (FACT/FEAS/AUTH/STRAT), technical setups, clawock report-pipeline, clawock report-run, and clawock lint-reports. Research and structured planning only; human executes all orders.
+description: Pre-open daily brief and scheduled market-report workflow powered by the clawock CLI (v0.5.3). Covers clawock brief preflight/postflight, bounded context tools (decision_packet_summary, decision_packet_query, context_bundle), 3-channel plan validation (FACT/FEAS/AUTH/STRAT), technical setups, clawock report-pipeline, clawock report-run, and clawock lint-reports. Research and structured planning only; human executes all orders.
 ---
 
-# Clawock Daily Brief & Scheduled Report Harness (`v0.5.2`)
+# Clawock Daily Brief & Scheduled Report Harness (`v0.5.3`)
 
 A deterministic pre-open brief and scheduled market-report harness where **Python collects, reconciles, certifies, validates, and renders**, while **the model only synthesizes judgment, opposing arguments, and structured plan JSON**.
 
@@ -13,7 +13,7 @@ A deterministic pre-open brief and scheduled market-report harness where **Pytho
 
 ```bash
 python -m pip install clawock
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 
 # Inspect available harness entrypoints
 clawock brief --help                   # preflight, postflight

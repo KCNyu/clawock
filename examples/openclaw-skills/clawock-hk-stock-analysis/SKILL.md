@@ -1,9 +1,9 @@
 ---
 name: clawock-hk-stock-analysis
-description: Structured Hong Kong (HKEX) equity analysis powered by the clawock CLI (v0.5.2). Routes quotes through clawock analyze-hk (Tencent + Eastmoney dual-source reconciliation -> stooq -> yfinance) and fundamentals through clawock fundamentals, layered with HK-specific mechanics (HSI/HSTECH baseline, Southbound flow, HIBOR/HKD liquidity, board lots, T+0 no price limits, leveraged ETF decay, shell-stock dilution screening). Research only; no automated order execution.
+description: Structured Hong Kong (HKEX) equity analysis powered by the clawock CLI (v0.5.3). Routes quotes through clawock analyze-hk (Tencent + Eastmoney dual-source reconciliation -> stooq -> yfinance) and fundamentals through clawock fundamentals, layered with HK-specific mechanics (HSI/HSTECH baseline, Southbound flow, HIBOR/HKD liquidity, board lots, T+0 no price limits, leveraged ETF decay, shell-stock dilution screening). Research only; no automated order execution.
 ---
 
-# Clawock HK Stock Analysis (`v0.5.2`)
+# Clawock HK Stock Analysis (`v0.5.3`)
 
 A structured, source-backed Hong Kong equity research workflow built around the portable **`clawock` Python CLI**. Quotes and financial statements always come from verified CLI pipelines before any opinion is written.
 
@@ -14,7 +14,7 @@ A structured, source-backed Hong Kong equity research workflow built around the 
 ```bash
 python -m pip install clawock
 # Optional: pip install 'clawock[market]' for yfinance final fallback hop
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 ```
 
 HK tickers are normalized to **5 digits** (e.g., `00700`, `02208`, `03032`). Never sum HKD and USD figures without an explicit dated `clawock fx` rate.

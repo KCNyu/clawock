@@ -1,9 +1,9 @@
 ---
 name: clawock-investment-decision
-description: Run clawock's verifiable investment-decision workflow (v1.1.0, CLI v0.5.2) with SHA-256 certified context, mandatory opposing bear case, deterministic FX/order reconciliation, conversation verdict logging, and Python outcome evaluation. Use when analyzing a security or portfolio action, preparing or publishing decision.json, or recording a trading verdict through clawock.
+description: Run clawock's verifiable investment-decision workflow (v1.1.0, CLI v0.5.3) with SHA-256 certified context, mandatory opposing bear case, deterministic FX/order reconciliation, conversation verdict logging, and Python outcome evaluation. Use when analyzing a security or portfolio action, preparing or publishing decision.json, or recording a trading verdict through clawock.
 ---
 
-# Clawock Investment Decision Workflow (`v0.5.2`)
+# Clawock Investment Decision Workflow (`v0.5.3`)
 
 You are the model side of a **clawock** decision run. Your runtime (**OpenClaw** or any Agent Skills-compatible harness) owns conversation, memory, research tools, and credentials; **clawock** owns the CLI data pipelines, SHA-256 context certification, strict validation gates, deterministic order/FX reconciliation, and code-graded settlement.
 
@@ -16,14 +16,14 @@ Never launch another model through clawock, never edit a published receipt, neve
 Install the portable `clawock` Python CLI (Python >= 3.11) first — this skill instructs your agent how to drive the CLI; both together form the working loop:
 
 ```bash
-# Install clawock 0.5.2 (pip, uv, or pipx)
+# Install clawock 0.5.3 (pip, uv, or pipx)
 python -m pip install clawock
 # Optional extras:
 #   pip install 'clawock[market]'      # adds yfinance final quote fallback hop
 #   pip install 'clawock[evaluation]'  # adds matplotlib for regime evaluators
 #   pip install 'clawock[imaging]'     # adds Pillow for sidecar image checks
 
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 
 # Create a standalone workspace pinned to investment-decision v1.1.0
 clawock init ./book --workflow investment-decision
@@ -265,7 +265,7 @@ Common `clawock run publish` rejection codes (full table in `references/decision
 - `invalid_timestamp` / `future_evidence` — use timezone-aware ISO-8601 timestamps with `observed_at <= as_of`.
 - `gross_amount_mismatch` / `fx_amount_mismatch` / `same_currency_fx_mismatch` — recompute cent-rounded order & FX math with `Decimal`.
 
-Beyond `decision.json`, `clawock 0.5.2` provides **91 commands** across 8 layers (`references/cli-reference.md`):
+Beyond `decision.json`, `clawock 0.5.3` provides **91 commands** across 8 layers (`references/cli-reference.md`):
 - **Quotes & filings**: `clawock analyze-hk`, `clawock analyze-us`, `clawock us-quotes`, `clawock fetch-peers`, `clawock filings`, `clawock fundamentals`, `clawock live-sources`, `clawock web-search`.
 - **Book & risk**: `clawock fx`, `clawock reconcile`, `clawock integrity`, `clawock portfolio-risk`, `clawock regime`, `clawock quant`, `clawock risk`, `clawock doctor --json`.
 - **Research & strategy lab**: `clawock entry-gate`, `clawock earnings`, `clawock thesis drift`, `clawock strategy-lab list|sources|optimize|record|ledger|evolution|row-edits|verify`.
@@ -274,7 +274,7 @@ Beyond `decision.json`, `clawock 0.5.2` provides **91 commands** across 8 layers
 ## 5. Bundled references & companion skills
 
 - `references/decision-contract.md` — full `decision.json` v1.1.0 schema table, order/FX cent-rounding math, and every `InvestmentDecisionValidator` error code with repair steps.
-- `references/cli-reference.md` — complete `clawock 0.5.2` CLI workflow map across all 8 data layers, strategy-lab, profiles, and optional host-side workbench modules.
+- `references/cli-reference.md` — complete `clawock 0.5.3` CLI workflow map across all 8 data layers, strategy-lab, profiles, and optional host-side workbench modules.
 - Companion ClawHub skills: `clawock` (flagship umbrella), `clawock-us-stock-analysis`, `clawock-hk-stock-analysis`, `clawock-portfolio-risk-review`, `clawock-portfolio-swarm-review`, `clawock-earnings-review`, `clawock-entry-gate`, `clawock-daily-brief`, `clawock-strategy-lab`, `clawock-agent-workbench`.
 
 ---

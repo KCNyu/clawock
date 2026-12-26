@@ -1,13 +1,13 @@
 ---
 name: clawock
-description: Complete Clawock (v0.5.2) investment-decision engine, Python CLI (91 commands across 8 data layers), portable stock/portfolio/earnings/entry-gate/strategy-lab workflows, and multi-agent workbench guide. Use when installing clawock, analyzing HK/US equities, running certified bull-vs-bear decisions, auditing portfolio risk/FX, evaluating strategy plugins, or setting up shared memory and multi-agent dispatch.
+description: Complete Clawock (v0.5.3) investment-decision engine, Python CLI (91 commands across 8 data layers), portable stock/portfolio/earnings/entry-gate/strategy-lab workflows, and multi-agent workbench guide. Use when installing clawock, analyzing HK/US equities, running certified bull-vs-bear decisions, auditing portfolio risk/FX, evaluating strategy plugins, or setting up shared memory and multi-agent dispatch.
 ---
 
-# Clawock — Portable Investment Decision Engine, CLI & Agent Workbench (`v0.5.2`)
+# Clawock — Portable Investment Decision Engine, CLI & Agent Workbench (`v0.5.3`)
 
 **AI argues. Code settles. Even the losses stay on the page.**
 
-Clawock separates **LLM reasoning** from **deterministic accounting, risk gates, and settlement**. Your agent runtime (OpenClaw, Claude Code, Codex, Antigravity, DeepSeek Harness, or any CLI) keeps its own model, memory, tools, and credentials; Clawock provides the Python CLI (`clawock 0.5.2`), SHA-256 context certification, mandatory bull-vs-bear evidence gates, FX/money reconciliation, strategy walk-forward lab, and code-graded settlement.
+Clawock separates **LLM reasoning** from **deterministic accounting, risk gates, and settlement**. Your agent runtime (OpenClaw, Claude Code, Codex, Antigravity, DeepSeek Harness, or any CLI) keeps its own model, memory, tools, and credentials; Clawock provides the Python CLI (`clawock 0.5.3`), SHA-256 context certification, mandatory bull-vs-bear evidence gates, FX/money reconciliation, strategy walk-forward lab, and code-graded settlement.
 
 **Boundary:** Clawock never calls an LLM on its own, never grades its own past calls, and **never submits brokerage orders** — you place every trade yourself.
 
@@ -26,7 +26,7 @@ python -m pip install clawock
 #   pip install 'clawock[evaluation]'  # adds matplotlib for regime evaluators
 #   pip install 'clawock[imaging]'     # adds Pillow for sidecar image validation
 
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 clawock --help                         # 79 CLI subcommands (+ 12 standalone clawock-* scripts)
 ```
 
@@ -87,7 +87,7 @@ These modules require a `KCNyu/clawock` git checkout on a persistent machine (or
 
 - **Shared Markdown memory across coding agents (`ops/host/shared-memory/`)**: `memory.py` + `memctl` share verified notes across Claude Code, Codex, OpenCode, DSH, and Antigravity with Git audit history, credential redaction, `publish.py` public/private projection to `MEMORY.md`, dreaming promotion gates, and an OpenClaw read-only corpus plugin.
 - **Multi-agent background dispatch & patrol (`ops/host/agent-dispatch/`, `ops/host/patrol.sh`)**: `dispatch.sh` supervises background tasks across `claude`, `codex`, `opencode`, `dsh`, `agy`, and `mcode` with `mandate.json` permission gates, quota-aware scheduling, `--context-file` manifests, person-stage `questions`/`answer`, and autonomous code patrol (`clawock-patrol`).
-- **DeepSeek Harness UI plugin (`clawock-dsh@0.5.2` on npm)**: `dsh plugin --profile web add clawock-dsh` adds the read-only **Decision Mind** trade-to-plan trace tab and the **Workbench** queue/quota UI (plus `/dispatch-list` and `/dispatch-stats` chat commands).
+- **DeepSeek Harness UI plugin (`clawock-dsh@0.5.3` on npm)**: `dsh plugin --profile web add clawock-dsh` adds the read-only **Decision Mind** trade-to-plan trace tab and the **Workbench** queue/quota UI (plus `/dispatch-list` and `/dispatch-stats` chat commands).
 - **Static dashboard staging & SEO/growth (`ops/pages/`, `ops/growth/`)**: `stage_site.py`, `indexnow_submit.py`, `crawl_visibility.py`, `repo_traffic.py`, and `ops/host/skillhub/`.
 
 See `references/workbench-host.md` or install the `clawock-agent-workbench` skill for detailed host-side setup.
@@ -106,6 +106,6 @@ See `references/workbench-host.md` or install the `clawock-agent-workbench` skil
 
 ## 5. Bundled references
 
-- `references/cli-commands.md` — full `clawock 0.5.2` CLI command & scenario reference.
+- `references/cli-commands.md` — full `clawock 0.5.3` CLI command & scenario reference.
 - `references/decision-contract.md` — `decision.json` v1.1.0 schema, FX/order arithmetic, validator error codes, and bounded improvement commands.
 - `references/workbench-host.md` — host-side shared memory, multi-agent dispatch, patrol, `clawock-dsh`, profiles, and Pages/growth integration.

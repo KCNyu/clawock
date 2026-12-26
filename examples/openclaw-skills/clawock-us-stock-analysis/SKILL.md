@@ -1,9 +1,9 @@
 ---
 name: clawock-us-stock-analysis
-description: Structured US equity analysis powered by the clawock CLI (v0.5.2). Routes quotes, technicals, and filings through clawock analyze-us, us-quotes, filings (SEC EDGAR), fundamentals, and web-search instead of generic web scraping. Supports Quick Read, Technical Read, Fundamental Read, Full Report, Sentiment Read, Comparison Mode, and leveraged ETF risk rules. Research only; no automated order execution.
+description: Structured US equity analysis powered by the clawock CLI (v0.5.3). Routes quotes, technicals, and filings through clawock analyze-us, us-quotes, filings (SEC EDGAR), fundamentals, and web-search instead of generic web scraping. Supports Quick Read, Technical Read, Fundamental Read, Full Report, Sentiment Read, Comparison Mode, and leveraged ETF risk rules. Research only; no automated order execution.
 ---
 
-# Clawock US Stock Analysis (`v0.5.2`)
+# Clawock US Stock Analysis (`v0.5.3`)
 
 A structured, source-backed US equity research workflow built around the portable **`clawock` Python CLI**. Prices and SEC filings always come from verified CLI pipelines before any opinion is written.
 
@@ -14,7 +14,7 @@ A structured, source-backed US equity research workflow built around the portabl
 ```bash
 python -m pip install clawock
 # Optional: pip install 'clawock[market]' for yfinance fallback hop
-clawock --version                      # expect: clawock 0.5.2
+clawock --version                      # expect: clawock 0.5.3
 ```
 
 For portfolio-backed runs, initialize a workspace (`clawock init ./book --workflow investment-decision`) with your `portfolio.json`. For single-ticker quotes outside your portfolio, use `clawock us-quotes <TICKER>` or `clawock fetch-peers`.
