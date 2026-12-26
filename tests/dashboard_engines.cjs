@@ -572,8 +572,8 @@ async function holdings(page, key, width, verify) {
 async function checkCanvas(page, key, colorScheme, tab) {
   // Hide ink without collapsing layout or hiding the light attached to the number.
   const mask = await page.addStyleTag({ content: `
-    html, .panel.active { scrollbar-width: none !important; }
-    html::-webkit-scrollbar, .panel.active::-webkit-scrollbar { display: none !important; }
+    /* WebKit paints a native scroll indicator even with scrollbar-width: none. */
+    html, .panel.active { overflow: hidden !important; }
     body *, body *::before, body *::after { visibility: hidden !important; }
     #panel-hero.active #hero-pnl::before { visibility: visible !important; }
   ` });
