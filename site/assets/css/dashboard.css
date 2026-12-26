@@ -52,12 +52,8 @@
   --elev-sheen: rgba(156, 210, 255, .06);
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
-  --grid-dot: rgba(156, 210, 255, .07);
-  --hero-field-a: rgba(36, 132, 255, .18);
-  --field-indigo: rgba(116, 105, 255, .19);
-  --field-mint: rgba(0, 194, 162, .13);
-  --field-amber: rgba(239, 149, 75, .10);
-  --field-light: #132335;
+  --overview-light: rgba(185, 208, 231, .035);
+  --pnl-light: rgba(185, 208, 231, .075);
   --rail-w: 3px;
   --rail-accent: linear-gradient(180deg, var(--accent), transparent);
   --rail-positive: linear-gradient(180deg, var(--positive), transparent);
@@ -261,7 +257,7 @@
     --negative-ink: #781023;
     --warning: #805000;
     --warning-ink: #5C3600;
-    --neutral: #5F7289;
+    --neutral: #526882;
     --focus: #1D72D6;
 
     --viz-1: #1468C7;
@@ -279,20 +275,10 @@
     --elev-sheen: rgba(255, 255, 255, .78);
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
-    --grid-dot: rgba(20, 104, 199, .04);
-    --hero-field-a: rgba(65, 156, 255, .19);
-    --field-indigo: rgba(118, 110, 252, .18);
-    --field-mint: rgba(18, 192, 161, .16);
-    --field-amber: rgba(255, 172, 77, .19);
-    --field-light: #FFFFFF;
+    --overview-light: rgba(255, 255, 255, .48);
+    --pnl-light: rgba(255, 255, 255, .72);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
-    --canvas-warning: #714300;
-    --canvas-neutral: #394E68;
-    --canvas-negative: #9E1834;
-    --canvas-positive: #005C41;
-    --canvas-accent: #094C98;
-    --canvas-text-tertiary: #3D506A;
     --accent-halo: rgba(20, 104, 199, .24);
     --shadow-card: none;
     --control-border-hover: #526B87;
@@ -4958,36 +4944,27 @@ html{scroll-padding-top:105px;}
 
 /* Round 5 — Elevation-lite hierarchy, status capsule & restrained motion */
 
-/* R-20. One non-repeating wash, independent of each tab's document height. */
+/* R-20. A single falloff on Overview, with a smaller pool under the reading. */
 html.dashboard > body {
-  background-image:
-    linear-gradient(transparent 65%, var(--bg)),
-    radial-gradient(ellipse 55% 48% at 3% 18%, var(--hero-field-a), transparent),
-    radial-gradient(ellipse 53% 44% at 96% 12%, var(--field-indigo), transparent),
-    radial-gradient(ellipse 49% 38% at 79% 56%, var(--field-mint), transparent),
-    radial-gradient(ellipse 40% 38% at 0% 69%, var(--field-amber), transparent),
-    linear-gradient(125deg, var(--bg), var(--field-light) 41%, var(--bg) 83%);
+  background-image: none;
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
-html.dashboard > body::before {
+html.dashboard > body:where(:has(#panel-hero.active)) {
+  background-image: linear-gradient(166deg, var(--overview-light), transparent 420px);
+}
+.dashboard .hero-deck-pnl {
+  position: relative;
+  isolation: isolate;
+}
+.dashboard .hero-deck-pnl::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 168px;
+  inset: -65% 0;
+  z-index: -1;
   pointer-events: none;
-  background: radial-gradient(var(--grid-dot) 1px, transparent 1px) 0 0 / 18px 18px;
-  mask-image: linear-gradient(#000, transparent);
+  background: radial-gradient(ellipse closest-side at 50% 50%, var(--pnl-light), transparent);
 }
 @media (prefers-color-scheme: light) {
-  /* Reserve contrast at the cool edge without changing site navigation. */
-  html.dashboard {
-    --text-tertiary: var(--canvas-text-tertiary);
-    --accent: var(--canvas-accent);
-    --positive: var(--canvas-positive);
-    --negative: var(--canvas-negative);
-    --neutral: var(--canvas-neutral);
-    --warning: var(--canvas-warning);
-  }
   html.dashboard .topbar {
     --accent: var(--menu-accent);
     --text-tertiary: var(--menu-tertiary);
@@ -4996,7 +4973,7 @@ html.dashboard > body::before {
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
   html.dashboard > body { background-image: none; }
-  html.dashboard > body::before { content: none; }
+  .dashboard .hero-deck-pnl::before { content: none; }
 }
 body.dashboard > main,
 body.dashboard > footer{position:relative;z-index:1;}
