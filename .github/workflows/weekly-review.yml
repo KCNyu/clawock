@@ -42,6 +42,9 @@ jobs:
           import datetime, os
           raw = os.environ.get('AS_OF_INPUT', '').strip()
           today = datetime.datetime.now(datetime.timezone.utc).date()
+          if os.environ.get('GITHUB_EVENT_NAME') == 'schedule':
+              # A delayed Sunday trigger can start on Monday UTC.
+              raw = (today - datetime.timedelta(days=(today.weekday() + 1) % 7)).isoformat()
           day = datetime.date.fromisoformat(raw) if raw else today
           if day > today:
               raise SystemExit(f'as_of {raw} is in the future')

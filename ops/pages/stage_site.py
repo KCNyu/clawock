@@ -10,6 +10,7 @@ repository root double as the website source directory.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -341,6 +342,19 @@ def stage(output_dir: Path, *, source_root: Path = ROOT) -> Path:
     _copy(source_root / "memory" / "weekly", output_dir / "memory" / "weekly")
     weekly_out = output_dir / "memory" / "weekly"
     if weekly_out.is_dir():
+        for english in sorted(weekly_out.glob("*-en.md")):
+            chinese = english.with_name(english.name.replace("-en.md", ".md"))
+            if not WEEKLY_FILE_RE.fullmatch(chinese.name) or not chinese.is_file():
+                english.unlink()
+                continue
+            digest = hashlib.sha256(chinese.read_text(encoding="utf-8").strip().encode()).hexdigest()
+            header = english.read_text(encoding="utf-8").partition("\n---\n")[0]
+            if f"source_sha256: {digest}" not in header.splitlines():
+                # A corrected Chinese review may land before its replacement recap.
+                english.unlink()
+                continue
+            for member in (chinese, english):
+                _inject_front_matter_defaults(member, {"paired_week": chinese.stem})
         for weekly in sorted(weekly_out.glob("*.md")):
             wmatch = WEEKLY_FILE_RE.match(weekly.name)
             if wmatch:
@@ -351,6 +365,14 @@ def stage(output_dir: Path, *, source_root: Path = ROOT) -> Path:
                     "last_modified_at": wk_day,
                     "description": f"clawock {wk_label} 周度组合复盘：港股 + 美股真实账户净值、决策兑现校准、风控复查与策略验证记录。",
                 })
+        latest = max(weekly_out.glob("*-en.md"), default=None)
+        if latest:
+            data = output_dir / "_data"
+            data.mkdir(exist_ok=True)
+            week = latest.stem.removesuffix("-en")
+            (data / "latest_recap.json").write_text(json.dumps({
+                "week": week, "url": f"/memory/weekly/{week}-en.html",
+            }), encoding="utf-8")
     _write_weekly_index(output_dir, source_root)
     _write_daily_index(output_dir, source_root)
     _write_machine_docs(output_dir, source_root)
