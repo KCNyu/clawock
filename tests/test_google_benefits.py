@@ -24,7 +24,7 @@ gcp_rest = _load("_gcp_rest")
 gemini_batch = _load("gemini_free_batch")
 gcp_guard = _load("gcp_cost_guard")
 vertex_batch = _load("vertex_public_batch")
-gcs_backup = _load("gcs_encrypted_backup")
+gcs_backup = _load("offsite_backup")
 
 
 def test_gcp_rest_find_adc_file_resolution(tmp_path, monkeypatch):
@@ -408,26 +408,6 @@ def test_gcs_backup_region_and_bucket_policy_guardrails():
     assert any("public IAM" in v for v in violations)
 
 
-def test_gcs_backup_key_init_and_permission_guardrail(tmp_path):
-    key_path = tmp_path / "cfg" / "backup.key"
-    created = gcs_backup.init_key_file(key_path)
-    assert created["created"] is True
-    assert key_path.stat().st_mode & 0o777 == 0o600
-    assert key_path.parent.stat().st_mode & 0o777 == 0o700
-    first_bytes = gcs_backup.validate_key_file(key_path)
-    assert len(first_bytes) >= 32
-
-    # Idempotent without --force.
-    second = gcs_backup.init_key_file(key_path, force=False)
-    assert second["created"] is False
-    assert gcs_backup.validate_key_file(key_path) == first_bytes
-
-    # Broad permissions fail closed.
-    key_path.chmod(0o644)
-    with pytest.raises(RuntimeError, match="overly broad permissions"):
-        gcs_backup.validate_key_file(key_path)
-
-
 def test_gcs_backup_exclusions_and_forbidden_sources(tmp_path):
     # Forbidden credential paths refused outright.
     for bad in (
@@ -461,11 +441,8 @@ def test_gcs_backup_exclusions_and_forbidden_sources(tmp_path):
     assert missing == []
 
 
-def test_gcs_backup_encrypt_decrypt_tamper_and_safe_extract(tmp_path):
+def test_gcs_backup_safe_extract(tmp_path):
     import tarfile
-
-    key_path = tmp_path / "key" / "backup.key"
-    gcs_backup.init_key_file(key_path)
 
     src_dir = tmp_path / "src"
     (src_dir / "weekly").mkdir(parents=True)
@@ -476,35 +453,10 @@ def test_gcs_backup_encrypt_decrypt_tamper_and_safe_extract(tmp_path):
 
     targets = [("runtime/portfolio.json", portfolio), ("runtime/memory/weekly", src_dir / "weekly")]
     tar_gz = tmp_path / "archive.tar.gz"
-    enc_file = tmp_path / "archive.tar.gz.enc"
-    dec_tar = tmp_path / "dec.tar.gz"
-
     arch = gcs_backup.create_backup_archive(targets, tar_gz)
     assert arch["file_count"] == 2
-    enc = gcs_backup.encrypt_archive(tar_gz, enc_file, key_path)
-    assert enc_file.read_bytes().startswith(b"Salted__")
-    assert b'{"cash": 1000}' not in enc_file.read_bytes()
-
-    # Tampering a single byte must fail HMAC/SHA-256 verification before decrypting.
-    tampered = tmp_path / "tampered.tar.gz.enc"
-    raw_ct = bytearray(enc_file.read_bytes())
-    raw_ct[-1] ^= 0xFF
-    tampered.write_bytes(bytes(raw_ct))
-    with pytest.raises(RuntimeError, match="HMAC-SHA256 verification failed"):
-        gcs_backup.decrypt_archive(tampered, dec_tar, key_path, expected_ciphertext_hmac=enc["ciphertext_hmac_sha256"])
-
-    # Valid decrypt + extract + source comparison succeeds 100%.
-    dec = gcs_backup.decrypt_archive(
-        enc_file,
-        dec_tar,
-        key_path,
-        expected_ciphertext_sha256=enc["ciphertext_sha256"],
-        expected_ciphertext_hmac=enc["ciphertext_hmac_sha256"],
-        expected_plaintext_sha256=arch["plaintext_tar_gz_sha256"],
-    )
-    assert dec["ciphertext_hmac_verified"] is True
     restore_dir = tmp_path / "restored"
-    ext = gcs_backup.extract_and_verify_archive(dec_tar, restore_dir)
+    ext = gcs_backup.extract_and_verify_archive(tar_gz, restore_dir)
     assert ext["verified_files"] == 2
     cmp_res = gcs_backup.compare_restored_with_sources(restore_dir, ext["manifest_entries"], targets)
     assert cmp_res == {"compared_files": 2, "exact_sha256_matches": 2, "differences": []}
@@ -520,9 +472,6 @@ def test_gcs_backup_encrypt_decrypt_tamper_and_safe_extract(tmp_path):
 
 
 def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
-    key_path = tmp_path / "keys" / "backup.key"
-    gcs_backup.init_key_file(key_path)
-
     portfolio = tmp_path / "portfolio.json"
     portfolio.write_text('{"positions": []}\n', encoding="utf-8")
     targets = [("runtime/portfolio.json", portfolio)]
@@ -574,8 +523,8 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
     monkeypatch.setattr(gcs_backup._REST, "rest_download_file", fake_download)
 
     now = datetime(2026, 12, 26, 20, 30, tzinfo=timezone.utc)
+    monkeypatch.setattr(gcs_backup, "upload_drive", lambda paths, day: {"ids": {}})
     res = gcs_backup.run_backup(
-        key_path=key_path,
         targets=targets,
         lock_file=lock_file,
         ledger_file=ledger_file,
@@ -583,27 +532,25 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
         now=now,
     )
     assert res["status"] == "ok"
-    assert res["uploaded"] is True
-    assert res["enc_object"] in stored_objects
-    assert res["meta_object"] in stored_objects
-    assert stored_objects[res["enc_object"]].startswith(b"Salted__")
-    assert b"positions" not in stored_objects[res["enc_object"]]
-    # Metadata file contains zero private content or file paths.
-    meta_text = stored_objects[res["meta_object"]].decode("utf-8")
+    obj, meta = res["destinations"]["gcs"]["objects"]
+    assert obj == "daily/clawock-backup-20261227.tar.gz"
+    assert stored_objects[obj].startswith(b"\x1f\x8b")
+    meta_text = stored_objects[meta].decode()
     assert "portfolio.json" not in meta_text
     assert "positions" not in meta_text
 
     # End-to-end restore from mocked GCS.
     restored_dir = tmp_path / "restored-live"
     rest = gcs_backup.run_restore(
-        key_path=key_path,
         dest_dir=restored_dir,
         compare_sources=True,
         targets=targets,
     )
     assert rest["status"] == "ok"
     assert rest["meta_verified"] is True
-    assert rest["ciphertext_hmac_verified"] is True
+    stored_objects[obj] += b"tamper"
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        gcs_backup.run_restore(dest_dir=tmp_path / "reject")
     assert rest["source_comparison"]["exact_sha256_matches"] == 1
     assert rest["source_comparison"]["differences"] == []
 
@@ -614,19 +561,26 @@ def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
         "rest_upload_file",
         lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("GCP REST upload HTTP 500: boom")),
     )
-    with pytest.raises(RuntimeError, match="HTTP 500"):
-        gcs_backup.run_backup(
-            key_path=key_path,
-            targets=targets,
-            lock_file=lock_file,
-            ledger_file=ledger_file,
-            execute=True,
-            now=now,
-        )
+    alerts = []
+    monkeypatch.setattr(gcs_backup, "_notify_failure_best_effort", alerts.append)
+    kwargs = dict(targets=targets, lock_file=lock_file, ledger_file=ledger_file,
+                  execute=True, now=now, notify_on_failure=True)
+    failed = gcs_backup.run_backup(**kwargs)["destinations"]
+    assert failed["gcs"]["status"] == "error" and failed["drive"]["status"] == "ok"
+    monkeypatch.setattr(gcs_backup._REST, "rest_upload_file", fake_upload)
+
+    def deny(*args):
+        raise RuntimeError("HTTP 403 private detail")
+
+    monkeypatch.setattr(gcs_backup, "upload_drive", deny)
+    failed = gcs_backup.run_backup(**kwargs)["destinations"]
+    assert failed["drive"]["status"] == "error" and failed["gcs"]["status"] == "ok"
+    assert len(alerts) == 2 and "gcs" in alerts[0] and "drive" in alerts[1]
+    assert "private detail" not in ledger_file.read_text()
     after_tmp = set(Path(gcs_backup.tempfile.gettempdir()).glob("clawock-gcs-backup-*"))
     assert after_tmp == before_tmp
     ledger_rows = [json.loads(line) for line in ledger_file.read_text(encoding="utf-8").splitlines()]
-    assert [r["status"] for r in ledger_rows] == ["ok", "error"]
+    assert [r["status"] for r in ledger_rows] == ["ok", "error", "error"]
 
 
 def test_google_benefits_readme_contains_no_personal_email():
@@ -635,3 +589,52 @@ def test_google_benefits_readme_contains_no_personal_email():
     readme = (TOOLS_DIR / "README.md").read_text(encoding="utf-8")
     assert "@gmail.com" not in readme.lower()
     assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", readme) == []
+
+
+def test_drive_daily_replace_verify_and_retention(tmp_path, monkeypatch):
+    b = gcs_backup
+    monkeypatch.setattr(b._REST, "refresh_access_token", lambda *a: "fake")
+    common = dict(shared=False, ownedByMe=True, appProperties=b.MARKER, mimeType="application/gzip")
+    folder = dict(common, id="parent", name="clawock-backup", mimeType=b.FOLDER)
+    rows = [dict(common, id="old", name="clawock-backup-20261126.tar.gz"),
+            dict(common, id="keep", name="clawock-backup-20261125.tar.gz", appProperties={})]
+    data = {}
+    paths = [tmp_path / ("clawock-backup-20261226." + ext) for ext in ("tar.gz", "meta.json")]
+    day = datetime(2026, 12, 26).date()
+
+    def api(method, url, **kw):
+        if method == "DELETE":
+            assert url.endswith("/old")
+            rows.pop(0)
+            return {}
+        if "/about" in url:
+            return {"storageQuota": {"usage": "10"}}
+        return {"files": [folder] if "root" in url else rows}
+
+    def put(token, parent, path, existing):
+        assert parent == "parent"
+        if not existing:
+            existing = dict(common, name=path.name, id=f"id{len(data)}")
+            rows.append(existing)
+        data[existing["id"]] = path.read_bytes()
+        return existing["id"]
+
+    def download(url, dest, **kw):
+        dest.write_bytes(data[url.split("/")[-1].split("?")[0]])
+
+    monkeypatch.setattr(b._REST, "rest_json", api)
+    monkeypatch.setattr(b._REST, "rest_download_file", download)
+    monkeypatch.setattr(b, "drive_put", put)
+    for value in (b"first", b"second"):
+        for path in paths:
+            path.write_bytes(value)
+        result = b.upload_drive(paths, day)
+        assert len(result["verified_sha256"]) == 2
+        assert len(rows) == 3 and rows[0]["id"] == "keep"
+        assert list(data.values()) == [value, value]
+    monkeypatch.setattr(b._REST, "rest_download_file", lambda url, dest, **kw: dest.write_bytes(b"bad"))
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
+        b.upload_drive(paths, day)
+    folder["shared"] = True
+    with pytest.raises(RuntimeError, match="shared"):
+        b.upload_drive(paths, day)

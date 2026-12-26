@@ -1,49 +1,27 @@
 #!/usr/bin/env python3
-"""Client-side encrypted offsite backup to GCS US Always Free storage (us-central1).
-
-Archives irreplaceable clawock host state (portfolio, decision/proposal ledgers,
-weekly reviews, brief versions, shared memory), encrypts locally with OpenSSL
-AES-256-CBC + PBKDF2-SHA256 + Encrypt-then-MAC (HMAC-SHA256), and uploads only
-ciphertext to a private US-region Standard GCS bucket with 30-day Delete
-lifecycle. Uses pure-Python OAuth REST via `_gcp_rest.py` (no ~700 MB gcloud SDK).
-
-Hard guardrails (all fail-closed):
-  1. Region lock: ONLY `us-central1`, `us-east1`, `us-west1` (5 GiB Always Free).
-     Refuses Asia/Europe/multi-region buckets (Asia regions bill from byte 0).
-  2. Zero plaintext upload: verifies OpenSSL `Salted__` header, local/remote
-     MD5 & byte size, and refuses credential/env/key files from ever being archived.
-  3. Key custody: local key file must be `0600` (no group/other access); key
-     contents are never logged, printed, or uploaded.
-  4. Bucket security: enforces uniform bucket-level access (UBLA), public access
-     prevention (`enforced`), disabled versioning, <=30-day Delete lifecycle, and
-     zero `allUsers`/`allAuthenticatedUsers` IAM bindings.
-  5. Clean failure: exclusive `flock` prevents concurrent runs; all staging
-     happens inside a `0700` temporary directory removed unconditionally on exit.
-"""
+"""Daily portable tar.gz backup to private US GCS and personal Google Drive."""
 from __future__ import annotations
 
 import argparse
 import base64
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import fcntl
 import fnmatch
 import hashlib
-import hmac
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
 import re
-import secrets
 import shutil
 import stat
-import subprocess
 import sys
 import tarfile
 import tempfile
 import time
 import urllib.parse
+import urllib.request
 
 DEFAULT_PROJECT = "clawock"
 DEFAULT_BUCKET = "clawock-offsite-backup-us-central1"
@@ -51,7 +29,6 @@ DEFAULT_REGION = "us-central1"
 US_ALWAYS_FREE_REGIONS = frozenset({"us-central1", "us-east1", "us-west1"})
 DEFAULT_RETENTION_DAYS = 30
 DEFAULT_PREFIX = "daily"
-DEFAULT_KEY_PATH = Path.home() / ".config" / "clawock-backup" / "backup.key"
 DEFAULT_STATE_DIR = Path.home() / ".local" / "state" / "clawock" / "gcs-backup"
 DEFAULT_LOCK_FILE = DEFAULT_STATE_DIR / "backup.lock"
 DEFAULT_LEDGER_FILE = DEFAULT_STATE_DIR / "history.jsonl"
@@ -59,11 +36,6 @@ DEFAULT_NOTIFY_ENV = Path("/root/tools/agent-dispatch/notify.env")
 _CHECKOUT = Path(__file__).resolve().parents[3]
 
 GCS_US_FREE_TIER_BYTES = 5 * 1024 * 1024 * 1024  # 5 GiB
-OPENSSL_CIPHER = "-aes-256-cbc"
-OPENSSL_PBKDF2_ITER = 600000
-OPENSSL_DIGEST = "sha256"
-CIPHER_FORMAT_VERSION = "openssl-aes-256-cbc-pbkdf2-sha256-hmac-v1"
-SALTED_MAGIC = b"Salted__"
 PUBLIC_IAM_MEMBERS = frozenset({"allUsers", "allAuthenticatedUsers"})
 
 # Default irreplaceable local state whitelist: (archive_prefix, host_path).
@@ -109,7 +81,14 @@ EXCLUDED_FILENAME_GLOBS = (
     "*.keystore",
     "*.secret",
     "*.token",
-    "adc.json",
+    "*adc.json",
+    "*-sa.json",
+    "*client_secret*.json",
+    "*credentials*.json",
+    "*token*.json",
+    ".ssh",
+    ".gnupg",
+    "gcloud",
     "application_default_credentials.json",
     "credentials.json",
     "credentials.yaml",
@@ -138,16 +117,6 @@ def _load_rest_helper():
 
 
 _REST = _load_rest_helper()
-
-
-def _openssl_bin() -> str:
-    candidate = Path("/usr/bin/openssl")
-    if candidate.is_file() and os.access(candidate, os.X_OK):
-        return str(candidate)
-    found = shutil.which("openssl")
-    if found:
-        return found
-    raise RuntimeError("openssl binary not found on host")
 
 
 def validate_us_free_region(region: str) -> str:
@@ -241,40 +210,6 @@ def verify_bucket_policy(
     return violations
 
 
-def init_key_file(key_path: Path, *, force: bool = False) -> dict:
-    """Create a 256-bit base64 key file with strict 0700 dir / 0600 file permissions."""
-    if key_path.exists() and not force:
-        validate_key_file(key_path)
-        return {"created": False, "path": str(key_path), "mode": oct(stat.S_IMODE(key_path.stat().st_mode))}
-    key_path.parent.mkdir(parents=True, exist_ok=True)
-    os.chmod(key_path.parent, 0o700)
-    raw_token = base64.b64encode(secrets.token_bytes(32)).decode("ascii") + "\n"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
-    fd = os.open(str(key_path), flags, 0o600)
-    try:
-        os.write(fd, raw_token.encode("ascii"))
-    finally:
-        os.close(fd)
-    os.chmod(key_path, 0o600)
-    return {"created": True, "path": str(key_path), "mode": oct(stat.S_IMODE(key_path.stat().st_mode))}
-
-
-def validate_key_file(key_path: Path) -> bytes:
-    """Verify key file exists, has mode 0600 (no group/other bits), and return key bytes."""
-    if not key_path.is_file():
-        raise RuntimeError(f"backup encryption key not found: {key_path}")
-    st = key_path.stat()
-    if stat.S_IMODE(st.st_mode) & 0o077:
-        raise RuntimeError(
-            f"backup encryption key {key_path} has overly broad permissions ({oct(stat.S_IMODE(st.st_mode))}); "
-            "run `chmod 600` before proceeding"
-        )
-    raw_lines = key_path.read_bytes().splitlines()
-    if not raw_lines or len(raw_lines[0].strip()) < 32:
-        raise RuntimeError(f"backup encryption key {key_path} is empty or too short (need >= 32 chars)")
-    return raw_lines[0].strip()
-
-
 def _check_source_allowed(src_path: Path) -> None:
     posix = src_path.as_posix()
     for frag in FORBIDDEN_SOURCE_FRAGMENTS:
@@ -305,14 +240,6 @@ def _md5_b64_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(65536), b""):
             h.update(chunk)
     return base64.b64encode(h.digest()).decode("ascii")
-
-
-def _hmac_sha256_file(path: Path, key_bytes: bytes) -> str:
-    mac = hmac.new(key_bytes, digestmod=hashlib.sha256)
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            mac.update(chunk)
-    return mac.hexdigest()
 
 
 def collect_backup_files(
@@ -393,11 +320,16 @@ def create_backup_archive(
     raw_bytes = 0
     with tarfile.open(dest_tar_gz, mode="w:gz", compresslevel=6) as tf:
         for arc_name, src_file in files:
-            digest = _sha256_file(src_file)
-            size = src_file.stat().st_size
-            raw_bytes += size
-            manifest_lines.append(f"{digest}  {arc_name}\n")
-            tf.add(src_file, arcname=arc_name, recursive=False)
+            # Hash exactly the bytes added, even when live ledgers change.
+            with open(src_file, "rb", opener=lambda path, flags: os.open(path, flags | os.O_NOFOLLOW)) as source:
+                content = source.read()
+            info = tarfile.TarInfo(arc_name)
+            info.size = len(content)
+            info.mode = 0o600
+            info.mtime = int(time.time())
+            raw_bytes += info.size
+            manifest_lines.append(f"{hashlib.sha256(content).hexdigest()}  {arc_name}\n")
+            tf.addfile(info, io.BytesIO(content))
 
         manifest_bytes = "".join(manifest_lines).encode("utf-8")
         info = tarfile.TarInfo(name="manifest.sha256")
@@ -411,114 +343,16 @@ def create_backup_archive(
         "file_count": len(files),
         "raw_bytes": raw_bytes,
         "compressed_bytes": dest_tar_gz.stat().st_size,
-        "plaintext_tar_gz_sha256": _sha256_file(dest_tar_gz),
+        "sha256": _sha256_file(dest_tar_gz),
         "excluded_count": len(excluded),
         "excluded_files": excluded,
         "missing_targets": missing,
     }
 
 
-def encrypt_archive(src_tar_gz: Path, dest_enc: Path, key_path: Path) -> dict:
-    """Encrypt archive locally via OpenSSL AES-256-CBC + PBKDF2-SHA256 + HMAC-SHA256."""
-    key_bytes = validate_key_file(key_path)
-    cmd = [
-        _openssl_bin(),
-        "enc",
-        OPENSSL_CIPHER,
-        "-pbkdf2",
-        "-iter",
-        str(OPENSSL_PBKDF2_ITER),
-        "-salt",
-        "-md",
-        OPENSSL_DIGEST,
-        "-pass",
-        f"file:{key_path}",
-        "-in",
-        str(src_tar_gz),
-        "-out",
-        str(dest_enc),
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-    if proc.returncode != 0:
-        raise RuntimeError(f"openssl encrypt failed (rc={proc.returncode}): {(proc.stderr or '').strip()[:240]}")
-    if not dest_enc.is_file() or dest_enc.stat().st_size <= 16:
-        raise RuntimeError("openssl produced an empty or truncated encrypted artifact")
-    with dest_enc.open("rb") as fh:
-        magic = fh.read(len(SALTED_MAGIC))
-    if magic != SALTED_MAGIC:
-        raise RuntimeError("encrypted artifact missing OpenSSL Salted__ header; refusing upload")
-    os.chmod(dest_enc, 0o600)
-    return {
-        "encrypted_bytes": dest_enc.stat().st_size,
-        "ciphertext_sha256": _sha256_file(dest_enc),
-        "ciphertext_md5_b64": _md5_b64_file(dest_enc),
-        "ciphertext_hmac_sha256": _hmac_sha256_file(dest_enc, key_bytes),
-    }
-
-
-def decrypt_archive(
-    src_enc: Path,
-    dest_tar_gz: Path,
-    key_path: Path,
-    *,
-    expected_ciphertext_sha256: str | None = None,
-    expected_ciphertext_hmac: str | None = None,
-    expected_plaintext_sha256: str | None = None,
-) -> dict:
-    """Verify ciphertext SHA-256 & HMAC (Encrypt-then-MAC), then decrypt via OpenSSL."""
-    key_bytes = validate_key_file(key_path)
-    with src_enc.open("rb") as fh:
-        magic = fh.read(len(SALTED_MAGIC))
-    if magic != SALTED_MAGIC:
-        raise RuntimeError("ciphertext missing OpenSSL Salted__ header")
-
-    actual_ct_sha = _sha256_file(src_enc)
-    if expected_ciphertext_sha256 and not hmac.compare_digest(actual_ct_sha, expected_ciphertext_sha256):
-        raise RuntimeError(
-            f"ciphertext SHA-256 mismatch: expected {expected_ciphertext_sha256}, got {actual_ct_sha}"
-        )
-
-    actual_hmac = _hmac_sha256_file(src_enc, key_bytes)
-    if expected_ciphertext_hmac and not hmac.compare_digest(actual_hmac, expected_ciphertext_hmac):
-        raise RuntimeError("ciphertext HMAC-SHA256 verification failed (possible tampering or wrong key)")
-
-    cmd = [
-        _openssl_bin(),
-        "enc",
-        "-d",
-        OPENSSL_CIPHER,
-        "-pbkdf2",
-        "-iter",
-        str(OPENSSL_PBKDF2_ITER),
-        "-md",
-        OPENSSL_DIGEST,
-        "-pass",
-        f"file:{key_path}",
-        "-in",
-        str(src_enc),
-        "-out",
-        str(dest_tar_gz),
-    ]
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
-    if proc.returncode != 0:
-        raise RuntimeError(f"openssl decrypt failed (rc={proc.returncode}): {(proc.stderr or '').strip()[:240]}")
-    os.chmod(dest_tar_gz, 0o600)
-
-    actual_pt_sha = _sha256_file(dest_tar_gz)
-    if expected_plaintext_sha256 and not hmac.compare_digest(actual_pt_sha, expected_plaintext_sha256):
-        raise RuntimeError(
-            f"decrypted tar.gz SHA-256 mismatch: expected {expected_plaintext_sha256}, got {actual_pt_sha}"
-        )
-    return {
-        "ciphertext_sha256": actual_ct_sha,
-        "ciphertext_hmac_verified": bool(expected_ciphertext_hmac),
-        "plaintext_tar_gz_sha256": actual_pt_sha,
-    }
-
-
 def extract_and_verify_archive(tar_gz_path: Path, dest_dir: Path) -> dict:
     """Safely extract archive into `dest_dir` and verify every file against manifest.sha256."""
-    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest_root = dest_dir.resolve()
     extracted_files: set[str] = set()
 
@@ -563,11 +397,11 @@ def extract_and_verify_archive(tar_gz_path: Path, dest_dir: Path) -> dict:
     verified_count = 0
     for rel, expected_sha in manifest_entries.items():
         restored_file = dest_root / rel
-        if not restored_file.is_file():
+        if rel not in extracted_files or not restored_file.is_file():
             mismatches.append(f"missing: {rel}")
             continue
         actual_sha = _sha256_file(restored_file)
-        if not hmac.compare_digest(actual_sha, expected_sha):
+        if actual_sha != expected_sha:
             mismatches.append(f"sha256 mismatch: {rel}")
             continue
         verified_count += 1
@@ -601,7 +435,7 @@ def compare_restored_with_sources(
             diffs.append(f"missing_live: {rel}")
             continue
         live_sha = _sha256_file(live_path)
-        if hmac.compare_digest(live_sha, restored_sha):
+        if live_sha == restored_sha:
             matched += 1
         else:
             diffs.append(f"changed_since_backup: {rel}")
@@ -687,7 +521,7 @@ def list_backups(
     project: str = DEFAULT_PROJECT,
     prefix: str = DEFAULT_PREFIX,
 ) -> dict:
-    """List encrypted backup objects in the GCS bucket and compare total usage to 5 GiB."""
+    """List backup objects in the GCS bucket and compare total usage to 5 GiB."""
     token = _REST.refresh_access_token()
     params = {"prefix": f"{prefix.strip('/')}/"} if prefix else {}
     items: list[dict] = []
@@ -794,9 +628,133 @@ def _notify_failure_best_effort(message: str, notify_env: Path = DEFAULT_NOTIFY_
 
         sent = OpenClawDelivery(timeout=45).send(channel, target, message)
         if getattr(sent, "status", None) == "failed":
-            print(f"gcs_encrypted_backup: failure alert send failed: {str(getattr(sent, 'detail', ''))[-160:]}", file=sys.stderr)
+            print(f"offsite_backup: failure alert send failed: {str(getattr(sent, 'detail', ''))[-160:]}", file=sys.stderr)
     except Exception as exc:  # noqa: BLE001 - best-effort alerting must never hide primary backup failure
-        print(f"gcs_encrypted_backup: failure alert error: {exc}", file=sys.stderr)
+        print(f"offsite_backup: failure alert error: {exc}", file=sys.stderr)
+
+
+def upload_gcs(paths, *, bucket, project, prefix, retention_days):
+    token = _REST.refresh_access_token()
+    meta = _gcs_get_bucket(bucket, project=project, token=token)
+    if not meta:
+        raise RuntimeError("missing GCS bucket")
+    iam = _gcs_get_bucket_iam(bucket, project=project, token=token)
+    violations = verify_bucket_policy(meta, iam, max_retention_days=retention_days)
+    if violations:
+        raise RuntimeError(", ".join(violations))
+    objects = []
+    for path in paths:
+        name = "/".join(filter(None, (prefix.strip("/"), path.name)))
+        query = urllib.parse.urlencode({"uploadType": "media", "name": name})
+        url = f"https://storage.googleapis.com/upload/storage/v1/b/{urllib.parse.quote(bucket, safe='')}/o?{query}"
+        receipt = _REST.rest_upload_file(
+            url, path, token=token, quota_project=project, timeout=180,
+            content_type="application/gzip" if path.suffix == ".gz" else "application/json",
+        )
+        if int(receipt["size"]) != path.stat().st_size or receipt["md5Hash"] != _md5_b64_file(path):
+            raise RuntimeError(f"GCS receipt mismatch for {name}")
+        objects.append(name)
+    return {"objects": objects}
+
+
+DRIVE = "https://www.googleapis.com/drive/v3"
+DRIVE_ADC = Path.home() / ".config/clawock-backup/drive-adc.json"
+MARKER = {"clawockBackup": "daily-v1"}
+FOLDER = "application/vnd.google-apps.folder"
+
+
+def drive_list(token, query):
+    params = {
+        "q": f"trashed=false and {query}",
+        "fields": "nextPageToken,incompleteSearch,files(id,name,shared,ownedByMe,appProperties,mimeType)",
+        "spaces": "drive",
+    }
+    rows = []
+    while True:
+        page = _REST.rest_json("GET", DRIVE + "/files?" + urllib.parse.urlencode(params), token=token)
+        if page.get("incompleteSearch"):
+            raise RuntimeError("incomplete Drive listing")
+        rows.extend(page.get("files", []))
+        if not page.get("nextPageToken"):
+            return rows
+        params["pageToken"] = page["nextPageToken"]
+
+
+def private_id(row):
+    if (row.get("shared") is not False or not row.get("ownedByMe")
+            or row.get("appProperties") != MARKER or not re.fullmatch(r"[\w-]+", row["id"])):
+        raise RuntimeError("refusing shared, unowned or unmanaged Drive item")
+    return row["id"]
+
+
+def drive_put(token, parent, path, existing):
+    # A resumable session commits metadata and content together, including on retries.
+    endpoint = "https://www.googleapis.com/upload/drive/v3/files"
+    metadata = {"name": path.name, "appProperties": MARKER}
+    if existing:
+        endpoint += "/" + private_id(existing)
+    else:
+        metadata["parents"] = [parent]
+    mime = "application/gzip" if path.suffix == ".gz" else "application/json"
+    headers = {"Authorization": "Bearer " + token, "Content-Type": "application/json",
+               "X-Upload-Content-Type": mime, "X-Upload-Content-Length": str(path.stat().st_size)}
+    req = urllib.request.Request(
+        endpoint + "?uploadType=resumable", headers=headers, data=json.dumps(metadata).encode(),
+        method="PATCH" if existing else "POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as response:
+        session = response.headers["Location"]
+    if not session.startswith("https://www.googleapis.com/upload/drive/v3/files"):
+        raise RuntimeError("unexpected Drive session URL")
+    with path.open("rb") as data:
+        req = urllib.request.Request(session, data=data, method="PUT", headers={
+            "Content-Length": str(path.stat().st_size), "Content-Type": mime,
+        })
+        with urllib.request.urlopen(req, timeout=180) as response:
+            return json.load(response)["id"]
+
+
+def upload_drive(paths, day):
+    token = _REST.refresh_access_token(DRIVE_ADC) if DRIVE_ADC.exists() else _REST.refresh_access_token()
+    quota = _REST.rest_json("GET", DRIVE + "/about?fields=storageQuota", token=token)["storageQuota"]
+    folders = drive_list(token, f"'root' in parents and mimeType='{FOLDER}' and name='clawock-backup'")
+    if not folders:
+        folders.append(_REST.rest_json(
+            "POST", DRIVE + "/files?fields=id,shared,ownedByMe,appProperties", token=token,
+            payload={"name": "clawock-backup", "mimeType": FOLDER, "appProperties": MARKER},
+        ))
+    if len(folders) != 1:
+        raise RuntimeError("ambiguous Drive backup folder")
+    parent = private_id(folders[0])
+    query = f"'{parent}' in parents"
+    rows = drive_list(token, query)
+    ids = {}
+    for path in paths:
+        matches = [row for row in rows if row["name"] == path.name]
+        if len(matches) > 1:
+            raise RuntimeError("duplicate Drive name")
+        ids[path.name] = drive_put(token, parent, path, matches[0] if matches else None)
+
+    listed = drive_list(token, query)
+    verified = {}
+    for path in paths:
+        matches = [row for row in listed if row["name"] == path.name]
+        if len(matches) != 1 or private_id(matches[0]) != ids[path.name]:
+            raise RuntimeError("Drive list verification failed")
+        check = path.with_name("download-" + path.name)
+        _REST.rest_download_file(f"{DRIVE}/files/{ids[path.name]}?alt=media", check, token=token, timeout=180)
+        verified[path.name] = _sha256_file(check)
+        if verified[path.name] != _sha256_file(path):
+            raise RuntimeError("Drive SHA-256 mismatch")
+
+    cutoff = (day - timedelta(days=DEFAULT_RETENTION_DAYS)).strftime("%Y%m%d")
+    deleted = 0
+    for row in listed:
+        match = re.fullmatch(r"clawock-backup-(\d{8})\.(tar\.gz|meta\.json)", row["name"])
+        if match and match[1] <= cutoff and row.get("appProperties") == MARKER and row["mimeType"] != FOLDER:
+            _REST.rest_json("DELETE", f"{DRIVE}/files/{private_id(row)}", token=token)
+            deleted += 1
+    return {"folder": parent, "ids": ids, "verified_sha256": verified, "quota_before": quota, "deleted": deleted}
 
 
 def run_backup(
@@ -804,7 +762,6 @@ def run_backup(
     bucket: str = DEFAULT_BUCKET,
     project: str = DEFAULT_PROJECT,
     prefix: str = DEFAULT_PREFIX,
-    key_path: Path = DEFAULT_KEY_PATH,
     targets: list[tuple[str, Path]] | tuple[tuple[str, Path], ...] = DEFAULT_BACKUP_TARGETS,
     retention_days: int = DEFAULT_RETENTION_DAYS,
     lock_file: Path | None = DEFAULT_LOCK_FILE,
@@ -813,14 +770,11 @@ def run_backup(
     notify_on_failure: bool = False,
     now: datetime | None = None,
 ) -> dict:
-    """Archive, encrypt locally, and (when execute=True) upload ciphertext to GCS."""
     started = time.monotonic()
     ts = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    stamp = ts.strftime("%Y%m%d-%H%M%SZ")
-    clean_prefix = prefix.strip("/")
-    base_name = f"clawock-backup-{stamp}"
-    enc_object = f"{clean_prefix}/{base_name}.tar.gz.enc" if clean_prefix else f"{base_name}.tar.gz.enc"
-    meta_object = f"{clean_prefix}/{base_name}.meta.json" if clean_prefix else f"{base_name}.meta.json"
+    day = ts.astimezone(timezone(timedelta(hours=8))).date()
+    base_name = f"clawock-backup-{day:%Y%m%d}"
+    result = {"created_utc": ts.isoformat(), "bucket": bucket, "dry_run": not execute, "destinations": {}}
 
     lock_fh = None
     if lock_file is not None:
@@ -835,134 +789,47 @@ def run_backup(
         lock_fh.flush()
 
     try:
-        validate_key_file(key_path)
         with tempfile.TemporaryDirectory(prefix="clawock-gcs-backup-") as tmpdir:
-            tmp = Path(tmpdir)
-            os.chmod(tmp, 0o700)
-            tar_path = tmp / f"{base_name}.tar.gz"
-            enc_path = tmp / f"{base_name}.tar.gz.enc"
-            meta_path = tmp / f"{base_name}.meta.json"
-
-            archive_info = create_backup_archive(targets, tar_path)
-            enc_info = encrypt_archive(tar_path, enc_path, key_path)
-
-            # Metadata uploaded beside ciphertext contains ZERO file contents, paths, or secrets.
-            meta_payload = {
-                "format_version": CIPHER_FORMAT_VERSION,
-                "created_utc": ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "object_name": enc_object,
-                "cipher": OPENSSL_CIPHER.lstrip("-"),
-                "pbkdf2_iter": OPENSSL_PBKDF2_ITER,
-                "pbkdf2_digest": OPENSSL_DIGEST,
-                "file_count": archive_info["file_count"],
-                "raw_bytes": archive_info["raw_bytes"],
-                "compressed_bytes": archive_info["compressed_bytes"],
-                "encrypted_bytes": enc_info["encrypted_bytes"],
-                "plaintext_tar_gz_sha256": archive_info["plaintext_tar_gz_sha256"],
-                "ciphertext_sha256": enc_info["ciphertext_sha256"],
-                "ciphertext_hmac_sha256": enc_info["ciphertext_hmac_sha256"],
-                "excluded_count": archive_info["excluded_count"],
-            }
-            meta_path.write_text(json.dumps(meta_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            os.chmod(meta_path, 0o600)
-
-            uploaded = False
+            tar_path = Path(tmpdir) / f"{base_name}.tar.gz"
+            meta_path = Path(tmpdir) / f"{base_name}.meta.json"
+            archive = create_backup_archive(targets, tar_path)
+            metadata = {k: v for k, v in archive.items() if k not in ("excluded_files", "missing_targets")}
+            metadata.update(created_utc=result["created_utc"], name=tar_path.name)
+            meta_path.write_text(json.dumps(metadata) + "\n", encoding="utf-8")
+            result.update(metadata, missing_targets=archive["missing_targets"], status="ok")
             if execute:
-                token = _REST.refresh_access_token()
-                bucket_meta = _gcs_get_bucket(bucket, project=project, token=token)
-                if bucket_meta is None:
-                    raise RuntimeError(f"target GCS bucket {bucket!r} does not exist; run ensure-bucket first")
-                iam_policy = _gcs_get_bucket_iam(bucket, project=project, token=token)
-                violations = verify_bucket_policy(bucket_meta, iam_policy, max_retention_days=retention_days)
-                if violations:
-                    raise RuntimeError(f"refusing upload to non-compliant bucket {bucket!r}: {'; '.join(violations)}")
-
-                enc_url = (
-                    f"https://storage.googleapis.com/upload/storage/v1/b/"
-                    f"{urllib.parse.quote(bucket, safe='')}/o?"
-                    + urllib.parse.urlencode({"uploadType": "media", "name": enc_object})
-                )
-                enc_resp = _REST.rest_upload_file(
-                    enc_url,
-                    enc_path,
-                    token=token,
-                    content_type="application/octet-stream",
-                    quota_project=project,
-                    timeout=180,
-                )
-                if int(enc_resp.get("size") or -1) != enc_info["encrypted_bytes"]:
-                    raise RuntimeError(
-                        f"GCS upload size mismatch for {enc_object}: "
-                        f"local={enc_info['encrypted_bytes']} remote={enc_resp.get('size')}"
-                    )
-                if enc_resp.get("md5Hash") != enc_info["ciphertext_md5_b64"]:
-                    raise RuntimeError(
-                        f"GCS upload MD5 mismatch for {enc_object}: "
-                        f"local={enc_info['ciphertext_md5_b64']} remote={enc_resp.get('md5Hash')}"
-                    )
-
-                meta_url = (
-                    f"https://storage.googleapis.com/upload/storage/v1/b/"
-                    f"{urllib.parse.quote(bucket, safe='')}/o?"
-                    + urllib.parse.urlencode({"uploadType": "media", "name": meta_object})
-                )
-                _REST.rest_upload_file(
-                    meta_url,
-                    meta_path,
-                    token=token,
-                    content_type="application/json",
-                    quota_project=project,
-                    timeout=60,
-                )
-                uploaded = True
-
-            result = {
-                "status": "ok",
-                "dry_run": not execute,
-                "uploaded": uploaded,
-                "bucket": bucket,
-                "enc_object": enc_object,
-                "meta_object": meta_object,
-                "created_utc": meta_payload["created_utc"],
-                "file_count": archive_info["file_count"],
-                "raw_bytes": archive_info["raw_bytes"],
-                "raw_mib": round(archive_info["raw_bytes"] / (1024 * 1024), 3),
-                "compressed_bytes": archive_info["compressed_bytes"],
-                "encrypted_bytes": enc_info["encrypted_bytes"],
-                "encrypted_mib": round(enc_info["encrypted_bytes"] / (1024 * 1024), 3),
-                "plaintext_tar_gz_sha256": archive_info["plaintext_tar_gz_sha256"],
-                "ciphertext_sha256": enc_info["ciphertext_sha256"],
-                "ciphertext_md5_b64": enc_info["ciphertext_md5_b64"],
-                "excluded_count": archive_info["excluded_count"],
-                "excluded_files": archive_info["excluded_files"],
-                "missing_targets": archive_info["missing_targets"],
-                "elapsed_sec": round(time.monotonic() - started, 3),
-            }
-            if execute:
-                _append_ledger(ledger_file, {k: v for k, v in result.items() if k != "excluded_files"})
+                paths = (tar_path, meta_path)
+                for name, upload in (
+                    ("gcs", lambda: upload_gcs(paths, bucket=bucket, project=project, prefix=prefix,
+                                               retention_days=retention_days)),
+                    ("drive", lambda: upload_drive(paths, day)),
+                ):
+                    try:
+                        receipt = {"status": "ok", **upload()}
+                    except Exception as exc:
+                        # Never persist response bodies or resumable session URLs.
+                        http = re.search(r"HTTP (?:Error )?\d{3}", str(exc))
+                        reason = type(exc).__name__ + (" " + http[0] if http else "")
+                        receipt = {"status": "error", "error": reason}
+                        result["status"] = "error"
+                    result["destinations"][name] = receipt
             return result
     except Exception as exc:
-        err_record = {
-            "status": "error",
-            "dry_run": not execute,
-            "bucket": bucket,
-            "created_utc": ts.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "error": str(exc)[:400],
-            "elapsed_sec": round(time.monotonic() - started, 3),
-        }
-        if execute:
-            _append_ledger(ledger_file, err_record)
-            if notify_on_failure:
-                _notify_failure_best_effort(
-                    f"[clawock-backup] GCS 加密灾备失败 ({ts.strftime('%Y-%m-%d %H:%M UTC')}): {str(exc)[:220]}"
-                )
+        result.update(status="error", error=type(exc).__name__)
         raise
     finally:
+        result["elapsed_sec"] = round(time.monotonic() - started, 3)
         if lock_fh is not None:
             try:
                 fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
             finally:
                 lock_fh.close()
+        if execute:
+            if notify_on_failure:
+                for name, entry in (result["destinations"] or {"archive": result}).items():
+                    if entry["status"] == "error":
+                        _notify_failure_best_effort(f"[clawock-backup] {day} {name} 失败 {entry['error']}")
+            _append_ledger(ledger_file, result)
 
 
 def run_restore(
@@ -971,75 +838,33 @@ def run_restore(
     project: str = DEFAULT_PROJECT,
     prefix: str = DEFAULT_PREFIX,
     object_name: str | None = None,
-    key_path: Path = DEFAULT_KEY_PATH,
     dest_dir: Path,
     compare_sources: bool = False,
     targets: list[tuple[str, Path]] | tuple[tuple[str, Path], ...] = DEFAULT_BACKUP_TARGETS,
 ) -> dict:
-    """Download encrypted backup from GCS, verify SHA-256/HMAC, decrypt, extract, and verify manifest."""
-    validate_key_file(key_path)
     token = _REST.refresh_access_token()
-
-    chosen_enc = object_name
-    if not chosen_enc:
+    if not object_name:
         listing = list_backups(bucket=bucket, project=project, prefix=prefix)
-        enc_items = [o for o in listing["objects"] if str(o.get("name") or "").endswith(".tar.gz.enc")]
-        if not enc_items:
-            raise RuntimeError(f"no .tar.gz.enc backups found in gs://{bucket}/{prefix}")
-        chosen_enc = str(enc_items[0]["name"])
-
-    meta_obj = chosen_enc[:-11] + ".meta.json" if chosen_enc.endswith(".tar.gz.enc") else None
-
+        object_name = next((o["name"] for o in listing["objects"] if o["name"].endswith(".tar.gz")), None)
+    if not object_name or not object_name.endswith(".tar.gz"):
+        raise RuntimeError("expected a .tar.gz backup")
     with tempfile.TemporaryDirectory(prefix="clawock-gcs-restore-") as tmpdir:
-        tmp = Path(tmpdir)
-        os.chmod(tmp, 0o700)
-        enc_local = tmp / "backup.tar.gz.enc"
-        tar_local = tmp / "backup.tar.gz"
+        def download(name, path):
+            url = (f"https://storage.googleapis.com/storage/v1/b/{urllib.parse.quote(bucket, safe='')}/o/"
+                   f"{urllib.parse.quote(name, safe='')}?alt=media")
+            return _REST.rest_download_file(url, path, token=token, quota_project=project, timeout=180)
 
-        dl_url = (
-            f"https://storage.googleapis.com/storage/v1/b/"
-            f"{urllib.parse.quote(bucket, safe='')}/o/"
-            f"{urllib.parse.quote(chosen_enc, safe='')}?alt=media"
-        )
-        downloaded_bytes = _REST.rest_download_file(dl_url, enc_local, token=token, quota_project=project, timeout=180)
-        os.chmod(enc_local, 0o600)
-
-        meta_data: dict | None = None
-        if meta_obj:
-            meta_url = (
-                f"https://storage.googleapis.com/storage/v1/b/"
-                f"{urllib.parse.quote(bucket, safe='')}/o/"
-                f"{urllib.parse.quote(meta_obj, safe='')}?alt=media"
-            )
-            meta_local = tmp / "backup.meta.json"
-            try:
-                _REST.rest_download_file(meta_url, meta_local, token=token, quota_project=project, timeout=60)
-                meta_data = json.loads(meta_local.read_text(encoding="utf-8"))
-            except RuntimeError as exc:
-                if "HTTP 404" not in str(exc):
-                    raise
-
-        dec_info = decrypt_archive(
-            enc_local,
-            tar_local,
-            key_path,
-            expected_ciphertext_sha256=(meta_data or {}).get("ciphertext_sha256"),
-            expected_ciphertext_hmac=(meta_data or {}).get("ciphertext_hmac_sha256"),
-            expected_plaintext_sha256=(meta_data or {}).get("plaintext_tar_gz_sha256"),
-        )
+        tar_local = Path(tmpdir) / "backup.tar.gz"
+        meta_local = Path(tmpdir) / "backup.meta.json"
+        download(object_name.removesuffix(".tar.gz") + ".meta.json", meta_local)
+        metadata = json.loads(meta_local.read_bytes())
+        size = download(object_name, tar_local)
+        if _sha256_file(tar_local) != metadata.get("sha256"):
+            raise RuntimeError("GCS SHA-256 mismatch")
         extract_info = extract_and_verify_archive(tar_local, dest_dir)
-        result = {
-            "status": "ok",
-            "bucket": bucket,
-            "object_name": chosen_enc,
-            "meta_verified": meta_data is not None,
-            "downloaded_bytes": downloaded_bytes,
-            "ciphertext_sha256": dec_info["ciphertext_sha256"],
-            "ciphertext_hmac_verified": dec_info["ciphertext_hmac_verified"],
-            "plaintext_tar_gz_sha256": dec_info["plaintext_tar_gz_sha256"],
-            "dest_dir": extract_info["dest_dir"],
-            "verified_files": extract_info["verified_files"],
-        }
+        result = {"status": "ok", "object_name": object_name, "meta_verified": True,
+                  "downloaded_bytes": size, "sha256": metadata["sha256"],
+                  "verified_files": extract_info["verified_files"], "dest_dir": extract_info["dest_dir"]}
         if compare_sources:
             result["source_comparison"] = compare_restored_with_sources(
                 dest_dir, extract_info["manifest_entries"], targets
@@ -1066,11 +891,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project", default=os.environ.get("CLAWOCK_BACKUP_PROJECT", DEFAULT_PROJECT))
     parser.add_argument("--bucket", default=os.environ.get("CLAWOCK_BACKUP_BUCKET", DEFAULT_BUCKET))
     parser.add_argument("--prefix", default=os.environ.get("CLAWOCK_BACKUP_PREFIX", DEFAULT_PREFIX))
-    parser.add_argument("--key-file", type=Path, default=Path(os.environ.get("CLAWOCK_BACKUP_KEY", str(DEFAULT_KEY_PATH))))
     sub = parser.add_subparsers(dest="cmd", required=True)
-
-    p_key = sub.add_parser("init-key", help="Generate a 0600 256-bit local encryption key (never prints key)")
-    p_key.add_argument("--force", action="store_true", help="Overwrite existing key file")
 
     p_eb = sub.add_parser("ensure-bucket", help="Create/verify private US Always Free GCS bucket (dry-run by default)")
     p_eb.add_argument("--region", default=DEFAULT_REGION)
@@ -1080,9 +901,9 @@ def main(argv: list[str] | None = None) -> int:
     p_vb = sub.add_parser("verify-bucket", help="Read-only verification of bucket region, privacy, lifecycle, and usage")
     p_vb.add_argument("--retention-days", type=int, default=DEFAULT_RETENTION_DAYS)
 
-    sub.add_parser("list", help="List encrypted backup objects in GCS and check 5 GiB Always Free headroom")
+    sub.add_parser("list", help="List backup objects in GCS and check 5 GiB Always Free headroom")
 
-    p_bk = sub.add_parser("backup", help="Archive + encrypt locally, then upload ciphertext (dry-run by default)")
+    p_bk = sub.add_parser("backup", help="Archive and upload to GCS and Drive (dry-run by default)")
     p_bk.add_argument("--target", action="append", help="Custom target as archive_rel=host_path (repeatable)")
     p_bk.add_argument("--retention-days", type=int, default=DEFAULT_RETENTION_DAYS)
     p_bk.add_argument("--lock-file", type=Path, default=DEFAULT_LOCK_FILE)
@@ -1090,18 +911,16 @@ def main(argv: list[str] | None = None) -> int:
     p_bk.add_argument("--ledger-out", type=Path, default=DEFAULT_LEDGER_FILE)
     p_bk.add_argument("--no-ledger", action="store_true")
     p_bk.add_argument("--notify-on-failure", action="store_true")
-    p_bk.add_argument("--execute", action="store_true", help="Upload ciphertext to GCS (default is local dry-run)")
+    p_bk.add_argument("--execute", action="store_true", help="Upload to both stores (default is local dry-run)")
 
-    p_rs = sub.add_parser("restore", help="Download from GCS, verify SHA-256/HMAC, decrypt, extract, and check manifest")
+    p_rs = sub.add_parser("restore", help="Download from GCS, verify SHA-256, extract, and check manifest")
     p_rs.add_argument("--object", dest="object_name", default=None, help="Specific GCS object (default: latest)")
     p_rs.add_argument("--dest", type=Path, required=True, help="Destination directory for restored files")
     p_rs.add_argument("--compare-source", action="store_true", help="Compare restored SHA-256 against current live files")
     p_rs.add_argument("--target", action="append", help="Custom targets for --compare-source")
 
     args = parser.parse_args(argv)
-    if args.cmd == "init-key":
-        payload = init_key_file(args.key_file, force=args.force)
-    elif args.cmd == "ensure-bucket":
+    if args.cmd == "ensure-bucket":
         payload = ensure_bucket(
             bucket=args.bucket,
             project=args.project,
@@ -1123,7 +942,6 @@ def main(argv: list[str] | None = None) -> int:
             bucket=args.bucket,
             project=args.project,
             prefix=args.prefix,
-            key_path=args.key_file,
             targets=_parse_targets(args.target),
             retention_days=args.retention_days,
             lock_file=None if args.no_lock else args.lock_file,
@@ -1137,18 +955,17 @@ def main(argv: list[str] | None = None) -> int:
             project=args.project,
             prefix=args.prefix,
             object_name=args.object_name,
-            key_path=args.key_file,
             dest_dir=args.dest,
             compare_sources=args.compare_source,
             targets=_parse_targets(args.target),
         )
     sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
-    return 0
+    return 2 if payload.get("status") == "error" else 0
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (RuntimeError, ValueError) as exc:
-        print(f"gcs_encrypted_backup: {exc}", file=sys.stderr)
+        print(f"offsite_backup: {exc}", file=sys.stderr)
         raise SystemExit(2) from None
