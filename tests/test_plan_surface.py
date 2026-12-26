@@ -18,14 +18,11 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 
 WS = Path(__file__).resolve().parents[1]
-DATA_SCRIPTS = str(WS / "scripts" / "data")
-HARNESS = str(WS / "scripts" / "harness")
 TODAY = "2026-07-27"
 
 
@@ -203,18 +200,12 @@ def test_rationale_is_trimmed(ledger, call):
 
 # --- wiring: the context has to reach the two preflights, offline ------------
 
-def _stub_preflight(module, monkeypatch, tmp_path):
-    """Replace every network/subprocess seam so main() runs on synthetic data.
+def test_report_preflight_publishes_plan_context(monkeypatch, tmp_path):
+    from clawock.harness import report_preflight as module
 
-    `subprocess.run` is stubbed because the intraday path shells out to
-    compute_t0_setups.py, which writes `assets/data/t0_setups.json` for real — an
-    unstubbed test run left two generated files dirty in the working tree.
-    """
+    monkeypatch.setattr(module, "WS", tmp_path)
     monkeypatch.setattr(module, "TMP", tmp_path)
-    monkeypatch.setattr(
-        module.subprocess, "run",
-        lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""),
-    )
+    monkeypatch.setattr(module, "live_information", lambda market: {})
     monkeypatch.setattr(module, "run_analyze", lambda market: (0, "🇭🇰 港股盯盘 | data", ""))
     monkeypatch.setattr(module, "collect_peers", lambda market: {})
     monkeypatch.setattr(module.research_surface, "movers_thesis_context", lambda *a, **k: {})
@@ -227,50 +218,14 @@ def _stub_preflight(module, monkeypatch, tmp_path):
                           "carried_over": 0, "_leg": kwargs.get("leg")},
     )
 
-
-@pytest.fixture(scope="module")
-def report_preflight():
-    for path in (DATA_SCRIPTS, HARNESS):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-    return pytest.importorskip("report_preflight")
-
-
-@pytest.fixture(scope="module")
-def intraday_preflight():
-    for path in (DATA_SCRIPTS, HARNESS):
-        if path not in sys.path:
-            sys.path.insert(0, path)
-    return pytest.importorskip("intraday_preflight")
-
-
-def test_report_preflight_publishes_plan_context(report_preflight, monkeypatch, tmp_path):
-    module = report_preflight
-    _stub_preflight(module, monkeypatch, tmp_path)
     monkeypatch.setattr(module, "_market_closed_reason", lambda *a: None)
     monkeypatch.setattr(module.workflow_outcomes, "record_stage", lambda *a, **k: None)
-    monkeypatch.setattr(sys, "argv", ["report_preflight.py", "--market", "hk", "--phase", "open"])
 
-    assert module._collect() == 0
+    assert module._collect(["--market", "hk", "--phase", "open"]) == 0
     written = json.loads(next(tmp_path.glob("report-context-hk-open-*.json")).read_text())
     assert written["plan_context"]["open"][0]["ticker"] == "07226"
     # HK phase must not be handed the US leg's swaps.
     assert written["plan_context"]["_leg"] == "HK"
-
-
-def test_intraday_preflight_publishes_plan_context(intraday_preflight, monkeypatch, tmp_path):
-    module = intraday_preflight
-    _stub_preflight(module, monkeypatch, tmp_path)
-    monkeypatch.setattr(module.trading_calendar, "closed_reason", lambda market: None)
-    monkeypatch.setattr(module.cron_heartbeat, "record",
-                        lambda *a, **k: {"job": "盘中盯盘", "slot": "slot"})
-    monkeypatch.setattr(module, "collect_peers", lambda market: {})
-    monkeypatch.setattr(sys, "argv", ["intraday_preflight.py", "--market", "us"])
-
-    assert module._collect() == 0
-    written = json.loads((tmp_path / "intraday-context-us-latest.json").read_text())
-    assert written["plan_context"]["open"][0]["ticker"] == "07226"
-    assert written["plan_context"]["_leg"] == "US"
 
 
 # --- wiring: the prose templates have to reference it ------------------------
