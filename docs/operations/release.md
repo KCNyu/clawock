@@ -345,3 +345,38 @@ safe.
 
 That last step is the acceptance criterion of #379, executed against the exact
 artifact about to ship rather than against the source tree.
+
+## ClawHub public skills
+
+After GitHub Release succeeds, a separate read-only job syncs the ten reviewed
+folders in `examples/openclaw-skills/` and the investment-decision skill in
+`examples/openclaw/`. Review version references inside the guides in the bump PR.
+The job compares the tag with the stable package version, sends its CHANGELOG
+section and preserves each existing display name and tags pointing at latest.
+It skips published versions and refuses downgrades. New slugs require separate
+registration and review. TestPyPI and npm-only runs skip this job.
+
+Set the Actions repository secret `CLAWHUB_TOKEN` for the existing publisher
+`kcnyu` in Settings → Secrets and variables → Actions. Use a dedicated
+publish token with the narrowest available scope. For rotation, replace the
+secret, verify a preview, then revoke the previous token. Never log it or pass
+it as a command argument. The pinned CLI 0.28.3 accepts MIT-0 terms on publish.
+Its config reader gets credentials in memory via `clawhub_config.mjs`.
+Recheck authentication and license handling before changing the pin.
+
+Preview with authentication and CLI `--dry-run` from master. Repair only on
+a released tag **containing this workflow** (v0.5.2 predates it). Both modes
+skip the common build and all PyPI, npm and GitHub Release jobs. Leave
+`npm_only` false. Omit `clawhub_slug` for all eleven skills.
+
+```bash
+gh workflow run release.yml --ref master -f clawhub=preview
+gh workflow run release.yml --ref "v$NEXT" -f clawhub=repair -f clawhub_slug=clawock
+clawhub inspect clawock --json | jq '{version: .latestVersion.version, verdict: .moderation.verdict}'
+```
+
+A missing secret fails the job. Skills run serially with one retry for failed
+lookups. Check the job summary for each result. A failed upload can still have
+reached the registry. Check publisher status and wait for pending scans before
+repairing a missing version. Submitted or pending means public visibility is
+still unconfirmed. Check the version and moderation verdict again after scans.
