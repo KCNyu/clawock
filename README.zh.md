@@ -349,7 +349,8 @@ clawock run publish --request .clawock/work/request.json --artifact decision.jso
 - [**每日简报**](https://kcnyu.github.io/clawock/briefs.html) —— 已发布的早读。
 - [**常见问题 (FAQ)**](https://kcnyu.github.io/clawock/faq.html) · [**Agent 文档 (`llms.txt`)**](https://kcnyu.github.io/clawock/llms.txt) —— 新手常见问题与面向 AI Agent 的纯文本参考（`llms-full.txt`）。
 - [**决策地图**](https://kcnyu.github.io/clawock/#reflect) —— 每条决策旁边并列当时的信号快照（[阅读说明](docs/decision-map.md)）。
-- [**各 harness 示例**](examples/README.md) —— 同一条决策，六种 harness，外加 npm 上的 dsh 插件。
+- [**各 harness 示例**](examples/README.md) —— 六种 harness 的完整上手说明、8 层 CLI 场景速查、策略插件、profiles、主机工作台模块与 npm 上的 dsh 插件。
+- [**ClawHub / OpenClaw 公开技能套件**](examples/openclaw-skills/README.md) —— 已脱敏、可独立安装的完整公共技能包（`clawock` 总包、港美股分析、组合风控/多角色复盘、财报、入场闸、晨间简报、策略实验室、多 Agent 工作台），已上架 [ClawHub](https://clawhub.ai)。
 - [**投研台怎么运转**](docs/how-the-desk-works.zh.md) —— 信息层、每种运行读什么、决策闸、打分规则与 12 条代码规矩。
 - [**盘中研究工作流**](docs/architecture/intraday-research-workflow.md) —— 盘中卡分开显示历史研究和供人工确认的条件下单建议，从不提交订单。
 - [**影响者雷达**](docs/how-the-desk-works.md#influencer-radar) —— 八个公开来源每个交易日扫两次并关联到持仓；落空也照实记空。
