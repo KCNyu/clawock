@@ -59,6 +59,8 @@
       "patterns": [
         "site/briefs.md",
         "site/faq.md",
+        "site/claude-code-stock-analysis.md",
+        "site/ai-decision-audit.md",
         "site/llms.txt",
         "llms-full.txt",
         "faq.html.md",
