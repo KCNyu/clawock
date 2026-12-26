@@ -1,6 +1,6 @@
 ---
 name: clawock-agent-workbench
-description: Complete guide to Clawock's multi-agent workbench (v0.5.2): portable CLI profiles and dashboard/doctor contracts, companion clawock-dsh npm plugin (Decision Mind + Workbench), and optional host-side repository modules for cross-agent shared Markdown memory (memory.py, memctl, publish.py, dreaming promotion), background multi-agent dispatch (dispatch.sh, mandate.json, quota-aware queue, person-stage questions/answers), autonomous patrol, and Pages/SEO automation.
+description: Complete guide to Clawock's multi-agent workbench (v0.5.2) covering portable CLI profiles and dashboard/doctor contracts, companion clawock-dsh npm plugin (Decision Mind + Workbench), and optional host-side repository modules for cross-agent shared Markdown memory (memory.py, memctl, publish.py, dreaming promotion), background multi-agent dispatch (dispatch.sh, mandate.json, quota-aware queue, person-stage questions/answers), autonomous patrol, and Pages/SEO automation.
 ---
 
 # Clawock Multi-Agent Workbench (`v0.5.2`)

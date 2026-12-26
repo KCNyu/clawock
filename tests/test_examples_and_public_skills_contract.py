@@ -19,6 +19,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from clawock.decision.mind_record import SOURCES
 from clawock.workflows.registry import load_workflow
@@ -52,11 +53,10 @@ PRIVATE_LEAK_PATTERNS = [
 def _extract_frontmatter(text: str) -> dict[str, str]:
     match = re.match(r"^---\n(.*?)\n---\n", text, re.S)
     assert match, "SKILL.md must begin with YAML frontmatter delimited by ---"
-    parsed: dict[str, str] = {}
-    for line in match.group(1).splitlines():
-        if ":" in line and not line.startswith((" ", "\t", "-")):
-            key, value = line.split(":", 1)
-            parsed[key.strip()] = value.strip()
+    parsed = yaml.safe_load(match.group(1))
+    assert isinstance(parsed, dict)
+    for key in ("name", "description"):
+        assert isinstance(parsed.get(key), str) and parsed[key].strip()
     return parsed
 
 
