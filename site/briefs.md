@@ -26,7 +26,7 @@ description: clawock 的全部历史每日深度简报与周复盘：每个工�
 
 ## Weekly Reviews
 
-<p class="section-meta">每周日 22:00 HKT · MiniMax-M3.1-Flash · 无回退模型</p>
+<p class="section-meta">每周日 22:00 HKT · MiniMax-M3.1-Flash · 生成失败时发布经校验的数据简报</p>
 
 <ul class="brief-list">
 {% assign weeklies = site.pages | where_exp: "p", "p.path contains 'memory/weekly/'" %}

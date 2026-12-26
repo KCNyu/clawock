@@ -639,6 +639,46 @@ def generate_review(system, user, *, clock=time.monotonic, evidence=None):
             raise
 
 
+def verified_digest(evidence):
+    """Build an independent, fact-bound review without reusing rejected prose."""
+    nav, decisions, risk, watch = WEEKLY_SECTION_HEADINGS
+    lines = [
+        nav,
+        '本期为数据简报。自动分析未通过校验或生成失败，以下只列可核实的记录。',
+        '从 [[/ctx/bundle_evidence/nav_change/start_date]] 到 [[/ctx/bundle_evidence/nav_change/end_date]]，'
+        '组合净值从 [[/ctx/bundle_evidence/nav_change/start_total_nav_usd]] 变为 '
+        '[[/ctx/bundle_evidence/nav_change/end_total_nav_usd]]，'
+        '变动 [[/ctx/bundle_evidence/nav_change/change_usd]]。净值包含期内出入金，不能直接当作投资收益。',
+    ]
+    for leg, label in [('us_usd', '美股'), ('hk_hkd', '港股')]:
+        if leg in evidence['bundle_evidence']['nav_change']['legs']:
+            lines.append(f'{label}账户含现金的净值变动为 [[/ctx/bundle_evidence/nav_change/legs/{leg}/change]]。')
+    lines.extend([
+        decisions,
+        '本期有 [[/ctx/bundle_evidence/plan_days]] 个计划日，按事件归并后有 '
+        '[[/ctx/bundle_evidence/decision_episodes]] 个决策事件。'
+        '执行状态取自复盘时的记录，不能据此推算成交价格或策略收益。[[/ctx/decision_episodes|ack]]',
+    ])
+    for i, row in enumerate(evidence['decision_episodes']):
+        status = (row.get('execution') or {}).get('status')
+        label = {'followed': '按计划执行', 'not_followed': '未按计划执行'}.get(status, '执行情况待核实')
+        base = f'/ctx/decision_episodes/{i}'
+        lines.append(f'- [[{base}/plan_date]] · [[{base}/ticker]] · [[{base}/decision_id]]：{label}。')
+    lines.extend([
+        risk,
+        '风险快照截至 [[/ctx/current_risk/as_of]]，组合近三十日年化波动率为 '
+        '[[/ctx/current_risk/combined/vol_30d_annualized]]，同期最大回撤为 '
+        '[[/ctx/current_risk/combined/max_dd_30d]]。单次快照无法说明风险在复盘周内如何变化。',
+        watch,
+        '下周先核对持仓与成交记录，再复查组合的杠杆和集中度。'
+        '风险快照中的平均杠杆为 [[/ctx/current_risk/leveraged_exposure/combined_avg]]，'
+        '有效风险来源数为 [[/ctx/current_risk/correlation/effective_bets]]。'
+        '若仓位已经变化，应重算风险，再判断原计划是否仍适用。本简报不新增交易指令。',
+    ])
+    return validate_sections(_render_review('\n\n'.join(lines), evidence), label='weekly review',
+                             required=WEEKLY_REQUIRED_SECTIONS, min_chars=0, trading_prose=True)
+
+
 def backfill_note(as_of, week_id, today=None):
     """The line a backfilled review opens with; empty for the scheduled run.
 
@@ -670,7 +710,12 @@ def main(argv=None):
     payload = build_prompt_payload(bundle)
     user = build_user_prompt(payload)
 
-    out = generate_review(system, user, evidence=payload)
+    try:
+        out = generate_review(system, user, evidence=payload)
+    except (LLMOutputError, RuntimeError) as exc:
+        print(f'::warning::Weekly synthesis failed ({type(exc).__name__}), validating data digest',
+              file=sys.stderr)
+        out = verified_digest(payload)
 
     path = workspace_root() / 'memory' / 'weekly' / f'{week_id}.md'
     os.makedirs(path.parent, exist_ok=True)

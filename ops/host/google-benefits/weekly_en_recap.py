@@ -199,6 +199,7 @@ def build_weekly_en_recap_prompt(week_id: str, source_markdown: str) -> str:
         "  ## 3. Risk Profile\n"
         "  ## 4. Next Week Watchlist\n"
         "Strict accuracy rules:\n"
+        "- Use only facts present in the source. For a backfill, separate the NAV window from the dated risk snapshot and preserve the capital-flow caveat. Do not infer trades, causes or returns.\n"
         "- Cite headline metrics (total & US/HK leg NAV change, top contributors/detractors, decision counts & unexecuted trades, portfolio risk & concentration, top watchlist triggers) rather than copying every sub-table row.\n"
         "- Copy every ticker symbol, ISO date (YYYY-MM-DD), share count, threshold, and number strictly verbatim from the source; never swap tickers or currencies.\n"
         "- Preserve negative/loss outcomes, unexecuted orders, and data caveats plainly; zero hype or investment advice.\n\n"
