@@ -825,3 +825,50 @@ def test_consolidate_rate_limit_pauses_and_retries_historical_rate_limit(tmp_pat
     assert rep2["paused"] is None
     assert rep2["kept"] >= 1
     assert rep2["skipped"] == 0
+
+
+def test_consolidate_skips_retire_unused_nominations_by_default(tmp_path):
+    store, state, ws, env = _make_structured_store(tmp_path)
+    _write_topic(
+        store, "feedback-unused-hyp",
+        desc="长期未召回的假设主题",
+        body="用于验证 consolidate 默认跳过 retire.py 的 unused 提名。",
+        status="hypothesis",
+        updated="2026-10-01",
+    )
+    _run(MEMORY_PY, "regenerate-index", env=env)
+    state.mkdir(parents=True, exist_ok=True)
+    env = {k: v for k, v in env.items() if k not in ("SHARED_MEMORY_USAGE_RULE", "SHARED_MEMORY_CONSOLIDATE_UNUSED")}
+    (state / "recall.jsonl").write_text(
+        json.dumps({"ts": "2026-10-01T00:00:00+08:00", "source": "python-search", "topics": ["other-topic"]}) + "\n"
+        + json.dumps({"ts": "2026-12-20T00:00:00+08:00", "source": "python-search", "topics": ["other-topic"]}) + "\n",
+        encoding="utf-8",
+    )
+    # Fixture would retire if called; default consolidate must NOT consume `unused`.
+    fixture = tmp_path / "retire-fixture.json"
+    fixture.write_text(json.dumps({
+        "action": "retire", "classification": "retire", "redirect_to": None,
+        "reason": "fixture retire", "evidence": "unused", "confidence": 0.95,
+    }), encoding="utf-8")
+
+    rep_default = json.loads(_run(
+        CONSOLIDATE_PY, "--store", str(store), "--state", str(state), "--workspace", str(ws),
+        "--refresh-candidates", "--llm-response", str(fixture), "--no-reindex",
+        "--now", "2026-12-26T04:00:00+08:00", "--json", env=env,
+    ).stdout)
+    # retire.py nominated it, but consolidate skipped it without calling LLM or archiving.
+    retire_json = json.loads((state / "retirement-candidates.json").read_text(encoding="utf-8"))
+    assert any(c["slug"] == "feedback-unused-hyp" and c["reason"] == "unused" for c in retire_json["candidates"])
+    assert rep_default["candidates_total"] == 0
+    assert rep_default["applied"] == 0
+    assert "status: historical" not in (store / "topics/feedback/feedback-unused-hyp.md").read_text(encoding="utf-8")
+
+    # Explicit opt-in (--include-unused) processes the nomination normally.
+    rep_optin = json.loads(_run(
+        CONSOLIDATE_PY, "--store", str(store), "--state", str(state), "--workspace", str(ws),
+        "--refresh-candidates", "--include-unused", "--llm-response", str(fixture), "--no-reindex",
+        "--now", "2026-12-26T04:05:00+08:00", "--json", env=env,
+    ).stdout)
+    assert rep_optin["candidates_total"] == 1
+    assert rep_optin["applied"] == 1
+    assert "status: historical" in (store / "topics/feedback/feedback-unused-hyp.md").read_text(encoding="utf-8")

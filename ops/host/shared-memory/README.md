@@ -328,11 +328,14 @@ unavailable. `scripts/recall.py stats --write` derives `recall-stats.json`
 
 `scripts/retire.py` runs nightly at 03:47 from a separate timer and writes
 `retirement-candidates.json` / `.md` in the state directory. It **nominates only** and
-never edits, archives or deletes a topic. Rules: `status: stale` older than 90 days, an
-optional zero-recall rule (30 days, ships **off** until the counter has at least 30 days
-of coverage), `superseded_by`, and exact duplicate bodies. A topic is never a candidate
-when it is `verified`, `publish: public`, `scope: persona|memory`, linked/cited by
-another topic or an index, or missing a write-time field.
+never edits, archives or deletes a topic. Rules: `status: stale` older than 90 days, the
+30-day zero-recall nomination rule (enabled by default once the counter covers at least 30
+days; disable with `SHARED_MEMORY_USAGE_RULE=0` or `--disable-usage-rule`), `superseded_by`,
+and exact duplicate bodies. A topic is never a candidate when it is `verified`,
+`publish: public`, `scope: persona|memory`, linked/cited by another topic or an index, or
+missing a write-time field. `scripts/consolidate.py` skips `reason: "unused"` nominations by
+default (`--include-unused` / `SHARED_MEMORY_CONSOLIDATE_UNUSED=1` opts in) so zero-recall
+unverified hypotheses stay review-only without unreviewed auto-archival or LLM quota spend.
 
 `memory.py forget <slug-or-topic-path> --confirm` removes a private topic, including
 superseded and historical topics, from a clean, initialized store. Missing or conflicting

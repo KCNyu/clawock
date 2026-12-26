@@ -1,4 +1,4 @@
-"""Nightly retirement candidates: report only, guarded, and the usage rule is off."""
+"""Nightly retirement candidates: report only, guarded, and usage rule on after 30d coverage."""
 import hashlib
 import json
 import os
@@ -61,11 +61,14 @@ def store(tmp_path):
         json.dumps({"ts": "2026-11-01T00:00:00+08:00", "source": "python-search", "topics": ["used-topic"]}),
     ]) + "\n")
     env = {**os.environ, "SHARED_MEMORY_DIR": str(root), "SHARED_MEMORY_STATE": str(state)}
+    env.pop("SHARED_MEMORY_USAGE_RULE", None)
     return root, state, env
 
 
-def run(store, *args):
+def run(store, *args, extra_env=None):
     root, state, env = store
+    if extra_env:
+        env = {**env, **extra_env}
     out = state / "retirement-candidates.json"
     proc = subprocess.run([sys.executable, str(RETIRE), "--store", str(root), "--output", str(out),
                            "--now", NOW, *args], env=env, capture_output=True, text=True, timeout=60)
@@ -85,7 +88,7 @@ def test_candidates_are_guarded_and_report_only(store):
     assert store_hash(store[0]) == before
     reasons = [item["reason"] for item in report["candidates"]]
     assert reasons.count("stale") == 1
-    assert "unused" not in reasons                 # rule ships off
+    assert "unused" in reasons                     # enabled by default once coverage >= 30d
     assert [item["reason"] for item in report["candidates"]].count("duplicate") == 1
     guarded = {item["slug"]: item["evidence"] for item in report["guarded"]}
     assert "status=verified" in guarded["verified-topic"]
@@ -93,17 +96,36 @@ def test_candidates_are_guarded_and_report_only(store):
     assert "scope=persona" in guarded["persona-topic"]
     assert "referenced-topic" in guarded and "[[referenced-topic]]" in guarded["referenced-topic"]
     assert report["rules"]["action"].startswith("nominate only")
-    assert report["rules"]["usage_rule_enabled"] is False
+    assert report["rules"]["usage_rule_enabled"] is True
 
 
-def test_usage_rule_requires_coverage_and_skips_seen_topics(store):
-    report = run(store, "--enable-usage-rule")
+def test_usage_rule_skips_seen_and_guarded_and_supports_opt_out(store):
+    report = run(store)
     assert report["rules"]["usage_rule_enabled"] is True
     assert report["rules"]["coverage_days"] >= 30
     unused = {item["slug"] for item in report["candidates"] if item["reason"] == "unused"}
     assert "unused-topic" in unused
     assert "used-topic" not in unused
     assert not unused & {"verified-topic", "public-topic", "persona-topic", "referenced-topic"}
+
+    off_cli = run(store, "--disable-usage-rule")
+    assert off_cli["rules"]["usage_rule_enabled"] is False
+    assert all(item["reason"] != "unused" for item in off_cli["candidates"])
+
+    off_env = run(store, extra_env={"SHARED_MEMORY_USAGE_RULE": "0"})
+    assert off_env["rules"]["usage_rule_enabled"] is False
+    assert all(item["reason"] != "unused" for item in off_env["candidates"])
+
+
+def test_usage_rule_waits_for_30_day_coverage(store):
+    _, state, _ = store
+    (state / "recall.jsonl").write_text(
+        json.dumps({"ts": "2026-11-01T00:00:00+08:00", "source": "python-search", "topics": ["used-topic"]}) + "\n"
+    )
+    report = run(store)
+    assert report["rules"]["usage_rule_enabled"] is True
+    assert report["rules"]["coverage_days"] < 30
+    assert all(item["reason"] != "unused" for item in report["candidates"])
 
 
 def test_report_is_private_and_has_a_markdown_view(store):
