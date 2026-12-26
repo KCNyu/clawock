@@ -13,7 +13,7 @@
 | 权益项 | 分类 | 核实证据（2026-12-26） | 接入状态 |
 | --- | --- | --- | --- |
 | **Antigravity CLI (`agy` Pro)** — Gemini 4 / Orchestrator / Claude 5.5 | 可程序化使用 | `agy models` 列出 20 个模型（11 个 `gemini-4-*` + 3 个 `gemini-pro-orchestrator*` + 6 个 `claude-*-5-5-*`）；实测 `gemini-4-neon-low`、`gemini-pro-orchestrator-neon`、`claude-sonnet-5-5-medium` 均返回 `status: SUCCESS` | **已接入**（`agy-stream.py`、`quota.mjs`、`dispatch.sh`、`run-agent.sh`、`task_queue_ops.py`、`/dispatch-list`） |
-| **Google AI Pro $10/月 Cloud Credits**（`Google Developer Program premium benefit - CREDIT_TYPE_MONTHLY`） | **已激活 · 可程序化使用** | 结算账户 `016A15-562508-EC0FC6`（HKD，OPEN）已绑定 `clawock` 与 `gen-lang-client-0373464573`；BigQuery 导出实证 `Vertex AI` 费用 100% 由 `CREDIT_TYPE_MONTHLY` 抵扣（近 120 天毛费用 HKD 0.0458、净 HKD 0.00）；月度赠金按月累积、每笔 12 个月滚动有效（剩余余额无 API，需在 Cloud Console 查看） | **已接入公开批处理与双层预算护栏**（`ops/host/google-benefits/vertex_public_batch.py`，默认 dry-run、单次美元上限、校验结算账户、仅公开文本） |
+| **Google AI Pro $10/月 Cloud Credits**（`Google Developer Program premium benefit - CREDIT_TYPE_MONTHLY`） | **已激活 · 可程序化使用** | 结算账户 `016A15-562508-EC0FC6`（HKD，OPEN）已绑定 `clawock` 与 `gen-lang-client-0373464573`；BigQuery 导出实证 `Vertex AI` 费用 100% 由 `CREDIT_TYPE_MONTHLY` 抵扣（前期毛费用 HKD 0.0458、净 HKD 0.00）；公开周复盘英文摘要试点实测 `gemini-3.5-flash`（`thinkingBudget=0`）单篇 ~$0.007–$0.009（月估 ~$0.03–$0.04，占赠金 < 0.5%）；月度赠金按月累积、每笔 12 个月滚动有效（剩余余额无 API，需在 Cloud Console 查看） | **已接入公开批处理与英文周复盘低承诺草稿试点**（`vertex_public_batch.py` + `weekly_en_recap.py`，默认 dry-run、仅读 `origin/data-plane` 公开周复盘、默认仅输出本地 `logs/weekly-en-drafts/` 草稿、不上站点/不默认开定时） |
 | **Gemini Developer API 免费层**（`gen-lang-client-0590440989`） | 可程序化使用 | `billingEnabled: false`，`generativelanguage.googleapis.com` 已开，已有 API Key；免 `gcloud` CLI 可经纯 Python REST 验单并读取 Key | **已接入**（`ops/host/google-benefits/gemini_free_batch.py`，仅用于非 patrol、非私有文本的批量分类/摘要） |
 | **BigQuery 账单导出 & Budgets 监控**（`clawock:billing_export`，`asia-east1`） | 可程序化使用 | 已存在标准表 `gcp_billing_export_v1_016A15_562508_EC0FC6` 与详细表；1 TiB/月免费扫描；已配全账户毛额 HKD 62 (~USD 8) 赠金预警 + 全账户净额 HKD 8 (~USD 1) 超支兜底 + 原 `clawock` HKD 8 告警 | **已接入（REST 优先，免装 700 MB SDK）**（`ops/host/google-benefits/gcp_cost_guard.py billing-summary / credits-summary / budgets`，默认 dry-run + 10 MiB 扫描上限） |
 | **GCS + Google Drive 异地备份** | 美区 Standard 免费额度内预计 $0，Drive 需单独授权 | 每日同一份可直接解压的私有归档，保留 30 天。Drive 占用个人存储额度。 |
@@ -37,8 +37,11 @@
 - **`gemini_free_batch.py`**（零费用免费层）：
   - 先核实目标项目 `billingEnabled == false`（支持 `--transport auto|rest|gcloud`），再从同一项目读取 API key；仅配置环境变量 `GEMINI_API_KEY` 无法运行真实请求。
 - **`vertex_public_batch.py`**（月度赠金公开内容批处理）：
-  - 默认 dry-run（只输出 token 与最坏美元/港元估算），必须显式加 `--execute` 才会调用 `gen-lang-client-0373464573` 的 Vertex AI（`global/gemini-3.5-flash-lite` 等）。
+  - 默认 dry-run（只输出 token 与最坏美元/港元估算），必须显式加 `--execute` 才会调用 `gen-lang-client-0373464573` 的 Vertex AI（`global/gemini-3.5-flash-lite`、`gemini-3.5-flash` 等）；支持 `--thinking-budget`（设为 `0` 可禁用 thinking tokens，避免思考模型在 `maxOutputTokens` 内静默截断正文），并透出 `finish_reason` 与分项 token 统计。
   - 执行前 fail-closed 核实项目绑定预期结算账户 `016A15-562508-EC0FC6`、拦截 `patrol` 调用、拦截私有路径与密钥样式文本、强制 `--max-usd`（默认 `$0.50`、硬顶 `$2.00`）与 `--max-output-tokens`，可选 `--ledger-out` 记录 JSONL 记账回执。
+- **`weekly_en_recap.py`**（公开周复盘英文摘要低承诺试点）：
+  - 严格只从 `origin/data-plane:memory/weekly/YYYY-WNN.md`（或经校验的非符号链接公开文件）读取已公开周复盘，绝不碰私有 `runtime/memory/`、账本或凭据。
+  - 沿用默认 dry-run、结算账户校验、`--max-usd`（默认 `$0.10`、硬顶 `$2.00`）与 `gemini-3.5-flash` + `--thinking-budget 0`；内置 `source_sha256` 幂等跳过与质量闸（校验 `finishReason=STOP`、4 节结构、零中文/LaTeX/寒暄泄漏与标的代码覆盖），原子落盘 Jekyll 兼容草稿至 `logs/weekly-en-drafts/<week>.en.md` 并写 `spend-ledger.jsonl`，不影响现有中文站，默认不启用定时任务（按需手动运行，运维用法见 `ops/host/google-benefits/README.md`）。
 
 ## 预算告警与防打穿配置（`016A15-562508-EC0FC6`）
 

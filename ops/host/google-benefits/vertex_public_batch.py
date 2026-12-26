@@ -164,33 +164,48 @@ def vertex_generate_text(
     model: str = DEFAULT_MODEL,
     max_output_tokens: int = 1024,
     temperature: float = 0.2,
+    thinking_budget: int | None = None,
     token: str | None = None,
     timeout: int = 45,
 ) -> dict:
     clean_prompt = sanitize_public_text(prompt)
     if max_output_tokens < 1 or max_output_tokens > MAX_OUTPUT_TOKENS_HARD_CAP:
         raise ValueError(f"max_output_tokens must be between 1 and {MAX_OUTPUT_TOKENS_HARD_CAP}")
+    if thinking_budget is not None and thinking_budget < 0:
+        raise ValueError("thinking_budget must be >= 0")
     tok = token or _REST.refresh_access_token()
     host = "aiplatform.googleapis.com" if location == "global" else f"{location}-aiplatform.googleapis.com"
     url = f"https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}:generateContent"
+    gen_config: dict = {
+        "maxOutputTokens": max_output_tokens,
+        "temperature": temperature,
+    }
+    if thinking_budget is not None:
+        gen_config["thinkingConfig"] = {"thinkingBudget": thinking_budget}
     payload = {
         "contents": [{"role": "user", "parts": [{"text": clean_prompt}]}],
-        "generationConfig": {
-            "maxOutputTokens": max_output_tokens,
-            "temperature": temperature,
-        },
+        "generationConfig": gen_config,
     }
     data = _REST.rest_json("POST", url, token=tok, quota_project=project, payload=payload, timeout=timeout)
     candidates = data.get("candidates") or []
-    parts = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
-    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+    first = candidates[0] if candidates else {}
+    parts = (first.get("content") or {}).get("parts") or []
+    text = "".join(
+        p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")
+    ).strip()
+    finish_reason = first.get("finishReason")
     usage = data.get("usageMetadata") or {}
     in_tok = int(usage.get("promptTokenCount") or 0)
-    out_tok = int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0)
+    cand_tok = int(usage.get("candidatesTokenCount") or 0)
+    thought_tok = int(usage.get("thoughtsTokenCount") or 0)
+    out_tok = cand_tok + thought_tok
     actual_usd = estimate_cost_usd(in_tok, out_tok, model)
     return {
         "model": data.get("modelVersion") or model,
         "text": text,
+        "finish_reason": finish_reason,
+        "candidates_tokens": cand_tok,
+        "thoughts_tokens": thought_tok,
         "usage": usage,
         "est_usd": round(actual_usd, 6),
         "est_hkd": round(actual_usd * HKD_PER_USD_APPROX, 5),
@@ -271,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--task-kind", default="public-content", help="Caller label; 'patrol' is refused")
     parser.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help=f"Hard worst-case USD cap (<= {MAX_USD_HARD_CEILING})")
     parser.add_argument("--max-output-tokens", type=int, default=1024, help=f"Per-item output token cap (<= {MAX_OUTPUT_TOKENS_HARD_CAP})")
+    parser.add_argument("--thinking-budget", type=int, default=None, help="Optional Gemini thinkingConfig.thinkingBudget (>= 0; 0 disables thinking tokens)")
     parser.add_argument("--ledger-out", type=Path, default=None, help="Optional JSONL spend receipt path")
     parser.add_argument("--execute", action="store_true", help="Actually invoke Vertex AI (default is dry-run)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -300,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"--max-usd must be in (0, {MAX_USD_HARD_CEILING}]")
     if args.max_output_tokens < 1 or args.max_output_tokens > MAX_OUTPUT_TOKENS_HARD_CAP:
         parser.error(f"--max-output-tokens must be between 1 and {MAX_OUTPUT_TOKENS_HARD_CAP}")
+    if args.thinking_budget is not None and args.thinking_budget < 0:
+        parser.error("--thinking-budget must be >= 0")
 
     if args.cmd == "probe":
         prompts = [("probe", "Reply with only: OK")]
@@ -366,6 +384,7 @@ def main(argv: list[str] | None = None) -> int:
             location=args.location,
             model=args.model,
             max_output_tokens=max_out,
+            thinking_budget=args.thinking_budget,
             token=token,
         )
         usage = res["usage"]
