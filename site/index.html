@@ -218,15 +218,16 @@ layout: null
       <div class="card hero-deck">
         <div class="hero-deck-lead">
           <div class="hero-deck-copy">
-          <div class="overview-card-kicker">总盈亏 · USD</div>
-          <div class="hero-deck-pnl" id="hero-pnl">—</div>
-          <!-- 拆解行与出处行在宽屏共用一行：主数左对齐后，卡片右侧本来是一大片
-               空白，读起来像「没填满的表格格子」而不是留白。出处行靠右锚住右缘，
-               顺带省掉一行高度。窄屏 flex-wrap 自然回到上下两行。 -->
-          <div class="hero-deck-line">
-            <div class="hero-deck-sub" id="hero-sub">—</div>
-            <div class="hero-deck-fx" id="fx-rate-usd">—</div>
-          </div>
+            <div class="hero-deck-strip">
+              <div class="hero-deck-primary">
+                <div class="overview-card-kicker">总盈亏 · USD</div>
+                <div class="hero-deck-pnl" id="hero-pnl">—</div>
+              </div>
+              <div class="hero-deck-sub" id="hero-sub">—</div>
+            </div>
+            <div class="hero-deck-line">
+              <div class="hero-deck-fx" id="fx-rate-usd">—</div>
+            </div>
             <span class="overview-fx-mirror" id="fx-rate-hkd" aria-hidden="true"></span>
           </div>
           <!-- 主数的历史，不是第二张图：同一个「总盈亏」口径画成纯形状（无坐标轴、
@@ -838,6 +839,7 @@ layout: null
     <div class="section-group lead reading-group">
       <div class="reading-section" id="watch-levels-card" style="display:none">
         <h3>今日计划 <span class="muted u-text-transform-none u-letter-spacing-0 u-weight-500 u-type-xs" id="watch-levels-date"></span></h3>
+        <div class="plan-ctx-bar" id="plan-context-bar" hidden></div>
         <div class="watch-levels" id="watch-levels-list"></div>
       </div>
       <div class="reading-section" id="add-side-card" style="display:none">

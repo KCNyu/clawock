@@ -7087,6 +7087,30 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
           date: `2026-11-${String(20 + i).padStart(2, "0")}`,
           ticker: "NVDA", action: "hold", outcome: "pending", confidence: 0.7,
         }));
+        json.recent_plans = [{
+          date: "2026-11-30",
+          file: "2026-11-30-plan.json",
+          plan: {
+            date: "2026-11-30",
+            decisions_count: 13,
+            watch_levels: {
+              "00100_oversold_reclaim_trigger_hkd": 110.1,
+              "00100_preposition_entry_hkd": 110.1,
+              "00100_20d_low_hkd": 86.8,
+              "00100_preposition_invalidation_hkd": 58.7053,
+              "03033_20d_low_hkd": 3.3,
+              "03032_20d_low_hkd": 3.366,
+              "spcX_20d_low_usd": 112.93,
+              "spcX_20d_high_usd": 147.6,
+            },
+          },
+        }];
+        json.bear_cases = [{
+          ticker: "00100",
+          thesis: "占港股腿重仓，需观察均线收复",
+          falsifier: "收复 200 日线",
+          watch: "110.10 港元",
+        }];
         return json;
       }
       if (name === "influencer_feed.json") {
@@ -7119,6 +7143,28 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
+
+  // D-15: Overview hero-deck integrates total P&L + 已实现/浮动 into a single 3-cell strip
+  // compressing hero-deck-lead vertically without losing display font size or clipping.
+  const heroD15 = await page.evaluate(() => {
+    const lead = document.querySelector(".hero-deck-lead");
+    const strip = document.querySelector(".hero-deck-strip");
+    const pnl = document.getElementById("hero-pnl");
+    const sub = document.getElementById("hero-sub");
+    const pills = [...sub.querySelectorAll(".hds-seg.hds-pill")];
+    return {
+      leadH: Math.round(lead.getBoundingClientRect().height),
+      pnlFont: parseFloat(getComputedStyle(pnl).fontSize),
+      pillCount: pills.length,
+      sameBand: pills.length === 2 && Math.abs(pills[0].getBoundingClientRect().bottom - pnl.getBoundingClientRect().bottom) <= 10,
+      stripClipped: strip.scrollWidth > strip.clientWidth + 1,
+    };
+  });
+  assert(heroD15.leadH <= 200, `D-15: hero-deck-lead should be compressed <=200px on desktop, got ${heroD15.leadH}px`);
+  assert(heroD15.pnlFont >= 38, `D-15: hero-pnl display font must stay >=38px, got ${heroD15.pnlFont}px`);
+  assert.equal(heroD15.pillCount, 2, "D-15: 已实现/浮动 must remain 2 segments in the 3-cell strip");
+  assert.equal(heroD15.sameBand, true, "D-15: 已实现/浮动 pills must sit inline with #hero-pnl on desktop");
+  assert.equal(heroD15.stripClipped, false, "D-15: .hero-deck-strip must not overflow");
 
   // Holdings: D-1 (#anom-count removed) + N2 (adaptive log-scaled bars + anomaly dot matrix)
   // + N5 (#cw-spark-tip reachable by hovering visible #book-heat svg.is-scrub-spark).
@@ -7217,14 +7263,30 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   await page.waitForTimeout(150);
   assert.equal(await page.locator("#watch-levels-list .wl-more-btn").getAttribute("aria-expanded"), "true",
     "P2-01: .wl-more-btn expanded state must persist across re-render");
-  const tlMeta = await page.evaluate(() => ({
-    hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
-    text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
-    panelEmptyCount: document.querySelectorAll("#panel-plan .plan-panel-empty").length,
-    groupEmptyCount: document.querySelectorAll("#panel-plan .plan-group-empty").length,
-  }));
+  const tlMeta = await page.evaluate(() => {
+    const planText = document.getElementById("panel-plan")?.innerText || "";
+    const ctxBar = document.getElementById("plan-context-bar");
+    const wlText = document.getElementById("watch-levels-list")?.innerText || "";
+    const bearText = document.getElementById("bear-cases-body")?.innerText || "";
+    return {
+      hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
+      text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
+      panelEmptyCount: document.querySelectorAll("#panel-plan .plan-panel-empty").length,
+      groupEmptyCount: document.querySelectorAll("#panel-plan .plan-group-empty").length,
+      ctxVisible: !!(ctxBar && !ctxBar.hidden && ctxBar.offsetHeight > 0),
+      ctxText: ctxBar?.innerText?.trim() || "",
+      wlHas00100: /00100/.test(wlText),
+      bearHasRef: /引用计划上下文/.test(bearText),
+      low20Count: (planText.match(/20日\s*低点/g) || []).length,
+    };
+  });
   assert.equal(tlMeta.panelEmptyCount, 0, "N1: unreachable .plan-panel-empty dead node must be removed");
   assert.equal(tlMeta.groupEmptyCount, 1, "N1: only #plan-opposition-card carries a reachable .plan-group-empty");
+  assert.equal(tlMeta.ctxVisible, true, "D-10: #plan-context-bar must render for active focus ticker");
+  assert.match(tlMeta.ctxText, /00100[\s\S]*现\s*HK\$/, "D-10: #plan-context-bar must anchor focus ticker & price");
+  assert.equal(tlMeta.wlHas00100, false, "D-10: focus ticker 00100 must not repeat in #watch-levels-list");
+  assert.equal(tlMeta.bearHasRef, true, "D-10: #bear-cases-body must reference #plan-context-bar instead of repeating ticker");
+  assert(tlMeta.low20Count <= 1, `D-10: repeated '20日 低点' labels must be consolidated, got ${tlMeta.low20Count}`);
   assert.equal(tlMeta.hasSpark, true, "N3: >=3 distinct dates must render real-span micro-histogram");
   assert.match(tlMeta.text, /8 条 · 最新 11-27/, "N3: #plan-timeline-meta must retain latest MM-DD date");
 

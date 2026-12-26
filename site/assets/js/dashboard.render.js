@@ -143,7 +143,7 @@
           fired = down ? cur <= val : cur >= val;
         }
       }
-      return { who, label, val, cur, ccy: r.ccy, numeric, dist, ad, fired, side, isPct: !!r.isPct,
+      return { key, who, label, val, cur, ccy: r.ccy, numeric, dist, ad, fired, side, isPct: !!r.isPct,
                cond: numeric ? null : String(val) };
     });
     // fired risk guard → other fired level → nearest resolvable numeric →
@@ -155,7 +155,9 @@
       if (ra !== rb) return ra - rb;
       return ra <= 0 ? a.ad - b.ad : 0;
     });
-    return { date: latest.date || null, rows };
+    const planId = latest.file ? String(latest.file).replace(/\.json$/i, "") : (latest.date || null);
+    const decisionsCount = safe(latest, "plan", "decisions_count") ?? null;
+    return { date: latest.date || null, planId, decisionsCount, rows };
   }
 
   // ── Add side ────────────────────────────────────────────────────────────
@@ -381,12 +383,15 @@
   }
 
   const wlExpandedGroups = new Set();
+  const planContextTickers = new Set();
 
   function renderWatchLevels() {
     const card = document.getElementById("watch-levels-card");
     const list = document.getElementById("watch-levels-list");
+    const ctxBar = document.getElementById("plan-context-bar");
     if (!card || !list) return;
-    const { date, rows } = computeWatchRows();
+    planContextTickers.clear();
+    const { date, planId, decisionsCount, rows } = computeWatchRows();
     const daily = (safe(DATA, "daily_actions") || []).filter(view => view.lines.length);
     const groups = daily.map((view, gIdx) => {
       const gKey = `${view.market || ""}:${view.session || gIdx}`;
@@ -419,32 +424,154 @@
         btn.textContent = open ? `收起其余 ${count} 条` : `显示其余 ${count} 条`;
       });
     }
-    if (!daily.length && !rows.length) { card.style.display = "none"; return; }
+    if (!daily.length && !rows.length) {
+      if (ctxBar) { ctxBar.hidden = true; ctxBar.innerHTML = ""; }
+      card.style.display = "none";
+      return;
+    }
     card.style.display = "";
     const dateEl = document.getElementById("watch-levels-date");
     if (dateEl) dateEl.textContent = date ? `${date} 计划` : "待更新";
 
-    list.innerHTML = groups + rows.map(row => {
-      if (!row.numeric) {
-        return `<div class="wl-row wl-cond"><span class="wl-who">${escapeHtml(row.who)}</span>` +
-          `<span class="wl-cond-txt">${escapeHtml(row.cond)}</span></div>`;
+    const fmtVal = (r, v) => r.isPct ? fmtPct(v, 1) : fmtMoney(v, r.ccy);
+    const fmtDist = r => {
+      if (r.cur == null) return { cls: "far", txt: "待更新" };
+      const warn = r.fired || r.ad < 2;
+      const cls = warn ? "near" : r.ad < 5 ? "mid" : "far";
+      const distTxt = r.isPct ? `${r.dist >= 0 ? "+" : ""}${fixed(r.dist, 1)} 个百分点` : fmtPct(r.dist, 1);
+      return { cls, txt: `${distTxt}${r.fired ? " 已触发" : warn ? " 临近" : ""}` };
+    };
+    const is20dLow = r => /(^|_)20d_low\b/i.test(r.key || "") || r.label === "20日 低点";
+    const is20dHigh = r => /(^|_)20d_high\b/i.test(r.key || "") || r.label === "20日 高点";
+    const isInvalid = r => /invalid/i.test(r.key || "");
+    const shortLbl = r => {
+      if (is20dLow(r)) return "20日低";
+      if (is20dHigh(r)) return "20日高";
+      if (isInvalid(r)) return "失效";
+      if (r.label === "day 低点") return "日低";
+      if (r.label === "float loss") return "浮亏";
+      if (r.label === "preposition entry") return "入场";
+      return r.label;
+    };
+
+    const numRows = rows.filter(r => r.numeric);
+    const condRows = rows.filter(r => !r.numeric);
+    const byWho = new Map();
+    numRows.forEach(r => {
+      const k = String(r.who || "").trim();
+      if (!byWho.has(k)) byWho.set(k, []);
+      const bucket = byWho.get(k);
+      // Deduplicate identical (who, val, ccy) entries (e.g. trigger + preposition entry at the same price).
+      if (!bucket.some(x => x.val === r.val && x.ccy === r.ccy && x.isPct === r.isPct)) {
+        bucket.push(r);
       }
-      // % thresholds render as percentages + 百分点距离; price levels as money + relative %.
-      const fmtVal = (v) => row.isPct ? fmtPct(v, 1) : fmtMoney(v, row.ccy);
-      let curHtml = `<span class="wl-cur"></span>`;
-      let distHtml = `<span class="wl-dist far">待更新</span>`;
-      if (row.cur != null) {
-        // Fired guards are near however far past they are (#2195).
-        const warn = row.fired || row.ad < 2;
-        const cls = warn ? "near" : row.ad < 5 ? "mid" : "far";
-        curHtml = `<span class="wl-cur">现 ${fmtVal(row.cur)}</span>`;
-        const distTxt = row.isPct ? `${row.dist >= 0 ? "+" : ""}${fixed(row.dist, 1)} 个百分点` : fmtPct(row.dist, 1);
-        distHtml = `<span class="wl-dist ${cls}">${distTxt}${row.fired ? " 已触发" : warn ? " 临近" : ""}</span>`;
+    });
+
+    const bearSet = new Set((safe(DATA, "bear_cases") || []).map(c => String(c.ticker || "").toUpperCase()));
+    const isMacroWho = w => /^(账面|恒科|恒指|SPX|NDX)/.test(w);
+    const focusEntries = [];
+    for (const [who, items] of byWho.entries()) {
+      const upper = who.toUpperCase();
+      if (isMacroWho(who)) continue;
+      if (bearSet.has(upper) || items.length >= 3) {
+        focusEntries.push({ who, upper, items });
       }
-      return `<div class="wl-row"><span class="wl-who">${escapeHtml(row.who)}</span>` +
-        `<span class="wl-label">${escapeHtml(row.label)}</span>` +
-        `<span class="wl-target">${fmtVal(row.val)}</span>${curHtml}${distHtml}</div>`;
-    }).join("");
+    }
+    const hoisted = focusEntries.slice(0, 2);
+    hoisted.forEach(e => planContextTickers.add(e.upper));
+
+    const buildLevelSpecs = items => {
+      const low20 = items.find(is20dLow);
+      const high20 = items.find(is20dHigh);
+      const parts = [];
+      const used = new Set();
+      items.forEach(r => {
+        if (used.has(r)) return;
+        if (low20 && high20 && (r === low20 || r === high20)) {
+          parts.push(`20日 ${fmtVal(low20, low20.val)}–${fmtVal(high20, high20.val)}`);
+          used.add(low20);
+          used.add(high20);
+        } else {
+          parts.push(`${shortLbl(r)} ${fmtVal(r, r.val)}`);
+          used.add(r);
+        }
+      });
+      return parts;
+    };
+
+    if (ctxBar) {
+      if (hoisted.length) {
+        const metaParts = [];
+        if (planId) metaParts.push(planId);
+        if (decisionsCount != null) metaParts.push(`${decisionsCount} 条决策`);
+        const ctxRows = hoisted.map(({ who, items }) => {
+          const lead = items[0];
+          const d = fmtDist(lead);
+          const curTxt = lead.cur != null ? `<span class="plan-ctx-kv">现 <b>${escapeHtml(fmtVal(lead, lead.cur))}</b></span>` : "";
+          const specs = buildLevelSpecs(items).map(s => `<span class="plan-ctx-kv">${escapeHtml(s)}</span>`).join("");
+          return `<div class="plan-ctx-row">`
+            + `<span class="plan-ctx-tk">${escapeHtml(who)}</span>`
+            + curTxt + specs
+            + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span>`
+            + `</div>`;
+        }).join("");
+        ctxBar.innerHTML = `<div class="plan-ctx-head"><span>计划上下文</span>`
+          + (metaParts.length ? `<span class="muted">${escapeHtml(metaParts.join(" · "))}</span>` : "")
+          + `</div>${ctxRows}`;
+        ctxBar.hidden = false;
+      } else {
+        ctxBar.hidden = true;
+        ctxBar.innerHTML = "";
+      }
+    }
+
+    const mainRows = [];
+    const low20Refs = [];
+    for (const [who, items] of byWho.entries()) {
+      if (planContextTickers.has(who.toUpperCase())) continue;
+      if (items.length === 1 && is20dLow(items[0])) {
+        low20Refs.push(items[0]);
+      } else if (items.length === 1) {
+        const r = items[0];
+        const d = fmtDist(r);
+        const curHtml = r.cur != null ? `<span class="wl-cur">现 ${escapeHtml(fmtVal(r, r.cur))}</span>` : `<span class="wl-cur"></span>`;
+        mainRows.push(`<div class="wl-row"><span class="wl-who">${escapeHtml(who)}</span>`
+          + `<span class="wl-label">${escapeHtml(shortLbl(r))}</span>`
+          + `<span class="wl-target">${escapeHtml(fmtVal(r, r.val))}</span>${curHtml}`
+          + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span></div>`);
+      } else {
+        const lead = items[0];
+        const d = fmtDist(lead);
+        const specs = buildLevelSpecs(items).join(" · ");
+        const curHtml = lead.cur != null ? `<span class="wl-cur">现 ${escapeHtml(fmtVal(lead, lead.cur))}</span>` : `<span class="wl-cur"></span>`;
+        mainRows.push(`<div class="wl-row wl-merged"><span class="wl-who">${escapeHtml(who)}</span>`
+          + `<span class="wl-target-mix">${escapeHtml(specs)}</span>${curHtml}`
+          + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span></div>`);
+      }
+    }
+
+    const low20Html = low20Refs.length
+      ? `<div class="sub-block-head wl-sub-head">20日低点参考</div>` + low20Refs.map(r => {
+        const d = fmtDist(r);
+        const curHtml = r.cur != null ? `<span class="wl-cur">现 ${escapeHtml(fmtVal(r, r.cur))}</span>` : `<span class="wl-cur"></span>`;
+        return `<div class="wl-row wl-ref-row"><span class="wl-who">${escapeHtml(r.who)}</span>`
+          + `<span class="wl-target">${escapeHtml(fmtVal(r, r.val))}</span>${curHtml}`
+          + `<span class="wl-dist ${d.cls}">${escapeHtml(d.txt)}</span></div>`;
+      }).join("")
+      : "";
+
+    const condByWho = new Map();
+    condRows.forEach(r => {
+      const k = String(r.who || "").trim();
+      if (!condByWho.has(k)) condByWho.set(k, []);
+      if (!condByWho.get(k).includes(r.cond)) condByWho.get(k).push(r.cond);
+    });
+    const condHtml = Array.from(condByWho.entries()).map(([who, vals]) =>
+      `<div class="wl-row wl-cond"><span class="wl-who">${escapeHtml(who)}</span>`
+      + `<span class="wl-cond-txt">${escapeHtml(vals.join(" · "))}</span></div>`
+    ).join("");
+
+    list.innerHTML = groups + mainRows.join("") + low20Html + condHtml;
   }
 
   // 诚实自评卡 — 把这轮做的诚实层(风险调整判决 / catalyst 纪律 / 辩论决断 / 因子 CI)聚一处
@@ -3312,14 +3439,21 @@
     if (!cases.length) { card.style.display = "none"; return; }
     card.style.display = "";
     const seg = document.getElementById("bear-view-seg");
-    body.innerHTML = cases.map(c => `
+    body.innerHTML = cases.map(c => {
+      const tk = String(c.ticker || "").trim();
+      const inCtx = tk && planContextTickers.has(tk.toUpperCase());
+      const tkHtml = inCtx
+        ? `<span class="plan-ctx-ref" data-ref-ticker="${escapeHtml(tk)}" title="${escapeHtml(tk)}" aria-label="引用计划上下文：${escapeHtml(tk)}">↑ 引用计划上下文</span>`
+        : escLLM(c.ticker);
+      return `
       <div class="bear-case">
-        <div class="bear-tk">${escLLM(c.ticker)}</div>
+        <div class="bear-tk">${tkHtml}</div>
         <div class="bear-thesis">${escLLM(c.thesis)}</div>
         <div class="bear-meta bear-meta-fal"><span class="bear-lbl bl-fal">证伪</span>${escLLM(c.falsifier)}</div>
         <div class="bear-meta bear-meta-watch"><span class="bear-lbl bl-watch">关注</span>${escLLM(c.watch)}</div>
       </div>
-    `).join("");
+    `;
+    }).join("");
     const applyMode = mode => {
       body.dataset.bearMode = mode;
       body.querySelectorAll(".bear-thesis").forEach(el => {
@@ -3824,12 +3958,13 @@
         : followed === "false"
         ? `<div class="pt-followed-false">未执行</div>`
         : `<div class="pt-followed-false">待跟踪</div>`;
+      const inCtx = a.ticker && planContextTickers.has(String(a.ticker).toUpperCase());
       return `
         <div class="pt-row outcome-${oc}">
           <div class="pt-head">
             <div class="pt-date">${escapeHtml(a.date || "")}</div>
             <div class="pt-ticker">${escapeHtml(a.ticker || DASH)}</div>
-            <div class="pt-region">${region}</div>
+            <div class="pt-region">${region}${inCtx ? ' <span class="plan-ctx-ref">同上下文</span>' : ""}</div>
           </div>
           <div class="pt-body">
             <div class="pt-action">${escapeHtml(actionLabel(a.action))}${bucketWinBadge(a.action)}${driverChip(a.driven_by)}</div>
