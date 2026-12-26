@@ -351,6 +351,9 @@ def opportunity_section(context):
     lines.append("")
     lines.append(_track_record_line(context, ("add_only_on_trigger",)))
 
+    if read.get("cash_observation"):
+        lines += ["", "**左侧月度试算（仅观察，不授权交易，以正式计划为准）**", ""]
+        lines.extend(f"- {text(item)}" for item in read["cash_observation"])
     act = context.get("add_alpha_activation") or {}
     families = act.get("families") or {}
     if families:
