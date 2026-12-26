@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T10:13:22Z",
+  "generated_at": "2026-12-26T10:34:05Z",
   "repo": "KCNyu/clawock",
   "note": "drift_minutes = run.created_at - the reconstructed cron instant. GitHub does not report the scheduled instant, so a run delayed past its own next occurrence is attributed to that later one: every figure here is a lower bound. A run is matched against the crons its workflow file carried when the run was created, and runs delivered in one wave take one occurrence each, in order.",
   "workflows": [
@@ -1059,11 +1059,18 @@
         "38 3 * * 6"
       ],
       "samples": 20,
-      "drift_min": 262.6,
+      "drift_min": 284.4,
       "drift_median": 471.4,
       "drift_max": 1207.8,
       "unmeasured_crons": [],
       "runs": [
+        {
+          "run_id": 51935235933,
+          "cron": "38 3 * * 6",
+          "scheduled_at": "2026-12-26T03:38:00Z",
+          "started_at": "2026-12-26T10:33:01Z",
+          "drift_minutes": 415.0
+        },
         {
           "run_id": 51037259574,
           "cron": "38 3 * * 2",
@@ -1196,13 +1203,6 @@
           "scheduled_at": "2026-10-20T03:38:00Z",
           "started_at": "2026-10-20T08:51:13Z",
           "drift_minutes": 313.2
-        },
-        {
-          "run_id": 39015749964,
-          "cron": "38 3 * * 6",
-          "scheduled_at": "2026-10-17T03:38:00Z",
-          "started_at": "2026-10-17T08:00:39Z",
-          "drift_minutes": 262.6
         }
       ]
     },
