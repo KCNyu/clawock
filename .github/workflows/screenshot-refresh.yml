@@ -90,6 +90,10 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && steps.gif_guard.outputs.should_refresh == 'true'
         run: clawock validate-sidecar gif
 
+      - name: Check GIF motion before publication
+        if: github.event_name == 'workflow_dispatch' && steps.gif_guard.outputs.should_refresh == 'true'
+        run: python3 -m ops.ci.gif_smoothness
+
       - name: Validate screenshots
         run: clawock validate-sidecar screenshots
 

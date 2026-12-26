@@ -249,6 +249,9 @@ def collect_backup_files(
     excluded: list[str] = []
     missing: list[str] = []
 
+    def fail_walk(error: OSError) -> None:
+        raise RuntimeError("backup directory traversal failed") from error
+
     for arc_prefix, raw_src in targets:
         _check_source_allowed(raw_src)
         clean_prefix = arc_prefix.strip("/")
@@ -267,7 +270,7 @@ def collect_backup_files(
             continue
 
         if resolved_root.is_dir():
-            for dirpath, dirnames, filenames in os.walk(resolved_root, followlinks=False):
+            for dirpath, dirnames, filenames in os.walk(resolved_root, followlinks=False, onerror=fail_walk):
                 dirnames.sort()
                 filenames.sort()
                 # Skip forbidden/credential subdirectories if ever introduced.
@@ -293,14 +296,16 @@ def collect_backup_files(
                         continue
                     try:
                         st = fpath.lstat()
-                    except OSError:
-                        excluded.append(f"{fpath} (unreadable)")
-                        continue
+                    except OSError as exc:
+                        raise RuntimeError("backup file inspection failed") from exc
                     if not stat.S_ISREG(st.st_mode):
                         excluded.append(f"{fpath} (non-regular)")
                         continue
                     rel = fpath.relative_to(resolved_root).as_posix()
                     collected.append((f"{clean_prefix}/{rel}", fpath))
+
+        else:
+            raise RuntimeError("unsupported backup source type")
 
     collected.sort(key=lambda item: item[0])
     return collected, excluded, missing
@@ -312,6 +317,16 @@ def create_backup_archive(
 ) -> dict:
     """Create a gzip-compressed tar archive containing all allowed files + manifest.sha256."""
     files, excluded, missing = collect_backup_files(targets)
+    if missing:
+        raise RuntimeError(f"backup missing {len(missing)} requested source(s)")
+    names = {"manifest.sha256"}
+    for name, _ in files:
+        path = Path(name)
+        if name in names or name != path.as_posix() or name.splitlines() != [name] or name == ".":
+            raise RuntimeError("duplicate or invalid backup member")
+        names.add(name)
+    if any(parent.as_posix() in names for name in names for parent in Path(name).parents):
+        raise RuntimeError("conflicting backup file and directory names")
     if not files:
         raise RuntimeError("no files collected for backup; refusing to upload empty archive")
 

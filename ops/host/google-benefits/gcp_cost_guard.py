@@ -129,7 +129,13 @@ def _run_bq_rest_sql(
             "total_bytes_processed": processed,
             "summary": f"Query validated via REST; estimated bytes processed: {processed}",
         }
+    # jobs.query may time out with HTTP 200 while the job continues.
+    # Never treat that result or the first page alone as a billing summary.
+    if resp.get("jobComplete") is not True or resp.get("pageToken"):
+        raise RuntimeError("incomplete BigQuery billing result")
     rows = _parse_bq_rest_rows(resp)
+    if "totalRows" in resp and int(resp["totalRows"]) != len(rows):
+        raise RuntimeError("incomplete BigQuery billing row count")
     return {
         "dry_run": False,
         "backend": "rest",

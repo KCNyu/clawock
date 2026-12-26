@@ -254,6 +254,8 @@ def test_gcp_cost_guard_rest_credits_and_budgets(monkeypatch):
             if payload["dryRun"]:
                 return {"totalBytesProcessed": "46768"}
             return {
+                "jobComplete": True,
+                "totalRows": "1",
                 "totalBytesProcessed": "46768",
                 "schema": {"fields": [{"name": "invoice_month"}, {"name": "credit_offset"}]},
                 "rows": [{"f": [{"v": "202612"}, {"v": "-0.045848"}]}],
@@ -814,3 +816,45 @@ def test_weekly_publication_requires_matching_safe_draft(monkeypatch):
     name = "memory/weekly/2026-W47-en.md"
     archive = publisher.brief_archive
     archive.verify({name: page, archive.INDEX: archive.update_index(None, {name: page})})
+
+
+@pytest.mark.parametrize("problem", ["missing", "duplicate", "reserved", "unreadable"])
+def test_backup_rejects_incomplete_snapshot_before_upload(tmp_path, monkeypatch, problem):
+    source = tmp_path / "data"
+    source.write_text("sample")
+    targets = [("data", source)]
+    if problem == "missing":
+        targets.append(("ledger", tmp_path / "absent"))
+    elif problem == "duplicate":
+        targets.append(("data", source))
+    elif problem == "reserved":
+        targets.append(("manifest.sha256", source))
+    else:
+        def fail_walk(*args, **kwargs):
+            if kwargs.get("onerror"):
+                kwargs["onerror"](PermissionError())
+            return []
+
+        monkeypatch.setattr(gcs_backup.os, "walk", fail_walk)
+        targets.append(("tree", tmp_path))
+    monkeypatch.setattr(gcs_backup, "upload_gcs", lambda *a, **kw: pytest.fail("partial upload"))
+    alerts = []
+    monkeypatch.setattr(gcs_backup, "_notify_failure_best_effort", alerts.append)
+    with pytest.raises(RuntimeError, match="backup"):
+        gcs_backup.run_backup(targets=targets, execute=True, notify_on_failure=True,
+                              lock_file=tmp_path / "lock", ledger_file=tmp_path / "ledger")
+    assert len(alerts) == 1
+    assert json.loads((tmp_path / "ledger").read_text())["status"] == "error"
+
+
+@pytest.mark.parametrize("response", [
+    {"jobComplete": False},
+    {},
+    {"jobComplete": True, "pageToken": "more"},
+    {"jobComplete": True, "totalRows": "1", "rows": []},
+])
+def test_billing_summary_rejects_incomplete_query(monkeypatch, response):
+    monkeypatch.setattr(gcp_guard._REST, "refresh_access_token", lambda: "unused")
+    monkeypatch.setattr(gcp_guard._REST, "rest_json", lambda *a, **kw: response)
+    with pytest.raises(RuntimeError, match="incomplete"):
+        gcp_guard.run_credits_query(dry_run=False, backend="rest")

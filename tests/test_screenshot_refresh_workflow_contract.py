@@ -90,6 +90,14 @@ def test_gif_is_validated_only_on_manual_dispatch_before_publish():
     validator_block = _step_block(validate)
     assert "if: github.event_name == 'workflow_dispatch'" in validator_block
     assert_validator_step(WORKFLOW, validate, 'gif')
+    smooth = 'Check GIF motion before publication'
+    assert names.index(validate) < names.index(smooth) < names.index('Upload branch screenshots and GIF')
+    assert names.index(smooth) < names.index(commit)
+    assert _step_run(smooth) == 'python3 -m ops.ci.gif_smoothness'
+    assert 'continue-on-error' not in _step_block(smooth)
+    def condition(step):
+        return next(line.strip() for line in _step_block(step).splitlines() if line.strip().startswith('if:'))
+    assert condition(smooth) == condition(validate)
     evidence = _step_block('Upload branch screenshots and GIF')
     assert '.gifframes/capture-manifest.json' in evidence
     assert '.gifframes/bottom-*.png' in evidence

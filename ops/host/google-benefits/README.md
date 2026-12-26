@@ -15,6 +15,10 @@ that operate via GCP OAuth REST (`_gcp_rest.py`) without installing the ~700 MB
 | `vertex_public_batch.py` | Credit-backed Vertex AI public content helper | Dry-run default, `$0.50` default / `$2.00` hard cap, optional `--thinking-budget`, refuses patrol/private |
 | `weekly_en_recap.py` | Low-commitment pilot: English recap drafts of public `data-plane` weekly reviews | Dry-run default, reads `origin/data-plane` only, `$0.10` default cap, idempotent SHA-256 skip, quality gate, draft-only under `logs/weekly-en-drafts/` |
 
+Executed REST billing queries reject unfinished jobs and partial pages. An
+incomplete response does not establish zero spending or zero credit use.
+The tool does not automatically resubmit the query.
+
 ## Daily offsite backup
 
 Run from this directory. Keep the existing GCS authorized-user ADC.
@@ -37,7 +41,8 @@ Use HKT host time. Run `python3 offsite_backup.py backup` locally first.
 With `--execute`, one flock protects archive creation and the GCS upload.
 A private temporary directory holds one archive and metadata pair per Hong
 Kong date. Lock files, nested links, credential and key filenames are
-excluded. Repeat runs replace the same daily names in GCS and verify object
+excluded. Missing targets, directory traversal errors and conflicting archive
+names stop the backup before upload, preserving the previous copy. Repeat runs replace the same daily names in GCS and verify object
 size and MD5. Check the GCS destination receipt and digests in
 `~/.local/state/clawock/gcs-backup/history.jsonl`. A GCS failure returns
 exit code 2 and triggers an alert with `--notify-on-failure`.

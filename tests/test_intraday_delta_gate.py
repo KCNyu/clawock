@@ -341,6 +341,18 @@ def _wire_preflight(monkeypatch, tmp_path, *, healthy=False):
     return current, run
 
 
+def test_intraday_preflight_publishes_plan_context(monkeypatch, tmp_path):
+    current, run = _wire_preflight(monkeypatch, tmp_path, healthy=True)
+    monkeypatch.setattr(
+        preflight.plan_surface, "open_decisions_context",
+        lambda **kwargs: {"plan_date": "2026-08-13", "open": [{"ticker": "SPCH"}],
+                          "carried_over": 0, "_leg": kwargs["leg"]},
+    )
+    ctx = run(current)
+    assert ctx["plan_context"]["open"][0]["ticker"] == "SPCH"
+    assert ctx["plan_context"]["_leg"] == "US"
+
+
 def test_preflight_main_selects_receipt_for_equal_delivered_state(
     monkeypatch, tmp_path
 ):
