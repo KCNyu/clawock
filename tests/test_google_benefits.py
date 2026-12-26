@@ -24,6 +24,7 @@ gcp_rest = _load("_gcp_rest")
 gemini_batch = _load("gemini_free_batch")
 gcp_guard = _load("gcp_cost_guard")
 vertex_batch = _load("vertex_public_batch")
+gcs_backup = _load("gcs_encrypted_backup")
 
 
 def test_gcp_rest_find_adc_file_resolution(tmp_path, monkeypatch):
@@ -369,3 +370,268 @@ def test_vertex_public_batch_billing_verification_and_ledger(tmp_path, monkeypat
     assert len(rows) == 1
     assert rows[0]["prompt_tokens"] == 5
     assert rows[0]["output_tokens"] == 1
+
+
+def test_gcs_backup_region_and_bucket_policy_guardrails():
+    for bad_region in ("asia-east1", "asia-east2", "europe-west1", "US", "us-east4", ""):
+        with pytest.raises(ValueError, match="US Always Free"):
+            gcs_backup.validate_us_free_region(bad_region)
+
+    payload = gcs_backup.build_bucket_payload("clawock-offsite-backup-us-central1", region="us-central1")
+    assert payload["location"] == "US-CENTRAL1"
+    assert payload["storageClass"] == "STANDARD"
+    assert payload["iamConfiguration"]["uniformBucketLevelAccess"]["enabled"] is True
+    assert payload["iamConfiguration"]["publicAccessPrevention"] == "enforced"
+    assert payload["versioning"]["enabled"] is False
+    assert payload["lifecycle"]["rule"] == [{"action": {"type": "Delete"}, "condition": {"age": 30}}]
+
+    # Compliant live bucket passes cleanly.
+    live_meta = dict(payload, locationType="region")
+    private_iam = {"bindings": [{"role": "roles/storage.legacyBucketOwner", "members": ["projectOwner:clawock"]}]}
+    assert gcs_backup.verify_bucket_policy(live_meta, private_iam) == []
+
+    # Policy violations are caught fail-closed.
+    bad_meta = {
+        "location": "ASIA-EAST1",
+        "locationType": "multi-region",
+        "storageClass": "NEARLINE",
+        "iamConfiguration": {
+            "uniformBucketLevelAccess": {"enabled": False},
+            "publicAccessPrevention": "inherited",
+        },
+        "versioning": {"enabled": True},
+        "lifecycle": {"rule": [{"action": {"type": "Delete"}, "condition": {"age": 90}}]},
+    }
+    public_iam = {"bindings": [{"role": "roles/storage.objectViewer", "members": ["allUsers"]}]}
+    violations = gcs_backup.verify_bucket_policy(bad_meta, public_iam)
+    assert len(violations) >= 7
+    assert any("public IAM" in v for v in violations)
+
+
+def test_gcs_backup_key_init_and_permission_guardrail(tmp_path):
+    key_path = tmp_path / "cfg" / "backup.key"
+    created = gcs_backup.init_key_file(key_path)
+    assert created["created"] is True
+    assert key_path.stat().st_mode & 0o777 == 0o600
+    assert key_path.parent.stat().st_mode & 0o777 == 0o700
+    first_bytes = gcs_backup.validate_key_file(key_path)
+    assert len(first_bytes) >= 32
+
+    # Idempotent without --force.
+    second = gcs_backup.init_key_file(key_path, force=False)
+    assert second["created"] is False
+    assert gcs_backup.validate_key_file(key_path) == first_bytes
+
+    # Broad permissions fail closed.
+    key_path.chmod(0o644)
+    with pytest.raises(RuntimeError, match="overly broad permissions"):
+        gcs_backup.validate_key_file(key_path)
+
+
+def test_gcs_backup_exclusions_and_forbidden_sources(tmp_path):
+    # Forbidden credential paths refused outright.
+    for bad in (
+        tmp_path / ".config" / "gcloud" / "adc.json",
+        tmp_path / ".config" / "clawock-backup" / "backup.key",
+        tmp_path / ".ssh" / "id_ed25519",
+    ):
+        with pytest.raises(ValueError, match="refusing"):
+            gcs_backup.collect_backup_files([("bad", bad)])
+
+    # Top-level symlink (like ~/.shared-memory) is followed; internal symlinks & secrets/locks are excluded.
+    real_mem = tmp_path / "real-memory"
+    (real_mem / "topics").mkdir(parents=True)
+    (real_mem / "MEMORY.md").write_text("# Memory\n", encoding="utf-8")
+    (real_mem / "topics" / "incident-secret-scan.md").write_text("note about secret scan\n", encoding="utf-8")
+    (real_mem / ".shared-memory.lock").write_text("", encoding="utf-8")
+    (real_mem / "notify.env").write_text("TELEGRAM_TARGET=123\n", encoding="utf-8")
+    (real_mem / "adc.json").write_text("{}", encoding="utf-8")
+    (real_mem / "outside.txt").write_text("ok", encoding="utf-8")
+    (real_mem / "topics" / "link.md").symlink_to(real_mem / "outside.txt")
+
+    mem_link = tmp_path / ".shared-memory"
+    mem_link.symlink_to(real_mem)
+
+    collected, excluded, missing = gcs_backup.collect_backup_files([("shared-memory", mem_link)])
+    arc_names = [name for name, _ in collected]
+    assert "shared-memory/MEMORY.md" in arc_names
+    assert "shared-memory/topics/incident-secret-scan.md" in arc_names
+    assert all(not name.endswith((".lock", ".env", "adc.json", "link.md")) for name in arc_names)
+    assert len(excluded) == 4
+    assert missing == []
+
+
+def test_gcs_backup_encrypt_decrypt_tamper_and_safe_extract(tmp_path):
+    import tarfile
+
+    key_path = tmp_path / "key" / "backup.key"
+    gcs_backup.init_key_file(key_path)
+
+    src_dir = tmp_path / "src"
+    (src_dir / "weekly").mkdir(parents=True)
+    portfolio = src_dir / "portfolio.json"
+    portfolio.write_text('{"cash": 1000}\n', encoding="utf-8")
+    weekly = src_dir / "weekly" / "2026-W52.md"
+    weekly.write_text("# Week 52\n", encoding="utf-8")
+
+    targets = [("runtime/portfolio.json", portfolio), ("runtime/memory/weekly", src_dir / "weekly")]
+    tar_gz = tmp_path / "archive.tar.gz"
+    enc_file = tmp_path / "archive.tar.gz.enc"
+    dec_tar = tmp_path / "dec.tar.gz"
+
+    arch = gcs_backup.create_backup_archive(targets, tar_gz)
+    assert arch["file_count"] == 2
+    enc = gcs_backup.encrypt_archive(tar_gz, enc_file, key_path)
+    assert enc_file.read_bytes().startswith(b"Salted__")
+    assert b'{"cash": 1000}' not in enc_file.read_bytes()
+
+    # Tampering a single byte must fail HMAC/SHA-256 verification before decrypting.
+    tampered = tmp_path / "tampered.tar.gz.enc"
+    raw_ct = bytearray(enc_file.read_bytes())
+    raw_ct[-1] ^= 0xFF
+    tampered.write_bytes(bytes(raw_ct))
+    with pytest.raises(RuntimeError, match="HMAC-SHA256 verification failed"):
+        gcs_backup.decrypt_archive(tampered, dec_tar, key_path, expected_ciphertext_hmac=enc["ciphertext_hmac_sha256"])
+
+    # Valid decrypt + extract + source comparison succeeds 100%.
+    dec = gcs_backup.decrypt_archive(
+        enc_file,
+        dec_tar,
+        key_path,
+        expected_ciphertext_sha256=enc["ciphertext_sha256"],
+        expected_ciphertext_hmac=enc["ciphertext_hmac_sha256"],
+        expected_plaintext_sha256=arch["plaintext_tar_gz_sha256"],
+    )
+    assert dec["ciphertext_hmac_verified"] is True
+    restore_dir = tmp_path / "restored"
+    ext = gcs_backup.extract_and_verify_archive(dec_tar, restore_dir)
+    assert ext["verified_files"] == 2
+    cmp_res = gcs_backup.compare_restored_with_sources(restore_dir, ext["manifest_entries"], targets)
+    assert cmp_res == {"compared_files": 2, "exact_sha256_matches": 2, "differences": []}
+
+    # Path traversal member in tar is rejected fail-closed.
+    evil_tar = tmp_path / "evil.tar.gz"
+    with tarfile.open(evil_tar, "w:gz") as tf:
+        info = tarfile.TarInfo(name="../escape.txt")
+        info.size = 3
+        tf.addfile(info, gcs_backup.io.BytesIO(b"bad"))
+    with pytest.raises(RuntimeError, match="unsafe archive member path"):
+        gcs_backup.extract_and_verify_archive(evil_tar, tmp_path / "evil-out")
+
+
+def test_gcs_backup_rest_roundtrip_and_failure_cleanup(tmp_path, monkeypatch):
+    key_path = tmp_path / "keys" / "backup.key"
+    gcs_backup.init_key_file(key_path)
+
+    portfolio = tmp_path / "portfolio.json"
+    portfolio.write_text('{"positions": []}\n', encoding="utf-8")
+    targets = [("runtime/portfolio.json", portfolio)]
+    lock_file = tmp_path / "backup.lock"
+    ledger_file = tmp_path / "backup.jsonl"
+
+    bucket_meta = dict(
+        gcs_backup.build_bucket_payload("clawock-offsite-backup-us-central1"),
+        locationType="region",
+    )
+    iam_meta = {"bindings": [{"role": "roles/storage.legacyBucketOwner", "members": ["projectOwner:clawock"]}]}
+    stored_objects: dict[str, bytes] = {}
+
+    monkeypatch.setattr(gcs_backup._REST, "refresh_access_token", lambda: "fake-token")
+
+    def fake_rest_json(method, url, **_kw):
+        if url.endswith("/iam"):
+            return iam_meta
+        if "/o?" in url or url.endswith("/o"):
+            return {
+                "items": [
+                    {
+                        "name": name,
+                        "size": str(len(blob)),
+                        "storageClass": "STANDARD",
+                        "timeCreated": "2026-12-26T20:00:00Z",
+                    }
+                    for name, blob in stored_objects.items()
+                ]
+            }
+        return bucket_meta
+
+    def fake_upload(url, file_path, **_kw):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        obj_name = qs["name"][0]
+        blob = file_path.read_bytes()
+        stored_objects[obj_name] = blob
+        return {"name": obj_name, "size": str(len(blob)), "md5Hash": gcs_backup._md5_b64_file(file_path)}
+
+    def fake_download(url, dest_path, **_kw):
+        parsed = urllib.parse.urlparse(url)
+        obj_name = urllib.parse.unquote(parsed.path.split("/o/", 1)[1])
+        blob = stored_objects[obj_name]
+        dest_path.write_bytes(blob)
+        return len(blob)
+
+    monkeypatch.setattr(gcs_backup._REST, "rest_json", fake_rest_json)
+    monkeypatch.setattr(gcs_backup._REST, "rest_upload_file", fake_upload)
+    monkeypatch.setattr(gcs_backup._REST, "rest_download_file", fake_download)
+
+    now = datetime(2026, 12, 26, 20, 30, tzinfo=timezone.utc)
+    res = gcs_backup.run_backup(
+        key_path=key_path,
+        targets=targets,
+        lock_file=lock_file,
+        ledger_file=ledger_file,
+        execute=True,
+        now=now,
+    )
+    assert res["status"] == "ok"
+    assert res["uploaded"] is True
+    assert res["enc_object"] in stored_objects
+    assert res["meta_object"] in stored_objects
+    assert stored_objects[res["enc_object"]].startswith(b"Salted__")
+    assert b"positions" not in stored_objects[res["enc_object"]]
+    # Metadata file contains zero private content or file paths.
+    meta_text = stored_objects[res["meta_object"]].decode("utf-8")
+    assert "portfolio.json" not in meta_text
+    assert "positions" not in meta_text
+
+    # End-to-end restore from mocked GCS.
+    restored_dir = tmp_path / "restored-live"
+    rest = gcs_backup.run_restore(
+        key_path=key_path,
+        dest_dir=restored_dir,
+        compare_sources=True,
+        targets=targets,
+    )
+    assert rest["status"] == "ok"
+    assert rest["meta_verified"] is True
+    assert rest["ciphertext_hmac_verified"] is True
+    assert rest["source_comparison"]["exact_sha256_matches"] == 1
+    assert rest["source_comparison"]["differences"] == []
+
+    # Simulated upload failure records error in ledger and leaves no dirty temp dir.
+    before_tmp = set(Path(gcs_backup.tempfile.gettempdir()).glob("clawock-gcs-backup-*"))
+    monkeypatch.setattr(
+        gcs_backup._REST,
+        "rest_upload_file",
+        lambda *_a, **_kw: (_ for _ in ()).throw(RuntimeError("GCP REST upload HTTP 500: boom")),
+    )
+    with pytest.raises(RuntimeError, match="HTTP 500"):
+        gcs_backup.run_backup(
+            key_path=key_path,
+            targets=targets,
+            lock_file=lock_file,
+            ledger_file=ledger_file,
+            execute=True,
+            now=now,
+        )
+    after_tmp = set(Path(gcs_backup.tempfile.gettempdir()).glob("clawock-gcs-backup-*"))
+    assert after_tmp == before_tmp
+    ledger_rows = [json.loads(line) for line in ledger_file.read_text(encoding="utf-8").splitlines()]
+    assert [r["status"] for r in ledger_rows] == ["ok", "error"]
+
+
+def test_google_benefits_readme_contains_no_personal_email():
+    import re
+
+    readme = (TOOLS_DIR / "README.md").read_text(encoding="utf-8")
+    assert "@gmail.com" not in readme.lower()
+    assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", readme) == []
