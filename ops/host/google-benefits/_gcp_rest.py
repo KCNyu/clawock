@@ -132,3 +132,65 @@ def rest_json(
         raise RuntimeError(f"GCP REST HTTP {exc.code}: {detail}") from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise RuntimeError(f"GCP REST request failed: {exc}") from exc
+
+
+def rest_upload_file(
+    url: str,
+    file_path: Path,
+    *,
+    token: str,
+    content_type: str = "application/octet-stream",
+    quota_project: str | None = None,
+    timeout: int = 120,
+) -> dict:
+    """Upload a local file via authenticated HTTP POST and return the JSON response."""
+    size = file_path.stat().st_size
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": content_type,
+        "Content-Length": str(size),
+    }
+    if quota_project:
+        headers["x-goog-user-project"] = quota_project
+    try:
+        with file_path.open("rb") as fh:
+            req = urllib.request.Request(url, data=fh, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8")
+                return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"GCP REST upload HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise RuntimeError(f"GCP REST upload failed: {exc}") from exc
+
+
+def rest_download_file(
+    url: str,
+    dest_path: Path,
+    *,
+    token: str,
+    quota_project: str | None = None,
+    timeout: int = 120,
+    chunk_size: int = 65536,
+) -> int:
+    """Stream an authenticated HTTP GET response directly into `dest_path`."""
+    headers = {"Authorization": f"Bearer {token}"}
+    if quota_project:
+        headers["x-goog-user-project"] = quota_project
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    written = 0
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp, dest_path.open("wb") as out:
+            while True:
+                chunk = resp.read(chunk_size)
+                if not chunk:
+                    break
+                out.write(chunk)
+                written += len(chunk)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"GCP REST download HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        raise RuntimeError(f"GCP REST download failed: {exc}") from exc
+    return written
