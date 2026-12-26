@@ -7,7 +7,7 @@ const { serveWorkspace, stubLiveOrigin, waitForData, clickTab, waitForTab } =
   require("./dashboard_tab_runtime.spec.js");
 
 const effects = require("./dashboard_effects.json");
-const sizes = [[320, 680], [375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
+const sizes = [[320, 720], [375, 812], [390, 844], [430, 932], [768, 1024], [1024, 768], [1280, 800], [1440, 900]];
 const out = "dashboard-engines";
 const results = {};
 const failures = [];
