@@ -1,4 +1,4 @@
-"""Unit tests for zero-cost Google benefits tools (Gemini free batch + GCP cost guard)."""
+"""Unit tests for Google benefits tools (Gemini free batch, Vertex credits batch, GCP cost guard)."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -19,8 +19,31 @@ def _load(name: str):
     return mod
 
 
+gcp_rest = _load("_gcp_rest")
 gemini_batch = _load("gemini_free_batch")
 gcp_guard = _load("gcp_cost_guard")
+vertex_batch = _load("vertex_public_batch")
+
+
+def test_gcp_rest_find_adc_file_resolution(tmp_path, monkeypatch):
+    monkeypatch.delenv("GOOGLE_APPLICATION_CREDENTIALS", raising=False)
+    cfg_dir = tmp_path / "gcloud"
+    (cfg_dir / "configurations").mkdir(parents=True)
+    (cfg_dir / "active_config").write_text("default\n", encoding="utf-8")
+    (cfg_dir / "configurations" / "config_default").write_text(
+        "[core]\naccount = demo-user@example.invalid\nproject = clawock\n",
+        encoding="utf-8",
+    )
+    adc = cfg_dir / "legacy_credentials" / "demo-user@example.invalid" / "adc.json"
+    adc.parent.mkdir(parents=True)
+    adc.write_text('{"type": "authorized_user"}', encoding="utf-8")
+
+    assert gcp_rest.find_adc_file(cfg_dir) == adc
+
+    # Explicit env override wins and fails closed if missing.
+    monkeypatch.setenv("GOOGLE_APPLICATION_CREDENTIALS", str(tmp_path / "missing.json"))
+    with pytest.raises(RuntimeError, match="not found"):
+        gcp_rest.find_adc_file(cfg_dir)
 
 
 def test_gemini_free_batch_refuses_patrol_and_private_inputs(tmp_path):
@@ -86,6 +109,31 @@ def test_gemini_free_batch_billing_guardrail(monkeypatch):
     monkeypatch.setattr(gemini_batch.subprocess, "run", fake_missing_bin)
     with pytest.raises(RuntimeError, match="cannot verify billing state"):
         gemini_batch.verify_project_unbilled("gen-lang-client-0590440989")
+
+
+def test_gemini_free_batch_rest_transport_guardrail(monkeypatch):
+    monkeypatch.setattr(gemini_batch._REST, "refresh_access_token", lambda: "fake-token")
+    monkeypatch.setattr(
+        gemini_batch._REST,
+        "rest_json",
+        lambda method, url, **_kw: (
+            {"billingEnabled": False}
+            if url.endswith("/billingInfo")
+            else {"keys": [{"name": "projects/p/locations/global/keys/k1"}]}
+            if url.endswith("/keys")
+            else {"keyString": "rest-key-placeholder"}
+        ),
+    )
+    assert gemini_batch.verify_project_unbilled("gen-lang-client-0590440989", transport="rest") is True
+    assert gemini_batch.resolve_api_key("gen-lang-client-0590440989", transport="rest") == "rest-key-placeholder"
+
+    monkeypatch.setattr(
+        gemini_batch._REST,
+        "rest_json",
+        lambda method, url, **_kw: {"billingEnabled": True},
+    )
+    with pytest.raises(RuntimeError, match="refusing paid project"):
+        gemini_batch.verify_project_unbilled("clawock", transport="rest")
 
 
 def test_resolve_api_key_uses_only_keys_from_verified_project(monkeypatch):
@@ -178,6 +226,11 @@ def test_gcp_cost_guard_sql_and_gcs_backup_dry_run(tmp_path):
     assert "_PARTITIONTIME < TIMESTAMP('2026-12-07')" in sql
     assert gcp_guard.DEFAULT_TABLE in sql
 
+    csql = gcp_guard.build_credits_sql(days=120, now=now)
+    assert "UNNEST(credits) AS c" in csql
+    assert "c.full_name AS credit_full_name" in csql
+    assert "_PARTITIONTIME >= TIMESTAMP('2026-08-08')" in csql
+
     sample = tmp_path / "sample.bin"
     sample.write_bytes(b"x" * 2048)
     est = gcp_guard.estimate_gcs_backup([tmp_path])
@@ -186,3 +239,130 @@ def test_gcp_cost_guard_sql_and_gcs_backup_dry_run(tmp_path):
     assert est["total_bytes"] == 2048
     assert est["fits_us_always_free"] is True
     assert "us-central1" in est["eligible_regions"]
+
+
+def test_gcp_cost_guard_rest_credits_and_budgets(monkeypatch):
+    monkeypatch.setattr(gcp_guard._REST, "refresh_access_token", lambda: "fake-token")
+
+    def fake_rest(method, url, *, payload=None, **_kw):
+        if "bigquery.googleapis.com" in url:
+            assert payload["maximumBytesBilled"] == str(gcp_guard.MAX_BYTES_BILLED)
+            if payload["dryRun"]:
+                return {"totalBytesProcessed": "46768"}
+            return {
+                "totalBytesProcessed": "46768",
+                "schema": {"fields": [{"name": "invoice_month"}, {"name": "credit_offset"}]},
+                "rows": [{"f": [{"v": "202612"}, {"v": "-0.045848"}]}],
+            }
+        if "billingbudgets.googleapis.com" in url:
+            return {
+                "budgets": [
+                    {
+                        "name": "billingAccounts/016A15-562508-EC0FC6/budgets/b1",
+                        "displayName": "gross guard",
+                        "budgetFilter": {
+                            "creditTypesTreatment": "EXCLUDE_ALL_CREDITS",
+                            "calendarPeriod": "MONTH",
+                        },
+                        "amount": {"specifiedAmount": {"currencyCode": "HKD", "units": "62"}},
+                        "thresholdRules": [{"thresholdPercent": 0.5, "spendBasis": "CURRENT_SPEND"}],
+                    }
+                ]
+            }
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr(gcp_guard._REST, "rest_json", fake_rest)
+
+    dry = gcp_guard.run_credits_query(dry_run=True, backend="rest")
+    assert dry["dry_run"] is True
+    assert dry["backend"] == "rest"
+    assert dry["total_bytes_processed"] == 46768
+    assert "console.cloud.google.com/billing/" in dry["credit_balance_note"]
+
+    live = gcp_guard.run_credits_query(dry_run=False, backend="rest")
+    assert live["dry_run"] is False
+    assert live["row_count"] == 1
+    assert live["rows"][0]["credit_offset"] == "-0.045848"
+
+    budgets = gcp_guard.list_budgets()
+    assert budgets["budget_count"] == 1
+    assert budgets["budgets"][0]["projects"] == ["ALL_PROJECTS"]
+    assert budgets["budgets"][0]["credit_types_treatment"] == "EXCLUDE_ALL_CREDITS"
+
+
+def test_vertex_public_batch_guardrails_and_dry_run(tmp_path, capsys):
+    # Refuses patrol caller.
+    with pytest.raises(SystemExit) as exc:
+        vertex_batch.main(["--task-kind", "patrol", "probe"])
+    assert exc.value.code == 2
+
+    # Refuses private paths and secrets.
+    for private in (
+        tmp_path / ".shared-memory" / "topic.md",
+        tmp_path / "portfolio.json",
+        tmp_path / "decisions.jsonl",
+        tmp_path / "runtime" / "memory" / "2026-12-26-plan.json",
+        tmp_path / "adc.json",
+    ):
+        with pytest.raises(ValueError, match="private/sensitive"):
+            vertex_batch.check_public_input_path(private)
+
+    with pytest.raises(ValueError, match="credential-like"):
+        vertex_batch.sanitize_public_text("-----" + "BEGIN PRIVATE KEY" + "-----\nabc")
+
+    # Dry-run defaults safely without calling network and computes worst-case USD.
+    pub = tmp_path / "public-weekly.md"
+    pub.write_text("# Weekly Review\nAAPL rose +2.1% on 2026-12-25.", encoding="utf-8")
+    rc = vertex_batch.main(["translate-en", "--input", str(pub)])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["dry_run"] is True
+    assert out["count"] == 1
+    assert out["worst_case_usd"] > 0
+
+    # Refuses run when worst-case cost exceeds --max-usd.
+    with pytest.raises(RuntimeError, match="exceeds --max-usd"):
+        vertex_batch.main(["--max-usd", "0.000001", "translate-en", "--input", str(pub)])
+
+
+def test_vertex_public_batch_billing_verification_and_ledger(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(vertex_batch._REST, "refresh_access_token", lambda: "fake-token")
+
+    # Wrong billing account must fail closed.
+    monkeypatch.setattr(
+        vertex_batch._REST,
+        "rest_json",
+        lambda method, url, **_kw: {
+            "billingEnabled": True,
+            "billingAccountName": "billingAccounts/WRONG-ACCOUNT",
+        },
+    )
+    with pytest.raises(RuntimeError, match="WRONG-ACCOUNT"):
+        vertex_batch.verify_credit_project_billing("gen-lang-client-0373464573")
+
+    # Expected billing account passes and writes JSONL ledger receipt on --execute.
+    def fake_rest(method, url, **_kw):
+        if "cloudbilling.googleapis.com" in url:
+            return {
+                "billingEnabled": True,
+                "billingAccountName": f"billingAccounts/{vertex_batch.DEFAULT_BILLING_ACCOUNT}",
+            }
+        if "aiplatform.googleapis.com" in url:
+            return {
+                "modelVersion": "gemini-3.5-flash-lite",
+                "candidates": [{"content": {"parts": [{"text": "OK"}]}}],
+                "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 1},
+            }
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr(vertex_batch._REST, "rest_json", fake_rest)
+    ledger = tmp_path / "spend.jsonl"
+    rc = vertex_batch.main(["--execute", "--ledger-out", str(ledger), "probe"])
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["dry_run"] is False
+    assert payload["results"][0]["text"] == "OK"
+    rows = [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["prompt_tokens"] == 5
+    assert rows[0]["output_tokens"] == 1

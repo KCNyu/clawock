@@ -1,27 +1,50 @@
 # Google & Antigravity Pro 权益盘点与接入策略
 
-> 核实日期：2026-12-06（HKT）。本页记录本机已核实的 Google AI Pro / Antigravity (`agy`) / Google Cloud 权益清单、接入状态、成本护栏与人工领取步骤。
+> 核实日期：2026-12-26（HKT）。本页记录本机已核实的 Google AI Pro / Antigravity (`agy`) / Google Cloud 权益清单、接入状态、成本护栏与预算告警配置。
 
 ## 硬约束
 
-1. **`clawock-patrol` 不接入 `agy` 也不接入 Gemini API**：巡检轮次继续独占 `opencode` 免费池，不修改 patrol 排程、轮次或 axes。
-2. **零未授权费用**：不开新付费资源、不绑新结算、不代付 $5 预付、不启用会产生月费的云存储配置。
-3. **隐私隔离**：Gemini Developer API 免费层条款允许 Google 使用请求/响应改进产品并可能人工审核，只发送公开文本，绝不发送私有记忆、账本或密钥。
+1. **`clawock-patrol` 不接入 `agy` 也不接入 Gemini / Vertex AI**：巡检轮次继续独占 `opencode` 免费池，不修改 patrol 排程、轮次或 axes。
+2. **零未授权超支**：不绑新结算卡、不代付预付、不启用未经确认的常驻收费资源；付费赠金调用必须显式 `--execute`、校验目标结算账户、受单次美元硬上限与全账户预算告警保护。
+3. **隐私隔离**：外部 AI API（含 Gemini 免费层与 Vertex AI 批处理）均严格限制为**公开文本**，绝不发送私有记忆、账本、决策记录或密钥。
 
 ## 权益盘点总表
 
-| 权益项 | 分类 | 核实证据（2026-12-06） | 接入状态 |
+| 权益项 | 分类 | 核实证据（2026-12-26） | 接入状态 |
 | --- | --- | --- | --- |
 | **Antigravity CLI (`agy` Pro)** — Gemini 4 / Orchestrator / Claude 5.5 | 可程序化使用 | `agy models` 列出 20 个模型（11 个 `gemini-4-*` + 3 个 `gemini-pro-orchestrator*` + 6 个 `claude-*-5-5-*`）；实测 `gemini-4-neon-low`、`gemini-pro-orchestrator-neon`、`claude-sonnet-5-5-medium` 均返回 `status: SUCCESS` | **已接入**（`agy-stream.py`、`quota.mjs`、`dispatch.sh`、`run-agent.sh`、`task_queue_ops.py`、`/dispatch-list`） |
-| **Gemini Developer API 免费层**（`gen-lang-client-0590440989`） | 可程序化使用 | `billingEnabled: false`，`generativelanguage.googleapis.com` 已开，已有 API Key；实测 `gemini-3.5-flash-lite` 与 `gemini-flash-lite-latest` 返回 `200 OK` | **已接入**（`ops/host/google-benefits/gemini_free_batch.py`，仅用于非 patrol、非私有文本的批量分类/摘要） |
-| **BigQuery 账单导出**（`clawock:billing_export`，`asia-east1`） | 可程序化使用 | 已存在标准表 `gcp_billing_export_v1_016A15_562508_EC0FC6` 与详细表；1 TiB/月免费扫描 + HKD 8/月预算告警已开启 | **已接入**（`ops/host/google-benefits/gcp_cost_guard.py billing-summary`，默认 dry-run + 10 MiB 扫描上限） |
-| **Google Cloud Storage (GCS) 异地备份** | 需评估（免费仅限美区） | `clawock` 已开 Storage API、0 个存储桶；Always Free 5 GiB 仅限 `us-east1`/`us-west1`/`us-central1`，亚洲区从首字节计费 | **仅 dry-run 评估**（`gcp_cost_guard.py gcs-backup-dry-run`，不建桶、不产生月费） |
-| **Google AI Pro $10/月 Cloud Credits**（经 Google Developer Program / AI Studio） | **需人工领取** | 需浏览器登录 `aistudio.google.com` 并确认 $5 预付开通 Cloud Billing（credits 优先扣减，有效期 12 个月） | **未领取（报 NEEDS）** |
-| **Google AI Pro 1,000/月消费端 AI Credits** | 不可程序化当 API | 仅限 Antigravity / Flow / Gemini App 消费端超额使用，不能转作 Gemini API 费用 | **不接** |
-| **Google Search Console / Maps / Discovery Engine**（`clawock`） | 已有存量使用 | 已有 Maps API（Places/Static Maps/Routes/Maps Tools）与 Search Console，维持现有免费余量内使用 | **维持现状**（不新增付费调用） |
+| **Google AI Pro $10/月 Cloud Credits**（`Google Developer Program premium benefit - CREDIT_TYPE_MONTHLY`） | **已激活 · 可程序化使用** | 结算账户 `016A15-562508-EC0FC6`（HKD，OPEN）已绑定 `clawock` 与 `gen-lang-client-0373464573`；BigQuery 导出实证 `Vertex AI` 费用 100% 由 `CREDIT_TYPE_MONTHLY` 抵扣（近 120 天毛费用 HKD 0.0458、净 HKD 0.00）；月度赠金按月累积、每笔 12 个月滚动有效（剩余余额无 API，需在 Cloud Console 查看） | **已接入公开批处理与双层预算护栏**（`ops/host/google-benefits/vertex_public_batch.py`，默认 dry-run、单次美元上限、校验结算账户、仅公开文本） |
+| **Gemini Developer API 免费层**（`gen-lang-client-0590440989`） | 可程序化使用 | `billingEnabled: false`，`generativelanguage.googleapis.com` 已开，已有 API Key；免 `gcloud` CLI 可经纯 Python REST 验单并读取 Key | **已接入**（`ops/host/google-benefits/gemini_free_batch.py`，仅用于非 patrol、非私有文本的批量分类/摘要） |
+| **BigQuery 账单导出 & Budgets 监控**（`clawock:billing_export`，`asia-east1`） | 可程序化使用 | 已存在标准表 `gcp_billing_export_v1_016A15_562508_EC0FC6` 与详细表；1 TiB/月免费扫描；已配全账户毛额 HKD 62 (~USD 8) 赠金预警 + 全账户净额 HKD 8 (~USD 1) 超支兜底 + 原 `clawock` HKD 8 告警 | **已接入（REST 优先，免装 700 MB SDK）**（`ops/host/google-benefits/gcp_cost_guard.py billing-summary / credits-summary / budgets`，默认 dry-run + 10 MiB 扫描上限） |
+| **Google Cloud Storage (GCS) 异地备份** | 需评估（免费仅限美区） | `clawock` 已开 Storage API、0 个存储桶；Always Free 5 GiB 仅限 `us-east1`/`us-west1`/`us-central1`，亚洲区从首字节计费；加密灾备需人工确认加密口令保管策略 | **仅 dry-run 评估**（`gcp_cost_guard.py gcs-backup-dry-run`，不建桶、不传私有数据） |
+| **Google AI Pro 1,000/月消费端 AI Credits** | 不可程序化当 API | 仅限 Antigravity / Flow / Gemini App 消费端超额使用，不能转作 Gemini / Vertex API 费用 | **不接** |
+| **Google Search Console / Maps / Discovery Engine**（`clawock`） | 已有存量使用 | 已有 Maps API（Places/Static Maps/Routes/Maps Tools）与 Search Console，近 120 天毛费用均为 HKD 0.00 | **维持现状**（不新增付费调用） |
 | **Google One 2TB/5TB 存储 / NotebookLM / Workspace Gemini** | 无适配 API | 无官方自动化 API 可安全接入 clawock ops 链路 | **不接** |
 
-Gemini 免费批处理先用 `gcloud` 核实目标项目的 `billingEnabled=false`，再从同一项目读取 API key。仅配置环境变量 `GEMINI_API_KEY` 无法运行真实请求。用 `--dry-run` 可离线验证输入。
+## 纯 Python REST 护栏工具（`ops/host/google-benefits/`）
+
+为避免在 50 GB 小盘主机上常驻 ~700 MB 的 `google-cloud-sdk`，以下工具均通过 `_gcp_rest.py` 使用标准库 OAuth/REST 直接读取本机 ADC 凭据（也保留 `gcloud`/`bq` 可选回退）：
+
+- **`gcp_cost_guard.py`**（纯只读）：
+  - `billing-summary [--execute]`：查近 N 天毛费用、credits 抵扣与净费用（硬限 `maximum_bytes_billed = 10 MiB`）。
+  - `credits-summary [--execute]`：按月与项目汇总 `UNNEST(credits)` 抵扣明细，并给出 Cloud Console 剩余余额核对链接（Cloud Billing API 不暴露剩余赠金余额字段）。
+  - `budgets`：列举账单账户全部预算告警与 `creditTypesTreatment`（毛额 / 净额）。
+  - `gcs-backup-dry-run <paths...>`：本地测算归档体积对照美区 5 GiB Always Free，不建桶、不写云端。
+- **`gemini_free_batch.py`**（零费用免费层）：
+  - 先核实目标项目 `billingEnabled == false`（支持 `--transport auto|rest|gcloud`），再从同一项目读取 API key；仅配置环境变量 `GEMINI_API_KEY` 无法运行真实请求。
+- **`vertex_public_batch.py`**（月度赠金公开内容批处理）：
+  - 默认 dry-run（只输出 token 与最坏美元/港元估算），必须显式加 `--execute` 才会调用 `gen-lang-client-0373464573` 的 Vertex AI（`global/gemini-3.5-flash-lite` 等）。
+  - 执行前 fail-closed 核实项目绑定预期结算账户 `016A15-562508-EC0FC6`、拦截 `patrol` 调用、拦截私有路径与密钥样式文本、强制 `--max-usd`（默认 `$0.50`、硬顶 `$2.00`）与 `--max-output-tokens`，可选 `--ledger-out` 记录 JSONL 记账回执。
+
+## 预算告警与防打穿配置（`016A15-562508-EC0FC6`）
+
+| 预算告警名称 | 覆盖范围 | 统计口径 | 月度阈值 | 触发档位 |
+| --- | --- | --- | --- | --- |
+| `billing-account monthly credits gross guard (HKD 62 ~ USD 8)` | 全账户所有项目（含 `clawock` + `gen-lang-client-0373464573`） | `EXCLUDE_ALL_CREDITS`（毛消耗，盯赠金燃烧） | **HKD 62**（~USD 8，留 ~20% 缓冲） | 25% / 50% / 80% / 100% 实际 + 100% 预测 |
+| `billing-account net out-of-pocket guard (HKD 8 ~ USD 1)` | 全账户所有项目 | `INCLUDE_ALL_CREDITS`（净实付，防扣现兜底） | **HKD 8**（~USD 1） | 50% / 80% / 100% 实际 + 100% 预测 |
+| `clawock HKD 8 (~USD 1) alert`（原有保留） | 仅 `clawock` | `INCLUDE_ALL_CREDITS` | **HKD 8** | 50% / 80% / 100% 实际 |
+
+> 说明：GCP 没有原生「赠金归零自动断流」硬开关，需依靠上述毛额+净额双层预算告警 + 本地 `--max-usd` 单次硬上限 + 定期 `gcp_cost_guard.py credits-summary --execute` 记账复核共同防打穿。
 
 ## `agy` Pro 权益与防浪费路由策略
 
@@ -44,10 +67,3 @@ Gemini 免费批处理先用 `gcloud` 核实目标项目的 `billingEnabled=fals
 | `patrol` / `clawock-patrol` | **拒绝接入** | — | 硬约束：继续独占 `opencode` 免费池 |
 
 路由只在两个窗口都可读且都达到健康阈值时认定该配额组健康。任何一个可读窗口达到偏紧阈值都可触发降档。目录没有符合条件的备用模型时，`--task-type` 会提示并仅使用主模型。可用 `--fallback-models` 明确指定不同的备用模型。
-
-## 需人工领取：$10/月 Google Cloud Credits（AI Studio / GDP）
-
-1. 使用已开通 Google AI Pro 的订阅账号登录 [Google AI Studio](https://aistudio.google.com/)（或在 [Google Developer Program](https://developers.google.com/program) 查看 Pro 权益页）。
-2. 在 AI Studio 侧栏 / Billing 页面点击领取 Google AI Pro 每月 $10 GenAI / Cloud Credits。
-3. 按页面提示确认绑定预付 Cloud Billing（首次需约 $5 预付激活，月度 $10 credits 优先抵扣且每笔有效期 12 个月，不会先扣预付余额）。
-4. 领取完成后，可按需选择是否为独立项目开启带预算上限（如 $8/月告警）的 Gemini API 付费层；未领取前本机所有脚本均强制锁定未结算的 `gen-lang-client-0590440989` 免费层。
