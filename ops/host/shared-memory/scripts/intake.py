@@ -913,6 +913,10 @@ def run_queue(args) -> dict:
                 result = process(item, dry_run=args.dry_run, llm_response=args.llm_response,
                                  repo=repo_resolved, store=store_resolved,
                                  topics_cache=topics_cache, aliases_cache=aliases_cache)
+            except llm_json.RateLimited:
+                # Preserve both retry counts and queue order for the next run.
+                summary["paused"] = "rate_limit"
+                break
             except (IntakeError, llm_json.LLMError, OSError, ValueError) as exc:
                 if not args.dry_run:
                     item["attempts"] = int(item.get("attempts", 0)) + 1
@@ -972,8 +976,9 @@ def main() -> int:
         if args.command == "run":
             if args.limit < 1:
                 raise IntakeError("--limit must be positive")
-            print(json.dumps(run_queue(args), ensure_ascii=False, indent=2))
-            return 0
+            summary = run_queue(args)
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+            return 1 if summary.get("paused") else 0
         if args.command == "capture-chat":
             paths = capture_chat(args.date, args.workspace.expanduser().resolve())
             print(json.dumps({"queued": len(paths), "date": args.date}, ensure_ascii=False))

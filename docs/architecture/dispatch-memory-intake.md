@@ -176,7 +176,11 @@ At 03:20 `commit_dreaming.sh` runs, in order:
 
 1. `intake.py capture-chat` for yesterday and today — queue direct-chat `User:` lines
    from the private corpus;
-2. `intake.py run --limit 20` — drain dispatch, outcome and chat items (fail-soft);
+2. `intake.py run --limit 20` — drain dispatch, outcome and chat items (fail-soft).
+   A provider `rate_limit_error` during curation pauses that batch with
+   `paused=rate_limit` and exit 1 so nightly health records the interruption.
+   The current and remaining items keep their queue order and retry counts.
+   The next scheduled run retries them. Other review stages continue;
 3. `review_dreaming_llm.py` — batch-review clean candidates and write hash-bound
    receipts (`scope`/`salience` from the review now reach the topic);
 4. `promote_dreaming.py` — the existing fail-closed write + projection;

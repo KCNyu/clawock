@@ -28,6 +28,10 @@ class LLMError(RuntimeError):
     pass
 
 
+class RateLimited(LLMError):
+    """Provider capacity is shared across items in the batch."""
+
+
 def model() -> str:
     return (os.environ.get("MEMORY_LLM_MODEL") or DEFAULT_MODEL).strip()
 
@@ -96,6 +100,19 @@ def run_model(prompt: str, *, model_id: str | None = None, timeout: int = 180) -
         raise LLMError(f"model call failed: {type(exc).__name__}") from exc
     if proc.returncode:
         detail = (proc.stderr or proc.stdout).strip().splitlines()
+        # The CLI prefixes the provider JSON with model information.
+        # Classify before truncation and never echo a quota payload.
+        for line in reversed(detail):
+            start = line.find("{")
+            if start < 0:
+                continue
+            try:
+                envelope, _ = json.JSONDecoder().raw_decode(line[start:])
+            except ValueError:
+                continue
+            error = envelope.get("error") if isinstance(envelope, dict) else None
+            if isinstance(error, dict) and error.get("type") == "rate_limit_error":
+                raise RateLimited("model rate limited")
         raise LLMError(f"model call exited {proc.returncode}: {detail[-1][:200] if detail else 'no output'}")
     if os.environ.get("MEMORY_LLM_CMD"):
         return proc.stdout

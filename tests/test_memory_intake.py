@@ -632,3 +632,29 @@ def test_assertion_receipt_is_hash_bound_and_reused_without_a_model_call(tmp_pat
     uncertain = module.resolve_assertion("结论丙", "正文丙")
     assert uncertain["verdict"] == "different" and uncertain["source"] == "fallback"
     assert not (tmp_path / "state/intake/assertions" / f"{uncertain['key']}.json").exists()
+
+
+def test_provider_rate_limit_pauses_batch_without_spending_item_retries(tmp_path):
+    store = make_store(tmp_path)
+    repo = make_repo(tmp_path, store)
+    env = env_for(tmp_path, store, repo)
+    for name in ("first", "second"):
+        task = tmp_path / name
+        prompt(task, "Remember the review workflow")
+        capture(env, task)
+    queue = tmp_path / "state/intake/queue"
+    before = {p: p.read_bytes() for p in queue.glob("*.json")}
+    assert len(before) == 2
+    fake = tmp_path / "limited.py"
+    fake.write_text(
+        'import sys, pathlib\n'
+        'with pathlib.Path(__file__).with_suffix(".calls").open("a") as f: f.write("x")\n'
+        'sys.exit(\'Error: provider: {"type":"error","error":{"type":"rate_limit_error","message":"private"}}\')\n'
+    )
+    env["MEMORY_LLM_CMD"] = f"{sys.executable} {fake}"
+    result = run(env, tmp_path, store, repo, "run")
+    assert fake.with_suffix(".calls").read_text() == "x"
+    assert result.returncode == 1
+    assert json.loads(result.stdout)["paused"] == "rate_limit"
+    assert "private" not in result.stdout + result.stderr
+    assert {p: p.read_bytes() for p in queue.glob("*.json")} == before
