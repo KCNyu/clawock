@@ -11,13 +11,17 @@ share, 291 px/s velocity jumps). Metrics follow the r11 audit methodology:
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 
 import numpy as np
 from PIL import Image
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
+
 from clawock.publish import artifacts
 
-ROOT = Path(__file__).resolve().parents[2]
 GIF_PATH = ROOT / "site" / "assets" / "dashboard.gif"
 
 MIN_MOTION_RATIO = 0.40
