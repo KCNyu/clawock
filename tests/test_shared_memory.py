@@ -1651,7 +1651,10 @@ def test_structured_pins_survive_midnight_and_detect_real_edits(tmp_path, monkey
 
     monkeypatch.setattr(memory.dt, "date", Clock)
     index = root / "MEMORY.md"
-    index.write_text(memory.generate_index(root))
+    regenerate = memory.build_parser().parse_args(["regenerate-index"])
+    assert memory.cmd_regenerate_index(regenerate) == 0
+    assert memory.wrote(regenerate) == ["MEMORY.md"]
+    assert memory.WRITE_RECEIPTS["MEMORY.md"] == hashlib.sha256(index.read_bytes()).hexdigest()
     assert "Pinned rule" in index.read_text()
     assert memory.cmd_doctor(doctor) == 0
     Clock.day_offset = 1

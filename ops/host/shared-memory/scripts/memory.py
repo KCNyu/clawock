@@ -573,6 +573,7 @@ def cmd_regenerate_index(args: argparse.Namespace) -> int:
     guard_write_isolation()
     with locked(root):
         atomic_write(root / MAIN_INDEX, generate_index(root))
+        remember_write(root / MAIN_INDEX)
     return 0
 
 
@@ -2426,6 +2427,8 @@ def wrote(args: argparse.Namespace) -> list[str] | None:
         if getattr(args, "redirect", None):
             targets.append(args.redirect)
         return targets
+    if args.command == "regenerate-index":
+        return [MAIN_INDEX]
     if args.command == "normalize" and args.apply:
         return []
     return None
