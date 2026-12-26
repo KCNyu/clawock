@@ -12,7 +12,8 @@ that operate via GCP OAuth REST (`_gcp_rest.py`) without installing the ~700 MB
 | `gcp_cost_guard.py` | Read-only BigQuery billing/credits summary, budget list, backup dry-run | Dry-run default, 10 MiB BQ scan hard cap |
 | `gcs_encrypted_backup.py` | Client-side encrypted offsite backup to GCS `us-central1` Always Free | Dry-run default, US region lock, zero plaintext upload |
 | `gemini_free_batch.py` | Unbilled Gemini Developer API free-tier public batch helper | Verifies `billingEnabled=false`, refuses patrol/private paths |
-| `vertex_public_batch.py` | Credit-backed Vertex AI public content helper | Dry-run default, `$0.50` default / `$2.00` hard cap, refuses patrol/private |
+| `vertex_public_batch.py` | Credit-backed Vertex AI public content helper | Dry-run default, `$0.50` default / `$2.00` hard cap, optional `--thinking-budget`, refuses patrol/private |
+| `weekly_en_recap.py` | Low-commitment pilot: English recap drafts of public `data-plane` weekly reviews | Dry-run default, reads `origin/data-plane` only, `$0.10` default cap, idempotent SHA-256 skip, quality gate, draft-only under `logs/weekly-en-drafts/` |
 
 ## Encrypted GCS Offsite Backup (`gcs_encrypted_backup.py`)
 
@@ -108,3 +109,31 @@ Restored layout inside `restored/`:
 
 1. Remove the `gcs_encrypted_backup.py` line from `crontab -e` (restoring from saved backup if needed).
 2. Delete objects and the bucket `clawock-offsite-backup-us-central1` in Cloud Console (or via GCS REST API) to immediately return storage to `$0`.
+
+## Public English Weekly Recap Pilot (`weekly_en_recap.py`)
+
+Low-commitment, draft-only pilot built on `vertex_public_batch.py` to generate
+concise English executive recaps from **published** Chinese weekly reviews on
+`origin/data-plane` (`memory/weekly/YYYY-WNN.md`) without mutating the live
+Chinese site or touching private runtime files.
+
+- **Public-only input**: reads strictly from `origin/data-plane:memory/weekly/YYYY-WNN.md` (or an explicit non-symlink public `--input` file); refuses private `runtime/memory/`, ledgers, and credential-like tokens.
+- **Cost & thinking guard**: defaults to `gemini-3.5-flash` with `--thinking-budget 0` and `--max-output-tokens 2048` (preventing runaway thinking tokens from truncating output), dry-run default, `--max-usd 0.10` default / `$2.00` hard ceiling, billing account check (`016A15-562508-EC0FC6`), and idempotent skip when `source_sha256` is unchanged.
+- **Measured pilot cost**: ~$0.007–$0.009 per weekly review (~$0.03–$0.04/month for 4 weeks), 100% offset by monthly GCP credits (net `$0.00`).
+- **Draft-only output**: writes Jekyll-ready drafts to `logs/weekly-en-drafts/<week>.en.md` (gitignored) and spend receipts to `logs/weekly-en-drafts/spend-ledger.jsonl`. No cron job is enabled by default; promote to the live site or enable weekly scheduling only if reader demand warrants it.
+
+```bash
+# Dry-run cost estimate for the latest 2 published public weekly reviews
+/usr/bin/python3 /root/.openclaw/workspace/ops/host/google-benefits/weekly_en_recap.py --latest 2
+
+# Execute and write validated drafts to logs/weekly-en-drafts/
+/usr/bin/python3 /root/.openclaw/workspace/ops/host/google-benefits/weekly_en_recap.py --latest 1 --execute
+```
+
+Optional weekly cron (disabled by default; Sunday 23:15 HKT after off-host weekly review):
+
+```cron
+15 23 * * 0 /usr/bin/python3 /root/.openclaw/workspace/ops/host/google-benefits/weekly_en_recap.py --latest 1 --execute >> /root/.openclaw/workspace/logs/weekly-en-drafts/cron.log 2>&1
+```
+
+Rollback: remove any optional cron line and delete `logs/weekly-en-drafts/`. Vertex AI is purely pay-per-request with zero standing resources.

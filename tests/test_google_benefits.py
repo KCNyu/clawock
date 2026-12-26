@@ -25,6 +25,7 @@ gemini_batch = _load("gemini_free_batch")
 gcp_guard = _load("gcp_cost_guard")
 vertex_batch = _load("vertex_public_batch")
 gcs_backup = _load("gcs_encrypted_backup")
+weekly_recap = _load("weekly_en_recap")
 
 
 def test_gcp_rest_find_adc_file_resolution(tmp_path, monkeypatch):
@@ -635,3 +636,189 @@ def test_google_benefits_readme_contains_no_personal_email():
     readme = (TOOLS_DIR / "README.md").read_text(encoding="utf-8")
     assert "@gmail.com" not in readme.lower()
     assert re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", readme) == []
+
+
+def test_vertex_public_batch_thinking_budget_and_thought_filtering(monkeypatch):
+    seen_payloads = []
+    monkeypatch.setattr(vertex_batch._REST, "refresh_access_token", lambda: "fake-token")
+
+    def fake_rest(method, url, *, payload=None, **_kw):
+        seen_payloads.append(payload)
+        return {
+            "modelVersion": "gemini-3.5-flash",
+            "candidates": [
+                {
+                    "finishReason": "STOP",
+                    "content": {
+                        "parts": [
+                            {"text": "internal scratchpad", "thought": True},
+                            {"text": "Clean final answer."},
+                        ]
+                    },
+                }
+            ],
+            "usageMetadata": {
+                "promptTokenCount": 100,
+                "candidatesTokenCount": 20,
+                "thoughtsTokenCount": 0,
+            },
+        }
+
+    monkeypatch.setattr(vertex_batch._REST, "rest_json", fake_rest)
+    res = vertex_batch.vertex_generate_text(
+        "Summarize public text",
+        model="gemini-3.5-flash",
+        max_output_tokens=2048,
+        thinking_budget=0,
+    )
+    assert seen_payloads[0]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+    assert res["text"] == "Clean final answer."
+    assert res["finish_reason"] == "STOP"
+    assert res["candidates_tokens"] == 20
+    assert res["thoughts_tokens"] == 0
+
+    with pytest.raises(ValueError, match="thinking_budget"):
+        vertex_batch.vertex_generate_text("hello", thinking_budget=-1)
+
+
+def _sample_valid_en_recap() -> str:
+    return "\n".join(
+        [
+            "## 1. NAV & Performance",
+            "- Total portfolio NAV fell from $9,515.71 to $8,133.72 (-$1,381.99 or -14.52%) during 2026-11-16 to 2026-11-20.",
+            "- US leg dropped -16.71% (-$532.59) led by SPCH and RKLX; HK leg dropped -13.43% (-HK$6,666.60) led by 07226 and 00100 while 07709 gained +HK$1,206.",
+            "",
+            "## 2. Decisions & Execution Gaps",
+            "- Nine settled decision records grouped into 4 strategy sets all triggered, yet all three active deleveraging swaps failed to execute in the real account.",
+            "- Unexecuted swaps included 07226 to 03033, 07709 to SKHY, and RKLX to RKLB, leaving leveraged path risk intact.",
+            "",
+            "## 3. Risk Profile",
+            "- Combined 30-day annualized volatility stood at 65.54%, max drawdown at -33.60%, Sharpe at -4.5707, and 95% VaR at -6.90% (excluding 2026-11-20).",
+            "- SPCH (28.71% weight) and 00100 (27.17% weight) contributed 76.62% of total portfolio risk across 2.35 effective bets.",
+            "",
+            "## 4. Next Week Watchlist",
+            "- RKLX to RKLB: sell 30 shares of RKLX; buy 5 shares of RKLB if above 53.661, else hold cash.",
+            "- 07709 to SKHY: sell 100 shares of 07709 on the triggered -18% hard stop; buy 1 share of SKHY and do not add a second below 122.2.",
+            "- 07226 to 03033: swap 8,200 shares of 07226 into 03033 if floating loss hits -57.8% or Hang Seng Tech breaks 3,706.3.",
+        ]
+    )
+
+
+def test_weekly_en_recap_quality_gate_and_path_guardrails(tmp_path):
+    source = "# 2026-W47\nSPCH 07226 00100 07709 RKLX 03033\n"
+    good = _sample_valid_en_recap()
+    assert weekly_recap.validate_recap_draft(good, source_markdown=source, finish_reason="STOP") == []
+
+    # Truncation (MAX_TOKENS) is rejected.
+    trunc_issues = weekly_recap.validate_recap_draft(good, source_markdown=source, finish_reason="MAX_TOKENS")
+    assert any("finish_reason" in i for i in trunc_issues)
+
+    # Leaked CJK / full-width punctuation is rejected.
+    cjk_issues = weekly_recap.validate_recap_draft(
+        good.replace("$9,515.71", "9,515.71 美元"), source_markdown=source, finish_reason="STOP"
+    )
+    assert any("CJK" in i for i in cjk_issues)
+
+    # Preamble, LaTeX, and missing heading are rejected.
+    bad = (
+        "Here is the summary:\n"
+        + good.replace("## 4. Next Week Watchlist", "## 4. Next")
+        + "\n- US $\\beta$ is 3.62."
+    )
+    bad_issues = weekly_recap.validate_recap_draft(bad, source_markdown=source, finish_reason="STOP")
+    assert any("preamble" in i for i in bad_issues)
+    assert any("LaTeX" in i for i in bad_issues)
+    assert any("missing required heading" in i for i in bad_issues)
+
+    # Refuses patrol caller, symlinks, and private/runtime paths.
+    with pytest.raises(SystemExit) as exc:
+        weekly_recap.main(["--task-kind", "patrol"])
+    assert exc.value.code == 2
+
+    target = tmp_path / "2026-W47.md"
+    target.write_text(source, encoding="utf-8")
+    link = tmp_path / "2026-W46.md"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        weekly_recap.read_public_weekly_from_file(link)
+
+    private_weekly = tmp_path / "runtime" / "memory" / "2026-W47.md"
+    private_weekly.parent.mkdir(parents=True)
+    private_weekly.write_text(source, encoding="utf-8")
+    with pytest.raises(ValueError, match="private/sensitive"):
+        weekly_recap.read_public_weekly_from_file(private_weekly)
+
+
+def test_weekly_en_recap_dry_run_execute_and_idempotency(tmp_path, monkeypatch, capsys):
+    source = "# 2026-W47\nSPCH RKLX 07226 00100 07709 03033\nNAV fell from 9,515.71 to 8,133.72."
+    pub_file = tmp_path / "2026-W47.md"
+    pub_file.write_text(source, encoding="utf-8")
+    out_dir = tmp_path / "drafts"
+
+    # 1. Default dry-run makes zero network calls.
+    rc = weekly_recap.main(["--input", str(pub_file), "--output-dir", str(out_dir)])
+    assert rc == 0
+    dry = json.loads(capsys.readouterr().out)
+    assert dry["dry_run"] is True
+    assert dry["weeks_to_generate"] == 1
+    assert dry["thinking_budget"] == 0
+    assert not (out_dir / "2026-W47.en.md").exists()
+
+    # 2. Mocked --execute verifies billing, writes draft atomically, and appends spend ledger.
+    vertex_calls = []
+    monkeypatch.setattr(weekly_recap._VPB._REST, "refresh_access_token", lambda: "fake-token")
+
+    def fake_rest(method, url, *, payload=None, **_kw):
+        host = urllib.parse.urlparse(url).hostname
+        if host == "cloudbilling.googleapis.com":
+            return {
+                "billingEnabled": True,
+                "billingAccountName": f"billingAccounts/{weekly_recap._VPB.DEFAULT_BILLING_ACCOUNT}",
+            }
+        if host == "aiplatform.googleapis.com":
+            vertex_calls.append(payload)
+            return {
+                "modelVersion": "gemini-3.5-flash",
+                "candidates": [
+                    {
+                        "finishReason": "STOP",
+                        "content": {"parts": [{"text": _sample_valid_en_recap()}]},
+                    }
+                ],
+                "usageMetadata": {
+                    "promptTokenCount": 4000,
+                    "candidatesTokenCount": 900,
+                    "thoughtsTokenCount": 0,
+                },
+            }
+        raise AssertionError(f"unexpected URL {url}")
+
+    monkeypatch.setattr(weekly_recap._VPB._REST, "rest_json", fake_rest)
+
+    rc = weekly_recap.main(["--input", str(pub_file), "--output-dir", str(out_dir), "--execute"])
+    assert rc == 0
+    live = json.loads(capsys.readouterr().out)
+    assert live["dry_run"] is False
+    assert live["results"][0]["status"] == "written"
+    assert len(vertex_calls) == 1
+    assert vertex_calls[0]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+
+    draft_path = out_dir / "2026-W47.en.md"
+    draft_text = draft_path.read_text(encoding="utf-8")
+    assert "lang: en" in draft_text
+    assert f"source_sha256: {weekly_recap.sha256_text(source)}" in draft_text
+    assert "## 1. NAV & Performance" in draft_text
+    ledger_rows = [
+        json.loads(line)
+        for line in (out_dir / "spend-ledger.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    assert len(ledger_rows) == 1
+    assert ledger_rows[0]["cmd"] == "weekly-en-recap:2026-W47"
+
+    # 3. Re-running without --force skips unchanged source and makes zero Vertex calls.
+    rc = weekly_recap.main(["--input", str(pub_file), "--output-dir", str(out_dir), "--execute"])
+    assert rc == 0
+    rerun = json.loads(capsys.readouterr().out)
+    assert rerun["results"][0]["status"] == "skipped_unchanged"
+    assert rerun["est_usd"] == 0.0
+    assert len(vertex_calls) == 1
