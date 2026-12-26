@@ -1,15 +1,15 @@
 {
   "available": true,
-  "as_of": "2026-12-18",
+  "as_of": "2026-12-23",
   "window_days": 7,
-  "impressions": 1,
+  "impressions": 9,
   "clicks": 0,
-  "impressions_28d": 8,
-  "position": 6.0,
+  "impressions_28d": 16,
+  "position": 5.11,
   "pages_with_impressions": 1,
-  "url_count": 182,
+  "url_count": 187,
   "queries_reported": 0,
   "top_query": null,
   "sitemap_fetched": null,
-  "readings": 17
+  "readings": 18
 }
