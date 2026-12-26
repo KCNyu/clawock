@@ -572,6 +572,8 @@ async function holdings(page, key, width, verify) {
 async function checkCanvas(page, key, colorScheme, tab) {
   // Hide ink without collapsing layout or hiding the light attached to the number.
   const mask = await page.addStyleTag({ content: `
+    html, .panel.active { scrollbar-width: none !important; }
+    html::-webkit-scrollbar, .panel.active::-webkit-scrollbar { display: none !important; }
     body *, body *::before, body *::after { visibility: hidden !important; }
     #panel-hero.active #hero-pnl::before { visibility: visible !important; }
   ` });
@@ -663,7 +665,6 @@ async function checkCanvas(page, key, colorScheme, tab) {
   }, png.toString("base64"));
   const light = colorScheme === "light";
   const hero = tab === "hero";
-  results[key + "-" + tab].canvasContrast = stats.report;
   results[key + "-" + tab + "-canvas"].light = stats;
   const label = key + "-" + tab + JSON.stringify(stats);
   assert.equal(stats.changed > 0, hero, "G-1 " + label);
@@ -766,6 +767,8 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       };
     });
     results[key + "-" + tab + "-canvas"] = canvas;
+    // Sample the first viewport before the scroll test moves it by 300px.
+    if (phase === "after") await checkCanvas(page, key, colorScheme, tab);
     if (phase === "after" && process.env.BASELINE_SITE && [375, 1440].includes(width)) {
       const file = key + "-" + tab;
       const original = fs.readFileSync(out + "/" + file.replace(/^after/, "before") + ".png");
@@ -907,7 +910,7 @@ async function capture(browser, base, width, height, colorScheme, phase) {
       };
     }, tab);
     results[key + "-" + tab] = { ...metrics, readyMs };
-    if (phase === "after") await checkCanvas(page, key, colorScheme, tab);
+    if (canvas.light) results[key + "-" + tab].canvasContrast = canvas.light.report;
     if (width <= 430 && metrics.contentHeight >= 2000) {
       for (const fraction of [0.5, 1]) {
         await page.locator(".panel.active").evaluate((panel, pos) => {
