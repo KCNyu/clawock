@@ -10,7 +10,7 @@ from ops.publish import clawhub as hub
 
 def test_public_catalog_and_release_isolation():
     assert len(set(hub.SKILLS)) == 11
-    assert {hub.folder(s) for s in hub.SKILLS} == {
+    assert {hub.folder(s).relative_to(Path.cwd()) for s in hub.SKILLS} == {
         Path("examples/openclaw"), *(p.parent for p in Path("examples/openclaw-skills").glob("*/SKILL.md"))
     }
     workflow = Path(".github/workflows/release.yml").read_text()

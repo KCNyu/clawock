@@ -7,7 +7,7 @@ import subprocess
 import time
 import tomllib
 
-from ops.publish.release_notes import changelog_section
+from .release_notes import changelog_section
 
 # Only these reviewed example directories may be uploaded.
 DECISION = "clawock-investment-decision"
@@ -20,7 +20,8 @@ SKILLS = (
 
 
 def folder(slug):
-    return Path("examples/openclaw" if slug == DECISION else f"examples/openclaw-skills/{slug}")
+    examples = Path(__file__).resolve().parents[2] / "examples"
+    return examples / "openclaw" if slug == DECISION else examples / "openclaw-skills" / slug
 
 
 def cli(*args):
@@ -61,7 +62,7 @@ def sync(slug, version, notes, preview):
     # Preserve the live display name and moving tags, leaving older aliases pinned.
     moving = ",".join(sorted(tag for tag, target in tags.items() if target == latest))
     result = json.loads(cli(
-        "publish", str(folder(slug).resolve()), "--slug", slug, "--name", skill["displayName"],
+        "publish", str(folder(slug)), "--slug", slug, "--name", skill["displayName"],
         "--version", version, "--tags", moving, "--changelog", notes, "--json",
         *(["--dry-run"] if preview else []),
     ))
