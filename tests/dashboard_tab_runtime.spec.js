@@ -7441,7 +7441,7 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
     await mCtx.close();
   }
 
-  // 8-P2-1: extreme narrow viewport (160px zoom proxy) keeps watch-levels rows overflow-free without collapsing cells.
+  // 8-P2-1 / 9-P2-1: sub-320px narrow viewports keep watch-levels rows overflow-free without collapsing cells or vertical 1-char stacking.
   {
     const nCtx = await browser.newContext({ viewport: { width: 160, height: 844 } });
     const nPage = await nCtx.newPage();
@@ -7460,6 +7460,7 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
                 "00100_preposition_invalidation_hkd": 58.7053,
                 "07226_day_low_hkd": 1.73,
                 "03033_20d_low_hkd": 3.3,
+                "01810_stop_loss_hkd": 11.69,
                 "spcX_20d_low_usd": 112.93,
                 "spcX_20d_high_usd": 147.6,
                 "hk_leg_float_loss_pct": -64.28,
@@ -7476,30 +7477,46 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
     await waitForData(nPage);
     await nPage.evaluate(() => document.querySelector('[role="tab"][data-tab="plan"]')?.click());
     await waitForTab(nPage, "plan");
-    const narrowPlan = await nPage.evaluate(() => {
-      const overflows = [];
-      for (const row of document.querySelectorAll("#watch-levels-list .wl-row")) {
-        const rr = row.getBoundingClientRect();
-        if (!rr.width || !rr.height) continue;
-        for (const ch of row.children) {
-          if (getComputedStyle(ch).display === "none" || !ch.textContent.trim()) continue;
-          const cr = ch.getBoundingClientRect();
-          const ov = Math.round(ch.scrollWidth - ch.clientWidth);
-          if (ov > 1 || cr.width <= 0 || cr.right > rr.right + 1) {
-            overflows.push({ cls: ch.className, ov, w: Math.round(cr.width), txt: ch.textContent.trim().slice(0, 40) });
+    for (const width of [160, 201, 240, 265, 280, 290, 320]) {
+      await nPage.setViewportSize({ width, height: 844 });
+      await nPage.waitForTimeout(40);
+      const narrowPlan = await nPage.evaluate(() => {
+        const overflows = [];
+        const vertical = [];
+        for (const row of document.querySelectorAll("#watch-levels-list .wl-row")) {
+          const rr = row.getBoundingClientRect();
+          if (!rr.width || !rr.height) continue;
+          for (const ch of row.children) {
+            const cs = getComputedStyle(ch);
+            const txt = ch.textContent.trim();
+            if (cs.display === "none" || !txt) continue;
+            const cr = ch.getBoundingClientRect();
+            const ov = Math.round(ch.scrollWidth - ch.clientWidth);
+            if (ov > 1 || cr.width <= 0 || cr.right > rr.right + 1) {
+              overflows.push({ cls: ch.className, ov, w: Math.round(cr.width), txt: txt.slice(0, 40) });
+            }
+            const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2 || 16;
+            const lines = Math.round(cr.height / lh);
+            const chars = txt.replace(/\s/g, "").length;
+            if (chars >= 3 && lines >= 2 && cr.width <= (parseFloat(cs.fontSize) || 12) * 1.9) {
+              vertical.push({ cls: ch.className, w: Math.round(cr.width), lines, txt: txt.slice(0, 40) });
+            }
           }
         }
-      }
-      return {
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
-        rowCount: document.querySelectorAll("#watch-levels-list .wl-row").length,
-        overflows,
-      };
-    });
-    assert.equal(narrowPlan.overflowX, 0, "8-P2-1 (160px plan): overflowX must be 0");
-    assert(narrowPlan.rowCount > 0, "8-P2-1 (160px plan): expected watch-level rows");
-    assert.deepEqual(narrowPlan.overflows, [],
-      `8-P2-1 (160px plan): watch-level cells must not overflow or collapse: ${JSON.stringify(narrowPlan.overflows)}`);
+        return {
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          rowCount: document.querySelectorAll("#watch-levels-list .wl-row").length,
+          overflows,
+          vertical,
+        };
+      });
+      assert.equal(narrowPlan.overflowX, 0, `9-P2-1 (${width}px plan): overflowX must be 0`);
+      assert(narrowPlan.rowCount > 0, `9-P2-1 (${width}px plan): expected watch-level rows`);
+      assert.deepEqual(narrowPlan.overflows, [],
+        `9-P2-1 (${width}px plan): watch-level cells must not overflow or collapse: ${JSON.stringify(narrowPlan.overflows)}`);
+      assert.deepEqual(narrowPlan.vertical, [],
+        `9-P2-1 (${width}px plan): watch-level cells must not stack 1-char per line: ${JSON.stringify(narrowPlan.vertical)}`);
+    }
     await nCtx.close();
   }
 }
