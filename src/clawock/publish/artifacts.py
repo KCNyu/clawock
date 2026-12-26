@@ -701,10 +701,12 @@ def _decoded_png_size(path, label):
 def validate_gif(path: Path | str = 'site/assets/dashboard.gif') -> None:
     GIF_MAGICS = (b'GIF89a', b'GIF87a')
     MIN_GIF_SIZE = 300_000
+    MAX_GIF_SIZE = 7_500_000
     path = Path(path)
 
     assert path.is_file(), f'missing GIF: {path}'
     size = path.stat().st_size
+    assert size <= MAX_GIF_SIZE, f"GIF too large: {path} is {size} bytes; maximum {MAX_GIF_SIZE}"
     assert size >= MIN_GIF_SIZE, (
         f'GIF too small: {path} is {size} bytes; expected >= {MIN_GIF_SIZE}'
     )

@@ -1130,7 +1130,7 @@
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
       + ` role="img" aria-label="${escapeHtml(label)}">`
       + `<defs><linearGradient id="hs-area-grad" x1="0" y1="0" x2="0" y2="1">`
-      + `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.11"/>`
+      + `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.20"/>`
       + `<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.00"/>`
       + `</linearGradient></defs>`
       + gridLines

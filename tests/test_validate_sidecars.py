@@ -1129,6 +1129,14 @@ def test_single_frame_gif_is_rejected_as_not_an_animation(tmp_path):
         validators.validate_gif(path)
 
 
+def test_dashboard_gif_size_ceiling(tmp_path):
+    path = tmp_path / "oversized.gif"
+    with path.open("wb") as stream:
+        stream.truncate(7_500_001)
+    with pytest.raises(AssertionError, match="GIF too large"):
+        validators.validate_gif(path)
+
+
 def test_real_multiframe_gif_and_real_png_decode_and_pass(tmp_path):
     from PIL import Image
     png = tmp_path / 'ok.png'

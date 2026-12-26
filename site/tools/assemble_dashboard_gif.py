@@ -8,10 +8,10 @@ Run right after shoot_dashboard.js:
 
 When shoot_dashboard.js writes a 960x540 cover frame (.gifframes/cover.png) plus
 one 16:9 first-screen capture per tab (f{0..5}_0.png), this script produces a
-clean 7-frame 960x540 walkthrough (1 cover + 6 tabs, <= 1.75 MB) with a pinned
+clean 7-frame 960x540 walkthrough (1 cover + 6 tabs) with a pinned
 consistent navigation bar across the 6 live views.
 
-Without a cover, play short vertical previews with direct cuts between tabs.
+Without a cover, play short vertical previews with eased reveals between tabs.
 """
 import glob
 import json
@@ -30,12 +30,14 @@ TAB_COUNT = 6
 OW = 960
 COLORS = 256
 HOLD_COVER_MS = 2200
-HOLD_TOP_MS = 1250
-HOLD_TOP_REFLECT_MS = 1650
-HOLD_BOTTOM_MS = 700
+HOLD_TOP_MS = 950
+HOLD_TOP_REFLECT_MS = 1350
+HOLD_BOTTOM_MS = 350
 VSCROLL_MS = 50
+TWEENS = 10
+REVEAL_MS = 40
 MIN_GIF_BYTES = 300_000
-MAX_GIF_BYTES = 1_750_000
+MAX_GIF_BYTES = 7_500_000
 
 
 def _quantize_bucket(pixels, n_colors):
@@ -111,8 +113,8 @@ def _build_palette(key_frames, color_budget):
     # Browser dithering on the bright canvas otherwise consumes most of
     # the GIF budget. Keep hue-specific inks and a few broad paper tones.
     if not has_cover:
-        paper = [(212, 231, 252), (227, 228, 252), (221, 242, 241),
-                 (250, 238, 226), (237, 243, 251), (250, 251, 254), (203, 215, 240)]
+        paper = [(245, 246, 248), (255, 255, 255), (237, 243, 251),
+                 (216, 221, 228), (229, 234, 241), (203, 215, 240)]
         if color_budget >= 160:
             paper.append((223, 236, 252))
         palette = paper + [color for color in palette if min(color) < 200]
@@ -189,6 +191,19 @@ else:
                 durations.append(HOLD_BOTTOM_MS)
             else:
                 durations.append(VSCROLL_MS)
+        # A moving seam keeps both pages pixel-aligned. Only the newly
+        # exposed strip needs encoding. Include the last-to-first loop.
+        following = (i + 1) % TAB_COUNT
+        outgoing = frames[-1]
+        incoming = tabs[following][0]
+        for k in range(1, TWEENS + 1):
+            t = k / (TWEENS + 1)
+            edge = round(OW * t * t * (3 - 2 * t))
+            frame = _with_nav(outgoing, navs[i if t < .5 else following])
+            frame.paste(incoming.crop((0, nav_height, edge, VH)), (0, nav_height))
+            frame.paste((20, 104, 199), (edge, nav_height, edge + 2, VH))
+            frames.append(frame)
+            durations.append(REVEAL_MS)
 
 
 # Sample real endpoints once per tab. Adjacent captures overlap almost entirely.
@@ -214,4 +229,22 @@ if has_cover and os.path.getsize(OUT) < MIN_GIF_BYTES:
     q_frames = _encode(COLORS, dither=Image.Dither.FLOYDSTEINBERG)
 if os.path.getsize(OUT) > MAX_GIF_BYTES:
     raise ValueError(f"dashboard GIF exceeds {MAX_GIF_BYTES} bytes")
+if not has_cover and "captures" in manifest:
+    # Check playback after GIF quantization (Pillow can coalesce frames).
+    captures = manifest["captures"]
+    if len(captures) != TAB_COUNT:
+        raise ValueError("incomplete walkthrough")
+    for seq, capture in zip(tabs, captures):
+        offsets = capture["offsets"]
+        if (len(offsets) != len(seq) or not 17 <= len(seq) <= 21 or offsets[0] != 0
+                or any(b - a not in (4, 8) for a, b in zip(offsets, offsets[1:]))):
+            raise ValueError(f"unexpected scroll path: {offsets}")
+    with Image.open(OUT) as decoded:
+        if decoded.size != (960, 540) or decoded.n_frames != len(durations):
+            raise ValueError("walkthrough dimensions or frame count changed")
+        for index, delay in enumerate(durations):
+            decoded.seek(index)
+            if decoded.info["duration"] != delay:
+                raise ValueError(f"unexpected delay at {index}")
+    print(f"verified {len(durations)} frames in {sum(durations)} ms")
 print(f"✓ wrote {OUT} ({os.path.getsize(OUT)//1024} KB, {q_frames[0].size}, {len(q_frames)} frames)")
