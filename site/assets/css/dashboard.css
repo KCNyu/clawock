@@ -4971,18 +4971,17 @@ html.dashboard:root { --bg: #0B0F15; }
    chroma <= 10) paired with a single 1px hairline and zero shadow/gradient. */
 .dashboard #panel-hero .hero-today,
 .dashboard #panel-drill #book-table tbody,
-.dashboard #panel-risk #guardrail-card,
+.dashboard #panel-risk #guardrail-list,
 .dashboard #panel-market #signal-matrix tbody,
-.dashboard #panel-plan #watch-levels-card,
+.dashboard #panel-plan #watch-levels-list,
 .dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {
   background-color: var(--paper-surface);
   background-image: none;
   border-top: 1px solid var(--border-subtle);
   box-shadow: none;
 }
-.dashboard #panel-risk #guardrail-card,
-.dashboard #panel-plan #watch-levels-card {
-  margin-inline: calc(var(--space-3) * -1);
+.dashboard #panel-risk #guardrail-list,
+.dashboard #panel-plan #watch-levels-list {
   padding: var(--space-3);
 }
 .dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub) {

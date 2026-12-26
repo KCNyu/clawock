@@ -428,9 +428,9 @@ def test_g7_carrying_surface_token_and_spec_contract():
     for sel in (
         ".dashboard #panel-hero .hero-today",
         ".dashboard #panel-drill #book-table tbody",
-        ".dashboard #panel-risk #guardrail-card",
+        ".dashboard #panel-risk #guardrail-list",
         ".dashboard #panel-market #signal-matrix tbody",
-        ".dashboard #panel-plan #watch-levels-card",
+        ".dashboard #panel-plan #watch-levels-list",
         ".dashboard #panel-reflect #curve-card .kpi-grid:not(.kpi-grid--sub)",
     ):
         assert sel in css_nc, f"missing G-7 carrying surface selector: {sel}"
