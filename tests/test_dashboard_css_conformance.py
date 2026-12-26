@@ -406,5 +406,5 @@ def test_p2_polish_pack_contracts():
 
     # 5. Narrow-screen #timing-events cardification, prose measure cap, and CJK status paren nowrap.
     assert "#timing-events .delta-table td::before{content:attr(data-label);}" in css_nc
-    assert ".add-why,.lg-reading,.retired-note{max-width:65ch;}" in css_nc
+    assert ".add-why,.lg-reading{max-width:65ch;}" in css_nc
     assert "u-white-space-nowrap" in core_js

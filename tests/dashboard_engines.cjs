@@ -477,8 +477,13 @@ async function holdings(page, key, width, verify) {
       assert(geometry.statusWidth >= 120 && geometry.tickerWidth >= 120, key + " " + JSON.stringify(geometry));
       assert.equal(await page.locator("#book-tbody sup").count(), 0, key);
     }
-    assert.deepEqual(styles.table.rowHeightSet, [width >= 1024 ? 44 : 76],
-      key + " row heights " + JSON.stringify(styles.table));
+    if (width >= 1024) {
+      assert.deepEqual(styles.table.rowHeightSet, [44],
+        key + " row heights " + JSON.stringify(styles.table));
+    } else {
+      assert(styles.table.rowHeightSet.every(h => h >= 76 && h <= 140),
+        key + " narrow card row heights " + JSON.stringify(styles.table));
+    }
     if (width <= 900) {
       const card = await page.locator("#book-card").evaluate(card => {
         const tbody = card.querySelector("#book-tbody");

@@ -657,20 +657,32 @@
       return;
     }
     const vals = movers.slice(0, 6).map(m => Number(m.today_change_pct) || 0);
-    const maxAbs = Math.max(...vals.map(Math.abs), 3);
-    const bars = vals.map((v, i) => {
-      const h = Math.max(2, Math.round((Math.abs(v) / maxAbs) * 12));
-      const x = 1 + i * 6;
+    const logVals = vals.map(v => Math.log1p(Math.abs(v)));
+    const maxLog = Math.max(Math.log1p(15), ...logVals);
+    const shapes = vals.map((v, i) => {
+      const h = Math.max(3, Math.min(12, Math.round((logVals[i] / maxLog) * 12)));
+      const x = 2 + i * 5;
       const stroke = v >= 0 ? "var(--positive)" : "var(--negative)";
       return `<line x1="${x}" y1="${14 - h}" x2="${x}" y2="14" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
     });
-    if (anoms.length) {
-      const ah = Math.max(3, Math.min(12, anoms.length * 2));
-      const ax = 42;
-      const tone = anoms.some(a => a.severity === "high") ? "var(--negative)" : "var(--warning)";
-      bars.push(`<line x1="${ax}" y1="${14 - ah}" x2="${ax}" y2="14" stroke="${tone}" stroke-width="3" stroke-linecap="round"/>`);
+    const moverW = vals.length ? (2 + (vals.length - 1) * 5 + 2) : 0;
+    const dots = anoms.slice(0, 6);
+    let dotW = 0;
+    if (dots.length) {
+      const startX = moverW ? moverW + 6 : 3;
+      const cols = dots.length <= 3 ? dots.length : Math.ceil(dots.length / 2);
+      dots.forEach((a, i) => {
+        const col = i % cols;
+        const row = dots.length <= 3 ? 0 : Math.floor(i / cols);
+        const cx = startX + col * 5;
+        const cy = dots.length <= 3 ? 8 : (row === 0 ? 5 : 11);
+        const fill = (a.severity === "high" || a.severity === "critical") ? "var(--negative)" : "var(--warning)";
+        shapes.push(`<circle cx="${cx}" cy="${cy}" r="1.6" fill="${fill}"/>`);
+      });
+      dotW = (cols - 1) * 5 + 4;
     }
-    el.innerHTML = `<svg class="fold-spark" width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">${bars.join("")}</svg>`
+    const svgW = Math.max(12, (moverW ? moverW + (dotW ? 6 + dotW : 0) : dotW) + 2);
+    el.innerHTML = `<svg class="fold-spark" width="${svgW}" height="16" viewBox="0 0 ${svgW} 16" aria-hidden="true">${shapes.join("")}</svg>`
       + `<span${anoms.length ? ' class="fold-meta-warn"' : ""}>${escapeHtml(text)}</span>`;
   }
 
@@ -3845,19 +3857,39 @@
       } else {
         const byDay = new Map();
         list.forEach(a => {
-          const d = a.date || "?";
-          byDay.set(d, (byDay.get(d) || 0) + 1);
+          const d = String(a.date || "").slice(0, 10);
+          if (/^\d{4}-\d{2}-\d{2}$/.test(d)) byDay.set(d, (byDay.get(d) || 0) + 1);
         });
-        const counts = Array.from(byDay.values()).reverse().slice(-15);
-        const maxC = Math.max(...counts, 1);
-        const step = counts.length > 1 ? 44 / (counts.length - 1) : 0;
-        const bars = counts.map((c, i) => {
-          const h = Math.max(2, Math.round((c / maxC) * 12));
-          const x = counts.length === 1 ? 24 : (2 + i * step).toFixed(1);
-          return `<line x1="${x}" y1="${14 - h}" x2="${x}" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`;
-        }).join("");
-        tlMeta.innerHTML = `<svg class="fold-spark" width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">${bars}</svg>`
-          + `<span>${list.length} 条</span>`;
+        const uniqueDates = Array.from(byDay.keys()).sort();
+        const latestDate = uniqueDates.length ? uniqueDates[uniqueDates.length - 1] : "";
+        const labelText = latestDate ? `${list.length} 条 · 最新 ${latestDate.slice(5)}` : `${list.length} 条`;
+        if (uniqueDates.length < 3) {
+          tlMeta.textContent = labelText;
+        } else {
+          const DAY_MS = 86400000;
+          const endMs = Date.parse(`${latestDate}T00:00:00Z`);
+          const firstMs = Date.parse(`${uniqueDates[0]}T00:00:00Z`);
+          const rawSpan = Math.round((endMs - firstMs) / DAY_MS) + 1;
+          const spanDays = Math.min(15, Math.max(uniqueDates.length, rawSpan));
+          const startMs = endMs - (spanDays - 1) * DAY_MS;
+          const inWindow = uniqueDates
+            .map(d => ({ d, ms: Date.parse(`${d}T00:00:00Z`), c: byDay.get(d) || 0 }))
+            .filter(r => r.ms >= startMs && r.ms <= endMs);
+          if (inWindow.length < 3) {
+            tlMeta.textContent = labelText;
+          } else {
+            const maxC = Math.max(...inWindow.map(r => r.c), 1);
+            const bars = inWindow.map(r => {
+              const dayIdx = Math.round((r.ms - startMs) / DAY_MS);
+              const x = (2 + (dayIdx / (spanDays - 1)) * 44).toFixed(1);
+              const h = Math.max(2, Math.round((r.c / maxC) * 12));
+              return `<line x1="${x}" y1="${14 - h}" x2="${x}" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`;
+            }).join("");
+            tlMeta.innerHTML = `<svg class="fold-spark" width="48" height="16" viewBox="0 0 48 16" aria-hidden="true">`
+              + `<line x1="2" y1="14.5" x2="46" y2="14.5" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>`
+              + `${bars}</svg><span>${escapeHtml(labelText)}</span>`;
+          }
+        }
       }
     }
     wrap.innerHTML = cards.slice(0, HEAD).join("")

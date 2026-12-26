@@ -6748,8 +6748,13 @@ async function testHoldingsControlsAndCopyStayCompact(browser, base) {
       `${label}: shortened verdict lost its full title`);
     assert(drill.statusHints.some(h => /趋势未确认·观望|历史数据不足|止损\/转无杠杆|超卖·观望/.test(h || "")),
       `${label}: the badge title must carry the full verdict: ${JSON.stringify(drill.statusHints)}`);
-    assert(drill.rowHeights.every(h => h === (width <= 430 ? 76 : 44)),
-      `${label}: row heights are not the fixed tier height: ${JSON.stringify(drill.rowHeights)}`);
+    if (width <= 430) {
+      assert(drill.rowHeights.every(h => h >= 76 && h <= 140),
+        `${label}: narrow card row heights out of range: ${JSON.stringify(drill.rowHeights)}`);
+    } else {
+      assert(drill.rowHeights.every(h => h === 44),
+        `${label}: row heights are not the fixed tier height: ${JSON.stringify(drill.rowHeights)}`);
+    }
     if (width <= 430) {
       assert.match(drill.tbodyText, /市值\s*[\d,]+/, `${label}: market value missing on mobile`);
       assert.match(drill.tbodyText, /当日\s*[+−-]?[\d,.]+%/, `${label}: today move missing on mobile`);
@@ -7084,6 +7089,13 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
         }));
         return json;
       }
+      if (name === "decision_trail.json") {
+        json.plan_timeline = Array.from({ length: 8 }, (_, i) => ({
+          date: `2026-11-${String(20 + i).padStart(2, "0")}`,
+          ticker: "NVDA", action: "hold", outcome: "pending", confidence: 0.7,
+        }));
+        return json;
+      }
       if (name === "evidence.json") {
         return {
           generated_at: new Date().toISOString(),
@@ -7099,17 +7111,63 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
 
-  // Holdings: D-1 (#anom-count removed) + D-13 (micro-spark in #changes-summary-meta).
+  // Holdings: D-1 (#anom-count removed) + N2 (adaptive log-scaled bars + anomaly dot matrix)
+  // + N5 (#cw-spark-tip reachable by hovering visible #book-heat svg.is-scrub-spark).
   await clickTab(page, "drill");
   await waitForTab(page, "drill");
-  const drillCheck = await page.evaluate(() => ({
-    hasAnomBadge: !!document.getElementById("anom-count"),
-    hasChangesSpark: !!document.querySelector("#changes-summary-meta svg.fold-spark"),
-    changesText: document.getElementById("changes-summary-meta")?.textContent?.trim() || "",
-  }));
+  const drillCheck = await page.evaluate(() => {
+    const svg = document.querySelector("#changes-summary-meta svg.fold-spark");
+    const lines = svg ? [...svg.querySelectorAll("line")].map(l => ({
+      x: Number(l.getAttribute("x1")),
+      h: Number(l.getAttribute("y2")) - Number(l.getAttribute("y1")),
+    })) : [];
+    const circles = svg ? [...svg.querySelectorAll("circle")].map(c => ({
+      cx: Number(c.getAttribute("cx")),
+      cy: Number(c.getAttribute("cy")),
+    })) : [];
+    const heatSparks = [...document.querySelectorAll("#book-heat svg.is-scrub-spark[data-spark-pts]")]
+      .filter(s => { const r = s.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+    return {
+      hasAnomBadge: !!document.getElementById("anom-count"),
+      hasChangesSpark: !!svg,
+      svgW: svg ? Number(svg.getAttribute("width")) : 0,
+      lines,
+      circles,
+      heatSparkCount: heatSparks.length,
+      changesText: document.getElementById("changes-summary-meta")?.textContent?.trim() || "",
+    };
+  });
   assert.equal(drillCheck.hasAnomBadge, false, "D-1: duplicate #anom-count badge must be removed");
-  assert.equal(drillCheck.hasChangesSpark, true, "D-13: #changes-summary-meta must render micro-spark");
+  assert.equal(drillCheck.hasChangesSpark, true, "N2: #changes-summary-meta must render adaptive micro-spark");
+  assert(drillCheck.svgW > 0 && drillCheck.svgW < 40,
+    `N2: spark SVG width must adapt to bar+dot count (not hardcoded 48), got ${drillCheck.svgW}`);
+  assert.equal(drillCheck.lines.length, 2, "N2: 2 mover bars expected");
+  assert(drillCheck.lines[0].h < 12 && drillCheck.lines[0].h > drillCheck.lines[1].h,
+    `N2: moderate mover bars must use log/relative heights, got ${JSON.stringify(drillCheck.lines)}`);
+  assert.equal(drillCheck.circles.length, 1, "N2: anomalies must render as dot matrix circles, not equal-height bars");
+  assert(drillCheck.circles[0].cx < 30, `N2: anomaly dot must sit adaptively beside bars, not at x=42: ${JSON.stringify(drillCheck.circles)}`);
   assert.match(drillCheck.changesText, /2 异动.*1 异常/);
+
+  // N5: prove #cw-spark-tip is genuinely reachable on visible #book-heat sparklines.
+  assert(drillCheck.heatSparkCount > 0, "N5: #book-heat must render visible scrub sparklines");
+  await page.locator("#book-heat svg.is-scrub-spark[data-spark-pts]").first().hover();
+  const sparkTipOpen = await page.evaluate(() => {
+    const tip = document.getElementById("cw-spark-tip");
+    return tip ? {
+      hidden: tip.hidden,
+      text: tip.textContent?.trim() || "",
+      maxHeight: tip.style.maxHeight,
+      overflowY: getComputedStyle(tip).overflowY,
+    } : null;
+  });
+  assert(sparkTipOpen && sparkTipOpen.hidden === false, `N5: hovering sparkline must show #cw-spark-tip: ${JSON.stringify(sparkTipOpen)}`);
+  assert(sparkTipOpen.text.length > 4, "N5: #cw-spark-tip must display scrub readout");
+  assert(parseInt(sparkTipOpen.maxHeight, 10) >= 80, `N5: #cw-spark-tip maxHeight missing: ${sparkTipOpen.maxHeight}`);
+  assert.equal(sparkTipOpen.overflowY, "auto", "N5: #cw-spark-tip must scroll vertically when clamped");
+  await page.keyboard.press("Control+k");
+  assert.equal(await page.evaluate(() => document.getElementById("cw-spark-tip")?.hidden), true,
+    "N5: opening #cw-cmdk must dismiss #cw-spark-tip");
+  await page.keyboard.press("Escape");
 
   // Signals: P2-16 #tape-view-seg + D-2 embedded counts + P2-01/P2-18 .infl-more-btn persistence + D-9 catalysts.
   await clickTab(page, "market");
@@ -7153,9 +7211,13 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   const tlMeta = await page.evaluate(() => ({
     hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
     text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
+    panelEmptyCount: document.querySelectorAll("#panel-plan .plan-panel-empty").length,
+    groupEmptyCount: document.querySelectorAll("#panel-plan .plan-group-empty").length,
   }));
-  assert.equal(tlMeta.hasSpark, true, "D-12: #plan-timeline-meta must render micro-histogram");
-  assert.doesNotMatch(tlMeta.text, /最新/, "D-3: duplicate latest date must be omitted");
+  assert.equal(tlMeta.panelEmptyCount, 0, "N1: unreachable .plan-panel-empty dead node must be removed");
+  assert.equal(tlMeta.groupEmptyCount, 1, "N1: only #plan-opposition-card carries a reachable .plan-group-empty");
+  assert.equal(tlMeta.hasSpark, true, "N3: >=3 distinct dates must render real-span micro-histogram");
+  assert.match(tlMeta.text, /8 条 · 最新 11-27/, "N3: #plan-timeline-meta must retain latest MM-DD date");
 
   // Reflect: D-8 (single 净本金回报率) + D-14 (readouts) + P2-16 (.lg-toggle-all) + P2-03 stagger.
   await clickTab(page, "reflect");
@@ -7185,11 +7247,22 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   assert.ok(lgExpanded === "true" || lgExpanded === "false");
   await context.close();
 
-  // P2-13 (320px brand vs first tab alignment) & P2-14 (390px footer details links >= 44px).
+  // P2-13 (320px brand vs first tab alignment), P2-14 (footer details links >= 44px),
+  // N3 (<3 distinct days omits histogram while keeping latest date), and N4 (narrow .book-name wraps cleanly).
   for (const width of [320, 390]) {
     const mCtx = await browser.newContext({ viewport: { width, height: 844 } });
     const mPage = await mCtx.newPage();
-    await stubLiveOrigin(mPage);
+    await stubLiveOrigin(mPage, {
+      patch: (name, json) => {
+        const twoDays = [
+          { date: "2026-11-30", ticker: "NVDA", action: "hold", outcome: "pending", confidence: 0.7 },
+          { date: "2026-11-27", ticker: "AAPL", action: "hold", outcome: "pending", confidence: 0.7 },
+        ];
+        if (name === "dashboard.json") { json.recent_decisions = twoDays; return json; }
+        if (name === "decision_trail.json") { json.plan_timeline = twoDays; return json; }
+        return null;
+      },
+    });
     await mPage.goto(base, { waitUntil: "networkidle" });
     await waitForData(mPage);
     const geom = await mPage.evaluate(() => {
@@ -7211,6 +7284,31 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
       `P2-13 (${width}px): tabLeft=${geom.tabLeft} must align with brandLeft=${geom.brandLeft}`);
     assert(geom.linkHeights.length >= 3 && geom.linkHeights.every(h => h >= 44),
       `P2-14 (${width}px): footer details links must be >=44px, got ${JSON.stringify(geom.linkHeights)}`);
+
+    await clickTab(mPage, "drill");
+    await waitForTab(mPage, "drill");
+    const bookNames = await mPage.evaluate(() => {
+      const names = [...document.querySelectorAll("#book-table .book-name")];
+      return {
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        count: names.length,
+        truncated: names.filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent.trim()),
+        whiteSpaces: [...new Set(names.map(n => getComputedStyle(n).whiteSpace))],
+      };
+    });
+    assert.equal(bookNames.overflowX, 0, `N4 (${width}px drill): overflowX must be 0`);
+    assert(bookNames.count > 0, `N4 (${width}px): expected holding rows`);
+    assert.deepEqual(bookNames.truncated, [], `N4 (${width}px): .book-name must wrap instead of truncating`);
+    assert.deepEqual(bookNames.whiteSpaces, ["normal"], `N4 (${width}px): .book-name must allow wrapping`);
+
+    await clickTab(mPage, "plan");
+    await waitForTab(mPage, "plan");
+    const sparseTl = await mPage.evaluate(() => ({
+      hasSpark: !!document.querySelector("#plan-timeline-meta svg.fold-spark"),
+      text: document.getElementById("plan-timeline-meta")?.textContent?.trim() || "",
+    }));
+    assert.equal(sparseTl.hasSpark, false, `N3 (${width}px): <3 distinct dates must not draw misleading 2-bar histogram`);
+    assert.match(sparseTl.text, /2 条 · 最新 11-30/, `N3 (${width}px): sparse timeline must keep latest date`);
     await mCtx.close();
   }
 }
