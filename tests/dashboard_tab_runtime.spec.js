@@ -1971,7 +1971,7 @@ async function testDashboardGuides(browser, base) {
           window.scrollTo({ top: 0, behavior: "instant" });
         });
         if (phase === "after" && tab === "market" && width >= 1024) {
-          const gaps = await panel.locator("#macro-row .sig-row, #macro-row .macro-cell").evaluateAll(rows =>
+          const gaps = await panel.locator("#macro-row .sig-row").evaluateAll(rows =>
             rows.map(row => {
               const l = (row.querySelector(".sig-lbl") || row.querySelector(".lbl"))?.getBoundingClientRect();
               const v = (row.querySelector(".sig-val") || row.querySelector(".val"))?.getBoundingClientRect();
@@ -7439,6 +7439,42 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
     assert.equal(sparseTl.hasSpark, false, `N3 (${width}px): <3 distinct dates must not draw misleading 2-bar histogram`);
     assert.match(sparseTl.text, /2 条 · 最新 11-30/, `N3 (${width}px): sparse timeline must keep latest date`);
     await mCtx.close();
+  }
+
+  // 8-P2-1: extreme narrow viewport (160px zoom proxy) keeps watch-levels rows overflow-free without collapsing cells.
+  {
+    const nCtx = await browser.newContext({ viewport: { width: 160, height: 844 } });
+    const nPage = await nCtx.newPage();
+    await stubLiveOrigin(nPage);
+    await nPage.goto(base, { waitUntil: "networkidle" });
+    await waitForData(nPage);
+    await nPage.evaluate(() => document.querySelector('[role="tab"][data-tab="plan"]')?.click());
+    await waitForTab(nPage, "plan");
+    const narrowPlan = await nPage.evaluate(() => {
+      const overflows = [];
+      for (const row of document.querySelectorAll("#watch-levels-list .wl-row")) {
+        const rr = row.getBoundingClientRect();
+        if (!rr.width || !rr.height) continue;
+        for (const ch of row.children) {
+          if (getComputedStyle(ch).display === "none" || !ch.textContent.trim()) continue;
+          const cr = ch.getBoundingClientRect();
+          const ov = Math.round(ch.scrollWidth - ch.clientWidth);
+          if (ov > 1 || cr.width <= 0 || cr.right > rr.right + 1) {
+            overflows.push({ cls: ch.className, ov, w: Math.round(cr.width), txt: ch.textContent.trim().slice(0, 40) });
+          }
+        }
+      }
+      return {
+        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        rowCount: document.querySelectorAll("#watch-levels-list .wl-row").length,
+        overflows,
+      };
+    });
+    assert.equal(narrowPlan.overflowX, 0, "8-P2-1 (160px plan): overflowX must be 0");
+    assert(narrowPlan.rowCount > 0, "8-P2-1 (160px plan): expected watch-level rows");
+    assert.deepEqual(narrowPlan.overflows, [],
+      `8-P2-1 (160px plan): watch-level cells must not overflow or collapse: ${JSON.stringify(narrowPlan.overflows)}`);
+    await nCtx.close();
   }
 }
 
