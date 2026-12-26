@@ -8,11 +8,10 @@ Run right after shoot_dashboard.js:
 
 When shoot_dashboard.js writes a 960x540 cover frame (.gifframes/cover.png) plus
 one 16:9 first-screen capture per tab (f{0..5}_0.png), this script produces a
-clean 7-frame 960x540 walkthrough (1 cover + 6 tabs, <= 1.8 MB) with a pinned
+clean 7-frame 960x540 walkthrough (1 cover + 6 tabs, <= 1.75 MB) with a pinned
 consistent navigation bar across the 6 live views.
 
-When no cover.png is present (e.g. legacy multi-step scroll fixtures), it keeps
-the per-tab scroll + horizontal slide transition with the same pinned nav bar.
+Without a cover, play short vertical previews with direct cuts between tabs.
 """
 import glob
 import json
@@ -30,13 +29,11 @@ TAB_COUNT = 6
 
 OW = 960
 COLORS = 256
-TWEENS = 3
 HOLD_COVER_MS = 2200
 HOLD_TOP_MS = 1250
 HOLD_TOP_REFLECT_MS = 1650
 HOLD_BOTTOM_MS = 700
-VSCROLL_MS = 160
-SLIDE_MS = 60
+VSCROLL_MS = 50
 MIN_GIF_BYTES = 300_000
 MAX_GIF_BYTES = 1_750_000
 
@@ -117,10 +114,6 @@ def _build_palette(key_frames, color_budget):
     return pal
 
 
-def _ease(t):
-    return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
-
-
 def _load_tab(i):
     """Ordered, uniform-width frames for tab i (f{i}_0, f{i}_1, …)."""
     paths = glob.glob(os.path.join(FRAME_DIR, f"f{i}_*.png"))
@@ -168,46 +161,30 @@ def _with_nav(frame, nav):
 cover_path = os.path.join(FRAME_DIR, "cover.png")
 has_cover = os.path.isfile(cover_path)
 
-frames, durations, is_tween = [], [], []
+frames, durations = [], []
 if has_cover:
     # 7-frame mode: 1 editorial cover frame + 6 crisp 16:9 tab first-screen frames.
     cover = Image.open(cover_path).convert("RGB").resize((OW, VH), Image.LANCZOS)
     frames.append(cover)
     durations.append(HOLD_COVER_MS)
-    is_tween.append(False)
     for i in range(TAB_COUNT):
         frames.append(_with_nav(tabs[i][0], navs[i]))
         durations.append(HOLD_TOP_REFLECT_MS if i == TAB_COUNT - 1 else HOLD_TOP_MS)
-        is_tween.append(False)
 else:
     for i in range(TAB_COUNT):
-        seq, nxt_top = tabs[i], tabs[(i + 1) % TAB_COUNT][0]
+        seq = tabs[i]
         for j, fr in enumerate(seq):
             frames.append(_with_nav(fr, navs[i]))
-            is_tween.append(False)
             if j == 0:
                 durations.append(HOLD_TOP_REFLECT_MS if i == TAB_COUNT - 1 else HOLD_TOP_MS)
             elif j == len(seq) - 1:
                 durations.append(HOLD_BOTTOM_MS)
             else:
                 durations.append(VSCROLL_MS)
-        out_frame = seq[-1]
-        for k in range(1, TWEENS + 1):
-            progress = _ease(k / (TWEENS + 1))
-            off = int(OW * progress)
-            canvas = Image.new("RGB", (OW, VH))
-            canvas.paste(out_frame.crop((0, nav_height, OW, VH)), (-off, nav_height))
-            canvas.paste(nxt_top.crop((0, nav_height, OW, VH)), (OW - off, nav_height))
-            canvas.paste(Image.blend(navs[i], navs[(i + 1) % TAB_COUNT], progress), (0, 0))
-            frames.append(canvas)
-            is_tween.append(True)
-            durations.append(SLIDE_MS)
 
-# One hue-stratified global palette built from the real key frames (excluding
-# transient slide composites) so semantic reds/ambers/greens/blues stay vivid and
-# the light canvas stays smooth without speckle. Step down cleanly only if needed
-# to respect the <= 1.8 MB README budget.
-_key_frames = [f for f, tween in zip(frames, is_tween) if not tween]
+
+# Sample real endpoints once per tab. Adjacent captures overlap almost entirely.
+_key_frames = frames if has_cover else [frame for seq in tabs for frame in (seq[0], seq[-1])]
 
 
 def _encode(color_budget, dither=Image.Dither.NONE):
@@ -215,6 +192,7 @@ def _encode(color_budget, dither=Image.Dither.NONE):
     q = [f.quantize(palette=_pal, dither=dither) for f in frames]
     q[0].save(OUT, save_all=True, append_images=q[1:],
               duration=durations, loop=0, optimize=True, disposal=1)
+    print(f"{color_budget} colors, {len(q)} frames: {os.path.getsize(OUT)} bytes")
     return q
 
 
@@ -226,4 +204,6 @@ for _fallback_colors in (192, 160, 128, 96):
 # Keep rich gradient rendering when a 7-frame GIF compresses below the validate_gif size floor.
 if has_cover and os.path.getsize(OUT) < MIN_GIF_BYTES:
     q_frames = _encode(COLORS, dither=Image.Dither.FLOYDSTEINBERG)
+if os.path.getsize(OUT) > MAX_GIF_BYTES:
+    raise ValueError(f"dashboard GIF exceeds {MAX_GIF_BYTES} bytes")
 print(f"✓ wrote {OUT} ({os.path.getsize(OUT)//1024} KB, {q_frames[0].size}, {len(q_frames)} frames)")

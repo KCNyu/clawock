@@ -101,3 +101,14 @@ def test_overview_pnl_pills_do_not_stack_a_border_over_their_fill():
     rule = CSS.split(".dashboard .hero-deck-sub .hds-pill{", 1)[1].split("}", 1)[0]
     assert "background:var(--fill-inset)" in rule
     assert "border:0" in rule and "border:1px" not in rule
+
+
+def test_overview_and_returns_have_only_one_separator_per_section():
+    for selector in (".hs-plot {", ".rc-bars {"):
+        plot = CSS.split(selector, 1)[1].split("}", 1)[0]
+        assert "border-block: 1px solid transparent" in plot
+    assert ".dashboard .hero-spark,.dashboard .ht-chart{padding-inline:5px;}" in CSS
+    # The adjacent outer .sub-block already supplies the section divider.
+    split = CSS.split(".curve-split {", 1)[1].split("}", 1)[0]
+    assert "border-top" not in split and "padding-top" not in split
+    assert '标题含风险词 · ${hits.length} 个标的' in _body(RENDER, "renderRiskBanner")

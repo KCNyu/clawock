@@ -2320,8 +2320,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 .hs-plot {
   position: relative; min-width: 0; border-radius: 0; overflow: visible;
   background: transparent;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  border-block: 1px solid transparent;
   padding-block: 4px;
 }
 .hero-spark-svg{display:block;width:100%;height:100%;overflow:visible;}
@@ -2476,8 +2475,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   position: relative; margin-top: 9px; height: 30px; border-radius: 0;
   margin-bottom: 9px;
   background: transparent;
-  border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
+  border-block: 1px solid transparent;
 }
 .rc-bars::before {
   content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
@@ -4171,9 +4169,6 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: var(--space-5);
     align-items: start;
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border-subtle);
   }
   .curve-split > .sub-block {
     min-width: 0;
@@ -4521,7 +4516,7 @@ body .topbar .site-menu{margin-left:0;}
 .dashboard .panel :is(#regime-card, #today-action-card) > .sub-block + .sub-block,
 .dashboard .panel :is(.hero-rail, .hero-today, .reading-section + .reading-section,
     .sub-block + .sub-block, .perf-charts-split,
-    .curve-split, .self-grade-grid > .sub-block) {
+    .self-grade-grid > .sub-block) {
   border-top-color: var(--border-subtle);
 }
 .dashboard .panel :is(.card,.section-group,.hero-section) .card-head h3{margin:0;}
@@ -4661,7 +4656,7 @@ html{scroll-padding-top:105px;}
   .topbar-row{min-height:var(--nav-height);}
 }
 .dashboard .hero-deck-pnl{width:fit-content;max-width:100%;}
-.dashboard .hero-spark{padding-inline:5px;}
+.dashboard .hero-spark,.dashboard .ht-chart{padding-inline:5px;}
 .dashboard #panel-reflect .perf-charts-split{display:block;}
 #trace-list .tr-row summary, #trace-list .tr-act,
 .dashboard .add-counts > *{background:transparent;border:0;border-radius:0;}
