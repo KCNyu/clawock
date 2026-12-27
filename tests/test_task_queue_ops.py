@@ -1444,3 +1444,35 @@ def test_summary_includes_mcode_legacy_backfill_and_incomplete_classification(q)
     assert mc["cost_no_run"] == 1
     assert mc["cost_no_run_reasons"] == {"no run (0 attempts)": 1}
     assert out["daily"]["2026-12-20"]["mcode"] == {"tasks": 3, "tokens": 4_250_000, "unknown": 2}
+
+
+def test_runner_head_avoids_systemd_even_when_empty(q):
+    def head():
+        return subprocess.check_output([sys.executable, str(OPS), "head", "claude"],
+                                       env=q.env, text=True, timeout=10)
+    assert head() == "\n"
+    q.waiter("first", priority=1)
+    q.waiter("next", priority=9)
+    assert head() == "next\n"
+    assert not q.calls.exists()
+
+
+@pytest.mark.parametrize("status", [0, 17, 127])
+def test_attempt_completion_wakes_runner_without_waiting_for_poll(status):
+    if subprocess.run(["bash", "-c", "help wait | grep -q -- '-p '"]).returncode:
+        pytest.skip("older bash uses polling")
+    # Run the real monitor with a disposable child, no dispatch or systemd.
+    runner = (ROOT / "ops/host/agent-dispatch/run-agent.sh").read_text()
+    monitor = runner[runner.index("wait_attempt() {"):runner.index("# NEXT_KIND says")]
+    script = """
+set -u
+now() { printf '%(%s)T' -1; }
+progress_mark() { :; }
+inbox_has_now() { return 1; }
+AGENT=codex SESSION=test STALL_IDLE=0 POLL_SEC=30
+(sleep 0.05; exit "$1") &
+CHILD=$!
+wait_attempt /dev/null
+[[ "$ARC" == "$1" && -z "$CHILD" && -z "$(jobs -pr)" ]]
+"""
+    subprocess.run(["bash", "-c", monitor + script, "probe", str(status)], check=True, timeout=4)
