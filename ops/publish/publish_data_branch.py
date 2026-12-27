@@ -286,8 +286,12 @@ def deploy_relevant(store, previous: str | None, files: dict[str, str],
         return True
     try:
         contract = load_contract(root)
-        stored = {path: store.read(previous, path)
-                  for path in set(files) | set(DATA_PLANE_OPTIONAL)}
+        # A missing required blob must trigger deployment. Only optional
+        # members absent from this generation may legitimately be missing.
+        stored = store._git_blobs(previous, list(files))
+        for path in DATA_PLANE_OPTIONAL:
+            if path not in files:
+                stored[path] = store.read(previous, path)
         if any(stored[path] is None for path in files) or any(
                 stored.get(path) is not None for path in DATA_PLANE_OPTIONAL
                 if path not in files):

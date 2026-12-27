@@ -427,6 +427,9 @@ def _publisher():
 
 
 class _Stored:
+    def _git_blobs(self, receipt, names):
+        return {name: self.files[name] for name in names}
+
     def __init__(self, files):
         self.files = files
 
@@ -564,3 +567,22 @@ def test_health_fetch_reads_independent_receipts_after_retirement(workspace, tmp
     run = subprocess.run(command, env={**env, VARIABLE: ""},
                          capture_output=True, text=True)
     assert run.returncode == 1
+
+
+def test_deploy_reads_required_blobs_in_a_single_batch():
+    publisher = _publisher()
+    before = _generation(slot="running", evidence="evidence")
+    after = _generation(slot="finished", evidence="evidence")
+    calls = []
+
+    class BatchStore(_Stored):
+        def _git_blobs(self, receipt, names):
+            calls.append((receipt, set(names)))
+            return {name: self.files[name] for name in names}
+
+        def read(self, receipt, name):
+            pytest.fail("per-file Git process")
+
+    assert not publisher.deploy_relevant(BatchStore(before), "prev", after, ROOT)
+    assert calls == [("prev", set(after))]
+    assert publisher.deploy_relevant(BatchStore({}), "prev", after, ROOT)

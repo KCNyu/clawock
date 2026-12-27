@@ -639,3 +639,21 @@ def test_live_daily_archive_publishes_the_plan_and_versions_without_a_panel(repo
     assert store.read(latest, panel) == store.read(first.receipt, panel)
     assert store.read(latest, version) == files[version]
     assert brief_archive.inspect_slot(lambda path: store.read(latest, path), day) == ([], "")
+
+
+def test_overlay_batches_removals_in_the_private_index(repo, monkeypatch):
+    store = GitBranchStore(repo, "data-plane")
+    old = {"old/a": "one", "old/two words": "two", "-old": "three"}
+    store.publish({**GENERATION, **old})
+    calls = []
+    git = store._git
+
+    def track(*args, **kwargs):
+        if "--force-remove" in args:
+            calls.append(args)
+        return git(*args, **kwargs)
+
+    monkeypatch.setattr(store, "_git", track)
+    store.publish(GENERATION, overlay=True, remove=(*old, "missing", *GENERATION))
+    assert _branch_tree(repo, "data-plane") == GENERATION
+    assert len(calls) == 1
