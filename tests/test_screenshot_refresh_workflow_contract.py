@@ -46,6 +46,7 @@ def test_screenshots_are_validated_and_exactly_staged_before_publish():
         'site/assets/shadow-backtest.png',
         'site/assets/social-card.png',
         'site/assets/dashboard.gif',
+        'site/assets/dashboard-still.png',
         'README.zh.md',
         'README.md',
         'site/assets/books.svg',

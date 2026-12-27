@@ -36,7 +36,7 @@
 
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
-| R-20 | 六页共用通透画布 --bg（深 #0B0F15、浅 #F5F6F8），站点菜单保留原色。沿用 books.svg 的斜向光与蓝调径向光，首组 1px 发丝线高光跟随各页光心。仅 Overview 另有锚定 .hero-deck-pnl 的焦点光 | body 双层静态不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印回退纯底、普通细线 | Dashboard 六页 | 整块底色、阴影块、点阵、动态或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-7（见下） |
+| R-20 | 六页共用通透画布 --bg（深 #0B0F15、浅 #F5F6F8），站点菜单保留原色。沿用 books.svg 的斜向光与蓝调径向光，首组 1px 蓝绿渐隐线跟随各页光心。悬停或键盘聚焦页签时细线提亮并向光心收拢，减少动态效果时仅提亮。仅 Overview 另有锚定 .hero-deck-pnl 的焦点光 | body 双层静态不重复，高度 720–1120px；降低透明度、增强对比、强制色及打印回退纯底、普通细线 | Dashboard 六页 | 整块底色、阴影块、点阵、画布动画或随涨跌变色、按页面覆盖语义色 | dashboard_engines.cjs G-1…G-7（见下） |
 | R-21 | **内容面不透明兼容别名**：主阅读块已按 R-26/R-70 推平为透明画布；历史 `--glass-panel`、`--glass-card`、`--glass-deck`、`--glass-thin`、`--glass-verdict` 保留为不透明 `= --surface-1` 兼容别名（现仅 `--glass-panel` 用于 `.brand-mark` 回退） | 深 `#131C2B`、浅 `#FAFCFF` | 兼容别名 / `.brand-mark` 回退（不再用于主内容卡） | 内容面 token 退回半透明透叠 | GATE(C-08)：内容面 token 解析后 alpha = 1 |
 | R-22 | **真玻璃只有三处**（唯一允许 backdrop-filter 的表面） | ① 顶栏 `--glass-topbar` + `blur(10px) saturate(160%)`；② 全部浮层（`.site-menu-panel` / `.cw-popover` / `.cw-spark-tip` / `.native-equity-tooltip` / `.risk-dd-tooltip` / `.cw-cmdk` / `.cw-toast`）对齐顶栏站点菜单范本 `--glass-topbar` + 右上角 `--glass-lens` 渐隐高光 + `blur(10px) saturate(140%)` + `1px --border-strong`；③ 侧边抽屉 `.cw-drawer` `--glass-float` + `blur(10px) saturate(135%)` + `1px --border-strong` | 仅上列 | 卡片、表格行、列表行、抽屉内卡片 | EXIST `tests/dashboard_effects.json` + GATE(C-09) |
 | R-23 | 表面阶梯固定 6 阶 + 3 个角色填充 | `--bg` → `--surface-0` → `--surface-1` → `--surface-2` → `--surface-3` → `--overlay`；`--fill-card`=`--surface-1`、`--fill-inset`=`--surface-0`、`--fill-inset-2` | 全部 | 任意颜色凑一个层级 | EXIST `test_every_surface_step_is_a_step_a_reader_can_see` |

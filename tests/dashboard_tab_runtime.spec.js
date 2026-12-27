@@ -4847,6 +4847,24 @@ async function testEveryPhoneControlIsAFingerTarget(browser, base) {
 // the iOS Safari regression: both strings fit, but a fixed top offset placed
 // them on top of each other.
 // `generated_at` is UTC ISO; the `last_updated` fallback is an HKT wall clock.
+async function testTabGlint(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  const rule = () => page.locator(".overview-command > .hero-deck").evaluate(el => {
+    const css = getComputedStyle(el, "::after");
+    return [css.opacity, css.transform];
+  });
+  await page.locator("#tab-risk").hover();
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector(".overview-command > .hero-deck"), "::after").opacity === "1");
+  assert.notEqual((await rule())[1], "none");
+  assert.equal(await page.locator(".tab-btn.active").getAttribute("id"), "tab-hero");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await rule(), ["1", "none"]);
+  await page.close();
+}
+
 // The tail must keep the zone of the string it was cut from (#2998).
 async function testTheAgeTailUsesHongKongTime(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -7627,6 +7645,7 @@ async function main() {
     await run("testEveryControlAnswersAPress", () => testEveryControlAnswersAPress(browser, base));
     await run("testButtonDefaultsDoNotOverrideComponentFonts", () => testButtonDefaultsDoNotOverrideComponentFonts(browser));
     await run("testRelativeAgeLabelsKeepTheirGlyphsApart", () => testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base));
+    await run("testTabGlint", () => testTabGlint(browser, base));
     await run("testTheAgeTailUsesHongKongTime", () => testTheAgeTailUsesHongKongTime(browser, base));
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
     await run("testBookViewMenuAndHeaderSort", () => testBookViewMenuAndHeaderSort(browser, base));

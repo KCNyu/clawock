@@ -75,6 +75,9 @@ def test_rsi_views_share_the_house_style_and_stay_small():
 def test_diagrams_animate_without_anything_an_img_would_drop():
     for name in _builder().DIAGRAMS:
         root = ET.parse(ROOT / 'site/assets' / name).getroot()
+        css = ''.join(el.text or '' for el in root.iter(f'{SVG}style'))
+        assert '@media (prefers-reduced-motion:no-preference){.reflection{animation:pass ' in css
+        assert len(root.findall(f'.//{SVG}path[@class="reflection"]')) == 1
         tags = {el.tag.removeprefix(SVG) for el in root.iter()}
         assert 'script' not in tags and 'foreignObject' not in tags, name
         # A filter rasterises the text beneath it at the viewBox resolution.

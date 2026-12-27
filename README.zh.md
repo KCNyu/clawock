@@ -19,9 +19,9 @@
 
 <sub>证据、反方与代码结算——在真实港美股账户上按交易日持续公开验证。</sub>
 
-<a href="https://kcnyu.github.io/clawock/"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/dashboard.gif" alt="clawock 仪表盘循环切换各标签页" width="820"></a>
+<a href="https://kcnyu.github.io/clawock/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/dashboard-still.png"><img src="https://raw.githubusercontent.com/KCNyu/clawock/refs/heads/master/site/assets/dashboard.gif" alt="clawock 仪表盘循环切换各标签页" width="820"></picture></a>
 
-<sub>六个视图覆盖首屏盈亏到代码自评；下方两本账按各自币种与本金口径独立呈现，亏损原样保留。</sub>
+<a href="https://kcnyu.github.io/clawock/">概览</a> &nbsp;·&nbsp; <a href="https://kcnyu.github.io/clawock/#drill">持仓</a> &nbsp;·&nbsp; <a href="https://kcnyu.github.io/clawock/#risk">风险</a> &nbsp;·&nbsp; <a href="https://kcnyu.github.io/clawock/#market">信号</a> &nbsp;·&nbsp; <a href="https://kcnyu.github.io/clawock/#plan">计划</a> &nbsp;·&nbsp; <a href="https://kcnyu.github.io/clawock/#reflect">回顾</a>
 
 <a href="https://kcnyu.github.io/clawock/#drill"><picture><source media="(max-width: 700px)" srcset="site/assets/books-narrow.svg"><img src="site/assets/books.svg" width="820" alt="美股账本与港股账本并排:各自的回报率、该回报率所除的本金口径,以及各自币种下的逐日盈亏曲线;下方是混合口径的合并回报率"></picture></a>
 
