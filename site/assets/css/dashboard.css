@@ -5396,9 +5396,11 @@ body.dashboard > footer{position:relative;z-index:1;}
   .dashboard .panel.active {
     animation: view-enter var(--duration-standard) var(--ease-out);
   }
-  html.dashboard.is-view-switching .panel.active {
-    animation-name: view-zoom;
-    transform-origin: var(--view-origin-x, 50%) 0;
+  @media (min-width: 1024px) {
+    html.dashboard.is-view-switching .panel.active {
+      animation-name: view-zoom;
+      transform-origin: var(--view-origin-x, 50%) 0;
+    }
   }
   .dashboard .panel.active > h2 {
     animation: heading-rise var(--duration-standard) var(--ease-out);
