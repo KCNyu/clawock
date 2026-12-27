@@ -523,6 +523,8 @@ function gifCoverHTML(dashboard) {
         for (const [width, height] of [[1440, 900], [390, 844]]) {
           await sp.emulateMedia({ colorScheme });
           await sp.setViewportSize({ width, height });
+          // Start at this width with a fresh data projection and pager.
+          await sp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
           await settleOverview(sp);
           const shot = `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}`;
           await sp.screenshot({ path: `${shot}.png`, animations: 'disabled' });
@@ -549,7 +551,10 @@ function gifCoverHTML(dashboard) {
             // A mobile panel may still be offscreen when its active flag flips.
             // Only a rendered empty state establishes that the history is short.
             await plot.locator('[role="slider"], .empty-state').first().waitFor();
-            if (await plot.locator('.empty-state').isVisible()) continue;
+            if (await plot.locator('.empty-state').isVisible()) {
+              await sp.screenshot({ path: `${shot}-${tab}-empty.png`, animations: 'disabled' });
+              continue;
+            }
             const chart = plot.locator('[role="slider"]').first();
             await chart.evaluate(el => el.scrollIntoView({ block: 'center' }));
             await chart.press('ArrowLeft');
@@ -557,8 +562,6 @@ function gifCoverHTML(dashboard) {
             await sp.screenshot({ path: `${shot}-${tab}.png`, animations: 'disabled' });
             await chart.press('Escape');
           }
-          await sp.locator('#tab-hero').click();
-          await sp.locator('#panel-hero.active').waitFor();
         }
       }
     }
