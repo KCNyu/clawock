@@ -580,8 +580,9 @@ def _notify_legs(d: Path, meta: dict, text: str) -> tuple[str, str, str]:
     if not legs:
         return "", "", ""
     conf = read_env(NOTIFY_CONF)
-    env = dict(os.environ, PYTHONPATH=os.environ.get(
-        "AGENT_DISPATCH_NOTIFY_SRC", "/root/.openclaw/workspace/src"))
+    env = os.environ.copy()
+    if env.get("AGENT_DISPATCH_NOTIFY_SRC"):
+        env["PYTHONPATH"] = env["AGENT_DISPATCH_NOTIFY_SRC"]
     for key in ("NOTIFY_CHANNEL", "NOTIFY_TARGET", "TELEGRAM_CHANNEL", "TELEGRAM_TARGET"):
         env[key] = conf.get(key, "telegram" if key == "TELEGRAM_CHANNEL" else "")
     if env.get("AGENT_DISPATCH_OPENCLAW_BIN"):
