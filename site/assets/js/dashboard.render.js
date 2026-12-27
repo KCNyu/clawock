@@ -1430,11 +1430,9 @@
 
         const attnHtml = attention.length ? `<h3>关注度</h3><div class="macro-attention">` + attention.map((c, idx) => {
           const isZero = c.val === 0 || c.val === "0";
-          const isFed = String(c.lbl).includes("Fed");
-          const fakeSeries = isFed ? [1, 2, 1, 3, Number(c.val) || 1] : isZero ? [0, 0, 0, 0] : [Math.max(1, Math.round(Number(c.val) * 0.4)), Math.max(1, Math.round(Number(c.val) * 0.7)), Math.max(1, Math.round(Number(c.val) * 0.6)), Number(c.val) || 1];
           return `<button type="button" class="macro-pill btn btn--secondary${isZero ? " is-zero" : ""}" data-attn-idx="${idx}">` +
             `<span class="lbl">${uiIcon("ic-activity", "mp-ic")}${escapeHtml(c.lbl)}</span>` +
-            `<span class="macro-pill-mid"><span class="val">${escapeHtml(String(c.val))}</span>${isZero ? "" : sparklineSVG(fakeSeries, 48, 16, { label: c.lbl })}</span>` +
+            `<span class="macro-pill-mid"><span class="val">${escapeHtml(String(c.val))}</span></span>` +
             `<span class="sub">${escapeHtml((c.sub || "").replace("—", "待更新"))} · 查看详情</span></button>`;
         }).join("") + `</div>` : "";
 
@@ -2015,7 +2013,7 @@
       return `<div class="bh-row"><div class="bh-tk"><span class="ticker region-${c.region}">${escapeHtml(c.ticker)}</span></div>`
         + blanks + heat
         + `<div class="bh-v ${total == null ? "muted" : pnlClass(total)}">${total == null ? DASH : fmtPct(total)}</div>`
-        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, flatNote: `${spanDays} 日无变化` })}</div></div>`;
+        + `<div class="bh-s">${sparklineSVG(c.series, 56, 16, { label: c.ticker, unit, inspect: true, flatNote: `${spanDays} 日无变化` })}</div></div>`;
     }).join("");
 
     el.style.setProperty("--heat-cols", String(n));

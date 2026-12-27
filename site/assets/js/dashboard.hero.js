@@ -1153,8 +1153,7 @@
       + `<i class="hs-end" style="--ex:${endX};--ey:${endY}" aria-hidden="true"></i>`
       + `<i class="hs-cursor"></i><i class="hs-dot"></i></div>`
       + `<output class="hs-read" aria-hidden="true">`
-      + `<svg width="52" height="18" viewBox="0 0 52 18" fill="none">`
-      + `<polyline stroke="currentColor" stroke-width="1.5"/><circle r="2.5" fill="currentColor"/></svg>`
+      + sparkLensSVG
       + `<span></span><b></b></output></div>`
       + `<div class="hs-foot">${foot}</div>`;
     heroScrub = {
@@ -1182,17 +1181,7 @@
     layer.style.setProperty("--sy", (s.fy[i] * 100).toFixed(2) + "%");
     layer.setAttribute("aria-valuenow", String(i));
     layer.setAttribute("aria-valuetext", `${day} ${money}`);
-    // Magnify up to seven adjacent sessions. Keep the selected point on
-    // the real observation even at the two ends of the series.
-    const start = Math.max(0, Math.min(i - 3, s.pts.length - 7));
-    const values = s.pts.slice(start, start + 7).map(point => point.v);
-    const low = Math.min(...values), span = Math.max(...values) - low;
-    const x = j => 3 + 46 * j / (values.length - 1);
-    const y = v => span ? 15 - 12 * (v - low) / span : 9;
-    read.querySelector("polyline").setAttribute("points", values.map((v, j) => `${x(j)},${y(v)}`).join(" "));
-    const marker = read.querySelector("circle");
-    marker.setAttribute("cx", x(i - start));
-    marker.setAttribute("cy", y(p.v));
+    drawSparkLens(read.querySelector("svg"), s.pts, i, point => point.v);
     read.querySelector("span").textContent = day + " ";
     const amount = read.querySelector("b");
     amount.className = pnlClass(p.v);

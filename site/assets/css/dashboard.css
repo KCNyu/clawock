@@ -57,6 +57,7 @@
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
   --page-light: rgba(230, 240, 250, .055);
+  --canvas-band: var(--page-light);
   --book-light: rgba(174, 194, 214, .075);
   --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
@@ -119,7 +120,7 @@
   /* Glass surfaces */
   --glass-topbar: rgba(6, 11, 20, .88);
   --glass-float: rgba(18, 28, 43, .78);
-  /* Opaque --surface-1 compatibility aliases (R-21); main reading sheets sit on transparent paper (R-26/R-70) and only --glass-panel remains referenced on .brand-mark. */
+  /* R-21 aliases */
   --glass-panel: var(--surface-1);
   --glass-card: var(--surface-1);
   --glass-deck: var(--surface-1);
@@ -284,8 +285,9 @@
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
     --page-light: rgba(255, 255, 255, .52);
-    --book-light: rgba(255, 255, 255, .46);
-    --pnl-light: rgba(255, 255, 255, .72);
+    --canvas-band: rgba(255, 255, 255, .85);
+    --book-light: rgba(255, 255, 255, .78);
+    --pnl-light: rgba(255, 255, 255, .92);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
     --accent-halo: rgba(20, 104, 199, .24);
@@ -296,7 +298,7 @@
 
     --glass-topbar: rgba(237, 243, 251, .92);
     --glass-float: rgba(255, 255, 255, .72);
-    /* Opaque --surface-1 compatibility aliases (R-21); main reading sheets sit on transparent paper (R-26/R-70) and only --glass-panel remains referenced on .brand-mark. */
+    /* R-21 aliases */
   --glass-panel: var(--surface-1);
     --glass-card: var(--surface-1);
     --glass-deck: var(--surface-1);
@@ -656,10 +658,13 @@ button, summary, [role="button"]{-webkit-tap-highlight-color:transparent;}
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .dashboard :is(.book-row,.sig-row,.add-cand-row,.tr-row-btn):hover:not(:has(button:hover)){
+  .dashboard :is(.mkt-card,.sector-block,.risk-alert,.mover-card,.market-cell,.hero-rail-cell,.book-row,.sig-row,.add-cand-row,.tr-row-btn):hover:not(:has(button:hover)){
     background-image:linear-gradient(100deg,var(--glass-hover),transparent 80%);
   }
   .dashboard :is(.reading-fold,.hero-rail) summary:hover{color:var(--accent-ink);}
+}
+.dashboard :is(.mkt-card,.sector-block,.risk-alert,.mover-card,.market-cell,.hero-rail-cell):focus-within{
+  background-image:linear-gradient(100deg,var(--glass-hover),transparent 80%);
 }
 .dashboard :is(.sig-row,.add-cand-row,.tr-row-btn,.bh-c[data-direction]):active{background-color:var(--glass-press);}
 .dashboard .expo-seg.is-linked{border-color:var(--text-primary);}
@@ -668,6 +673,8 @@ button, summary, [role="button"]{-webkit-tap-highlight-color:transparent;}
   .dashboard :is(.add-chip-ic,.expo-dot,.macro-delta,.rank-handle .ui-ic,.rc-bars>i){
     transition:scale var(--duration-fold) var(--ease-spring);
   }
+  .macro-pill .val{transition:scale var(--duration-slide) var(--ease-spring);transform-origin:left;}
+  .macro-pill:is(:focus-visible,:active) .val{scale:1.08;}
   .sig-row:focus-visible .macro-delta{scale:1 1.5;}
   .expo-sector-btn.is-linked .expo-dot{scale:1.45;}
   button.add-chip:focus-visible .add-chip-ic{scale:1.18;}
@@ -677,6 +684,7 @@ button, summary, [role="button"]{-webkit-tap-highlight-color:transparent;}
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion:no-preference) {
+  .macro-pill:hover .val{scale:1.08;}
   .sig-row:hover .macro-delta{scale:1 1.5;}
   button.add-chip:hover .add-chip-ic{scale:1.18;}
   .dashboard .overview-jump.btn--primary:hover{background-size:100%,220%;animation:glide var(--duration-slow) var(--ease-out) both;}
@@ -720,9 +728,6 @@ button, summary, [role="button"]{-webkit-tap-highlight-color:transparent;}
   animation: meter-fill var(--duration-standard) var(--ease-out) backwards;
 }
 @keyframes meter-fill { from { transform: scaleX(0); } }
-.panel.is-entering > * {
-  animation: none;
-}
 @keyframes enter-rise {
   from{opacity:0;transform:translateY(var(--enter-shift));}
 }
@@ -738,7 +743,6 @@ details[data-opening][open] > :not(summary):not(.site-menu-panel) {
   .is-first-paint .hs-end,
   .is-first-paint .rc-bars > i,
   .is-first-paint .rc-meter > i,
-  .panel.is-entering > *,
   details[data-opening][open] > :not(summary):not(.site-menu-panel){animation:none;}
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1186,7 +1190,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 @media (max-width: 1023px) { :root { --gutter: 16px; } }
 @media (max-width: 360px) { :root { --gutter: 12px; } }
 
-/* Reading sheets: transparent paper on the shared canvas (hairline dividers + 2px left rail, zero card boxes/shadows) */
+/* Reading sheets */
 .card, .dashboard .panel :is(.section-group, .book-group) {
   background: transparent;
   border: 0;
@@ -2407,7 +2411,7 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   pointer-events: none; visibility: hidden;
 }
 .hs-read.is-below{top:auto;bottom:0;}
-.hs-read svg{vertical-align:middle;margin-right:var(--space-2);color:var(--accent);}
+:is(.hs-read,.risk-dd-tooltip,.sp-head) svg{vertical-align:middle;margin-right:var(--space-2);color:var(--accent);}
 @media (prefers-reduced-motion: no-preference) {
   .is-scrubbing .hs-dot{animation:confirm-pop var(--duration-slide) var(--ease-spring);}
   .is-scrubbing .hs-read{animation:read-in var(--duration-slide) var(--ease-drawer);transform-origin:50% 100%;}
@@ -4969,7 +4973,6 @@ html{scroll-padding-top:105px;}
 @media (prefers-reduced-motion: no-preference) {
   .panel.active .skeleton{animation:shimmer 1.6s var(--ease-in-out) .2s infinite backwards;}
   @keyframes shimmer { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
-  @keyframes view-enter { from { opacity: .94; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .refresh-btn.is-loading .ic{animation:none;opacity:.45;}
@@ -4979,8 +4982,6 @@ html{scroll-padding-top:105px;}
   #trace-list .trace-more,
   .chart-note > summary::after{transition:none;}
 }
-
-/* Round 5 — Elevation-lite hierarchy, status capsule & restrained motion */
 
 /* Dashboard paper */
 html.dashboard:root { --bg: #0B0F15; }
@@ -5031,12 +5032,15 @@ html.dashboard > body:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --r
     color: var(--text-primary);
   }
 }
-/* R-20 */
+@property --light-x{syntax:"<percentage>";inherits:true;initial-value:18%;}
+@media screen and (prefers-reduced-motion:no-preference){
+  html.dashboard>body{transition:--light-x var(--duration-slow) var(--ease-out);}
+}
 html.dashboard > body {
   --light-x: 18%;
   background-image:
-    radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
-    linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
+    radial-gradient(ellipse 70% 58% at var(--light-x) 26%, var(--book-light), transparent),
+    linear-gradient(132deg, transparent 60px, var(--canvas-band) 300px, transparent 520px);
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
@@ -5064,7 +5068,7 @@ html.dashboard > body:where(:has(#panel-reflect.active)) { --light-x: 82%; }
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active), print {
-  html.dashboard > body { background-image: none; }
+  html.dashboard > body { background-image: none; transition:none; }
   .dashboard .overview-command > .hero-deck::after,
   .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
     background: var(--folio-rule); opacity: 1; transform: none; transition: none;
@@ -5387,11 +5391,11 @@ body.dashboard > footer{position:relative;z-index:1;}
   transition: opacity var(--duration-standard) var(--ease-out);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dashboard .panel.active {
-    animation: view-enter var(--duration-standard) var(--ease-out);
-  }
-  .dashboard .panel.active > h2 {
-    animation: heading-rise var(--duration-standard) var(--ease-out);
+  .dashboard .panel.active > h2,
+  .dashboard .panel.active .hero-deck-pnl,
+  .dashboard .panel.active .card-head h3 {
+    transform-origin:var(--light-x) top;
+    animation: heading-rise var(--duration-slow) var(--ease-out);
   }
   .dashboard .panel.active > :is(.section-group, .book-group, .reading-fold){animation:enter-rise var(--duration-enter) var(--ease-out) backwards;}
   .dashboard .panel.active > :nth-child(2 of .section-group,.book-group,.reading-fold){animation-delay:40ms;}
@@ -5412,7 +5416,7 @@ body.dashboard > footer{position:relative;z-index:1;}
   .macro-delta > i {
     animation: delta-grow var(--duration-fast) var(--ease-out) backwards;
   }
-  @keyframes heading-rise { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes heading-rise { from { opacity:.4;transform:scale(.95); } }
   @keyframes num-rise { from { opacity: 0; transform: translateY(10px); } }
   @keyframes slide-num-up { from { opacity: .45; transform: translateY(6px); } }
   @keyframes slide-num-down { from { opacity: .45; transform: translateY(-6px); } }
@@ -5635,7 +5639,7 @@ body.dashboard > footer{position:relative;z-index:1;}
   background: var(--accent-soft);
 }
 .dashboard #book-table .book-row[data-selected="1"] > td:first-child::before{transform:scaleY(1);}
-svg.is-scrub-spark{cursor:crosshair;outline-offset:2px;border-radius:var(--radius-sm);}
+svg.is-scrub-spark{touch-action:pan-y;cursor:crosshair;outline-offset:2px;border-radius:var(--radius-sm);}
 svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 .bh-col-btn{padding:0 4px;width:100%;color:inherit;}
 .bh-col-btn[aria-pressed="true"] {
@@ -5683,7 +5687,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 }
 .risk-dd-meta b{color:var(--text);}
 .risk-dd-stage{position:relative;}
-.risk-dd-canvas{display:block;width:100%;cursor:crosshair;border-radius:var(--radius-sm);}
+.risk-dd-canvas{touch-action:pan-y;display:block;width:100%;cursor:crosshair;border-radius:var(--radius-sm);}
 .risk-dd-canvas:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .ext-dd-panel {
   margin-top: var(--space-3); padding-top: var(--space-3);

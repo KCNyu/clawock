@@ -655,6 +655,14 @@ async function testDrawdownUsesPublishedHistory(browser, base) {
 
   await clickTab(page, "risk");
   await waitForTab(page, "risk");
+  const curve = page.locator(".risk-dd-canvas");
+  await curve.press("Home");
+  assert.equal(await page.locator(".risk-dd-tooltip circle").getAttribute("cx"), "3");
+  await curve.press("End");
+  assert.equal(await page.locator(".risk-dd-tooltip circle").getAttribute("cx"), "49");
+  assert.match(await curve.getAttribute("aria-valuetext"), /利润.*回撤/);
+  await curve.press("Escape");
+  assert.equal(await page.locator(".risk-dd-tooltip").isVisible(), false);
   assert.equal((await page.locator("#ext-region-combined")
     .locator("xpath=../preceding-sibling::*[1]").textContent()).trim(), "总利润走势");
   await context.close();
@@ -4886,6 +4894,17 @@ async function testTabGlint(browser, base) {
   assert.equal(await page.locator(".tab-btn.active").getAttribute("id"), "tab-hero");
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.deepEqual(await rule(), ["1", "none"]);
+  await page.evaluate(() => {
+    window.motionLog = [];
+    document.addEventListener("animationstart", e => window.motionLog.push(e.animationName));
+    document.addEventListener("transitionrun", e => window.motionLog.push(e.propertyName));
+  });
+  await clickTab(page, "risk");
+  await waitForTab(page, "risk");
+  assert.equal(await page.evaluate(() => motionLog.some(n => ["--light-x", "heading-rise", "enter-rise"].includes(n))), false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await clickTab(page, "drill");
+  await page.waitForFunction(() => ["--light-x", "heading-rise", "enter-rise"].every(n => motionLog.includes(n)));
   await page.close();
 }
 
@@ -7287,6 +7306,11 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   assert(sparkTipOpen && sparkTipOpen.hidden === false, `N5: hovering sparkline must show #cw-spark-tip: ${JSON.stringify(sparkTipOpen)}`);
   assert(sparkTipOpen.text.length > 4, "N5: #cw-spark-tip must display scrub readout");
   assert(parseInt(sparkTipOpen.maxHeight, 10) >= 80, `N5: #cw-spark-tip maxHeight missing: ${sparkTipOpen.maxHeight}`);
+  const spark = page.locator('#book-heat svg[role="slider"]').first();
+  await spark.press("Home");
+  assert.equal(await page.locator("#cw-spark-tip circle").getAttribute("cx"), "3");
+  await spark.press("End");
+  assert.equal(await page.locator("#cw-spark-tip circle").getAttribute("cx"), "49");
   assert.equal(sparkTipOpen.overflowY, "auto", "N5: #cw-spark-tip must scroll vertically when clamped");
   await page.keyboard.press("Control+k");
   assert.equal(await page.evaluate(() => document.getElementById("cw-spark-tip")?.hidden), true,
