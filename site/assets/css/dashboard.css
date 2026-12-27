@@ -58,6 +58,7 @@
   --surface-raise: #111B2B;
   --page-light: rgba(230, 240, 250, .055);
   --book-light: rgba(174, 194, 214, .075);
+  --overview-light: var(--book-light);
   --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
   --rail-accent: linear-gradient(180deg, var(--accent), transparent);
@@ -285,6 +286,7 @@
     --surface-raise: #F7FAFF;
     --page-light: rgba(255, 255, 255, .52);
     --book-light: rgba(255, 255, 255, .46);
+    --overview-light: rgba(245, 249, 255, .54);
     --pnl-light: rgba(255, 255, 255, .72);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
@@ -4996,10 +4998,8 @@ html.dashboard > body {
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
 html.dashboard > body:where(:has(#panel-hero.active)) {
+  --book-light: var(--overview-light);
   --page-sheen: linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
-}
-@media (prefers-color-scheme: light) {
-  html.dashboard > body:where(:has(#panel-hero.active)) { --book-light: rgba(245, 249, 255, .54); }
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
 html.dashboard > body:where(:has(#panel-risk.active)) { --light-x: 72%; }
