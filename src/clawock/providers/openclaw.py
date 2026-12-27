@@ -1145,7 +1145,7 @@ def _live_cron_transcript(paths: OpenClawPaths, job: str, now_ms: int, *,
                       if not path.name.endswith('.trajectory.jsonl')]
     except OSError:
         return None
-    best = None
+    recent = []
     for path in candidates:
         try:
             modified = path.stat().st_mtime * 1000
@@ -1161,12 +1161,14 @@ def _live_cron_transcript(paths: OpenClawPaths, job: str, now_ms: int, *,
             pass
         if modified < now_ms - LIVE_TRANSCRIPT_MAX_AGE_MS:
             continue
-        header = _cron_turn_header(path)
-        if header != (job_id, job):
-            continue
-        if best is None or modified > best[0]:
-            best = (modified, path, header[0])
-    return best
+        recent.append((modified, path))
+    # Stable ties preserve the first matching path in directory order.
+    # A newer unrelated session must never shadow the requested job.
+    recent.sort(key=lambda item: item[0], reverse=True)
+    for modified, path in recent:
+        if _cron_turn_header(path) == (job_id, job):
+            return modified, path, job_id
+    return None
 
 
 def _live_cron_task(paths: OpenClawPaths, job: str, now_ms: int, store: dict) -> dict | None:

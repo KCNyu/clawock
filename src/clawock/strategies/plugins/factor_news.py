@@ -79,10 +79,31 @@ def score(bars, params):
     inputs = bars[-1].get('features')
     if inputs is None:
         return None
-    low_vol, momentum, events = inputs
+    return _weighted(inputs, params, _signed(inputs[2], params['min_reliability']))
+
+
+def _signed(events, threshold):
+    signed = sum(value for trust, value in events if trust >= threshold)
+    return max(-1, min(1, signed))
+
+
+def _weighted(inputs, params, signed):
     weight = params['low_vol_weight']
-    signed = sum(value for trust, value in events if trust >= params['min_reliability'])
-    return weight * low_vol + (1 - weight) * momentum + params['news_weight'] * max(-1, min(1, signed))
+    return weight * inputs[0] + (1 - weight) * inputs[1] + params['news_weight'] * signed
+
+
+def grid_step(configs):
+    """The scalar score uses only today's features, shared across the grid."""
+    thresholds = tuple(dict.fromkeys(p['min_reliability'] for p in configs))
+
+    def step(bar):
+        inputs = bar.get('features')
+        if inputs is None:
+            return [None] * len(configs)
+        signed = {key: _signed(inputs[2], key) for key in thresholds}
+        return [_weighted(inputs, p, signed[p['min_reliability']]) for p in configs]
+
+    return step
 
 
 def apply(ctx, config):
@@ -92,5 +113,6 @@ def apply(ctx, config):
             or any(params[k] not in space[k] or any(type(v) not in (float, int) or not 0 <= v <= 1
                                                     for v in space[k]) for k in keys)):
         raise ValueError('factor-news requires a bounded registered grid')
-    spec = StrategySpec(name=name, params=params, space=space, score=score, features=features)
+    spec = StrategySpec(name=name, params=params, space=space, score=score,
+                        features=features, grid_step=grid_step)
     ctx.effect(lambda: ctx.get('strategies').register(spec), 'strategy(factor-news)')

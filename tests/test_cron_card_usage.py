@@ -593,3 +593,18 @@ def test_live_usage_reads_one_store_and_skips_task_lookup(tmp_path, monkeypatch)
     monkeypatch.setattr(provider, "_running_cron_tasks", lambda *a: lookups.append(a) or [])
     assert provider.current_cron_run_usage(paths=paths, now_ms=NOW, job=JOB).turn_usd == 0.02
     assert (len(reads), len(lookups)) == (1, 0)
+
+
+def test_newest_matching_session_stops_header_reads(tmp_path, monkeypatch):
+    paths = _live_turn(tmp_path)
+    for i in range(10):
+        _write_transcript(paths, f'old-{i}', [], header=f'[cron:job-1 {JOB}]',
+                          mtime=(NOW - 10000 - i) / 1000)
+    _write_transcript(paths, 'other', [], header=f'[cron:job-2 {JOB}]',
+                      mtime=(NOW - 1000) / 1000)
+    read = provider._cron_turn_header
+    seen = []
+    monkeypatch.setattr(provider, '_cron_turn_header', lambda p: seen.append(p.stem) or read(p))
+    live = provider._live_cron_transcript(paths, JOB, NOW, job_id='job-1', started_at=NOW-60000)
+    assert live[1].stem == 'sess-live'
+    assert len(seen) == 2

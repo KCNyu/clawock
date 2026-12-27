@@ -996,3 +996,28 @@ def test_rsi_grid_respects_scalar_only_factor_providers():
     spec = kernel.get('strategies').get('rsi')
     assert spec.grid_step is None
     assert spec.score([{'close': 1}], spec.params) == -20
+
+
+def test_full_panel_is_released_before_sensitivity_replay(monkeypatch):
+    import weakref
+
+    class Grid(list):
+        pass
+
+    refs = []
+    original = walkforward.panel
+
+    def tracked(*args, **kwargs):
+        sessions, matrix, cells = original(*args, **kwargs)
+        matrix, cells = Grid(matrix), Grid(cells)
+        assert cells and matrix
+        refs.extend([weakref.ref(matrix), weakref.ref(cells)])
+        return sessions, matrix, cells
+
+    def replay(*args):
+        return sum(ref() is not None for ref in refs)
+
+    monkeypatch.setattr(walkforward, 'panel', tracked)
+    monkeypatch.setattr(walkforward, 'coverage_sensitivity', replay)
+    report = optimise(Tape(persistence=.6, sessions=80), bootstrap_samples=10)
+    assert report['coverage_sensitivity'] == 0

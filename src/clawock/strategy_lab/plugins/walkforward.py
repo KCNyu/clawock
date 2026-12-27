@@ -335,6 +335,14 @@ class Optimizer:
         """One proposal. `registrations` are earlier cleared parameters of this
         strategy (`ledger.registrations`); each is scored on the sessions after
         the one it was registered on."""
+        # Finish the full sample in its own frame so its matrix, cells and
+        # registration slices do not overlap the sensitivity replay.
+        report = self._proposal(strategy, registrations)
+        report['coverage_sensitivity'] = (
+            coverage_sensitivity(self, strategy, report) if sensitivity else None)
+        return report
+
+    def _proposal(self, strategy, registrations):
         spec = self.strategies.get(strategy)
         settings = self.settings
         horizon = settings['horizon_sessions']
@@ -534,8 +542,6 @@ class Optimizer:
             'settings': settings,
             'seed': {'strategy_walkforward_bootstrap': seed},
         }
-        report['coverage_sensitivity'] = (
-            coverage_sensitivity(self, strategy, report) if sensitivity else None)
         return report
 
 

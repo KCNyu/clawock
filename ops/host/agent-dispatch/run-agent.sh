@@ -1147,7 +1147,7 @@ manual_waiting() {  # a live registered waiter of this agent that is not a patro
 }
 LOCK_HELD=""
 wait_agent_lock() {  # <budget seconds>: 0 = fd 8 holds the agent lock, 1 = the budget ran out
-  local end=$(( $(now) + $1 )) head told=""
+  local end=$(( $(now) + $1 )) head told="" wait_release="" acquired=""
   [ -n "$QUEUED_AT" ] || QUEUED_AT=$(now)
   mkdir -p "$QDIR"
   printf 'PID=%s\nQUEUED_AT=%s\n' "$$" "$QUEUED_AT" >"$QDIR/.$ID.tmp" && mv -f "$QDIR/.$ID.tmp" "$QDIR/$ID"
@@ -1159,22 +1159,36 @@ wait_agent_lock() {  # <budget seconds>: 0 = fd 8 holds the agent lock, 1 = the 
     # may move while this task waits (api 3), so the end is recomputed at every poll.
     apply_budget
     end=$(( DEADLINE_EPOCH - MIN_RUN_SEC - KILL_MARGIN ))
-    # One poll before every look, the first included: tasks that (re-)enter the queue together,
-    # e.g. at a quota reset, are all registered before anyone is picked.
-    sleep "$QUEUE_POLL_SEC" & CHILD=$!; wait "$CHILD"; CHILD=""
+    # Keep the first registration window. Only the contended head waits
+    # on the lock itself, bounded by the same poll interval. Revalidate
+    # priority after waking, including the manual fallback without ops.
+    acquired=""
+    if [ -n "$wait_release" ]; then
+      flock -w "$QUEUE_POLL_SEC" 8 & CHILD=$!
+      if wait "$CHILD"; then acquired=1; fi
+      CHILD="" wait_release=""
+    else
+      sleep "$QUEUE_POLL_SEC" & CHILD=$!; wait "$CHILD"; CHILD=""
+    fi
     head=$(queue_head)
     if [[ $ID == patrol-* ]] && manual_waiting; then
+      if [ -n "$acquired" ]; then flock -u 8; fi
       [ "$told" = manual ] || { told=manual; echo "$(ts) queue: a manual $AGENT task is waiting; patrol goes last"; }
     elif [ -z "$head" ] || [ "$head" = "$ID" ]; then
-      if flock -n 8; then
+      if [ -n "$acquired" ] || flock -n 8; then
         # Someone who outranks this task may have queued since the question above: give way.
         head=$(queue_head)
         if [ -z "$head" ] || [ "$head" = "$ID" ]; then break; fi
         flock -u 8
         echo "$(ts) queue: yielding the $AGENT lock to $head (it goes first by queue order)"
+      elif [ -n "$head" ]; then
+        wait_release=1
       fi
-    elif [ "$head" != "$told" ]; then
-      told=$head; echo "$(ts) queue: $head goes before this task"
+    else
+      if [ -n "$acquired" ]; then flock -u 8; fi
+      if [ "$head" != "$told" ]; then
+        told=$head; echo "$(ts) queue: $head goes before this task"
+      fi
     fi
     if [ "$(now)" -ge "$end" ]; then rm -f "${QDIR:?}/${ID:?}"; WAITING=""; write_result; return 1; fi
   done

@@ -41,6 +41,7 @@ handled by :func:`roll_dated_files`, the file-level analogue of
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -76,16 +77,17 @@ def _read_jsonl(path) -> list:
     if not path.exists():
         return []
     rows = []
-    for line in path.read_text(encoding='utf-8').splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rows.append(json.loads(line))
-        except Exception:
-            # A half-written line is a torn write, not a reason to lose the
-            # rest of the series. Same tolerance the previous loaders had.
-            continue
+    with path.open(encoding='utf-8') as stream:
+        # Preserve splitlines semantics for non-ASCII line separators.
+        for line in (part for raw in stream for part in raw.splitlines()):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rows.append(json.loads(line))
+            except Exception:
+                # A torn line must not hide the rest of the series.
+                continue
     return rows
 
 
@@ -108,14 +110,21 @@ def load_series(path) -> list:
     rows = _read_jsonl(archive_path(path)) + hot
     # An interrupted rollover can leave cold rows in both halves (#3412).
     # Byte-identical rows carry no extra information.
-    seen = set()
+    # Identical JSON rows necessarily have the same day. Only serialize
+    # days with multiple observations, keeping keys for one day at a time.
+    rows.sort(key=_day)
     unique = []
-    for row in sorted(rows, key=_day):
-        key = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
-        if key in seen:
+    for _, group in itertools.groupby(rows, key=_day):
+        same_day = list(group)
+        if len(same_day) == 1:
+            unique.append(same_day[0])
             continue
-        seen.add(key)
-        unique.append(row)
+        seen = set()
+        for row in same_day:
+            key = json.dumps(row, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+            if key not in seen:
+                seen.add(key)
+                unique.append(row)
     return unique
 
 

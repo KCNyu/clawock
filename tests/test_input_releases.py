@@ -137,3 +137,26 @@ def test_news_cutoff_original_ranks_and_duplicate_cluster(tmp_path):
     assert values == {'MSFT': {'2026-12-18': (.2, -.2, [(.9, .8)])}}
     path.write_text(json.dumps(dict(news, observed_at='2026-12-18T02:00:00Z')))
     assert factor_news.features(tmp_path) == {}
+
+
+def test_news_grid_matches_scalar_with_one_event_pass_per_threshold():
+    from clawock.strategy_lab.plugins.walkforward import configurations
+
+    class Events(list):
+        scans = 0
+
+        def __iter__(self):
+            self.scans += 1
+            return super().__iter__()
+
+    configs = configurations(dict(low_vol_weight=[.25, .5, .75], news_weight=[0, .25],
+                                  min_reliability=[.8, .5]))
+    events = Events([(.8, 1.), (.5, -2.), (.4, .3)])
+    bar = dict(features=(.4, .8, events))
+    expected = [factor_news.score([bar], params) for params in configs]
+    assert events.scans == 12
+    events.scans = 0
+    step = factor_news.grid_step(configs)
+    assert step(bar) == expected
+    assert events.scans == 2
+    assert step({}) == [None] * len(configs)
