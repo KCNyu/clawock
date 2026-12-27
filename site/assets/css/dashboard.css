@@ -4984,9 +4984,9 @@ html.dashboard:root { --bg: #0B0F15; }
     transform: scaleX(var(--rule-width, 1));
   }
 }
-body.dashboard:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --rule-opacity: 1; }
+html.dashboard > body:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --rule-opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
-  body.dashboard:has(.tabs .tab-btn:hover) { --rule-width: .86; --rule-opacity: 1; }
+  html.dashboard > body:has(.tabs .tab-btn:hover) { --rule-width: .86; --rule-opacity: 1; }
 }
 @media (min-width: 1024px) {
   .dashboard .panel :is(#book-card, #guardrail-card, #macro-card, #curve-card) > .card-head h3,
