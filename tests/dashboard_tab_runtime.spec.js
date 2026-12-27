@@ -938,7 +938,7 @@ async function testLiveDataOrigin(browser, base) {
   // a failed background poll must not overwrite it with a string that says
   // nothing about it.
   assert.match(await offline.evaluate(() =>
-    document.getElementById("last-updated").textContent), /生成于/,
+    document.getElementById("last-updated").textContent), /更新 · /,
     "a failed poll replaced the age of the generation still on screen");
   // Three polls, not two. The second falls back and succeeds, and it is the
   // third that catches a fallback which forgets — re-promoting the dead origin
@@ -4852,6 +4852,10 @@ async function testTheAgeTailUsesHongKongTime(browser, base) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(base, { waitUntil: "networkidle" });
   await waitForData(page);
+  assert.deepEqual(await page.locator("#status-capsule").evaluate(el => {
+    const css = getComputedStyle(el);
+    return [css.backgroundColor, css.borderBottomWidth, css.boxShadow];
+  }), ["rgba(0, 0, 0, 0)", "0px", "none"]);
   const [utc, hkt] = await page.evaluate(() => {
     const el = document.getElementById("last-updated");
     const keep = [DATA.generated_at, DATA.last_updated];
@@ -4868,7 +4872,7 @@ async function testTheAgeTailUsesHongKongTime(browser, base) {
     return [utcText, hktText];
   });
   assert.match(utc, /· 04:50 HKT$/, utc);
-  assert.match(hkt, /生成于 (5|6) 分钟前 · \d{2}:\d{2} HKT$/, hkt);
+  assert.match(hkt, /^(5|6) 分钟前更新 · \d{2}:\d{2} HKT$/, hkt);
   await page.close();
 }
 
@@ -4885,9 +4889,9 @@ async function testRelativeAgeLabelsKeepTheirGlyphsApart(browser, base) {
           document.getElementById("last-updated").textContent,
           "59 分钟前", "部分刷新失败", "已刷新",
         ] : [
-          "· 生成于 刚刚 · 06:44 UTC",
-          "· 生成于 3 分钟前 · 06:41 UTC",
-          "· 生成于 2 小时前 · 04:44 UTC",
+          "刚刚更新 · 06:44 UTC",
+          "3 分钟前更新 · 06:41 UTC",
+          "2 小时前更新 · 04:44 UTC",
         ],
       };
       const bad = [];

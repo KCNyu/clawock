@@ -110,6 +110,7 @@ jobs:
             site/assets/shadow-backtest.png
             .gifframes/capture-manifest.json
             .gifframes/bottom-*.png
+            .gifframes/overview-*.png
           include-hidden-files: true
           if-no-files-found: error
 

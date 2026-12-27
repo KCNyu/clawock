@@ -1177,7 +1177,7 @@
     const rel = _formatRelative(hkt ? `${hkt[1]}-${hkt[2]}-${hkt[3]}T${hkt[4]}:00+08:00` : gen);
     const absTail = hkt ? `${hkt[4]} HKT`
       : Number.isFinite(Date.parse(gen)) ? dhHktClock(new Date(gen)) + " HKT" : "时间待确认";
-    el.textContent = compactAge.matches ? rel : `· 生成于 ${rel} · ${absTail}`;
+    el.textContent = compactAge.matches ? rel : `${rel}更新 · ${absTail}`;
     el.title = hkt ? gen : Number.isFinite(Date.parse(gen)) ? dhHktDay(new Date(gen)) + " " + absTail : absTail;
   }
 

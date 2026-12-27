@@ -4989,10 +4989,17 @@ html.dashboard:root { --bg: #0B0F15; }
 /* R-20. One continuous sheet, with the books.svg glint on the opening rule. */
 html.dashboard > body {
   --light-x: 18%;
+  --page-sheen: linear-gradient(142deg, var(--page-light), transparent 550px);
   background-image:
     radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
-    linear-gradient(142deg, var(--page-light), transparent 550px);
+    var(--page-sheen);
   background-size: 100% clamp(720px, 110svh, 1120px);
+}
+html.dashboard > body:where(:has(#panel-hero.active)) {
+  --page-sheen: linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
+}
+@media (prefers-color-scheme: light) {
+  html.dashboard > body:where(:has(#panel-hero.active)) { --book-light: rgba(245, 249, 255, .54); }
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
 html.dashboard > body:where(:has(#panel-risk.active)) { --light-x: 72%; }
@@ -5036,17 +5043,10 @@ body.dashboard > footer{position:relative;z-index:1;}
   vertical-align: -2px; color: currentColor;
 }
 
-/* 2. Dynamic-Island style topbar status capsule */
+/* 2. Inline generation time. Reserve the same line while loading. */
 .status-capsule {
   display: inline-flex; align-items: center; gap: var(--space-1);
-  min-height: 24px;
-  padding: 2px 7px 2px 6px;
-  border-radius: 999px;
-  background: var(--glass-pill);
-  border: 1px solid var(--border-subtle);
-  max-width: 100%; min-width: 0;
-  transition: border-color var(--duration-fast) var(--ease-out),
-              background-color var(--duration-fast) var(--ease-out);
+  min-height: 24px; max-width: 100%; min-width: 0;
 }
 .status-capsule .status-dot {
   width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
@@ -5076,10 +5076,8 @@ body.dashboard > footer{position:relative;z-index:1;}
 @media (max-width: 900px) {
   .status-capsule {
     min-height: 18px;
-    padding: 0; border: 0; background: transparent; gap: var(--space-1);
     grid-column: 2; grid-row: 2; align-self: start;
   }
-  .status-capsule .status-dot{width:6px;height:6px;box-shadow:none;}
 }
 
 /* 3. Unified reading paper across all six tabs — aligns Dashboard with the
