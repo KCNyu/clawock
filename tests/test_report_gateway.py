@@ -53,7 +53,10 @@ def deliver(tmp_path, date):
 
 def test_report_parity_and_late_claim(desk, tmp_path, monkeypatch):
     calls, logs, ledger = desk
+    probes = []
+    monkeypatch.setattr(notifications, "gateway_ready", lambda **kw: probes.append(kw) or True)
     fast = deliver(tmp_path, "2026-12-01")
+    assert len(probes) == 1
     assert deliver(tmp_path, "2026-12-01") == fast
     monkeypatch.setenv("CLAWOCK_REPORT_TRANSPORT", "cli")
     old = deliver(tmp_path, "2026-12-02")

@@ -22,7 +22,7 @@ import sqlite3
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Mapping
@@ -225,7 +225,7 @@ def runtime_env(env: Mapping[str, str] | None = None, *,
 
 def gateway_ready(*, timeout: float) -> bool:
     """Probe the selected gateway without sending a message."""
-    paths = runtime_paths()
+    paths = runtime_state_paths()
     config_path = Path(os.environ.get("OPENCLAW_CONFIG_PATH") or paths.config_file)
     try:
         gateway = json.loads(config_path.read_text()).get("gateway", {})
@@ -253,10 +253,19 @@ def gateway_ready(*, timeout: float) -> bool:
 
 
 def runtime_paths(environ: Mapping[str, str] | None = None) -> OpenClawPaths:
-    """Resolve the selected external OpenClaw runtime.
+    """Resolve runtime state and discover the package root for operator checks."""
+    env = os.environ if environ is None else environ
+    paths = runtime_state_paths(env)
+    if paths.install_dir is not None:
+        return paths
+    return replace(paths, install_dir=_discover_install_dir(paths.binary, search_path=env.get("PATH")))
 
-    `CLAWOCK_OPENCLAW_*` is the package-facing namespace. `OPENCLAW_HOME` stays
-    as a compatibility fallback for existing operator scripts.
+
+def runtime_state_paths(environ: Mapping[str, str] | None = None) -> OpenClawPaths:
+    """Resolve launcher and state for delivery and cron without scanning npm directories.
+
+    Explicit installation overrides still apply. OPENCLAW_HOME remains a
+    compatibility fallback for older operator scripts.
     """
     env = os.environ if environ is None else environ
     binary = env.get("CLAWOCK_OPENCLAW_BIN") or _resolve_binary(env)
@@ -265,8 +274,7 @@ def runtime_paths(environ: Mapping[str, str] | None = None) -> OpenClawPaths:
                     if env.get("HOME") else DEFAULT_OPENCLAW_HOME)
     home = Path(home_override).expanduser() if home_override else default_home
     install_override = env.get("CLAWOCK_OPENCLAW_INSTALL_DIR")
-    install_dir = (Path(install_override).expanduser() if install_override
-                   else _discover_install_dir(binary, search_path=env.get("PATH")))
+    install_dir = Path(install_override).expanduser() if install_override else None
     return OpenClawPaths(binary=binary, home=home, install_dir=install_dir)
 
 # `cron list --json` round-trips through the gateway and has been observed at
@@ -294,7 +302,7 @@ def cron_cli_json(cli_args, *, binary: str | None = None,
     Leading `Config warnings:` noise is skipped: the CLI prints it before the
     JSON body and it is not an error.
     """
-    selected_binary = binary or runtime_paths().binary
+    selected_binary = binary or runtime_state_paths().binary
     run = runner or (lambda cmd: subprocess.run(
         cmd, capture_output=True, text=True, timeout=timeout,
         env=runtime_env(call_timeout=timeout)))
@@ -353,7 +361,7 @@ def run_cron_job(job_id, *, binary: str | None = None,
     and None means the caller must preserve the claim while the outcome is unknown.
     """
     timeout = min(timeout, CRON_ENQUEUE_ACK_TIMEOUT_SECONDS)
-    selected_binary = binary or runtime_paths().binary
+    selected_binary = binary or runtime_state_paths().binary
     command = [selected_binary, "cron", "run", str(job_id), "--timeout", str(rpc_ceiling_ms(timeout))]
     run = runner or (lambda cmd: _run_enqueue_command(cmd, timeout))
     since_ms = time.time_ns() // 1_000_000
@@ -467,7 +475,7 @@ def cron_max_attempts(*, paths: OpenClawPaths | None = None) -> int | None:
     which is the documented case for the runtime's own default: a caller that
     treats the two alike will compare a real counter against an invented cap.
     """
-    config_file = (paths or runtime_paths()).config_file
+    config_file = (paths or runtime_state_paths()).config_file
     try:
         config = json.loads(config_file.read_text())
     except Exception:
@@ -527,7 +535,7 @@ class CronRead:
 
 def _open_state_db(paths: OpenClawPaths | None = None):
     """Open the OpenClaw state DB read-only, including its live WAL."""
-    state_db = (paths or runtime_paths()).state_db
+    state_db = (paths or runtime_state_paths()).state_db
     return sqlite3.connect(f"file:{state_db}?mode=ro", uri=True, timeout=5)
 
 
@@ -568,7 +576,7 @@ def _sqlite_jobs(paths: OpenClawPaths | None = None):
 
 
 def _fossil_jobs(paths: OpenClawPaths | None = None):
-    jobs_json = (paths or runtime_paths()).cron_jobs_json
+    jobs_json = (paths or runtime_state_paths()).cron_jobs_json
     for path in (jobs_json, jobs_json.with_suffix(".json.migrated")):
         try:
             data = json.loads(path.read_text())
@@ -612,7 +620,7 @@ def _sqlite_runs(job_id, paths: OpenClawPaths | None = None, *, since_ms=None):
 
 def _fossil_runs(job_id, paths: OpenClawPaths | None = None):
     out = []
-    runs_dir = (paths or runtime_paths()).cron_runs_dir
+    runs_dir = (paths or runtime_state_paths()).cron_runs_dir
     for cand in (runs_dir / f"{job_id}.jsonl", runs_dir / f"{job_id}.jsonl.migrated"):
         try:
             if not cand.exists():
@@ -710,7 +718,7 @@ def read_runs(job_id: str, source: str = "auto", *,
 def ended_with_thinking_limit(job_id: str, started_ms: int, *,
                               paths: OpenClawPaths | None = None) -> bool:
     """Check the matching finished failure for a terminal thinking-only length stop."""
-    paths = paths or runtime_paths()
+    paths = paths or runtime_state_paths()
     runs = read_runs(job_id, 'sqlite', paths=paths).entries
     if not runs:
         return False
@@ -783,7 +791,7 @@ def build_cron_edit_argv(job_id: str, patch: dict, *,
     sync runs from crontab, where a bare name resolves only because the entry
     happens to use a login shell.
     """
-    command = [binary or runtime_paths().binary, "cron", "edit", job_id]
+    command = [binary or runtime_state_paths().binary, "cron", "edit", job_id]
     if "schedule" in patch:
         schedule = patch["schedule"]
         if not schedule.get("tz"):
@@ -843,7 +851,7 @@ def is_installed(paths: OpenClawPaths | None = None) -> bool:
     answer False, which is what lets an operator check skip cleanly instead of
     reporting a fault that only means "not this machine".
     """
-    binary = (paths or runtime_paths()).binary
+    binary = (paths or runtime_state_paths()).binary
     return (Path(binary).exists() if Path(binary).is_absolute()
             else shutil.which(binary) is not None)
 
@@ -1278,7 +1286,7 @@ def current_cron_run_usage(*, paths: OpenClawPaths | None = None,
     when neither path can identify the run. The youngest resolvable task row
     wins when there is no matching live transcript.
     """
-    selected = paths or runtime_paths()
+    selected = paths or runtime_state_paths()
     now = int(now_ms if now_ms is not None else time.time() * 1000)
     name = job.strip() if isinstance(job, str) else ""
     # Resolve identity and model metadata from one store snapshot per call.

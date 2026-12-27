@@ -114,8 +114,8 @@ class OpenClawDelivery:
                  timeout: int = 60, runner=None, gateway_fallback=None) -> None:
         # Resolve at construction time so one installed wheel can target a
         # non-default runtime without importing host constants.
-        from clawock.providers.openclaw import runtime_paths
-        self.binary = binary or runtime_paths().binary
+        from clawock.providers.openclaw import runtime_state_paths
+        self.binary = binary or runtime_state_paths().binary
         self.account = account
         self.timeout = timeout
         self._runner = runner or self._run
