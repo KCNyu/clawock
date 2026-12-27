@@ -168,6 +168,15 @@ async function settleOverview(page) {
   await page.waitForTimeout(900);
 }
 
+// Same corner roles and diagonal reflection as the README diagrams.
+const BOOK_FIELDS = `${GRAIN_BG},
+      linear-gradient(112deg, transparent 33%, rgba(255,255,255,.66) 42%, transparent 47%),
+      radial-gradient(circle 68vw at 0 0, #3f82b5ba, transparent),
+      radial-gradient(circle 68vw at 100% 0, #6f64a8ad, transparent),
+      radial-gradient(circle 68vw at 92% 100%, #13865fa3, transparent),
+      radial-gradient(circle 68vw at 0 96%, #b8524a87, transparent),
+      linear-gradient(135deg,#f7f9fc,#eef2f7 60%,#e6ecf3)`;
+
 function socialCardHTML(shotDataUri) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -177,19 +186,14 @@ function socialCardHTML(shotDataUri) {
     color:#141a21; display:flex; align-items:center; position:relative;
     /* Freeze the four fields of build_readme_diagrams.py and the books.svg
        glint mid-sweep. Keep the highlight behind the type and the live image. */
-    background:
-      linear-gradient(112deg, transparent 33%, rgba(255,255,255,.66) 42%, transparent 47%),
-      radial-gradient(circle 790px at 0 0, #3f82b566, transparent),
-      radial-gradient(circle 790px at 100% 0, #6f64a85c, transparent),
-      radial-gradient(circle 790px at 92% 100%, #13865f52, transparent),
-      radial-gradient(circle 790px at 0 96%, #b8524a40, transparent),
-      linear-gradient(135deg,#f7f9fc,#eef2f7 60%,#e6ecf3);
+    background: ${BOOK_FIELDS};
   }
   body::before {
     content:""; position:absolute; inset:28px; border-radius:22px;
     border:1px solid rgba(255,255,255,.9);
-    background:linear-gradient(160deg,rgba(255,255,255,.54),rgba(255,255,255,.12));
+    background:linear-gradient(125deg,#ffffff85,#ffffffaa 34%,#ffffff12 62%);
   }
+  .refraction { position:absolute; inset:0; width:100%; height:100%; }
   .left { width:556px; padding:54px 0 60px 62px; flex:none; z-index:3; }
   .brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
   .brand-mark { width:30px; height:30px; flex:none; }
@@ -219,6 +223,19 @@ function socialCardHTML(shotDataUri) {
   }
   .shot img { display:block; width:100%; height:auto; border-radius:10px; }
 </style></head><body>
+  <svg class="refraction" viewBox="0 0 1280 640" aria-hidden="true" fill="none">
+    <defs>
+      <linearGradient id="band" x2="1" y2="1">
+        <stop offset="0" stop-color="#3f82b5" stop-opacity="0"/>
+        <stop offset=".44" stop-color="#ffffff" stop-opacity=".7"/>
+        <stop offset=".73" stop-color="#6f64a8" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#13865f" stop-opacity=".16"/>
+      </linearGradient>
+    </defs>
+    <path fill="url(#band)" d="M330 660C720 570 560 16 1200 -30H920C540 40 658 506 330 660Z"/>
+    <path stroke="url(#band)" stroke-width="2" d="M290 660C720 570 560 16 1200 -30"/>
+    <path stroke="url(#band)" d="M350 665C740 570 580 36 1220 -10"/>
+  </svg>
   <div class="left">
     <div class="brand">
       ${BRAND_MARK_SVG}
@@ -319,18 +336,13 @@ function shadowBacktestHTML(audit) {
   body {
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Helvetica Neue","Noto Sans CJK SC",sans-serif;
     color:#151a21; padding:18px 24px;
-    background:
-      ${GRAIN_BG},
-      radial-gradient(45% 80% at 88% 12%, rgba(63,130,181,.18), transparent 65%),
-      radial-gradient(40% 70% at 6% 90%, rgba(19,134,95,.12), transparent 62%),
-      linear-gradient(135deg,#f7f9fc 0%,#eef2f7 60%,#e6ecf3 100%);
+    background: ${BOOK_FIELDS};
   }
   .card {
     width:100%; height:100%; border-radius:18px; padding:18px 22px 14px 26px;
     position:relative; display:flex; flex-direction:column; justify-content:space-between;
-    background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(248,251,255,.82));
-    border:1px solid #d9e2ec;
-    box-shadow:0 12px 30px -18px rgba(24,42,64,.20), inset 0 1px 0 #ffffff;
+    background:linear-gradient(155deg,#ffffffca,#ffffffed 46%,#ffffffbb);
+    border:1px solid #ffffff;
   }
   .card::before {
     content:""; position:absolute; left:0; top:16px; bottom:16px; width:4px;
@@ -638,6 +650,8 @@ function gifCoverHTML(dashboard) {
         await gp.screenshot({ path: bottomPath, animations: 'disabled' });
         captures.push({ tab: TABS[i], frames: offsets.length, top: 0, offsets, bottom });
       }
+      // The reduced-motion poster is the same capture, with no extra navigation.
+      fs.copyFileSync(path.join(FRAME_DIR, 'f0_0.png'), path.join(OUT_DIR, 'dashboard-still.png'));
       const theme = await gp.evaluate(() => ({
         accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
       }));

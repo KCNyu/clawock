@@ -108,6 +108,7 @@ jobs:
           name: dashboard-assets
           path: |
             site/assets/dashboard.gif
+            site/assets/dashboard-still.png
             site/assets/social-card.png
             site/assets/shadow-backtest.png
             .gifframes/capture-manifest.json
@@ -151,7 +152,7 @@ jobs:
           # so only that path may stage and commit it.
           paths="site/assets/shadow-backtest.png site/assets/social-card.png"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ steps.gif_guard.outputs.should_refresh }}" = "true" ]; then
-            paths="$paths site/assets/dashboard.gif"
+            paths="$paths site/assets/dashboard.gif site/assets/dashboard-still.png"
           fi
           # README metrics placeholders (refreshed above).
           paths="$paths README.zh.md README.md"

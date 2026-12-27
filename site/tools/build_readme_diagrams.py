@@ -123,7 +123,7 @@ SANS = ('-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,
         '"Helvetica Neue",Arial,sans-serif')
 MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace'
 
-INK, MUT, FAINT = '#151a21', '#5b6875', '#8794a1'
+INK, MUT, FAINT = '#151a21', '#394d61', '#65768b'
 LINE, CARD_STROKE, CHIP = '#a9b6c2', '#dde4eb', '#f2f5f8'
 ROLE = {
     'blue': '#3f82b5',    # data and dispatch flow
@@ -647,7 +647,7 @@ class D:
                     f'<g class="pk" transform="scale({scale}) translate(-12 -12)" stroke="{ink}">{shape}</g></g>')
         return out
 
-    def render(self, h):
+    def render(self, h, *, reflection=True):
         style = (
             f'text{{font-family:{SANS}}}'
             + ''.join(f'.{k}{{font-size:{s}px;font-weight:{w}}}' for k, (s, w, _) in TYPE.items())
@@ -674,8 +674,8 @@ class D:
             gy = seed % 9600 / 100
             dots.append(f'<circle cx="{gx:g}" cy="{gy:g}" r=".55" fill="{"#ffffff" if seed % 3 else "#22303c"}" '
                         f'fill-opacity="{".5" if seed % 3 else ".16"}"/>')
-        fields = (('blue', 0, 0, .30), ('violet', pw, 0, .22),
-                  ('green', pw * .92, h, .20), ('warm', 0, h * .96, .16))
+        fields = (('blue', 0, 0, .48), ('violet', pw, 0, .41),
+                  ('green', pw * .92, h, .37), ('warm', 0, h * .96, .29))
         head = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
                 f'width="{pw}" height="{h:g}" viewBox="0 0 {pw} {h:g}" role="img" aria-labelledby="title desc">\n'
                 f'  <title id="title">{escape(self.title)}</title>\n'
@@ -692,22 +692,25 @@ class D:
                 + '<pattern id="grain" width="96" height="96" patternUnits="userSpaceOnUse">'
                 + ''.join(dots) + '</pattern>'
                 '<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">'
-                '<stop offset="0" stop-color="#ffffff" stop-opacity=".74"/>'
+                '<stop offset="0" stop-color="#ffffff" stop-opacity=".78"/>'
                 '<stop offset="1" stop-color="#ffffff" stop-opacity=".48"/></linearGradient>'
                 + ''.join(
                     f'<linearGradient id="glass-{role}" x1="0" y1="0" x2="0" y2="1">'
                     f'<stop offset="0" stop-color="{tint}" stop-opacity=".88"/>'
                     f'<stop offset="1" stop-color="{tint}" stop-opacity=".60"/></linearGradient>'
                     for role, tint in TINT.items() if f'url(#glass-{role})' in body)
-                + '<linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">'
-                '<stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>'
+                + '<linearGradient id="sheen" x1="0" y1="0" x2="1" y2=".4">'
+                '<stop offset="0" stop-color="#ffffff" stop-opacity=".12"/>'
+                '<stop offset=".32" stop-color="#ffffff" stop-opacity=".65"/>'
+                '<stop offset=".45" stop-color="#ffffff" stop-opacity=".07"/>'
+                '<stop offset=".84" stop-color="#ffffff" stop-opacity=".32"/>'
                 '<stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>'
                 '<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">'
                 '<stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>'
                 '<stop offset=".5" stop-color="#dfe7ef" stop-opacity=".9"/>'
                 '<stop offset="1" stop-color="#9fb0c0" stop-opacity=".75"/></linearGradient>'
                 '<linearGradient id="lift" x1="0" y1="0" x2="0" y2="1">'
-                '<stop offset="0" stop-color="#1c2b3a" stop-opacity=".17"/>'
+                '<stop offset="0" stop-color="#1c2b3a" stop-opacity=".065"/>'
                 '<stop offset="1" stop-color="#1c2b3a" stop-opacity="0"/></linearGradient>'
                 f'<linearGradient id="rule" x1="{M}" y1="0" x2="{pw - M}" y2="0" gradientUnits="userSpaceOnUse">'
                 f'<stop offset=".5" stop-color="{CARD_STROKE}"/>'
@@ -726,6 +729,20 @@ class D:
                           f'fill="url(#field-{role})"/>\n' for role, *_ in fields)
                 + f'  <rect x=".5" y=".5" width="{pw - 1}" height="{h - 1:g}" rx="22" fill="url(#grain)" '
                 f'stroke="#d5dde6"/>\n')
+        # One pass behind the panes. The shorter book charts have their own
+        # staggered glints, and need no second moving layer.
+        if reflection:
+            head += (
+                '  <defs><linearGradient id="reflection" x2="1" y2=".14">'
+                '<stop offset="0" stop-color="#fff" stop-opacity="0"/>'
+                '<stop offset=".58" stop-color="#fff" stop-opacity=".52"/>'
+                '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'
+                '<style>@media (prefers-reduced-motion:no-preference){'
+                '.reflection{animation:pass 3.6s cubic-bezier(.4,0,.2,1) both}'
+                '@keyframes pass{from{transform:translateX(-60%)}to{transform:translateX(75%)}}}'
+                '</style>'
+                f'<path class="reflection" d="M{pw * .54:g} 1h136l{-pw * .23:g} {h - 2:g}h-136Z" '
+                'fill="url(#reflection)" pointer-events="none"/>\n')
         return head + '\n'.join('  ' + p for p in self.parts) + '\n</svg>\n'
 
 

@@ -4970,8 +4970,23 @@ html.dashboard:root { --bg: #0B0F15; }
   position: absolute;
   inset: 0 var(--card-inset) auto;
   height: 1px;
-  background: linear-gradient(100deg, transparent, var(--folio-rule) var(--light-x), transparent);
+  background: linear-gradient(90deg, transparent, var(--viz-1) var(--light-x),
+                              var(--viz-3), transparent);
+  opacity: var(--rule-opacity, .72);
   pointer-events: none;
+}
+/* The opening hairline echoes the existing tabs without moving the content. */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .dashboard .overview-command > .hero-deck::after,
+  .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
+    transform-origin: var(--light-x) center;
+    transition: transform var(--duration-slide) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+    transform: scaleX(var(--rule-width, 1));
+  }
+}
+html.dashboard > body:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --rule-opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  html.dashboard > body:has(.tabs .tab-btn:hover) { --rule-width: .86; --rule-opacity: 1; }
 }
 @media (min-width: 1024px) {
   .dashboard .panel :is(#book-card, #guardrail-card, #macro-card, #curve-card) > .card-head h3,
@@ -4989,14 +5004,10 @@ html.dashboard:root { --bg: #0B0F15; }
 /* R-20. One continuous sheet, with the books.svg glint on the opening rule. */
 html.dashboard > body {
   --light-x: 18%;
-  --page-sheen: linear-gradient(142deg, var(--page-light), transparent 550px);
   background-image:
     radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
-    var(--page-sheen);
+    linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
   background-size: 100% clamp(720px, 110svh, 1120px);
-}
-html.dashboard > body:where(:has(#panel-hero.active)) {
-  --page-sheen: linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
 html.dashboard > body:where(:has(#panel-risk.active)) { --light-x: 72%; }
@@ -5026,7 +5037,7 @@ html.dashboard > body:where(:has(#panel-reflect.active)) { --light-x: 82%; }
   html.dashboard > body { background-image: none; }
   .dashboard .overview-command > .hero-deck::after,
   .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
-    background: var(--folio-rule);
+    background: var(--folio-rule); opacity: 1; transform: none; transition: none;
   }
   .dashboard .hero-deck-pnl::before { content: none; }
 }
