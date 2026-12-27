@@ -803,7 +803,14 @@ every few seconds, plus each task's immutable runner snapshot.
 
 At the end of a task, and when it starts a quota wait, the runner sends one message per leg of
 the task's `NOTIFY` list (`weixin`, `telegram`, both by default, `none` for patrol rounds).
-The two legs run in parallel. Dispatch prefers the local gateway send RPC so the
+Dispatch and report postflights use the same parallel runner. Within one fanout,
+active legs can share the first gateway readiness result for less than one second.
+Each leg keeps its own wait budget, follow-up polls, retries and receipts. Replaying
+a completed event does not probe the gateway. Delivery and cron use
+`runtime_state_paths()` for the launcher and state directories. Operator checks
+use `runtime_paths()` when they need package discovery.
+
+Dispatch prefers the local gateway send RPC so the
 WeChat adapter can use the running account’s context and server-ID quote cache.
 A proven pre-send failure falls back to the CLI. Set `CLAWOCK_DISPATCH_TRANSPORT=cli`
 to force CLI delivery. Standalone sends may lack quote context even if the text

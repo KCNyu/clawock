@@ -34,7 +34,7 @@ from clawock.automation.delivery_receipts import (
     brief_delivered_channels as brief_delivered_channels,
     brief_telegram_flag as brief_telegram_flag,
 )
-from clawock.providers.notifications import Notifier, Recipient
+from clawock.providers.notifications import Notifier, Recipient, run_notification_legs
 from clawock.scheduling import HKT, effective_schedule, host_trigger, load_contract, parse_cron_slots
 from clawock.workspace import workspace_root
 
@@ -1069,7 +1069,6 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
     (the intraday card bolds rows for WeChat only; Telegram keeps the plain
     table). Defaults to `message`.
     """
-    from concurrent.futures import ThreadPoolExecutor
     from clawock.automation.delivery_receipts import CHANNELS
     policy = CHANNELS[kind]
     wechat = wechat or send_postflight_wechat
@@ -1106,14 +1105,9 @@ def send_per_policy(kind, message, *, tag, market=None, dry_run=False,
         telegram_ok = True
 
     if need_wechat and need_telegram:
-        # WeChat and Telegram are independent transports (~15-20s each through the
-        # gateway CLI). Sending them concurrently halves postflight delivery wall
-        # time while preserving per-channel error isolation and receipts.
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            f_wechat = pool.submit(_run_wechat)
-            f_telegram = pool.submit(_run_telegram)
-            wechat_ok, wechat_out = f_wechat.result()
-            telegram_ok = f_telegram.result()
+        results = run_notification_legs({'wechat': _run_wechat, 'telegram': _run_telegram})
+        wechat_ok, wechat_out = results['wechat']
+        telegram_ok = results['telegram']
     else:
         if need_wechat:
             wechat_ok, wechat_out = _run_wechat()

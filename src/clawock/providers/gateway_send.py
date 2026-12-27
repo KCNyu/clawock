@@ -4,12 +4,12 @@ import os
 import subprocess
 from pathlib import Path
 
-from .openclaw import runtime_env, runtime_paths
+from .openclaw import runtime_env, runtime_state_paths
 
 
 def send_local(params, timeout):
     """Return (CLI-compatible outcome, fallback reason). Never replay a lost reply."""
-    home = runtime_paths().home
+    home = runtime_state_paths().home
     request = {"home": str(home), "config": os.getenv("OPENCLAW_CONFIG_PATH")
                or str(home / "openclaw.json"), "params": params}
     try:

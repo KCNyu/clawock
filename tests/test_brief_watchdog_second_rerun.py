@@ -174,7 +174,7 @@ def test_finished_thinking_limit_controls_local_rerun(
     provider = watchdog.openclaw
     monkeypatch.setattr(watchdog, 'cron_retry_budget',
                         lambda job: provider.CronRetryBudget(0, 5, False))
-    monkeypatch.setattr(provider, 'runtime_paths', lambda: SimpleNamespace(sessions_dir=tmp_path))
+    monkeypatch.setattr(provider, 'runtime_state_paths', lambda: SimpleNamespace(sessions_dir=tmp_path))
     monkeypatch.setattr(provider, 'read_runs',
                         lambda job_id, source, *, paths: provider.CronRead([row], 'sqlite'))
     content = [{'type': 'thinking', 'thinking': 'fixture'}]

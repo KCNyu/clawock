@@ -72,7 +72,10 @@ def test_fanout_retries_only_failed_leg_and_reuses_wechat_receipt(monkeypatch, t
     notifier, events = setup_notifier(monkeypatch, tmp_path, run)
     legs = {"wechat": notice.Recipient("openclaw-weixin", "wx"),
             "telegram": notice.Recipient("telegram", "tg")}
+    probes = []
+    monkeypatch.setattr(notice, "gateway_ready", lambda **kw: probes.append(kw) or True)
     first = notifier.fanout("body", legs, event_id="event")
+    assert len(probes) == 2  # shared first check and a fresh Telegram retry
     assert first["wechat"].receipt == "wx-123"
     assert first["telegram"].failure_reason == "channel_error"
     assert attempts.count("telegram") == 2
@@ -262,3 +265,46 @@ def test_dispatch_gateway_keeps_ambiguous_leg_and_falls_back_only_before_send(
                for e in events)
     assert any(e["channel"] == "openclaw-weixin" and e["status"] == "unknown"
                and e["reason"] == "timeout" for e in events)
+
+
+def test_fanout_probe_scope_and_receipt_replay(monkeypatch, tmp_path):
+    notifier, _ = setup_notifier(monkeypatch, tmp_path, lambda cmd: (0, '{"messageId": "7"}'))
+    legs = {key: notice.Recipient("telegram", key) for key in ("a", "b")}
+    probes = []
+    monkeypatch.setattr(notice, "gateway_ready", lambda **kw: probes.append(kw) or True)
+    for event in ("one", "one", "two"):
+        assert list(notifier.fanout("body", legs, event_id=event)) == list(legs)
+    assert len(probes) == 2
+    notifier.send(legs["a"], "other")
+    assert len(probes) == 3
+
+
+def test_delayed_leg_rechecks_gateway(monkeypatch):
+    clock = [0]
+    monkeypatch.setattr(notice.time, "monotonic", lambda: clock[0])
+    replies = iter([True, False])
+    monkeypatch.setattr(notice, "gateway_ready", lambda **kw: next(replies))
+    probe = notice._FirstProbe()
+    assert probe.check(2)
+    clock[0] += 1
+    assert not probe.check(2)
+
+
+def test_slow_first_probe_cannot_exceed_other_leg_budget(monkeypatch):
+    started = threading.Event()
+    release = threading.Event()
+
+    def slow(**kw):
+        started.set()
+        return release.wait(5)
+
+    monkeypatch.setattr(notice, "gateway_ready", slow)
+    probe = notice._FirstProbe()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(probe.check, 5)
+        try:
+            assert started.wait(5)
+            assert not probe.check(0)
+        finally:
+            release.set()
+        assert future.result()

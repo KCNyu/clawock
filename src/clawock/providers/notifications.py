@@ -11,13 +11,16 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
+from threading import Event, Lock
 
 from . import wechat_allowance
 from .delivery import DeliveryResult, OpenClawDelivery, delivery_disabled
-from .openclaw import gateway_ready, runtime_paths
+from .openclaw import gateway_ready, runtime_state_paths
 
 
 @dataclass(frozen=True)
@@ -52,7 +55,7 @@ _SECRET = re.compile(r'(token|api[_-]?key|secret|password)=[^\s&"]+'
 
 
 def _wechat_sends_ledger():
-    return runtime_paths().workspace_memory_tmp / "wechat-sends.json"
+    return runtime_state_paths().workspace_memory_tmp / "wechat-sends.json"
 
 
 def _dispatch_wechat_remaining(recipient, message, ledger):
@@ -62,6 +65,46 @@ def _dispatch_wechat_remaining(recipient, message, ledger):
         return wechat_allowance.remaining_after(recipient.target, message, ledger=ledger)
     except Exception:  # noqa: BLE001 — counting must never cost the send
         return None
+
+
+class _FirstProbe:
+    """Share only the initial gateway check among contemporaneous legs."""
+
+    def __init__(self):
+        self.claim = Lock()
+        self.done = Event()
+        self.completed = None
+        self.ready = False
+
+    def check(self, timeout):
+        if self.claim.acquire(blocking=False):
+            try:
+                self.ready = gateway_ready(timeout=timeout)
+                self.completed = time.monotonic()
+                return self.ready
+            finally:
+                self.done.set()
+        if not self.done.wait(timeout):
+            return False
+        # A receipt lock or message preparation may have delayed this leg
+        # beyond the normal one-second health polling interval.
+        if self.completed is None or time.monotonic() - self.completed >= 1:
+            return gateway_ready(timeout=timeout)
+        return self.ready
+
+
+_first_probe = ContextVar("notification_first_probe", default=None)
+
+
+def run_notification_legs(legs):
+    """Run named callbacks in parallel, preserving input order and per-leg receipts."""
+    if len(legs) < 2:
+        return {label: send() for label, send in legs.items()}
+    # Each pool owns a fresh probe. No state survives into a later fanout.
+    with ThreadPoolExecutor(max_workers=len(legs), initializer=_first_probe.set,
+                            initargs=(_FirstProbe(),)) as pool:
+        futures = {label: pool.submit(send) for label, send in legs.items()}
+        return {label: future.result() for label, future in futures.items()}
 
 
 class Notifier:
@@ -165,6 +208,7 @@ class Notifier:
         # Stop handlers share 80s with agent teardown and usage collection.
         # Keep the original 30s first-send budget and cap time used by retries.
         urgent_deadline = time.monotonic() + 46 if self.priority == "urgent" else None
+        probe = _first_probe.get()
         for attempt in (1, 2):
             start = time.monotonic()
             ready = False
@@ -175,7 +219,9 @@ class Notifier:
                 deadline = start + health_budget
                 while True:
                     remaining = deadline - time.monotonic()
-                    ready = gateway_ready(timeout=max(0.1, min(20, remaining)))
+                    timeout = max(0.1, min(20, remaining))
+                    ready = probe.check(timeout) if probe else gateway_ready(timeout=timeout)
+                    probe = None  # polling and retries always check again
                     if ready or time.monotonic() >= deadline:
                         break
                     time.sleep(max(0, min(1, deadline - time.monotonic())))
@@ -233,13 +279,12 @@ class Notifier:
         prepares = prepares or {}
         on_results = on_results or {}
         metas = metas or {}
-        with ThreadPoolExecutor(max_workers=len(recipients) or 1) as pool:
-            futures = {label: pool.submit(
-                self.send, recipient, message, event_id=event_id,
-                prepare=prepares.get(label), on_result=on_results.get(label),
-                meta=metas.get(label))
-                       for label, recipient in recipients.items()}
-            return {label: future.result() for label, future in futures.items()}
+        return run_notification_legs({
+            label: partial(self.send, recipient, message, event_id=event_id,
+                           prepare=prepares.get(label), on_result=on_results.get(label),
+                           meta=metas.get(label))
+            for label, recipient in recipients.items()
+        })
 
     def record_skipped(self, recipient, event_id, result, *, extra=None):
         """Log a leg that was not attempted (the caller has already decided)."""

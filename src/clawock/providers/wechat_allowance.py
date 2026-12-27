@@ -51,8 +51,8 @@ EXHAUSTED_NOTE = "📮 微信额度已用尽，下一条入站后恢复；这条
 
 
 def _accounts_dir() -> Path:
-    from clawock.providers.openclaw import runtime_paths
-    return runtime_paths().weixin_accounts_dir
+    from clawock.providers.openclaw import runtime_state_paths
+    return runtime_state_paths().weixin_accounts_dir
 
 
 def last_inbound(target, accounts_dir=None) -> float | None:

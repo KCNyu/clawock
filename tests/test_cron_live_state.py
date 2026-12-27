@@ -70,6 +70,24 @@ def test_runtime_paths_derive_one_external_installation():
     assert paths.install_dir == Path("/opt/openclaw/package")
 
 
+def test_state_paths_skip_package_discovery_and_honor_overrides(monkeypatch):
+    calls = []
+    package = Path("/opt/package")
+
+    def discover(binary, *, search_path):
+        calls.append((binary, search_path))
+        return package
+
+    monkeypatch.setattr(provider, "_discover_install_dir", discover)
+    env = {"CLAWOCK_OPENCLAW_BIN": "fixture", "PATH": "/bin"}
+    assert provider.runtime_state_paths(env).install_dir is None
+    assert not calls
+    assert provider.runtime_paths(env).install_dir == package
+    env["CLAWOCK_OPENCLAW_INSTALL_DIR"] = "/custom"
+    assert provider.runtime_state_paths(env) == provider.runtime_paths(env)
+    assert len(calls) == 1
+
+
 def test_default_runtime_paths_follow_the_current_user_and_path(tmp_path):
     home = tmp_path / "user-home"
     bin_dir = tmp_path / "bin"
