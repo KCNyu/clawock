@@ -4971,10 +4971,7 @@ html{scroll-padding-top:105px;}
   .panel.active .skeleton{animation:shimmer 1.6s var(--ease-in-out) .2s infinite backwards;}
   @keyframes shimmer { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
   @keyframes view-enter { from { opacity: .94; } }
-  @keyframes view-iris {
-    from { clip-path: circle(0 at var(--view-origin-x, 50%) var(--view-origin-y, 0)); }
-    to { clip-path: circle(150% at var(--view-origin-x, 50%) var(--view-origin-y, 0)); }
-  }
+  @keyframes view-iris{from{clip-path:circle(0 at var(--view-origin-x,50%) var(--view-origin-y,0));}to{clip-path:circle(150% at var(--view-origin-x,50%) var(--view-origin-y,0));}}
 }
 @media (prefers-reduced-motion: reduce) {
   .refresh-btn.is-loading .ic{animation:none;opacity:.45;}

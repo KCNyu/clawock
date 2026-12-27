@@ -206,10 +206,9 @@ def test_stylesheet_size_stays_within_round8_budget():
     Baseline was 298,931 B before Round 8 and 283,982 B after Round 10. The former
     Holdings `.cw-select` listbox and bottom-sheet branch are gone; the remaining
     scrollbar theming, reduced-transparency fallback, and search-cancel suppression
-    keep the stylesheet under the same ceiling (<= 285,300 B; the view reveal
-    that opens out of the tab cost 213 B and no more).
+    keep the stylesheet under the same ceiling (<= 285,200 B).
     """
-    assert CSS_PATH.stat().st_size <= 285300
+    assert CSS_PATH.stat().st_size <= 285200
 
 
 def test_native_controls_audit_contracts():

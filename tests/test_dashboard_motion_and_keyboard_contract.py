@@ -79,7 +79,7 @@ def test_a_view_switch_zooms_from_the_tab_that_opened_it():
     ui = (JS_DIR / "dashboard.ui.js").read_text(encoding="utf-8")
     assert ".dashboard .panel.is-view-zooming" in css, (
         "the view switch no longer opens out of the tab that opened it")
-    assert "@keyframes view-iris" in css and "clip-path: circle(" in css, (
+    assert "@keyframes view-iris" in css and "clip-path:" in css and "circle(" in css, (
         "the reveal lost its iris; it must open from the tab the reader pressed")
     iris = css.split("@keyframes view-iris", 1)[1].split("}", 1)[0]
     assert "var(--view-origin-x" in iris and "var(--view-origin-y" in iris, (
