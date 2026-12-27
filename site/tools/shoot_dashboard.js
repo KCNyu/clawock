@@ -529,13 +529,14 @@ function gifCoverHTML(dashboard) {
       animations: 'disabled',
     });
     // Branch artifacts also document the live page without GIF capture CSS.
-    if (CAPTURE_GIF && process.env.GITHUB_REF && process.env.GITHUB_REF !== 'refs/heads/master') {
+    if (CAPTURE_GIF && process.env.REVIEW_DIR) {
+      fs.mkdirSync(process.env.REVIEW_DIR, { recursive: true });
       for (const colorScheme of ['light', 'dark']) {
         for (const [width, height] of [[1440, 900], [390, 844]]) {
           await sp.emulateMedia({ colorScheme });
           await sp.setViewportSize({ width, height });
           await settleOverview(sp);
-          await sp.screenshot({ path: `${FRAME_DIR}/overview-${colorScheme}-${width}.png`, animations: 'disabled' });
+          await sp.screenshot({ path: `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}.png`, animations: 'disabled' });
         }
       }
     }
