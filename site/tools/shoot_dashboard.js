@@ -175,64 +175,49 @@ function socialCardHTML(shotDataUri) {
   body {
     font-family:-apple-system,"Segoe UI","Helvetica Neue","Noto Sans CJK SC",sans-serif;
     color:#141a21; display:flex; align-items:center; position:relative;
+    /* Freeze the four fields of build_readme_diagrams.py and the books.svg
+       glint mid-sweep. Keep the highlight behind the type and the live image. */
     background:
-      radial-gradient(42% 60% at 84% 6%, rgba(110,170,220,.22), transparent 68%),
-      radial-gradient(46% 58% at 4% 0%, rgba(255,255,255,.96), transparent 66%),
-      radial-gradient(70% 90% at 26% 128%, rgba(206,220,232,.55), transparent 60%),
-      linear-gradient(125deg,#fcfdfe 0%,#f4f6f9 54%,#e8eef3 100%);
+      linear-gradient(112deg, transparent 33%, rgba(255,255,255,.66) 42%, transparent 47%),
+      radial-gradient(circle 790px at 0 0, #3f82b566, transparent),
+      radial-gradient(circle 790px at 100% 0, #6f64a85c, transparent),
+      radial-gradient(circle 790px at 92% 100%, #13865f52, transparent),
+      radial-gradient(circle 790px at 0 96%, #b8524a40, transparent),
+      linear-gradient(135deg,#f7f9fc,#eef2f7 60%,#e6ecf3);
   }
-  /* hairline inner frame + faint top sheen for depth */
   body::before {
-    content:""; position:absolute; inset:0; pointer-events:none; z-index:5;
-    box-shadow: inset 0 0 0 1px rgba(120,140,158,.10);
-    background: linear-gradient(180deg, rgba(255,255,255,.35), transparent 12%);
+    content:""; position:absolute; inset:28px; border-radius:22px;
+    border:1px solid rgba(255,255,255,.9);
+    background:linear-gradient(160deg,rgba(255,255,255,.54),rgba(255,255,255,.12));
   }
   .left { width:556px; padding:54px 0 60px 62px; flex:none; z-index:3; }
   .brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
   .brand-mark { width:30px; height:30px; flex:none; }
   .brand .name { font-size:30px; font-weight:800; letter-spacing:-.5px; }
-  .eyebrow { margin-bottom:16px; color:#6a7885; font-size:12px; font-weight:800;
+  .eyebrow { margin-bottom:16px; color:#405569; font-size:12px; font-weight:800;
     letter-spacing:.17em; }
-  h1 { font-size:42px; line-height:1.1; font-weight:820; letter-spacing:-1.2px;
+  h1 { font-size:52px; line-height:1.08; font-weight:820; letter-spacing:-1.2px;
     margin-bottom:22px; }
   h1 .hl {
-    background:linear-gradient(92deg,#1f2a34 8%,#4d708a 96%);
+    background:linear-gradient(92deg,#215983 8%,#594e91 65%,#206858 100%);
     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
   }
-  .sub { font-size:18px; line-height:1.5; color:#5f6d79; font-weight:500; max-width:444px; }
+  .sub { font-size:18px; line-height:1.5; color:#38485b; font-weight:500; max-width:444px; }
   .sub b { color:#1e2831; font-weight:750; }
   .proof { display:flex; align-items:center; gap:9px; margin-top:28px;
     color:#4c5d6b; font:800 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
     letter-spacing:.1em; }
   .proof i { width:22px; height:1px; background:linear-gradient(90deg,#aeb9c3,#6ea0c6); }
-  .repo { position:absolute; left:62px; bottom:38px; font-size:17px; font-weight:700;
+  .repo { position:absolute; left:62px; bottom:48px; font-size:17px; font-weight:700;
     color:#334653; display:flex; align-items:center; gap:11px; }
   .repo::before { content:""; width:22px; height:2px; border-radius:2px; background:#6d9fc5; }
-  /* Original framed Overview preview — exact 1040x680 aspect match (1.529) inside
-     684x448 viewport with object-fit:contain and safe margins so 100% of the hero
-     dashboard & sparkline stay unclipped and legible. */
+  /* Full 1040 × 680 Overview, framed by a translucent inset rim. */
   .shot {
-    position:absolute; right:26px; top:50%; transform:translateY(-50%) rotate(-1deg);
-    width:684px; height:480px; border-radius:16px; overflow:hidden;
-    box-shadow:
-      0 34px 76px rgba(41,58,73,.18),
-      0 0 0 1px rgba(88,110,128,.14),
-      0 2px 10px rgba(41,58,73,.07);
-    background:#edf3fb; z-index:2;
+    position:absolute; right:50px; width:684px; padding:8px;
+    border-radius:18px; border:1px solid rgba(255,255,255,.95);
+    background:linear-gradient(112deg,#ffffff66 40%,#ffffffec 58%,#ffffff55 68%);
   }
-  .shot .bar { height:32px; background:linear-gradient(180deg,#fafbfc,#eef2f6);
-    display:flex; align-items:center; gap:7px; padding:0 14px;
-    border-bottom:1px solid #e3e8ee; }
-  .shot .bar i { width:9px; height:9px; border-radius:50%; display:inline-block; }
-  .shot .bar i:nth-child(1){background:#ff5f57}
-  .shot .bar i:nth-child(2){background:#febc2e}
-  .shot .bar i:nth-child(3){background:#28c840}
-  .shot .address { width:150px; height:7px; margin-left:10px; border-radius:99px;
-    background:#dae1ea; }
-  .shot img {
-    width:100%; height:448px; object-fit:contain; object-position:center top;
-    display:block; background:#edf3fb;
-  }
+  .shot img { display:block; width:100%; height:auto; border-radius:10px; }
 </style></head><body>
   <div class="left">
     <div class="brand">
@@ -245,7 +230,7 @@ function socialCardHTML(shotDataUri) {
     <div class="proof"><span>EVIDENCE</span><i></i><span>OPPOSE</span><i></i><span>RECONCILE</span><i></i><span>IMPROVE</span></div>
     <div class="repo">github.com/KCNyu/clawock</div>
   </div>
-  <div class="shot"><div class="bar"><i></i><i></i><i></i><span class="address"></span></div><img src="${shotDataUri}" alt=""></div>
+  <div class="shot"><img src="${shotDataUri}" alt=""></div>
   </body></html>`;
 }
 
@@ -528,7 +513,7 @@ function gifCoverHTML(dashboard) {
 
     // 2) Social card: preserve the original pearl/graphite editorial layout + framed
     //    real Overview screenshot, fixing the old 53% cover-crop and corner bleed by
-    //    capturing at 1040x680 @2x (exact aspect match for 684x448 with object-fit:contain).
+    //    capturing at 1040x680 @2x and preserving its intrinsic aspect ratio.
     const socialDesk = await browser.newContext({
       viewport: { width: 1040, height: 680 },
       deviceScaleFactor: 2,
@@ -543,6 +528,18 @@ function gifCoverHTML(dashboard) {
       clip: { x: 0, y: 0, width: 1040, height: 680 },
       animations: 'disabled',
     });
+    // Branch artifacts also document the live page without GIF capture CSS.
+    if (CAPTURE_GIF && process.env.REVIEW_DIR) {
+      fs.mkdirSync(process.env.REVIEW_DIR, { recursive: true });
+      for (const colorScheme of ['light', 'dark']) {
+        for (const [width, height] of [[1440, 900], [390, 844]]) {
+          await sp.emulateMedia({ colorScheme });
+          await sp.setViewportSize({ width, height });
+          await settleOverview(sp);
+          await sp.screenshot({ path: `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}.png`, animations: 'disabled' });
+        }
+      }
+    }
     await socialDesk.close();
 
     const shotUri = 'data:image/png;base64,' + fs.readFileSync(`${TMP_DIR}/dashboard-preview.png`).toString('base64');

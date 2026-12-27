@@ -70,6 +70,8 @@ jobs:
         uses: ./.github/actions/clawock-playwright
 
       - name: Capture win-rate chart + social card
+        env:
+          REVIEW_DIR: ${{ github.ref != 'refs/heads/master' && 'dashboard-review' || '' }}
         run: |
           mkdir -p site/assets
           # Weekly runs and non-visual manual refreshes skip GIF capture so
@@ -110,6 +112,7 @@ jobs:
             site/assets/shadow-backtest.png
             .gifframes/capture-manifest.json
             .gifframes/bottom-*.png
+            dashboard-review/overview-*.png
           include-hidden-files: true
           if-no-files-found: error
 
