@@ -59,12 +59,14 @@ def _check(params: dict) -> dict:
     return {'period': period, 'direction': direction}
 
 
+def _signed(value, params):
+    return None if value is None else DIRECTIONS[params['direction']] * (value - 50.0)
+
+
 def scorer(factors):
     def score(bars, params):
         value = factors.rsi([bar['close'] for bar in bars], params['period'])
-        if value is None:
-            return None
-        return DIRECTIONS[params['direction']] * (value - 50.0)
+        return _signed(value, params)
     return score
 
 
@@ -74,7 +76,20 @@ def apply(ctx, config):
     for period in space['period']:
         for direction in space['direction']:
             _check({'period': period, 'direction': direction})
+    factors = ctx.get('factors')
+
+    def grid_step(configs):
+        periods = dict.fromkeys(p['period'] for p in configs)
+        steps = {n: factors.rsi_step(n) for n in periods}
+
+        def step(bar):
+            values = {n: update(bar['close']) for n, update in steps.items()}
+            return [_signed(values[p['period']], p) for p in configs]
+
+        return step
+
     spec = StrategySpec(
-        name='rsi', params=params, space=space, score=scorer(ctx.get('factors')),
+        name='rsi', params=params, space=space, score=scorer(factors),
+        grid_step=grid_step if callable(getattr(factors, 'rsi_step', None)) else None,
         description='Wilder RSI centred on 50, signed by direction')
     ctx.effect(lambda: ctx.get('strategies').register(spec), 'strategy(rsi)')

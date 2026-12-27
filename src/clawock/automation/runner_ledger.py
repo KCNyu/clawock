@@ -13,29 +13,30 @@ def attempts(path: Path, job: str, *, day: str | None = None):
     Watchdogs select a local day before grouping, while outcome reconciliation
     needs the whole history, including attempts spanning midnight.
     """
+    groups = {}
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        with path.open(encoding="utf-8") as stream:
+            # Retain the historical splitlines delimiters within a physical line.
+            for line in (part for raw in stream for part in raw.splitlines()):
+                try:
+                    event = json.loads(line)
+                    if not isinstance(event, dict) or event.get("job") != job:
+                        continue
+                    tag = event.get("tag")
+                    if not isinstance(tag, str) or not tag:
+                        continue
+                    stamp = datetime.fromisoformat(event["ts"])
+                except (ValueError, TypeError, KeyError):
+                    continue
+                if day is not None:
+                    stamp = stamp.astimezone(HKT)
+                    if stamp.date().isoformat() != day:
+                        continue
+                elif stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                groups.setdefault(tag, []).append((stamp, event))
     except OSError:
         return
-    groups = {}
-    for line in lines:
-        try:
-            event = json.loads(line)
-            if not isinstance(event, dict) or event.get("job") != job:
-                continue
-            tag = event.get("tag")
-            if not isinstance(tag, str) or not tag:
-                continue
-            stamp = datetime.fromisoformat(event["ts"])
-        except (ValueError, TypeError, KeyError):
-            continue
-        if day is not None:
-            stamp = stamp.astimezone(HKT)
-            if stamp.date().isoformat() != day:
-                continue
-        elif stamp.tzinfo is None:
-            stamp = stamp.replace(tzinfo=timezone.utc)
-        groups.setdefault(tag, []).append((stamp, event))
 
     for tag, events in groups.items():
         if events[-1][1].get("event") == "skip":

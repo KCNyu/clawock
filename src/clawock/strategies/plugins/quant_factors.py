@@ -37,14 +37,25 @@ def _rsi14(closes, n=14):
     """Wilder RSI：先 n 日均值种子，再按 (prev*(n−1)+cur)/n 平滑。"""
     if len(closes) < n + 1:
         return None
+    return _rsi_value(*_wilder_averages(closes, n))
+
+
+def _wilder_averages(closes, n):
     deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
     gains = [max(d, 0) for d in deltas]
     losses = [max(-d, 0) for d in deltas]
     avg_g = sum(gains[:n]) / n
     avg_l = sum(losses[:n]) / n
     for g, l in zip(gains[n:], losses[n:]):
-        avg_g = (avg_g * (n - 1) + g) / n
-        avg_l = (avg_l * (n - 1) + l) / n
+        avg_g, avg_l = _wilder_update(avg_g, avg_l, g, l, n)
+    return avg_g, avg_l
+
+
+def _wilder_update(avg_g, avg_l, g, l, n):
+    return (avg_g * (n - 1) + g) / n, (avg_l * (n - 1) + l) / n
+
+
+def _rsi_value(avg_g, avg_l):
     if avg_l == 0:
         return 100.0
     return round(100 - 100 / (1 + avg_g / avg_l), 1)
@@ -365,6 +376,27 @@ class Factors:
 
     def rsi(self, closes, period=14):
         return _rsi14(closes, period)
+
+    def rsi_step(self, period):
+        """One ticker, oldest first. Keep unrounded averages between closes."""
+        seed = []
+        averages = previous = None
+
+        def step(close):
+            nonlocal averages, previous
+            if averages is None:
+                seed.append(close)
+                if len(seed) <= period:
+                    return None
+                averages = _wilder_averages(seed, period)
+                seed.clear()
+            else:
+                delta = close - previous
+                averages = _wilder_update(*averages, max(delta, 0), max(-delta, 0), period)
+            previous = close
+            return _rsi_value(*averages)
+
+        return step
 
     def atr(self, bars, period=14):
         return _atr14(bars, period)

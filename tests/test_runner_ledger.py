@@ -126,3 +126,12 @@ def test_benchmark_thresholds_cover_wall_stage_fallback_revise_cost_and_hit():
     }
     with pytest.raises(ValueError):
         threshold_violations(metrics, {"unknown": 1})
+
+
+def test_ledger_streams_records_without_a_second_full_copy(tmp_path, monkeypatch):
+    path = tmp_path / "ledger"
+    event = dict(job="job", ts="2026-12-12T12:00:00Z", tag="a", event="start")
+    path.write_text(json.dumps(event) + "\r\n" + json.dumps(dict(event, event="end")))
+    monkeypatch.setattr(type(path), "read_text", lambda *a, **k: pytest.fail("whole ledger read"))
+    (row,) = attempts(path, "job")
+    assert row[2][1]["event"] == "end"

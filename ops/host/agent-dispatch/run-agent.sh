@@ -165,7 +165,7 @@ exec >>"$DIR/run.log" 2>&1
 # review-merge-1514-1515, 2026-09-15).
 now() { printf '%(%s)T\n' -1; }
 remaining() { echo $(( DEADLINE_EPOCH - $(now) )); }
-ts() { date '+%F %T'; }
+ts() { printf '%(%F %T)T\n' -1; }
 
 # opencode free models: after a failed attempt the same session continues on the next model of
 # MODEL + FALLBACK_MODELS (free tiers rate-limit per model, 2026-09-17). Wraps around.
@@ -1401,6 +1401,7 @@ rate_limited_log() {
 # call is rate-limited (RATE_LIMITED).
 wait_attempt() {  # <attempt output>; sets ARC, INTERRUPTED, STALLED and RATE_LIMITED
   INTERRUPTED="" STALLED="" STALL_QUIET=0 RATE_LIMITED=""
+  local timer finished status
   local i mark last_mark act last_act="" over started quiet limit why wrote="" next_check=0 last_output last_alive
   started=$(now); last_output=$started; last_alive=$started; last_mark=$(progress_mark "$1")
   if [ "$AGENT" = agy ] && [ -s "$1" ]; then wrote=1; fi
@@ -1449,7 +1450,23 @@ wait_attempt() {  # <attempt output>; sets ARC, INTERRUPTED, STALLED and RATE_LI
         kill -KILL -- "-$CHILD" 2>/dev/null
       fi
     fi
-    sleep "$POLL_SEC" & wait $! 2>/dev/null
+    # Wake on CLI exit as well as the monitor tick. Keep the actual attempt
+    # status (including 127) separate from a wait with no eligible child.
+    kill -0 "$CHILD" 2>/dev/null || break
+    sleep "$POLL_SEC" &
+    timer=$!
+    if (( BASH_VERSINFO[0] > 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] >= 1) )); then
+      wait -n -p finished "$CHILD" "$timer" 2>/dev/null
+      status=$?
+      if [ "${finished:-}" = "$CHILD" ]; then
+        ARC=$status; CHILD=""
+        kill "$timer" 2>/dev/null
+        wait "$timer" 2>/dev/null || :
+        return 0
+      fi
+      [ "${finished:-}" = "$timer" ] && continue
+    fi
+    wait "$timer" 2>/dev/null
   done
   wait "$CHILD"; ARC=$?; CHILD=""
 }

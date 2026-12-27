@@ -395,8 +395,9 @@ class GitBranchStore:
             with tempfile.TemporaryDirectory() as tmp:
                 env = {**os.environ, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
                 self._git("read-tree", previous if overlay and previous else "--empty", env=env)
-                for name in removals:
-                    self._git("update-index", "--force-remove", "--", name, env=env)
+                if removals:
+                    self._git("update-index", "--force-remove", "-z", "--stdin", env=env,
+                              stdin="".join(f"{name}\0" for name in removals))
                 self._write_index(writes, env)
                 tree = self._git("write-tree", env=env)
                 if stored and (tree == stored[1] or (

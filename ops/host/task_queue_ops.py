@@ -342,6 +342,10 @@ def cmd_head(args) -> dict:
     if args.agent not in AGENTS:
         raise OpsError(2, f"unknown agent {args.agent!r}")
     rows = queue_entries(args.agent)
+    # The runner requests only the ID twice per successful lock acquisition.
+    # Keep diagnostic systemd and lock probes on the JSON path.
+    if not args.json:
+        return {"head": rows[0]["id"] if rows else ""}
     unqueued = [r["id"] for r in unqueued_tasks(args.agent)]
     skipped = f"; not ordered (no RUNNER_API 2): {', '.join(unqueued)}" if unqueued else ""
     if rows:
