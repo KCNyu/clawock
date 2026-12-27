@@ -244,15 +244,12 @@ def test_explicit_h2_sequences():
     assert [h[3:].strip() for h in _h2(ZH)] == ZH_H2
 
 
-def test_live_preview_links_follow_dashboard_tabs_and_offer_a_still():
-    tabs = re.findall(r'data-tab="(\w+)"', (ROOT / "site/index.html").read_text())
-    assert tabs[0] == "hero"
+def test_hero_images_offer_a_still_without_duplicate_navigation():
     for md in (EN, ZH):
-        preview = md.split("dashboard-still.png", 1)
-        assert 'media="(prefers-reduced-motion: reduce)"' in preview[0]
-        links = preview[1].split("</picture></a>", 1)[1].strip().splitlines()[0]
-        assert re.findall(r'href="https://kcnyu.github.io/clawock/([^"]*)"', links) == [
-            "", *("#" + tab for tab in tabs[1:])]
+        preview = md.split('social-card.png', 1)[1].split('<!-- CW_M:', 1)[0]
+        assert 'media="(prefers-reduced-motion: reduce)"' in preview
+        assert 'dashboard-still.png' in preview and 'dashboard.gif' in preview
+        assert '<a ' not in preview and '</a>' not in preview
 
 
 def test_hero_is_unchanged_apart_from_weekly_metrics():
@@ -269,11 +266,11 @@ def test_hero_is_unchanged_apart_from_weekly_metrics():
     # Round 5 UED polish adds two concise evergreen rhythm captions between the three
     # hero visuals (social-card, dashboard.gif, books.svg).
     # Round 7 UED5 fix unifies README.zh.md hero dashboard.gif URL with README.md raw link.
-    # Live tab links replace the second caption. The preview now has a still for reduced motion.
+    # The image block keeps the reduced-motion still and leaves navigation to the header.
     # The layout and other wording stay pinned.
     for md, expected in (
-        (EN, "c2e9b9a15b7d166085413bef1e37b1ad129f563e954de52aa0dd889c5b85cc0c"),
-        (ZH, "7ace76a348e1f0fb199363483b7f1e38993797f396c86773cee1d13c6510459e"),
+        (EN, "1b7563067a5142720a46976f41d049451c41ec7eb618a34348eb6be1639773e5"),
+        (ZH, "206eb8736de861a1614a55232edb2a998db0eb2dbe6115e6e6db7a7b8ace35cf"),
     ):
         hero = md.split("</div>", 1)[0]
         hero = re.sub(r'(<!-- CW_M:\w+ -->).*?(<!-- /CW_M:\w+ -->)', r'\1\2', hero)

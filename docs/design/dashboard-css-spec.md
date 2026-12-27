@@ -171,6 +171,8 @@
 
 ### 2.10 动效与 reduced-motion（R-100…R-104）
 
+总盈亏曲线在指针、触摸或方向键选中日期时，就地放大相邻最多七个观测点，按局部极值绘制，保留主图和读屏金额。分项指标从摘要下缘缩放，快速反向操作从当前高度接续。详情抽屉以触发位置的高度为原点展开，分段切换只过渡受控内容。减少动态效果时直接显示最终状态。
+
 | ID | 规则 | 取值 | 适用 | 禁用 | 验证 |
 |---|---|---|---|---|---|
 | R-100 | 时长阶梯（**以代码为准，废弃旧文档的 150/240/400/1600/900**） | `--duration-press` 60 / `--duration-instant` 100 / `--duration-fast` 120 / `--duration-standard` 140 / `--duration-slide` 180 / `--duration-mark` 180 / `--duration-fold` 220 / `--duration-draw` 220 | 全部 | 规则内写裸时长 | EXIST `test_no_transition_or_entrance_invents_its_own_timing` |
