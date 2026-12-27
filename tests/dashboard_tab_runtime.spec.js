@@ -497,6 +497,24 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   assert.equal((await readout()).text, onLast.text, "ArrowRight did not return to today");
   await page.keyboard.press("Escape");
   assert.equal((await readout()).visible, "hidden", "Escape left the readout up");
+
+  const bars = page.locator(".ht-chart .rc-bars");
+  const caption = page.locator(".ht-chart .rc-cap");
+  const original = await caption.textContent();
+  await bars.press("Home");
+  assert.equal(await bars.getAttribute("aria-valuenow"), "0");
+  assert.equal(await caption.textContent(), await bars.locator("i").first().getAttribute("data-reading"));
+  await bars.press("End");
+  assert.equal(await caption.textContent(), await bars.getAttribute("aria-valuetext"));
+  assert.equal(await bars.locator("i.picked:last-child").count(), 1);
+  await bars.press("Escape");
+  assert.equal(await caption.textContent(), original);
+  await bars.hover({ position: { x: 1, y: 14 } });
+  assert.equal(await bars.locator("i.picked:first-child").count(), 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await bars.press("ArrowRight");
+  assert.equal(await bars.getAttribute("aria-valuenow"), "1");
+  assert.equal(await bars.locator(".picked").evaluate(el => getComputedStyle(el).scale), "none");
   assert.deepEqual(state.errors, []);
   await context.close();
 }
@@ -5489,6 +5507,8 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
       await sector.press(key);
       assert.equal(await sector.getAttribute("aria-describedby"), "cw-popover");
       assert.match(await pop.innerText(), /RKLX.*SPCX/);
+      assert.equal(await page.locator("#expo-us .expo-seg.is-linked").count(), 1);
+      assert.equal(await sector.evaluate(el => el.classList.contains("is-linked")), true);
       await page.keyboard.press("Escape");
       assert(await pop.isHidden());
       assert.equal(await sector.getAttribute("aria-describedby"), null);
@@ -5536,6 +5556,24 @@ async function testExposureComparesSharesWithinEachLeg(browser, base) {
     }
     assert.equal(await page.locator("#exposure-card canvas").count(), 0,
       `${label}: the exposure card is back to a chart whose shares need a hover`);
+    const firstLeg = () => page.locator("#expo-legs [data-rank-id]").first().getAttribute("data-rank-id");
+    const handle = page.locator('[data-rank-handle="us"]');
+    await handle.press("ArrowRight");
+    assert.equal(await firstLeg(), "hk");
+    await handle.press("ArrowLeft");
+    assert.equal(await firstLeg(), "us");
+    if (width === 1280) {
+      await handle.scrollIntoViewIfNeeded();
+      await page.evaluate(() => Promise.all([...document.querySelectorAll(".expo-leg")]
+        .flatMap(el => el.getAnimations().map(m => m.finished))));
+      const from = await handle.boundingBox();
+      const to = await page.locator('[data-rank-handle="hk"]').boundingBox();
+      await page.mouse.move(from.x + 8, from.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(to.x + 8, to.y + 8, { steps: 4 });
+      await page.mouse.up();
+      assert.equal(await firstLeg(), "hk", "side-by-side exposure legs should drag horizontally");
+    }
     await context.close();
   }
 }

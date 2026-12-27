@@ -2034,7 +2034,9 @@
         btn.addEventListener("click", () => {
           const idx = Number(btn.dataset.heatCol);
           heatFocusCol = heatFocusCol === idx ? null : idx;
+          const focused = document.activeElement === btn;
           renderBookHeat(order, allOrder);
+          if (focused) el.querySelector(`[data-heat-col="${idx}"]`)?.focus({ preventScroll: true });
         });
       });
     }

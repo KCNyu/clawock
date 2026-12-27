@@ -533,6 +533,13 @@ function gifCoverHTML(dashboard) {
             await scrub.press('Escape');
             await scrub.blur();
           }
+          const bars = sp.locator('.ht-chart .rc-bars[role="slider"]');
+          if (await bars.isVisible()) {
+            await bars.press('PageDown');
+            await sp.screenshot({ path: `${shot}-bars.png`, animations: 'disabled' });
+            await bars.press('Escape');
+            await bars.blur();
+          }
         }
       }
     }

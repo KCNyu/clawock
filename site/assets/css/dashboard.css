@@ -474,8 +474,7 @@ input:disabled {
     border-color: var(--border-strong);
   }
 }
-/* Press rules live after hover so pointerdown always produces quiet, immediate
-   tint feedback without whole-block scaling or inset border flashes. */
+/* Press follows hover. */
 .btn:active:not(:disabled):not([aria-disabled="true"]),
 .btn--secondary:active:not(:disabled):not([aria-disabled="true"]),
 .btn--ghost:active:not(:disabled):not([aria-disabled="true"]) {
@@ -647,6 +646,42 @@ button, summary, [role="button"]{-webkit-tap-highlight-color:transparent;}
   }
 }
 
+/* A directional highlight on controls and the ink of data marks only. */
+@media screen and (prefers-contrast:no-preference) and (forced-colors:none) {
+  html.dashboard :is(.expo-seg,.rc-bars>i,.macro-delta>i,.risk-meter>i,.expo-bar>i,.add-family-bar>i){
+    background-image:linear-gradient(115deg,transparent,color-mix(in srgb,var(--page-light) 55%,transparent) 36%,transparent 64%);
+  }
+  .dashboard body :is(.btn--primary:enabled,.cw-drawer-head,.hero-deck-sub .hds-pill){
+    background-image:radial-gradient(ellipse at top right,var(--glass-lens),transparent 70%),linear-gradient(125deg,var(--page-light),transparent);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashboard :is(.book-row,.sig-row,.add-cand-row,.tr-row-btn):hover:not(:has(button:hover)){
+    background-image:linear-gradient(100deg,var(--glass-hover),transparent 80%);
+  }
+  .dashboard :is(.reading-fold,.hero-rail) summary:hover{color:var(--accent-ink);}
+}
+.dashboard :is(.sig-row,.add-cand-row,.tr-row-btn,.bh-c[data-direction]):active{background-color:var(--glass-press);}
+.dashboard .expo-seg.is-linked{border-color:var(--text-primary);}
+.expo-sector-btn.is-linked .expo-sector-name{color:var(--accent-ink);}
+@media (prefers-reduced-motion:no-preference) {
+  .dashboard :is(.add-chip-ic,.expo-dot,.macro-delta,.rank-handle .ui-ic,.rc-bars>i){
+    transition:scale var(--duration-fold) var(--ease-spring);
+  }
+  .sig-row:focus-visible .macro-delta{scale:1 1.5;}
+  .expo-sector-btn.is-linked .expo-dot{scale:1.45;}
+  button.add-chip:focus-visible .add-chip-ic{scale:1.18;}
+  .dashboard button:enabled:active :is(.add-chip-ic,.ui-ic){scale:.85;transition-duration:var(--duration-press);}
+  .dashboard :is(.bh-c.is-focus-col,.add-chip[aria-pressed=true] b,.pt-rationale:not([hidden])){
+    animation:detail-in var(--duration-slide) var(--ease-out);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion:no-preference) {
+  .sig-row:hover .macro-delta{scale:1 1.5;}
+  button.add-chip:hover .add-chip-ic{scale:1.18;}
+  .dashboard .overview-jump.btn--primary:hover{background-size:100%,220%;animation:glide var(--duration-slow) var(--ease-out) both;}
+  @keyframes glide{from{background-position:0,100%}to{background-position:0,0}}
+}
 /* Motion vocabulary (all durations/curves come from the tokens above) */
 .is-changed {
   animation: value-mark var(--duration-mark) var(--ease-out) both;
@@ -1660,13 +1695,6 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   .matrix-status.positive::before{background:var(--positive);}
   .matrix-status.neutral::before{background:var(--neutral);}
   .add-counts{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3);}
-  .add-chip {
-    display: inline-flex; align-items: baseline; gap: var(--space-2);
-    padding: 4px 10px; border-radius: var(--btn-radius); background: var(--surface-3);
-    color: var(--text-dim); font: var(--fs-xs)/var(--lh-tight) var(--font);
-    border: 1px solid var(--border-subtle);
-  }
-  .add-chip b{color:var(--text);font:600 var(--fs-sm)/var(--lh-tight) var(--mono);font-variant-numeric:tabular-nums;}
   .add-why {
     overflow-wrap: anywhere;
     margin: 0 0 var(--space-3); padding: var(--space-3);
@@ -2493,6 +2521,11 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
   background: transparent;
   border-block: 1px solid transparent;
 }
+.rc-bars[role=slider]{cursor:crosshair;touch-action:pan-y;user-select:none;}
+.rc-bars:focus-visible{outline:var(--focus-ring);}
+.rc-bars.is-scrubbing>i:not(.picked){opacity:.42;}
+@media (prefers-reduced-motion:no-preference){.rc-bars .picked{scale:1.15 1;}}
+.rc-bars.is-scrubbing+.rc-cap{color:var(--accent-ink);font-weight:600;}
 .rc-bars::before {
   content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px;
   background: var(--border-strong);
@@ -4378,13 +4411,6 @@ body .topbar .site-menu-panel{top:calc(100% + 8px);}
 }
 .badge.muted{color:var(--text-tertiary);font-weight:500;}
 .badge:empty{display:none;}
-.add-chip {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--border-subtle);
-  border-radius: 0;
-  box-shadow: none;
-}
 .dashboard .wf-node > span,
 .dashboard .panel :is(.mkt-chip, .risk-age, .tier, .outcome, .infl-tag, .infl-chip,
     .infl-who, .infl-stance, .dbt-lbl, .bear-lbl, .tr-chip, .badge, .regime-badge) {
@@ -4798,11 +4824,6 @@ html{scroll-padding-top:105px;}
   margin-bottom: -1px;
 }
 @media (pointer: coarse), (max-width: 1023px) {
-  .dashboard .panel .overview-jump.btn--primary {
-    border-inline-color: transparent;
-    box-shadow: inset 0 0 0 1px var(--btn-border-1);
-  }
-  .dashboard .review-switch .seg-btn { min-height: var(--btn-h-touch); border-block: 0; }
 }
 @media (hover: hover) and (pointer: fine) {
   .dashboard .review-switch .seg-btn:hover { background-color: transparent; color: var(--text-primary); }
@@ -4961,8 +4982,7 @@ html{scroll-padding-top:105px;}
 
 /* Round 5 — Elevation-lite hierarchy, status capsule & restrained motion */
 
-/* Keep shared site chrome on its original ink. Neutral paper lets the
-   market colours carry meaning, with a single rule at the opening spread. */
+/* Dashboard paper */
 html.dashboard:root { --bg: #0B0F15; }
 @media (prefers-color-scheme: light) {
   html.dashboard:root { --bg: #F5F6F8; }
@@ -4985,7 +5005,7 @@ html.dashboard:root { --bg: #0B0F15; }
   opacity: var(--rule-opacity, .72);
   pointer-events: none;
 }
-/* The opening hairline echoes the existing tabs without moving the content. */
+/* Tab feedback */
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   .dashboard .overview-command > .hero-deck::after,
   .dashboard .panel > :nth-child(1 of .book-group, .section-group)::after {
@@ -5011,7 +5031,7 @@ html.dashboard > body:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --r
     color: var(--text-primary);
   }
 }
-/* R-20. One continuous sheet, with the books.svg glint on the opening rule. */
+/* R-20 */
 html.dashboard > body {
   --light-x: 18%;
   background-image:
@@ -5098,9 +5118,7 @@ body.dashboard > footer{position:relative;z-index:1;}
   }
 }
 
-/* 3. Unified reading paper across all six tabs — aligns Dashboard with the
-      Briefs/FAQ transparent reading sheet (1px hairline dividers + 2px left
-      accent rail on each view's lead sheet, zero card boxes or shadows). */
+/* Reading surfaces */
 .dashboard .overview-command > .hero-deck{background:transparent;border:0;border-radius:0;box-shadow:none;position:relative;overflow:hidden;}
 .dashboard .overview-command > .hero-deck::before,
 .dashboard .panel:not(#panel-hero) > :is(.book-group, .section-group)::before{content:"";position:absolute;left:0;top:18px;height:72px;width:2px;border-radius:999px;background:var(--rail-accent);pointer-events:none;z-index:2;}
@@ -5202,7 +5220,7 @@ body.dashboard > footer{position:relative;z-index:1;}
   }
 }
 
-/* 5. Holdings — sticky header fade, row semantic rail hover, sparklines visible on desktop */
+/* Holdings */
 @media (max-width: 1023px) {
   .dashboard .panel{--card-inset:var(--space-3);}
 }
@@ -5226,7 +5244,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard #book-table .book-row:focus-visible > td:first-child::before { transform: scaleY(1); }
 .dashboard #book-heat .bh-head{font-variant-numeric:tabular-nums;}
 
-/* Risk severity is shown by the marker and adjacent text on transparent paper. */
+/* Risk markers */
 .dashboard #guardrail-list .risk-alert.is-elev {
   background: transparent;
   border-radius: 0;
@@ -5268,7 +5286,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .reentry-bar > i.is-on{background:var(--positive);}
 .reentry-bar > i.is-near{background:var(--warning);}
 
-/* 7. Signals — micro delta bar + attention pills */
+/* Signal deltas */
 .macro-delta {
   display: block; height: 4px; border-radius: 999px;
   background: var(--border-subtle); overflow: hidden;
@@ -5293,7 +5311,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .macro-pill .val{font-family:var(--mono);font-size:var(--fs-lg);font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
 .macro-pill .sub{font-size:var(--fs-xs);color:var(--text-tertiary);}
 
-/* 8. Plan — "今日三件事" elevation-lite stat tiles + caveat chips */
+/* Plan filters */
 .dashboard #panel-plan .add-counts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
   gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3);
@@ -5304,15 +5322,15 @@ body.dashboard > footer{position:relative;z-index:1;}
   padding: var(--space-2) 0; border-radius: 0;
   background: transparent; border: 0; border-top: 1px solid var(--border-subtle);
   box-shadow: none;
-  font-size: var(--fs-xs); color: var(--text-secondary);
+  font: var(--fs-xs)/var(--lh-tight) var(--font); color: var(--text-secondary);
 }
 .dashboard #panel-plan .add-counts > .add-chip .add-chip-ic{color:var(--text-tertiary);}
 .dashboard #panel-plan .add-counts > .add-chip.is-candidate .add-chip-ic{color:var(--accent);}
 .dashboard #panel-plan .add-counts > .add-chip.is-wait .add-chip-ic{color:var(--warning);}
 .dashboard #panel-plan .add-counts > .add-chip.is-reject .add-chip-ic{color:var(--negative);}
 .dashboard #panel-plan .add-counts > .add-chip b {
-  font-size: var(--fs-lg); line-height: var(--lh-tight); font-weight: 600; color: var(--text);
-  font-variant-numeric: tabular-nums;
+  font:600 var(--fs-lg)/var(--lh-tight) var(--mono);color:var(--text);
+  font-variant-numeric:tabular-nums;
 }
 .caveat-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2);
@@ -5326,7 +5344,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 }
 .caveat-note{font-size:var(--fs-xs);color:var(--text-tertiary);}
 
-/* 9. Reflect — transparent market breakdown + 95% CI range visualizer bar */
+/* Reflect */
 .dashboard #panel-reflect .mkt-cards{gap:var(--space-5);}
 .dashboard #panel-reflect .mkt-card {
   background: transparent;
@@ -5359,7 +5377,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .ci-pt.pos{background:var(--positive);}
 .ci-pt.neg{background:var(--negative);}
 
-/* 10. Spring folds & restrained entrance / live-update motion (all <=220ms) */
+/* Motion */
 .reading-fold > summary::before,
 .fold-note > summary::before,
 #trace-stats > details > summary::before {
@@ -5426,6 +5444,7 @@ body.dashboard > footer{position:relative;z-index:1;}
     --glass-overlay: var(--surface-1);
   }
   body{background-image:none;}
+  .dashboard :is(.btn--primary,.hds-pill,.cw-drawer-head,.expo-seg,.rc-bars>i,.macro-delta>i,.risk-meter>i,.expo-bar>i,.add-family-bar>i){background-image:none!important;}
   .dashboard .topbar,
   body .topbar {
     -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -5458,9 +5477,9 @@ body.dashboard > footer{position:relative;z-index:1;}
   }
 }
 
-/* Round 6 — Stacked mobile deck & shared interaction primitives */
 
-/* 1. P0-1: Mobile Overview two-card vertical stack — no carousel, no 239px void */
+
+/* Mobile deck */
 .dashboard .verdict-deck{min-height:548px;}
 .dashboard #verdict-deck-stage {
   display: grid;
@@ -5497,7 +5516,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .dashboard .overview-strip-cell,
 .dashboard .latest-brief-card{cursor:pointer;}
 
-/* 2. Shared Right-Side Detail Drawer (Holdings / Signals / Plan / Reflect) */
+/* Detail drawer */
 .cw-scrim {
   position: fixed; inset: 0; z-index: 90;
   background: var(--scrim);
@@ -5568,7 +5587,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .drw-list a{color:var(--accent-ink);text-underline-offset:2px;}
 .drw-actions{margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--border-subtle);}
 
-/* 3. Shared Origin-Aware Popover & Sparkline Crosshair Readout (aligned to topbar .site-menu-panel exemplar) */
+/* Popover and spark readout */
 .cw-popover {
   position: fixed; z-index: 98;
   padding: var(--space-2) var(--space-3); border-radius: var(--radius);
@@ -5610,7 +5629,7 @@ body.dashboard > footer{position:relative;z-index:1;}
 .pop-trigger,
 .inline-detail-btn{gap:var(--space-1);white-space:nowrap;}
 
-/* 4. Holdings — Drawer selection state, clickable Heatmap columns, interactive sparklines */
+/* Holdings interaction */
 #book-table .book-row:active{background:color-mix(in srgb,var(--accent) var(--tint-wash),transparent);}
 #book-table .book-row[data-selected="1"] {
   background: var(--accent-soft);
@@ -5631,7 +5650,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
 .book-heat .bh-c.is-dim{opacity:.28;transition:opacity var(--duration-fast) var(--ease-out);}
 .book-heat .bh-c.is-focus-col{box-shadow:inset 0 0 0 1px var(--accent);font-weight:700;}
 
-/* 5. Risk — Draggable Exposure Stacked Bars, Severity Filter, Native Drawdown Chart */
+/* Exposure */
 .expo-stack-bar {
   display: flex; align-items: stretch; gap: var(--space-1);
   height: 14px; border-radius: 999px; overflow: hidden;
@@ -5671,7 +5690,7 @@ svg.is-scrub-spark:focus-visible { outline: var(--focus-ring); }
   border-top: 1px solid var(--border-subtle);
 }
 
-/* 6. Signals — Default-Visible Signal Matrix, Muted Zero Attention Pills, Catalyst Timeline */
+/* Signals */
 .holdings-table.signal-matrix{width:100%;min-width:0;}
 .signal-matrix .sig-row{cursor:pointer;}
 @media (hover: hover) and (pointer: fine) {
@@ -5883,7 +5902,7 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
 .catalyst-row.fomc .cat-dot{background:var(--warning);}
 .catalyst-row.earnings .cat-dot{background:var(--positive);}
 
-/* 7. Plan — Clickable Filter Tiles, Fixed-Height Candidate Table, Entry-Shape Bars */
+/* Plan */
 .dashboard #panel-plan .add-counts {
   grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
 }
@@ -5913,9 +5932,7 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
     color: var(--text-primary);
   }
 }
-/* Clickable candidate rows keep row hover distinct from the inline detail
-   button hover; DOM/ARIA row-vs-button layering stays untouched in this P3
-   pass so keyboard focus order remains stable. */
+/* Keep row and nested button hover distinct. */
 .add-cand-row{cursor:pointer;}
 @media (hover: hover) and (pointer: fine) {
   .add-cand-row:hover:not(:has(button:hover)){background-color:var(--glass-track);}
@@ -5954,7 +5971,7 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
   .calib-small-multiples{grid-template-columns:repeat(2, minmax(0, 1fr));}
 }
 
-/* 8. Reflect — Benchmark Toggles, Inline Trace Summary & Drawer Rows */
+/* Reflect */
 .equity-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);}
 .trace-summary-bar {
   padding: var(--space-3) 0; margin-bottom: var(--space-2);
@@ -5969,7 +5986,7 @@ button.macro-pill.is-zero .val{color:var(--text-tertiary);}
 }
 .tr-cue{color:var(--text-tertiary);font-size:var(--fs-xs);margin-left:2px;}
 
-/* 9. Briefs Search/Filter Toolbar, FAQ On-Demand Search, Reading Chrome, Command Palette & Undo Toast */
+/* Search and commands */
 .inline-detail-btn, .event-link, .expo-val-btn, .sd-chip,
 .site-menu:not([open]) > .site-menu-btn {
   background: transparent;
@@ -6127,7 +6144,7 @@ body[data-page] .field { box-shadow: none; }
 
 #book-default-sort{min-height:var(--btn-h-touch);}
 #book-default-sort[hidden]{display:none;}
-/* Holdings view menu — shares the unified .site-menu glass popover and btn--secondary trigger. */
+/* View menu */
 .view-menu{margin-left:0;}
 .view-menu .site-menu-item {
   width: 100%;
@@ -6184,7 +6201,7 @@ body[data-page] .field { box-shadow: none; }
 .cw-drawer-body .bd-kv{margin-inline:8px;}
 
 .dashboard .tabs .tab-btn{z-index:1;}
-/* The moving tab indicator only paints a baseline, including before JS loads. */
+/* Tab baseline */
 .dashboard .tabs.is-lens-ready .tab-lens,
 .dashboard .topbar .tabs:not(.is-lens-ready) .tab-btn.active {
   background: linear-gradient(var(--selected-border), var(--selected-border))
@@ -6239,9 +6256,7 @@ body[data-page] .field { box-shadow: none; }
     border-inline-color: transparent;
     box-shadow: inset 0 0 0 1px var(--btn-border-1);
   }
-  .dashboard .review-switch .seg-btn {
-    border-block: 0;
-  }
+  .dashboard .review-switch .seg-btn { min-height: var(--btn-h-touch); border-block: 0; }
 }
 .card-head > .pop-trigger { align-self: flex-start; width: fit-content; max-width: 100%; }
 .wl-session {
