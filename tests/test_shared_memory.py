@@ -1661,3 +1661,37 @@ def test_structured_pins_survive_midnight_and_detect_real_edits(tmp_path, monkey
     assert memory.cmd_doctor(doctor) == 0
     path.write_text(path.read_text().replace("Pinned rule", "Edited rule"))
     assert memory.cmd_doctor(doctor) == 1
+
+
+@pytest.mark.parametrize("fresh_process", [False, True])
+def test_recall_refresh_reuses_search_corpus(tmp_path, monkeypatch, fresh_process):
+    memory = load_memory_py()
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.delenv("SHARED_MEMORY_NO_CACHE", raising=False)
+    log = tmp_path / "recall.jsonl"
+    monkeypatch.setenv("SHARED_MEMORY_RECALL_LOG", str(log))
+    root = tmp_path / "store"
+    topic = root / "topics/feedback/feedback-alpha.md"
+    topic.parent.mkdir(parents=True)
+    topic.write_text(TOPIC.format(slug=topic.stem, desc="alpha", body="first"))
+    records, moved, _ = memory._load_search_corpus(root, True)
+    cache = memory._search_cache_path(root)
+    inode = cache.stat().st_ino
+    log.write_text(json.dumps({"ts": "2026-01-01T00:00:00Z", "source": "python-search",
+                               "topics": [topic.stem]}) + "\n")
+    if fresh_process:
+        memory._SEARCH_MEM_CACHE.clear()
+    with monkeypatch.context() as patch:
+        patch.setattr(memory, "split_frontmatter", lambda _: pytest.fail("reparsed unchanged topic"))
+        current, aliases, stats = memory._load_search_corpus(root, True)
+    assert (current, aliases) == (records, moved)
+    assert stats["topics"][topic.stem]["count"] == 1
+    assert cache.stat().st_ino == inode
+    log.unlink()
+    assert not memory._load_search_corpus(root, True)[2]["topics"]
+    stamp = topic.stat().st_mtime_ns
+    replacement = tmp_path / "replacement"
+    replacement.write_text(topic.read_text().replace("first", "other"))
+    replacement.replace(topic)
+    os.utime(topic, ns=(stamp, stamp))
+    assert "other" in memory._load_search_corpus(root, True)[0][0]["text"]

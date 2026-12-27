@@ -897,14 +897,14 @@ def _file_sig(path: Path | None) -> list:
         return ["", 0, 0]
     try:
         st = path.stat()
-        return [str(path), st.st_mtime_ns, st.st_size]
+        return [str(path), st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino]
     except OSError:
         return [str(path), 0, 0]
 
 
-def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str, int, int]]:
+def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str, int, int, int, int]]:
     """Fast scandir listing matching topic_files(root) or root.rglob('*.md')."""
-    entries: list[tuple[str, str, int, int]] = []
+    entries: list[tuple[str, str, int, int, int, int]] = []
     if is_structured:
         topics_root = root / "topics"
         for kind in TOPIC_TYPES:
@@ -919,7 +919,7 @@ def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str
                         except OSError:
                             continue
                         rel = f"topics/{kind}/{e.name}"
-                        entries.append((rel, e.path, st.st_mtime_ns, st.st_size))
+                        entries.append((rel, e.path, st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino))
             except OSError:
                 continue
         entries.sort(key=lambda item: item[0])
@@ -938,7 +938,7 @@ def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str
                         elif e.name.endswith(".md"):
                             st = e.stat()
                             rel = os.path.relpath(e.path, root_str)
-                            entries.append((rel, e.path, st.st_mtime_ns, st.st_size))
+                            entries.append((rel, e.path, st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino))
                     except OSError:
                         continue
         except OSError:
@@ -955,18 +955,25 @@ def _attach_haystacks(records: list[dict]) -> None:
 
 def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], dict[str, str], dict]:
     entries = _scan_search_entries(root, is_structured)
-    manifest = [[rel, mtime_ns, size] for rel, _fp, mtime_ns, size in entries]
+    manifest = [[rel, *signature] for rel, _fp, *signature in entries]
     recall_sig = _file_sig(recall_log_path() if callable(recall_log_path) else None)
     redir_sig = [0, 0] if is_structured else _file_sig(root / REDIRECTS)
     cache_key = str(root.resolve())
+
+    # A successful search appends a recall event. Refresh ranking data without
+    # reparsing topics or rewriting the disk cache on every subsequent search.
+    def from_cache(payload: dict) -> tuple[list[dict], dict[str, str], dict]:
+        if payload.get("recall_sig") != recall_sig:
+            payload["recall_rows"] = build_stats(events()) if "build_stats" in globals() else {}
+            payload["recall_sig"] = recall_sig
+        return payload["records"], payload["moved"], payload["recall_rows"]
 
     mem_hit = _SEARCH_MEM_CACHE.get(cache_key)
     if (mem_hit is not None
             and mem_hit["structured"] == is_structured
             and mem_hit["manifest"] == manifest
-            and mem_hit["recall_sig"] == recall_sig
             and mem_hit["redir_sig"] == redir_sig):
-        return mem_hit["records"], mem_hit["moved"], mem_hit["recall_rows"]
+        return from_cache(mem_hit)
 
     cache_path = _search_cache_path(root)
     if cache_path is not None:
@@ -976,18 +983,18 @@ def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], di
                     and raw.get("v") == 1
                     and raw.get("structured") == is_structured
                     and raw.get("manifest") == manifest
-                    and raw.get("recall_sig") == recall_sig
                     and raw.get("redir_sig") == redir_sig):
                 _attach_haystacks(raw["records"])
+                result = from_cache(raw)
                 _SEARCH_MEM_CACHE[cache_key] = raw
-                return raw["records"], raw["moved"], raw["recall_rows"]
+                return result
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
     moved = {} if is_structured else redirects(root)
     recall_rows = build_stats(events()) if "build_stats" in globals() else {}
     records: list[dict] = []
-    for rel, filepath, _mtime_ns, _size in entries:
+    for rel, filepath, *_ in entries:
         with open(filepath, encoding="utf-8") as fh:
             text = fh.read()
         try:
