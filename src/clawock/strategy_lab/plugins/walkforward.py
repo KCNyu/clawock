@@ -183,13 +183,20 @@ def panel(spec, bars, configs, *, horizon: int, min_cross_section: int, features
         if features is not None:
             values = features.get(ticker, {})
             series = [dict(bar, features=values.get(bar['date'])) for bar in series]
+        factory = getattr(spec, 'grid_step', None)
+        step = factory(configs) if factory is not None else None
         # Entry is the close after the signal session, exit `horizon` later.
         for index in range(len(series) - horizon - 1):
             entry, exit_ = series[index + 1]['close'], series[index + 1 + horizon]['close']
             forward = exit_ / entry - 1
-            history = series[:index + 1]
-            for column, params in enumerate(configs):
-                value = spec.score(history, params)
+            if step is None:
+                history = series[:index + 1]
+                scores = (spec.score(history, params) for params in configs)
+            else:
+                scores = step(series[index])
+                if len(scores) != len(configs):
+                    raise ValueError('grid step must return one score per configuration')
+            for column, value in enumerate(scores):
                 if value is not None:
                     pairs[series[index]['date']][column].append((ticker, value, forward))
     sessions, matrix, cells = [], [], []

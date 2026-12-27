@@ -399,6 +399,14 @@ The evaluator hands a strategy only history up to its signal session. This
 prevents accidental look-ahead through the scoring interface; it does not restrict
 what trusted Python code could read from the filesystem.
 
+For walk-forward evaluation a spec may also supply `grid_step(configs)`.
+The evaluator creates a fresh step function per ticker and passes one signal
+bar at a time, oldest first. Its sequence of scores must equal the scalar
+prefix scores in grid order, including missing values. RSI uses the factors
+service’s optional `rsi_step(period)` to update unrounded Wilder averages
+once per period and share each reading across directions. Other strategies
+and factors without that method keep scalar evaluation.
+
 ## What an optimisation may conclude
 
 `optimize` scores every point of the declared grid by daily rank IC against the

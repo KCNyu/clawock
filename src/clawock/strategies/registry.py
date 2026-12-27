@@ -29,6 +29,9 @@ class StrategySpec:
     score: Callable = field(compare=False)
     description: str = ''
     features: Callable | None = field(default=None, compare=False)
+    #: Optional factory(configs) -> step(current_bar). Fresh per ticker.
+    #: Each step must match score(history, params) in configuration order.
+    grid_step: Callable | None = field(default=None, compare=False)
 
 
 class Strategies:

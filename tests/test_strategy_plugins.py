@@ -948,3 +948,51 @@ def test_the_live_reader_says_unavailable_when_the_research_rows_do_not_mount(tm
     assert reading['strategies'] == {} and reading['live_permission'] is False
     # The live rows themselves are unaffected by a broken research row.
     assert {row['state'] for row in live.health()} == {'mounted'}
+
+
+def test_walkforward_rsi_stream_matches_every_scalar_prefix_and_grid_cell(monkeypatch):
+    from dataclasses import replace
+
+    kernel = Kernel()
+    for module in (registry, quant_factors, rsi):
+        kernel.plugin(module)
+    spec = kernel.get('strategies').get('rsi')
+    grid = walkforward.configurations(spec.space)
+    tape = Tape(persistence=0.2, sessions=66, tickers=6)
+    for closes in ([100] * 40, range(40), range(40, 0, -1),
+                   [bar['close'] for bar in tape.series('T00')]):
+        step = spec.grid_step(grid)
+        history = []
+        for close in closes:
+            history.append({'close': close})
+            assert step(history[-1]) == [spec.score(history, p) for p in grid]
+
+    args = dict(horizon=5, min_cross_section=6)
+    expected = walkforward.panel(replace(spec, grid_step=None), tape, grid, **args)
+    assert expected[0]
+    factory = quant_factors.Factors.rsi_step
+    updates = []
+
+    def counted(self, period):
+        update = factory(self, period)
+
+        def step(close):
+            updates.append(period)
+            return update(close)
+
+        return step
+
+    monkeypatch.setattr(quant_factors.Factors, 'rsi_step', counted)
+    actual = walkforward.panel(spec, tape, grid, **args)
+    assert actual == expected
+    assert len(updates) == 6 * (66 - 5 - 1) * len(set(p['period'] for p in grid))
+
+
+def test_rsi_grid_respects_scalar_only_factor_providers():
+    kernel = Kernel()
+    kernel.plugin(registry)
+    kernel.plugin(provider('factors', SimpleNamespace(rsi=lambda closes, period: 70)))
+    kernel.plugin(rsi)
+    spec = kernel.get('strategies').get('rsi')
+    assert spec.grid_step is None
+    assert spec.score([{'close': 1}], spec.params) == -20
