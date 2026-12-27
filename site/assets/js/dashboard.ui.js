@@ -1786,6 +1786,20 @@
   const ClawockPopover = (function () {
     const pop = document.getElementById("cw-popover");
     let activeTrigger = null;
+    let linkedSector = [];
+    function markSector(trigger) {
+      for (const el of linkedSector) el.classList.remove("is-linked");
+      linkedSector = [];
+      const leg = trigger?.closest(".expo-leg");
+      if (!leg) return;
+      const id = trigger.dataset.sectorTrigger || trigger.id;
+      if (!id) return;
+      const row = document.getElementById(id);
+      const segment = leg.querySelector(`[data-sector-trigger="${CSS.escape(id)}"]`);
+      if (!row || !segment) return;
+      linkedSector = [row, segment];
+      for (const el of linkedSector) el.classList.add("is-linked");
+    }
     let openTimer = 0;
     let closeTimer = 0;
     let lastClosedAt = 0;
@@ -1798,6 +1812,7 @@
       if (!pop || pop.hidden) return;
       pop.hidden = true;
       pop.classList.remove("is-open");
+      markSector(null);
       if (activeTrigger) {
         activeTrigger.removeAttribute("aria-describedby");
         activeTrigger = null;
@@ -1872,6 +1887,7 @@
         if (!renderIntoPopover(trigger)) return;
         if (activeTrigger && activeTrigger !== trigger) activeTrigger.removeAttribute("aria-describedby");
         activeTrigger = trigger;
+        markSector(trigger);
         pinned = pin;
         pop.toggleAttribute("data-instant", instant || Date.now() - lastClosedAt < 350);
         trigger.setAttribute("aria-describedby", "cw-popover");
@@ -2078,6 +2094,31 @@
         applyOrder(saved);
       } catch (_) {}
     }
+    // Read both positions together, then let the two legs settle into their
+    // new slots. Reversing a move starts from the visible positions.
+    const moves = new WeakMap();
+    function rearrange(change) {
+      const list = items();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !container.animate) {
+        change();
+        return;
+      }
+      const css = getComputedStyle(container);
+      const duration = parseFloat(css.getPropertyValue("--duration-slow"));
+      const easing = css.getPropertyValue("--ease-drawer").trim();
+      const before = list.map(el => el.getBoundingClientRect());
+      list.forEach(el => moves.get(el)?.cancel());
+      change();
+      const after = list.map(el => el.getBoundingClientRect());
+      list.forEach((el, i) => {
+        const x = before[i].left - after[i].left;
+        const y = before[i].top - after[i].top;
+        if (!x && !y) return;
+        moves.set(el, el.animate([
+          { transform: `translate(${x}px,${y}px)` }, { transform: "none" },
+        ], { duration, easing }));
+      });
+    }
     function moveItem(el, delta) {
       const list = items();
       const prevOrder = list.map(n => n.dataset.rankId);
@@ -2085,13 +2126,15 @@
       const nextIdx = idx + delta;
       if (idx < 0 || nextIdx < 0 || nextIdx >= list.length) return false;
       const target = list[nextIdx];
-      if (delta < 0) container.insertBefore(el, target);
-      else container.insertBefore(el, target.nextSibling);
+      rearrange(() => {
+        el.style.transform = "";
+        container.insertBefore(el, delta < 0 ? target : target.nextSibling);
+      });
       saveOrder();
       const label = el.querySelector("h4")?.textContent || el.dataset.rankId;
       _announceDataRefresh(`已将${label}移至第 ${nextIdx + 1} 位`);
       window.ClawockToast?.show(`已将${label}移至第 ${nextIdx + 1} 位`, () => {
-        applyOrder(prevOrder);
+        rearrange(() => applyOrder(prevOrder));
         saveOrder();
       });
       return true;
@@ -2113,54 +2156,42 @@
       }
     });
 
-    let dragItem = null, startY = 0, startX = 0;
+    let drag = null;
     container.addEventListener("pointerdown", e => {
       const handle = e.target?.closest?.("[data-rank-handle]");
-      if (!handle || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (!handle || drag || e.button !== 0) return;
       const item = handle.closest("[data-rank-id]");
-      if (!item) return;
-      e.preventDefault();
-      dragItem = item;
-      startY = e.clientY;
-      startX = e.clientX;
-      item.classList.add("is-rank-dragging");
-      try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    container.addEventListener("pointermove", e => {
-      if (!dragItem) return;
-      const dy = e.clientY - startY;
-      const dx = e.clientX - startX;
-      dragItem.style.transform = `translate3d(${(dx * 0.2).toFixed(1)}px, ${(dy * 0.45).toFixed(1)}px, 0)`;
       const list = items();
-      const idx = list.indexOf(dragItem);
-      const myRect = dragItem.getBoundingClientRect();
-      const myMid = myRect.top + myRect.height / 2;
-      for (let i = 0; i < list.length; i++) {
-        if (i === idx) continue;
-        const r = list[i].getBoundingClientRect();
-        const mid = r.top + r.height / 2;
-        if (i < idx && myMid < mid) {
-          container.insertBefore(dragItem, list[i]);
-          startY = e.clientY;
-          saveOrder();
-          break;
-        }
-        if (i > idx && myMid > mid) {
-          container.insertBefore(dragItem, list[i].nextSibling);
-          startY = e.clientY;
-          saveOrder();
-          break;
-        }
-      }
+      const other = list.find(el => el !== item);
+      if (!item || !other) return;
+      e.preventDefault();
+      list.forEach(el => moves.get(el)?.cancel());
+      const from = item.getBoundingClientRect(), to = other.getBoundingClientRect();
+      const horizontal = Math.abs(to.left - from.left) > Math.abs(to.top - from.top);
+      const distance = horizontal ? to.left - from.left : to.top - from.top;
+      if (!distance) return;
+      drag = { item, id: e.pointerId, horizontal, distance, start: horizontal ? e.clientX : e.clientY };
+      item.classList.add("is-rank-dragging");
+      handle.setPointerCapture(e.pointerId);
     });
-    const finishDrag = () => {
-      if (!dragItem) return;
-      dragItem.classList.remove("is-rank-dragging");
-      dragItem.style.transform = "";
-      dragItem = null;
-    };
-    container.addEventListener("pointerup", finishDrag);
-    container.addEventListener("pointercancel", finishDrag);
+    const fraction = e => ((drag.horizontal ? e.clientX : e.clientY) - drag.start) / drag.distance;
+    container.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const delta = Math.max(0, Math.min(1, fraction(e))) * drag.distance;
+      drag.item.style.transform = `translate${drag.horizontal ? "X" : "Y"}(${delta}px)`;
+    });
+    function finishDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { item, distance } = drag;
+      const swap = e.type === "pointerup" && fraction(e) >= .5;
+      drag = null;
+      item.classList.remove("is-rank-dragging");
+      if (swap) moveItem(item, Math.sign(distance));
+      else rearrange(() => { item.style.transform = ""; });
+    }
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      container.addEventListener(type, finishDrag);
+    }
   };
 
   function boot() {

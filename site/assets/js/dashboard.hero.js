@@ -805,17 +805,19 @@
       for (let i = Math.max(1, pts.length - n); i < pts.length; i++) {
         d.push({ date: pts[i].date, v: pts[i].v - pts[i - 1].v });
       }
+      const label = x => escapeHtml(`${heroSparkDay(x.date)} · ${heroMoney(x.v, "USD")}`);
       const maxAbs = Math.max(...d.map(x => Math.abs(x.v)), 1);
       const w = 100 / d.length;
       const bars = d.map((x, i) => {
         const h = Math.max(4, Math.abs(x.v) / maxAbs * 46);
         const cls = x.v > 0 ? "up" : x.v < 0 ? "down" : "flat";
-        return `<i class="${cls}" style="--i:${i};left:${((i + 0.5) * w).toFixed(2)}%;`
+        return `<i class="${cls}" data-reading="${label(x)}" style="--i:${i};left:${((i + 0.5) * w).toFixed(2)}%;`
           + `width:${Math.max(1.2, w * 0.58).toFixed(2)}%;--bar-height:${h.toFixed(1)}%"></i>`;
       }).join("");
       const up = d.filter(x => x.v > 0).length;
-      return `<div class="rc-bars" role="img" aria-label="`
-        + `近 ${d.length} 个交易日每日盈亏：${up} 天为正、${d.length - up} 天为负">`
+      return `<div class="rc-bars" role="slider" tabindex="0" aria-label="每日盈亏 · USD"`
+        + ` aria-valuemin="0" aria-valuemax="${d.length - 1}" aria-valuenow="${d.length - 1}"`
+        + ` aria-valuetext="${label(d.at(-1))}">`
         + `${bars}</div><div class="rc-cap">近 ${d.length} 日 · ${up} 涨 ${d.length - up} 跌</div>`;
     };
     const shareUs = (has(us.value_usd) && has(bookUsd) && bookUsd > 0)
@@ -892,6 +894,7 @@
         + `<b class="${cls}">${v}</b>`
         + (pct == null ? "" : ` <span class="ht-leg-pct ${pnlClass(pct)}">${fmtPct(pct)}</span>`)
         + `</span>`;
+      const keepBarFocus = document.activeElement?.matches(".rc-bars") && todayEl.contains(document.activeElement);
       todayEl.innerHTML =
         `<div class="ht-nums">`
         + `<div class="overview-card-kicker">${bothToday ? "今日" : "最近交易日"} · USD</div>`
@@ -906,6 +909,11 @@
           pnlClass(hk.today_change_hkd))
         + `</div></div>`
         + `<div class="ht-chart">${dailyBars(20)}</div>`;
+      const bars = todayEl.querySelector('.rc-bars[role="slider"]');
+      if (bars) {
+        bindDailyBars(bars);
+        if (keepBarFocus) bars.focus({ preventScroll: true });
+      }
     }
 
     renderHeroSpark(totalUsd, ptsAll);
@@ -1155,7 +1163,7 @@
       fy: vals.map(v => y(v) / H),
       at: -1,
     };
-    bindHeroScrub(host);
+    bindChartScrub(host, ".hs-scrub", () => heroScrub, heroScrubShow, heroScrubHide);
   }
 
   let heroScrub = null;
@@ -1204,10 +1212,33 @@
     layer.setAttribute("aria-valuetext",
       `${heroSparkDay(s.pts[n].date)} ${heroMoney(s.pts[n].v, "USD")}`);
   }
-  function bindHeroScrub(host) {
+  function bindDailyBars(bars) {
+    const points = [...bars.children];
+    const cap = bars.nextElementSibling;
+    const summary = cap.textContent;
+    const last = points.length - 1;
+    const state = { at: -1, fx: points.map((_, i) => (i + .5) / points.length) };
+    const select = i => {
+      points[state.at]?.classList.remove("picked");
+      state.at = i;
+      const text = points[i < 0 ? last : i].dataset.reading;
+      bars.setAttribute("aria-valuenow", String(i < 0 ? last : i));
+      bars.setAttribute("aria-valuetext", text);
+      bars.classList.toggle("is-scrubbing", i >= 0);
+      points[i]?.classList.add("picked");
+      cap.textContent = i < 0 ? summary : text;
+    };
+    bars.addEventListener("focus", () => { if (state.at < 0) select(last); });
+    bindChartScrub(bars, ".rc-bars", () => state, (_, index) => {
+      const i = Math.max(0, Math.min(index, last));
+      if (state.at !== i) select(i);
+    }, () => select(-1));
+  }
+
+  function bindChartScrub(host, selector, state, show, hide) {
     if (host.dataset.scrubBound) return;
     host.dataset.scrubBound = "1";
-    const layerOf = e => e.target.closest && e.target.closest(".hs-scrub");
+    const layerOf = e => e.target.closest && e.target.closest(selector);
     let measuredLayer, rect;
     const showAt = (layer, clientX) => {
       if (measuredLayer !== layer) {
@@ -1215,41 +1246,41 @@
         rect = layer.getBoundingClientRect();
         requestAnimationFrame(() => { measuredLayer = rect = null; });
       }
-      const r = rect, s = heroScrub;
+      const r = rect, s = state();
       const f = r.width ? (clientX - r.left) / r.width : 0;
       const first = s.fx[0], step = (s.fx[s.fx.length - 1] - first) / (s.fx.length - 1);
-      heroScrubShow(host, Math.round((f - first) / step), r.width);
+      show(host, Math.round((f - first) / step), r.width);
     };
     host.addEventListener("pointerdown", e => {
       const layer = layerOf(e);
-      if (!layer || !heroScrub) return;
+      if (!layer || !state()) return;
       if (e.pointerType !== "mouse") { try { layer.setPointerCapture(e.pointerId); } catch (_) {} }
       showAt(layer, e.clientX);
     });
     host.addEventListener("pointermove", e => {
       const layer = layerOf(e);
-      if (!layer || !heroScrub) return;
+      if (!layer || !state()) return;
       if (e.pointerType !== "mouse" && !host.classList.contains("is-scrubbing")) return;
       showAt(layer, e.clientX);
     });
     const end = e => {
       if (e.type === "pointerleave" && e.pointerType !== "mouse") return;
-      heroScrubHide(host);
+      hide(host);
     };
     host.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") end(e); });
     host.addEventListener("pointercancel", end);
-    host.addEventListener("pointerleave", end, true);
-    host.addEventListener("focusout", () => heroScrubHide(host));
+    host.addEventListener("pointerleave", end, !host.matches(selector));
+    host.addEventListener("focusout", () => hide(host));
     host.addEventListener("keydown", e => {
-      if (!layerOf(e) || !heroScrub) return;
-      const n = heroScrub.pts.length - 1;
-      const at = heroScrub.at < 0 ? n : heroScrub.at;
+      if (!layerOf(e) || !state()) return;
+      const s = state(), n = s.fx.length - 1;
+      const at = s.at < 0 ? n : s.at;
       const to = { ArrowLeft: at - 1, ArrowRight: at + 1, ArrowDown: at - 1, ArrowUp: at + 1,
         PageDown: at - 5, PageUp: at + 5, Home: 0, End: n }[e.key];
-      if (e.key === "Escape") { heroScrubHide(host); return; }
+      if (e.key === "Escape") { hide(host); return; }
       if (to == null) return;
       e.preventDefault();
-      heroScrubShow(host, to);
+      show(host, to);
     });
   }
 
