@@ -77,29 +77,32 @@ def test_a_view_switch_zooms_from_the_tab_that_opened_it():
     """
     css = CSS
     ui = (JS_DIR / "dashboard.ui.js").read_text(encoding="utf-8")
-    assert "html.dashboard.is-view-switching .panel.active" in css, (
-        "the view switch no longer zooms from the tab that opened it")
-    assert "@keyframes view-zoom" in css and "transform-origin: var(--view-origin-x" in css, (
-        "the zoom lost its origin; it must grow out of the tab the reader pressed")
-    zoom_block = css.split("html.dashboard.is-view-switching .panel.active", 1)[1].split("}", 1)[0]
-    assert "animation-name: view-zoom" in zoom_block, (
-        "the view switch no longer runs the zoom keyframes")
-    entry = css.split(".dashboard .panel.active {", 1)[1].split("}", 1)[0]
-    assert "var(--duration-standard)" in entry and "var(--ease-out)" in entry, (
-        "the view zoom must ride the motion scale, not invent its own timing")
-    rule_at = css.index("html.dashboard.is-view-switching .panel.active")
+    assert ".dashboard .panel.is-view-zooming" in css, (
+        "the view switch no longer opens out of the tab that opened it")
+    assert "@keyframes view-iris" in css and "clip-path: circle(" in css, (
+        "the reveal lost its iris; it must open from the tab the reader pressed")
+    iris = css.split("@keyframes view-iris", 1)[1].split("}", 1)[0]
+    assert "var(--view-origin-x" in iris and "var(--view-origin-y" in iris, (
+        "the iris must open from the tab the reader pressed")
+    assert "transform" not in iris and "scale(" not in iris, (
+        "the reveal must not transform the panel: a scaled panel moves every "
+        "coordinate a chart or table measures")
+    zoom_block = css.split(".dashboard .panel.is-view-zooming", 1)[1].split("}", 1)[0]
+    assert "var(--duration-standard)" in zoom_block and "var(--ease-out)" in zoom_block, (
+        "the reveal must ride the motion scale, not invent its own timing")
+    rule_at = css.index(".dashboard .panel.is-view-zooming")
     desktop_at = css.rindex("@media", 0, rule_at)
     motion_at = css.rindex("@media", 0, desktop_at)
     assert "min-width: 1024px" in css[desktop_at:rule_at], (
-        "the view zoom belongs to the desktop tab strip; a phone keeps its "
-        "horizontal snap carousel and must never inherit the transform")
+        "the reveal belongs to the desktop tab strip; a phone keeps its "
+        "horizontal snap carousel and must never inherit the transition")
     assert "prefers-reduced-motion: no-preference" in css[motion_at:desktop_at], (
-        "the view zoom must sit inside the no-preference block so reduced motion "
+        "the reveal must sit inside the no-preference block so reduced motion "
         "shows the final state instead of the animation")
     assert 'setProperty("--view-origin-x"' in ui, (
-        "the panel never receives the tab origin the zoom grows from")
+        "the panel never receives the tab origin the reveal opens from")
     assert "armViewZoom" in ui and "prefers-reduced-motion: reduce" in ui, (
-        "the zoom must be armed by a tab press and skipped when motion is reduced")
+        "the reveal must be armed by a tab press and skipped when motion is reduced")
 
 
 def test_every_sortable_column_is_operable_from_the_keyboard():

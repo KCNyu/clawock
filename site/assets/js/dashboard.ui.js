@@ -11,9 +11,9 @@
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SCROLL_BEHAVIOR = REDUCED_MOTION ? "auto" : "smooth";
 
-  // A view switch zooms in from the tab that opened it, the way iOS scales the
-  // page it pushes. The origin follows the tab the reader chose, so the new
-  // view grows out of that control instead of cutting to a blank sheet.
+  // A view switch opens out of the tab that opened it, the way iOS pushes a
+  // page. The reveal is a clip-path iris, so it is paint only: the panel keeps
+  // the geometry every chart and table measures itself against.
   let viewZoomArmed = false;
   function armViewZoom() { viewZoomArmed = true; }
   function prepareViewZoom(panel, tab) {
@@ -22,9 +22,13 @@
     const button = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
     if (!button) return;
     const box = button.getBoundingClientRect();
-    const origin = Math.round(box.left + box.width / 2 - panel.getBoundingClientRect().left);
-    panel.style.setProperty("--view-origin-x", `${origin}px`);
-    document.documentElement.classList.add("is-view-switching");
+    const panelBox = panel.getBoundingClientRect();
+    panel.style.setProperty("--view-origin-x",
+      `${Math.round(box.left + box.width / 2 - panelBox.left)}px`);
+    panel.style.setProperty("--view-origin-y", `${Math.round(box.bottom - panelBox.top)}px`);
+    panel.classList.add("is-view-zooming");
+    clearTimeout(prepareViewZoom._timer);
+    prepareViewZoom._timer = setTimeout(() => panel.classList.remove("is-view-zooming"), 220);
   }
 
   let enteringTimer = 0;

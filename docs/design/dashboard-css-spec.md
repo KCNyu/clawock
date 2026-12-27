@@ -183,7 +183,7 @@
 | R-103 | 数字永不补间；变化用下划线标记（`--duration-mark` 180ms） | 见左 | 全部数值 | 数值滚动动画 | 评审 |
 | R-104 | 触摸目标 coarse 指针 44px，fine 指针不强制 | 见左 | 全部控件 | 细指针也强制 44 导致布局稀 | EXIST |
 | R-105 | **按压克制反馈（kcn 直指口径）**：按钮、折叠标题与菜单项的 `:active` 只做即时 `60ms`（`--duration-press`）小幅底色/明度反馈（`--btn-press-bg` / `--glass-press`），禁止整块 `transform: scale(...)` 缩放跳动与 `inset` 框线闪烁 | `background-color` + `transition-duration: var(--duration-press)` | 全部 `button` / `summary` / `[role="button"]` / `.site-menu-item` | 整块 `scale()` 按压缩放、高饱和蓝块闪烁（如 `#book-table .sort-btn:active` 整列蓝底） | EXIST `test_every_control_a_finger_can_reach_can_also_be_pressed` + `testEveryControlAnswersAPress` |
-| R-106 | **视图切换就地缩放（iOS 式）**：桌面页签换页时新面板从被点的页签位置以 `scale(.985)` + `opacity .5` 缩放入场（`--duration-standard` / `--ease-out`），原点由 JS 写成 `--view-origin-x`；首屏载入不缩放，窄屏继续用横向 scroll-snap 翻页；减少动态效果时直接显示最终状态 | `html.dashboard.is-view-switching .panel.active { animation: view-zoom …; transform-origin: var(--view-origin-x, 50%) 0 }` | 桌面（≥1024px）六页之间的页签切换 | 首屏自动缩放、窄屏改缩放、浮层或按钮按压用 scale 缩放、缩放进入影响布局 | EXIST `test_a_view_switch_zooms_from_the_tab_that_opened_it` + `prefers-reduced-motion` 归零 |
+| R-106 | **视图切换就地展开（iOS 式）**：桌面页签换页时新面板从被点的页签位置以圆形光圈展开（`clip-path: circle(0 → 150%)`，`--duration-standard` / `--ease-out`），圆心由 JS 写成 `--view-origin-x` / `--view-origin-y`；只画不量——面板几何不变，图表与表格测到的坐标与静止时一致；首屏载入不展开，窄屏继续用横向 scroll-snap 翻页；减少动态效果时直接显示最终状态 | `.dashboard .panel.is-view-zooming { animation: view-iris … }` | 桌面（≥1024px）六页之间的页签切换 | 首屏自动展开、窄屏改展开、用 transform 缩放面板（会改写图表量到的坐标）、浮层或按钮按压用 scale 缩放 | EXIST `test_a_view_switch_zooms_from_the_tab_that_opened_it` + `prefers-reduced-motion` 归零 |
 
 ### 2.11 可访问性（R-110…R-116）
 

@@ -57,7 +57,6 @@
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
   --page-light: rgba(230, 240, 250, .055);
-  --canvas-band: rgba(230, 240, 250, .055);
   --book-light: rgba(174, 194, 214, .075);
   --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
@@ -4972,8 +4971,9 @@ html{scroll-padding-top:105px;}
   .panel.active .skeleton{animation:shimmer 1.6s var(--ease-in-out) .2s infinite backwards;}
   @keyframes shimmer { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
   @keyframes view-enter { from { opacity: .94; } }
-  @keyframes view-zoom {
-    from { opacity: .5; transform: scale(.985); }
+  @keyframes view-iris {
+    from { clip-path: circle(0 at var(--view-origin-x, 50%) var(--view-origin-y, 0)); }
+    to { clip-path: circle(150% at var(--view-origin-x, 50%) var(--view-origin-y, 0)); }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5041,7 +5041,7 @@ html.dashboard > body {
   --light-x: 18%;
   background-image:
     radial-gradient(ellipse 70% 58% at var(--light-x) 26%, var(--book-light), transparent),
-    linear-gradient(132deg, transparent 60px, var(--canvas-band) 300px, transparent 520px);
+    linear-gradient(132deg, transparent 60px, var(--canvas-band, var(--page-light)) 300px, transparent 520px);
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
@@ -5396,10 +5396,7 @@ body.dashboard > footer{position:relative;z-index:1;}
     animation: view-enter var(--duration-standard) var(--ease-out);
   }
   @media (min-width: 1024px) {
-    html.dashboard.is-view-switching .panel.active {
-      animation-name: view-zoom;
-      transform-origin: var(--view-origin-x, 50%) 0;
-    }
+    .dashboard .panel.is-view-zooming{animation:view-iris var(--duration-standard) var(--ease-out) both;}
   }
   .dashboard .panel.active > h2 {
     animation: heading-rise var(--duration-standard) var(--ease-out);
