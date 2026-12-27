@@ -523,6 +523,8 @@ function gifCoverHTML(dashboard) {
         for (const [width, height] of [[1440, 900], [390, 844]]) {
           await sp.emulateMedia({ colorScheme });
           await sp.setViewportSize({ width, height });
+          // Start at this width with a fresh data projection and pager.
+          await sp.goto(URL, { waitUntil: 'networkidle', timeout: 45000 });
           await settleOverview(sp);
           const shot = `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}`;
           await sp.screenshot({ path: `${shot}.png`, animations: 'disabled' });
@@ -540,19 +542,26 @@ function gifCoverHTML(dashboard) {
             await bars.press('Escape');
             await bars.blur();
           }
-          for (const [tab, selector] of [['drill', '#book-heat svg'], ['risk', '.risk-dd-canvas']]) {
+          for (const [tab, host] of [['drill', '#book-heat'], ['risk', '#chart-risk-drawdown']]) {
             await sp.locator(`#tab-${tab}`).click();
             const panel = sp.locator(`#panel-${tab}.active:not([aria-busy="true"])`);
             await panel.waitFor();
-            const chart = panel.locator(`${selector}[role="slider"]`).first();
-            if (!await chart.isVisible()) continue; // Short histories have no curve.
+            const plot = panel.locator(host);
+            await plot.evaluate(el => el.scrollIntoView({ block: 'center' }));
+            // A mobile panel may still be offscreen when its active flag flips.
+            // Only a rendered empty state establishes that the history is short.
+            await plot.locator('[role="slider"], .empty-state').first().waitFor();
+            if (await plot.locator('.empty-state').isVisible()) {
+              await sp.screenshot({ path: `${shot}-${tab}-empty.png`, animations: 'disabled' });
+              continue;
+            }
+            const chart = plot.locator('[role="slider"]').first();
             await chart.evaluate(el => el.scrollIntoView({ block: 'center' }));
             await chart.press('ArrowLeft');
+            await sp.locator(tab === 'risk' ? '.risk-dd-tooltip' : '#cw-spark-tip').waitFor();
             await sp.screenshot({ path: `${shot}-${tab}.png`, animations: 'disabled' });
             await chart.press('Escape');
           }
-          await sp.locator('#tab-hero').click();
-          await sp.locator('#panel-hero.active').waitFor();
         }
       }
     }
