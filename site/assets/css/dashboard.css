@@ -57,6 +57,7 @@
   --elev-inset: inset 0 1px 0 var(--elev-sheen);
   --surface-raise: #111B2B;
   --page-light: rgba(230, 240, 250, .055);
+  --canvas-band: rgba(230, 240, 250, .055);
   --book-light: rgba(174, 194, 214, .075);
   --pnl-light: rgba(230, 240, 250, .035);
   --rail-w: 3px;
@@ -284,8 +285,9 @@
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
     --page-light: rgba(255, 255, 255, .52);
-    --book-light: rgba(255, 255, 255, .46);
-    --pnl-light: rgba(255, 255, 255, .72);
+    --canvas-band: rgba(255, 255, 255, .80);
+    --book-light: rgba(255, 255, 255, .70);
+    --pnl-light: rgba(255, 255, 255, .88);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
     --accent-halo: rgba(20, 104, 199, .24);
@@ -4970,6 +4972,10 @@ html{scroll-padding-top:105px;}
   .panel.active .skeleton{animation:shimmer 1.6s var(--ease-in-out) .2s infinite backwards;}
   @keyframes shimmer { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
   @keyframes view-enter { from { opacity: .94; } }
+  /* A view switch scales up from the tab that opened it (R-106). */
+  @keyframes view-zoom {
+    from { opacity: .5; transform: scale(.985); }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .refresh-btn.is-loading .ic{animation:none;opacity:.45;}
@@ -4985,7 +4991,7 @@ html{scroll-padding-top:105px;}
 /* Dashboard paper */
 html.dashboard:root { --bg: #0B0F15; }
 @media (prefers-color-scheme: light) {
-  html.dashboard:root { --bg: #F5F6F8; }
+  html.dashboard:root { --bg: #EEF2F8; }
 }
 .dashboard main {
   --border-subtle: var(--paper-divider);
@@ -5036,7 +5042,7 @@ html.dashboard > body {
   --light-x: 18%;
   background-image:
     radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
-    linear-gradient(132deg, transparent 90px, var(--page-light) 330px, transparent 435px);
+    linear-gradient(132deg, transparent 90px, var(--canvas-band) 330px, transparent 435px);
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
@@ -5389,6 +5395,10 @@ body.dashboard > footer{position:relative;z-index:1;}
 @media (prefers-reduced-motion: no-preference) {
   .dashboard .panel.active {
     animation: view-enter var(--duration-standard) var(--ease-out);
+  }
+  html.dashboard.is-view-switching .panel.active {
+    animation-name: view-zoom;
+    transform-origin: var(--view-origin-x, 50%) 0;
   }
   .dashboard .panel.active > h2 {
     animation: heading-rise var(--duration-standard) var(--ease-out);

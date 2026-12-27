@@ -11,6 +11,22 @@
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SCROLL_BEHAVIOR = REDUCED_MOTION ? "auto" : "smooth";
 
+  // A view switch zooms in from the tab that opened it, the way iOS scales the
+  // page it pushes. The origin follows the tab the reader chose, so the new
+  // view grows out of that control instead of cutting to a blank sheet.
+  let viewZoomArmed = false;
+  function armViewZoom() { viewZoomArmed = true; }
+  function prepareViewZoom(panel, tab) {
+    if (!viewZoomArmed || pagerLive()) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const button = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+    if (!button) return;
+    const box = button.getBoundingClientRect();
+    const origin = Math.round(box.left + box.width / 2 - panel.getBoundingClientRect().left);
+    panel.style.setProperty("--view-origin-x", `${origin}px`);
+    document.documentElement.classList.add("is-view-switching");
+  }
+
   let enteringTimer = 0;
   function markPanelEntering(panel) {
     if (!DATA) return;
@@ -40,6 +56,7 @@
       b.tabIndex = on ? 0 : -1;
     });
     const activeIndex = TAB_ORDER.indexOf(t);
+    const previousPanel = document.querySelector(".panel.active");
     placeMethods(PANELS[activeIndex]);
     PANELS.forEach(p => {
       const panelIndex = TAB_ORDER.indexOf(p.dataset.panel);
@@ -52,6 +69,8 @@
       p.inert = !on;
       p.setAttribute("aria-hidden", String(!on));
     });
+    const enteredPanel = PANELS[activeIndex];
+    if (enteredPanel && enteredPanel !== previousPanel) prepareViewZoom(enteredPanel, t);
     if (DATA) {
       activateTabData(t);
     } else if (t !== TAB_ORDER[0] && !document.body.classList.contains("load-failed")) {
@@ -85,6 +104,7 @@
   // Capture the source before a filter or switcher can rebuild its buttons.
   // The destination owns the sliding baseline only for the duration of the move.
   document.addEventListener("click", event => {
+    if (event.target.closest?.(".tab-btn")) armViewZoom();
     const button = event.target.closest?.(".filter-tab, .seg-btn");
     if (!button || !button.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const group = button.parentElement;
@@ -463,6 +483,7 @@
                    ArrowRight: (at + 1) % count }[e.key];
     if (!Number.isInteger(next)) return;
     e.preventDefault();
+    armViewZoom();
     goToTab(TAB_ORDER[next]);
     tabButtons[next].focus();
   });

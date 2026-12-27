@@ -68,6 +68,37 @@ def _sortable_headers() -> list[str]:
     return re.findall(r"<th\b[^>]*\bdata-sort=[^>]*>.*?</th>", INDEX, re.DOTALL)
 
 
+def test_a_view_switch_zooms_from_the_tab_that_opened_it():
+    """A view change reads as one surface moving, not as a cut (R-106).
+
+    The zoom is a scale on the incoming panel, so it must live in the
+    no-preference block, take its origin from the tab the reader pressed, and
+    never run before the reader has touched the tab strip.
+    """
+    css = CSS
+    ui = (JS_DIR / "dashboard.ui.js").read_text(encoding="utf-8")
+    assert "html.dashboard.is-view-switching .panel.active" in css, (
+        "the view switch no longer zooms from the tab that opened it")
+    assert "@keyframes view-zoom" in css and "transform-origin: var(--view-origin-x" in css, (
+        "the zoom lost its origin; it must grow out of the tab the reader pressed")
+    zoom_block = css.split("html.dashboard.is-view-switching .panel.active", 1)[1].split("}", 1)[0]
+    assert "animation-name: view-zoom" in zoom_block, (
+        "the view switch no longer runs the zoom keyframes")
+    entry = css.split(".dashboard .panel.active {", 1)[1].split("}", 1)[0]
+    assert "var(--duration-standard)" in entry and "var(--ease-out)" in entry, (
+        "the view zoom must ride the motion scale, not invent its own timing")
+    rule_at = css.index("html.dashboard.is-view-switching .panel.active")
+    media_at = css.rindex("@media", 0, rule_at)
+    block = css[media_at:rule_at]
+    assert "prefers-reduced-motion: no-preference" in block, (
+        "the view zoom must sit inside the no-preference block so reduced motion "
+        "shows the final state instead of the animation")
+    assert 'setProperty("--view-origin-x"' in ui, (
+        "the panel never receives the tab origin the zoom grows from")
+    assert "armViewZoom" in ui and "prefers-reduced-motion: reduce" in ui, (
+        "the zoom must be armed by a tab press and skipped when motion is reduced")
+
+
 def test_every_sortable_column_is_operable_from_the_keyboard():
     headers = _sortable_headers()
     assert headers, "no sortable headers found; this gate is looking at the wrong markup"
