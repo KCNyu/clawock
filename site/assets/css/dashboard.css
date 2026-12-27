@@ -285,9 +285,9 @@
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
     --page-light: rgba(255, 255, 255, .52);
-    --canvas-band: rgba(255, 255, 255, .58);
-    --book-light: rgba(255, 255, 255, .52);
-    --pnl-light: rgba(255, 255, 255, .70);
+    --canvas-band: rgba(255, 255, 255, .85);
+    --book-light: rgba(255, 255, 255, .78);
+    --pnl-light: rgba(255, 255, 255, .92);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
     --accent-halo: rgba(20, 104, 199, .24);
@@ -4991,7 +4991,7 @@ html{scroll-padding-top:105px;}
 /* Dashboard paper */
 html.dashboard:root { --bg: #0B0F15; }
 @media (prefers-color-scheme: light) {
-  html.dashboard:root { --bg: #EEF2F8; }
+  html.dashboard:root { --bg: #F5F6F8; }
 }
 .dashboard main {
   --border-subtle: var(--paper-divider);
@@ -5041,8 +5041,8 @@ html.dashboard > body:has(.tabs .tab-btn:focus-visible) { --rule-width: .86; --r
 html.dashboard > body {
   --light-x: 18%;
   background-image:
-    radial-gradient(ellipse 62% 52% at var(--light-x) 26%, var(--book-light), transparent),
-    linear-gradient(132deg, transparent 90px, var(--canvas-band) 330px, transparent 435px);
+    radial-gradient(ellipse 70% 58% at var(--light-x) 26%, var(--book-light), transparent),
+    linear-gradient(132deg, transparent 60px, var(--canvas-band) 300px, transparent 520px);
   background-size: 100% clamp(720px, 110svh, 1120px);
 }
 html.dashboard > body:where(:has(#panel-drill.active)) { --light-x: 38%; }
