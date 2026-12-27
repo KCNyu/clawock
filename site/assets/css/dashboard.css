@@ -285,9 +285,9 @@
     --elev-inset: inset 0 1px 0 var(--elev-sheen);
     --surface-raise: #F7FAFF;
     --page-light: rgba(255, 255, 255, .52);
-    --canvas-band: rgba(255, 255, 255, .80);
-    --book-light: rgba(255, 255, 255, .70);
-    --pnl-light: rgba(255, 255, 255, .88);
+    --canvas-band: rgba(255, 255, 255, .58);
+    --book-light: rgba(255, 255, 255, .52);
+    --pnl-light: rgba(255, 255, 255, .70);
     --menu-accent: #1468C7;
     --menu-tertiary: #526882;
     --accent-halo: rgba(20, 104, 199, .24);
