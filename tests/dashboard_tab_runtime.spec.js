@@ -458,7 +458,10 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
     return {
       text: read.textContent.trim(),
       visible: getComputedStyle(read).visibility,
-      inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5,
+      inside: r.left >= p.left - 0.5 && r.right <= p.right + 0.5
+        && r.top >= p.top - 1 && r.bottom <= p.bottom + 1,
+      lens: read.querySelector("polyline").points.numberOfItems,
+      point: read.querySelector("circle").cx.baseVal.value,
       spoken: plot.getAttribute("aria-valuetext"),
     };
   });
@@ -476,7 +479,9 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   const onLast = await readout();
   assert(onLast.text.endsWith(" " + at.headline),
     `at the right edge the readout (${onLast.text}) is not the headline (${at.headline})`);
-  assert(onLast.inside, "the readout runs past the edge of the plot");
+  assert(onLast.inside && onLow.inside, "the readout runs past the edge of the plot");
+  assert.equal(onLast.lens, 7);
+  assert.equal(onLast.point, 49, "the zoomed marker must follow the last observation");
 
   await page.mouse.move(at.rightX, at.y + 400);
   assert.equal((await readout()).visible, "hidden", "the readout stays after the pointer left");
@@ -487,6 +492,7 @@ async function testTheHeroCurveReadsOutTheDayUnderThePointer(browser, base) {
   const stepped = await readout();
   assert.equal(stepped.visible, "visible", "ArrowLeft on the curve reads nothing");
   assert.notEqual(stepped.text, onLast.text, "ArrowLeft did not leave today");
+  assert(stepped.point < onLast.point, "keyboard movement must also move the zoomed marker");
   await page.keyboard.press("ArrowRight");
   assert.equal((await readout()).text, onLast.text, "ArrowRight did not return to today");
   await page.keyboard.press("Escape");

@@ -98,6 +98,8 @@
       if (!target || target === previous || !from.width || target.matches(".lens-moving")) return;
       const to = target.getBoundingClientRect();
       if (!to.width || Math.abs(to.top - from.top) > to.height / 2) return;
+      const region = target.hasAttribute("aria-controls") && document.getElementById(target.getAttribute("aria-controls"));
+      if (region && !region.hidden) region.classList.add("is-swapping");
       const slide = document.createElement("span");
       slide.className = "selection-slide";
       slide.setAttribute("aria-hidden", "true");
@@ -109,6 +111,7 @@
         { transform: "none" },
       ], { duration: 160, easing: "ease-out" });
       motion.oncancel = motion.onfinish = () => {
+        if (region) region.classList.remove("is-swapping");
         slide.remove();
         target.classList.remove("lens-moving");
       };
@@ -258,7 +261,7 @@
   document.addEventListener("click", event => {
     const summary = event.target.closest?.("summary");
     const fold = summary?.parentElement;
-    if (!fold || fold.tagName !== "DETAILS" || fold.open) return;
+    if (!fold || fold.tagName !== "DETAILS" || fold.open || fold.matches(".hero-rail-island")) return;
     fold.setAttribute("data-opening", "");
     setTimeout(() => fold.removeAttribute("data-opening"), 400);
   });
@@ -1727,8 +1730,13 @@
         onCloseCb = null;
         prev();
       }
-      if (!wasOpen) triggerEl = trigger || document.activeElement;
-      else if (trigger) triggerEl = trigger;
+      if (!wasOpen) {
+        triggerEl = trigger || document.activeElement;
+        const source = triggerEl?.getBoundingClientRect?.();
+        const y = source?.height ? source.top + source.height / 2 : innerHeight / 2;
+        const top = bodyEl.offsetTop;
+        bodyEl.style.setProperty("--drawer-y", Math.max(0, Math.min(innerHeight, y) - top) + "px");
+      } else if (trigger) triggerEl = trigger;
       onCloseCb = onClose || null;
       onBodyClickCb = onBodyClick || null;
       if (titleEl) titleEl.textContent = title;

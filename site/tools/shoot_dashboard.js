@@ -168,14 +168,10 @@ async function settleOverview(page) {
   await page.waitForTimeout(900);
 }
 
-// Same corner roles and diagonal reflection as the README diagrams.
-const BOOK_FIELDS = `${GRAIN_BG},
-      linear-gradient(112deg, transparent 33%, rgba(255,255,255,.66) 42%, transparent 47%),
-      radial-gradient(circle 68vw at 0 0, #3f82b5ba, transparent),
-      radial-gradient(circle 68vw at 100% 0, #6f64a8ad, transparent),
-      radial-gradient(circle 68vw at 92% 100%, #13865fa3, transparent),
-      radial-gradient(circle 68vw at 0 96%, #b8524a87, transparent),
-      linear-gradient(135deg,#f7f9fc,#eef2f7 60%,#e6ecf3)`;
+// Keep the book palette at the edges, leaving clear paper under the text.
+const BOOK_FIELDS = `radial-gradient(ellipse 60% 88% at 94% 0, #3f82b53d, transparent),
+      radial-gradient(ellipse 56% 70% at 80% 108%, #13865f24, transparent),
+      linear-gradient(125deg,#fcfdff,#f2f6fa 52%,#e6ecf3)`;
 
 function socialCardHTML(shotDataUri) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -184,16 +180,8 @@ function socialCardHTML(shotDataUri) {
   body {
     font-family:-apple-system,"Segoe UI","Helvetica Neue","Noto Sans CJK SC",sans-serif;
     color:#141a21; display:flex; align-items:center; position:relative;
-    /* Freeze the four fields of build_readme_diagrams.py and the books.svg
-       glint mid-sweep. Keep the highlight behind the type and the live image. */
     background: ${BOOK_FIELDS};
   }
-  body::before {
-    content:""; position:absolute; inset:28px; border-radius:22px;
-    border:1px solid rgba(255,255,255,.9);
-    background:linear-gradient(125deg,#ffffff85,#ffffffaa 34%,#ffffff12 62%);
-  }
-  .refraction { position:absolute; inset:0; width:100%; height:100%; }
   .left { width:556px; padding:54px 0 60px 62px; flex:none; z-index:3; }
   .brand { display:flex; align-items:center; gap:12px; margin-bottom:28px; }
   .brand-mark { width:30px; height:30px; flex:none; }
@@ -203,7 +191,7 @@ function socialCardHTML(shotDataUri) {
   h1 { font-size:52px; line-height:1.08; font-weight:820; letter-spacing:-1.2px;
     margin-bottom:22px; }
   h1 .hl {
-    background:linear-gradient(92deg,#215983 8%,#594e91 65%,#206858 100%);
+    background:linear-gradient(100deg,#18385a,#286e87);
     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
   }
   .sub { font-size:18px; line-height:1.5; color:#38485b; font-weight:500; max-width:444px; }
@@ -217,25 +205,13 @@ function socialCardHTML(shotDataUri) {
   .repo::before { content:""; width:22px; height:2px; border-radius:2px; background:#6d9fc5; }
   /* Full 1040 × 680 Overview, framed by a translucent inset rim. */
   .shot {
-    position:absolute; right:50px; width:684px; padding:8px;
+    position:absolute; top:50%; right:36px; width:698px; padding:6px;
+    transform:translateY(-50%) rotate(-1deg);
     border-radius:18px; border:1px solid rgba(255,255,255,.95);
     background:linear-gradient(112deg,#ffffff66 40%,#ffffffec 58%,#ffffff55 68%);
   }
   .shot img { display:block; width:100%; height:auto; border-radius:10px; }
 </style></head><body>
-  <svg class="refraction" viewBox="0 0 1280 640" aria-hidden="true" fill="none">
-    <defs>
-      <linearGradient id="band" x2="1" y2="1">
-        <stop offset="0" stop-color="#3f82b5" stop-opacity="0"/>
-        <stop offset=".44" stop-color="#ffffff" stop-opacity=".7"/>
-        <stop offset=".73" stop-color="#6f64a8" stop-opacity=".32"/>
-        <stop offset="1" stop-color="#13865f" stop-opacity=".16"/>
-      </linearGradient>
-    </defs>
-    <path fill="url(#band)" d="M330 660C720 570 560 16 1200 -30H920C540 40 658 506 330 660Z"/>
-    <path stroke="url(#band)" stroke-width="2" d="M290 660C720 570 560 16 1200 -30"/>
-    <path stroke="url(#band)" d="M350 665C740 570 580 36 1220 -10"/>
-  </svg>
   <div class="left">
     <div class="brand">
       ${BRAND_MARK_SVG}
@@ -548,7 +524,15 @@ function gifCoverHTML(dashboard) {
           await sp.emulateMedia({ colorScheme });
           await sp.setViewportSize({ width, height });
           await settleOverview(sp);
-          await sp.screenshot({ path: `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}.png`, animations: 'disabled' });
+          const shot = `${process.env.REVIEW_DIR}/overview-${colorScheme}-${width}`;
+          await sp.screenshot({ path: `${shot}.png`, animations: 'disabled' });
+          const scrub = sp.locator('#hero-spark .hs-scrub');
+          if (await scrub.isVisible()) {
+            await scrub.press('ArrowLeft');
+            await sp.screenshot({ path: `${shot}-scrub.png`, animations: 'disabled' });
+            await scrub.press('Escape');
+            await scrub.blur();
+          }
         }
       }
     }

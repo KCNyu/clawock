@@ -929,18 +929,14 @@
       if (!duration || !easing) return;
       e.preventDefault();
       const wantOpen = fold.dataset.railOpen !== "1";
-      if (fold._railAnim) { fold._railAnim.cancel(); fold._railAnim = null; }
+      // Reverse from the visible height before cancellation restores the layout.
       const startH = fold.getBoundingClientRect().height;
+      if (fold._railAnim) { fold._railAnim.cancel(); fold._railAnim = null; }
       if (wantOpen) fold.open = true;
       const summaryH = summary.getBoundingClientRect().height;
       const endH = wantOpen ? fold.getBoundingClientRect().height : summaryH;
       fold.dataset.railOpen = wantOpen ? "1" : "0";
       fold.style.overflow = "hidden";
-      fold.removeAttribute("data-opening");
-      if (wantOpen) {
-        fold.setAttribute("data-opening", "");
-        setTimeout(() => fold.removeAttribute("data-opening"), 400);
-      }
       let anim;
       try {
         anim = fold.animate(
@@ -949,7 +945,6 @@
         );
       } catch (_) {
         fold.style.overflow = "";
-        fold.removeAttribute("data-opening");
         fold.open = wantOpen;
         return;
       }
@@ -958,7 +953,6 @@
         if (fold._railAnim !== anim) return;
         fold._railAnim = null;
         fold.style.overflow = "";
-        fold.removeAttribute("data-opening");
         if (!wantOpen) fold.open = false;
       });
       anim.addEventListener("cancel", () => {
@@ -1129,8 +1123,8 @@
       `<div class="hs-plot">`
       + `<svg class="hero-spark-svg ${tone}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"`
       + ` role="img" aria-label="${escapeHtml(label)}">`
-      + `<defs><linearGradient id="hs-area-grad" x1="0" y1="0" x2="0" y2="1">`
-      + `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.20"/>`
+      + `<defs><linearGradient id="hs-area-grad" x1="0" y1="${hi === 0 ? 1 : 0}" x2="0" y2="${hi === 0 ? 0 : 1}">`
+      + `<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.26"/>`
       + `<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.00"/>`
       + `</linearGradient></defs>`
       + gridLines
@@ -1150,8 +1144,10 @@
       + `${escapeHtml(heroMoney(last, "USD"))}">`
       + `<i class="hs-end" style="--ex:${endX};--ey:${endY}" aria-hidden="true"></i>`
       + `<i class="hs-cursor"></i><i class="hs-dot"></i></div>`
-      + `</div>`
-      + `<output class="hs-read" aria-hidden="true"></output>`
+      + `<output class="hs-read" aria-hidden="true">`
+      + `<svg width="52" height="18" viewBox="0 0 52 18" fill="none">`
+      + `<polyline stroke="currentColor" stroke-width="1.5"/><circle r="2.5" fill="currentColor"/></svg>`
+      + `<span></span><b></b></output></div>`
       + `<div class="hs-foot">${foot}</div>`;
     heroScrub = {
       pts,
@@ -1178,8 +1174,23 @@
     layer.style.setProperty("--sy", (s.fy[i] * 100).toFixed(2) + "%");
     layer.setAttribute("aria-valuenow", String(i));
     layer.setAttribute("aria-valuetext", `${day} ${money}`);
-    read.innerHTML = `${escapeHtml(day)} <b class="${pnlClass(p.v)}">${escapeHtml(money)}</b>`;
+    // Magnify up to seven adjacent sessions. Keep the selected point on
+    // the real observation even at the two ends of the series.
+    const start = Math.max(0, Math.min(i - 3, s.pts.length - 7));
+    const values = s.pts.slice(start, start + 7).map(point => point.v);
+    const low = Math.min(...values), span = Math.max(...values) - low;
+    const x = j => 3 + 46 * j / (values.length - 1);
+    const y = v => span ? 15 - 12 * (v - low) / span : 9;
+    read.querySelector("polyline").setAttribute("points", values.map((v, j) => `${x(j)},${y(v)}`).join(" "));
+    const marker = read.querySelector("circle");
+    marker.setAttribute("cx", x(i - start));
+    marker.setAttribute("cy", y(p.v));
+    read.querySelector("span").textContent = day + " ";
+    const amount = read.querySelector("b");
+    amount.className = pnlClass(p.v);
+    amount.textContent = money;
     host.classList.add("is-scrubbing");
+    read.classList.toggle("is-below", s.fy[i] < .5);
     read.style.transform = `translateX(clamp(0px, ${s.fx[i] * w}px - 50%, ${w}px - 100%))`;
   }
   function heroScrubHide(host) {
