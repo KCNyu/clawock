@@ -6132,7 +6132,9 @@ body[data-page] .field { box-shadow: none; }
 }
 
 @media(pointer:coarse){
-  #book-heat .bh-row>div,#book-heat .bh-col-btn,#book-heat .bh-s svg{min-height:var(--btn-h-touch);}
+  #book-heat{align-items:center;}
+  #book-heat .bh-c,#book-heat .bh-col-btn,#book-heat .bh-s svg{min-height:var(--btn-h-touch);}
+  #book-heat .bh-row:not(.bh-head) .bh-c{min-height:32px;height:32px;}
 }
 
 #book-table .critical{--chip-tone:var(--negative);--tone:var(--negative-ink);}
