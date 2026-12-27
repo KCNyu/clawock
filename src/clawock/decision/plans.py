@@ -55,37 +55,34 @@ def _trim(text, limit):
 
 
 def _load_ledger(path):
-    """Every decision row, newest last. A corrupt line is skipped, not fatal —
-    the ledger is append-only and a half-written tail must not blind the day."""
+    """Read one generation for both the tolerant display and strict add gate."""
     rows = []
-    if not path.exists():
-        return rows
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return rows
-
-
-def _open_add_tickers(path):
-    """Read the full ledger strictly for the duplicate-add safety consumer."""
-    if not path.exists():
-        return []
     tickers = set()
+    error = None
+    if not path.exists():
+        return rows, [], error
     for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         try:
             row = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"decision ledger line {line_no} is unreadable") from exc
-        if _is_open(row) and row.get("action") in ADD_ACTIONS:
-            tickers.add(str(row.get("ticker") or ""))
-    return sorted(ticker for ticker in tickers if ticker)
+        except json.JSONDecodeError:
+            if error is None:
+                error = f"ValueError: decision ledger line {line_no} is unreadable"
+            # Display has always accepted extra whitespace and skipped torn rows.
+            try:
+                rows.append(json.loads(line.strip()))
+            except json.JSONDecodeError:
+                pass
+            continue
+        rows.append(row)
+        if error is None:
+            try:
+                if _is_open(row) and row.get("action") in ADD_ACTIONS:
+                    tickers.add(str(row.get("ticker") or ""))
+            except Exception as exc:  # noqa: BLE001 — never return a partial safety view
+                error = f"{type(exc).__name__}: {exc}"[:200]
+    return rows, [] if error else sorted(tickers - {""}), error
 
 
 def _is_open(row):
@@ -516,14 +513,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
         memory = Path(memory_dir) if memory_dir else MEMORY
         today = today or _cal.hkt_today().isoformat()
 
-        try:
-            open_add_tickers = _open_add_tickers(ledger_path)
-            open_add_gate_error = None
-        except Exception as exc:  # noqa: BLE001 — safety gate degrades closed
-            open_add_tickers = []
-            open_add_gate_error = f"{type(exc).__name__}: {exc}"[:200]
-
-        rows = _load_ledger(ledger_path)
+        rows, open_add_tickers, open_add_gate_error = _load_ledger(ledger_path)
         if leg:
             rows = [row for row in rows if str(row.get("leg", "")).upper() == leg.upper()]
         # User-overridden risk discipline is not carried over (#552): the breach

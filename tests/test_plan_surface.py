@@ -591,3 +591,25 @@ def test_delivery_rechecks_the_ledger_after_a_fill(ps, tmp_path, monkeypatch):
     path.write_text(json.dumps(decision(execution={'status': 'followed'})))
     assert '暂停' in checked_message(tmp_path, ctx, body)
     assert '1000股' not in checked_message(tmp_path, ctx, body)
+
+
+def test_clean_context_reads_one_ledger_and_torn_tail_closes_gate(ledger, call, monkeypatch):
+    path = ledger([decision(), decision(decision_id="add", leg="US", ticker="XYZ",
+                                        action="add_only_on_trigger")])
+    reads = []
+    original = Path.open
+
+    def track(self, *args, **kwargs):
+        if self == path:
+            reads.append(self)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", track)
+    assert call(path)["open_add_tickers"] == ["XYZ"]
+    assert len(reads) == 1
+    with path.open("a") as f:
+        f.write('{"broken":')
+    ctx = call(path)
+    assert ctx["open_add_tickers"] == []
+    assert "line 3" in ctx["open_add_gate_error"]
+    assert ctx["open"][0]["ticker"] == "07226"

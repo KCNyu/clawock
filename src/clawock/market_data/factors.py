@@ -290,8 +290,12 @@ def fetch_quality(config, as_of, enabled=True):
 
 
 def _last_index(bars, as_of):
-    indexes = [index for index, row in enumerate(bars) if row['date'] <= as_of]
-    return indexes[-1] if indexes else None
+    # Recent sessions are near the tail. Keep last-match semantics even
+    # when a caller supplies duplicate or out-of-order dates.
+    for index in range(len(bars) - 1, -1, -1):
+        if bars[index]['date'] <= as_of:
+            return index
+    return None
 
 
 def _return_at(bars, index, sessions):

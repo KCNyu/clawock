@@ -430,7 +430,14 @@ def path_aware_returns(ticker: str, leg: str, as_of: str,
     return out
 
 
-def build_panel(data_dir: Path | None = None, manifest=None) -> list[dict]:
+def build_panel_with_snapshots(data_dir: Path):
+    """Collect raw signal readings alongside the scored panel in one pass."""
+    snapshots = {}
+    panel = build_panel(data_dir, snapshots=snapshots)
+    return panel, snapshots
+
+
+def build_panel(data_dir: Path | None = None, manifest=None, *, snapshots=None) -> list[dict]:
     """Long-format panel: one row per (session, ticker, signal)."""
     data_dir = Path(data_dir or DATA)
     manifest = manifest if manifest is not None else canonical_bar_manifest()
@@ -451,6 +458,10 @@ def build_panel(data_dir: Path | None = None, manifest=None) -> list[dict]:
             if not as_of:
                 continue
             for ticker, signal, value in extractor(payload):
+                # The map also needs unscored readings and the latest intraday
+                # observation, before filtering by manifest or forward returns.
+                if snapshots is not None:
+                    snapshots.setdefault(as_of, {}).setdefault(str(ticker), {})[signal] = value
                 if ticker not in legs:
                     legs[ticker] = _leg_of(ticker, manifest)
                 leg = legs[ticker]

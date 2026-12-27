@@ -583,3 +583,13 @@ def test_postflight_keeps_observed_token_counts_in_local_log(tmp_path, monkeypat
     row = json.loads(path.read_text())
     assert row['prompt_tokens'] == 1536
     assert row['job'] == 'brief'
+
+
+def test_live_usage_reads_one_store_and_skips_task_lookup(tmp_path, monkeypatch):
+    paths = _live_turn(tmp_path)
+    reads, lookups = [], []
+    read = provider._read_session_store
+    monkeypatch.setattr(provider, "_read_session_store", lambda p: reads.append(p) or read(p))
+    monkeypatch.setattr(provider, "_running_cron_tasks", lambda *a: lookups.append(a) or [])
+    assert provider.current_cron_run_usage(paths=paths, now_ms=NOW, job=JOB).turn_usd == 0.02
+    assert (len(reads), len(lookups)) == (1, 0)
