@@ -1734,7 +1734,8 @@
         triggerEl = trigger || document.activeElement;
         const source = triggerEl?.getBoundingClientRect?.();
         const y = source?.height ? source.top + source.height / 2 : innerHeight / 2;
-        drawer.style.setProperty("--drawer-y", Math.max(0, Math.min(innerHeight, y)) + "px");
+        const top = bodyEl.offsetTop;
+        bodyEl.style.setProperty("--drawer-y", Math.max(0, Math.min(innerHeight, y) - top) + "px");
       } else if (trigger) triggerEl = trigger;
       onCloseCb = onClose || null;
       onBodyClickCb = onBodyClick || null;

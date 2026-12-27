@@ -5512,15 +5512,21 @@ body.dashboard > footer{position:relative;z-index:1;}
   backdrop-filter: blur(10px) saturate(135%);
   border-left: 1px solid var(--border-strong);
   box-shadow: var(--shadow-float);
-  transform-origin: right var(--drawer-y, 50%);
-  transform: translate3d(18%, 0, 0) scale(.88);
-  opacity: 0; visibility: hidden;
-  transition: transform var(--duration-slide) var(--ease-drawer), opacity var(--duration-fast) var(--ease-out), visibility 0s linear var(--duration-slide);
+  transform: translate3d(100%, 0, 0);
+  visibility: hidden;
+  transition: transform var(--duration-standard) var(--ease-out), visibility 0s linear var(--duration-standard);
 }
 .cw-drawer.is-open {
   transform: translate3d(0, 0, 0);
-  opacity: 1; visibility: visible;
-  transition: transform var(--duration-slow) var(--ease-drawer), opacity var(--duration-standard) var(--ease-out);
+  visibility: visible;
+  transition: transform var(--duration-standard) var(--ease-out), visibility 0s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard .cw-drawer-body {
+    transform-origin: right var(--drawer-y, 50%);
+    transition: transform var(--duration-slow) var(--ease-drawer), opacity var(--duration-standard) var(--ease-out);
+  }
+  .dashboard .cw-drawer:not(.is-open) .cw-drawer-body{transform:scale(.88);opacity:0;}
 }
 .cw-drawer-head {
   display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3);
