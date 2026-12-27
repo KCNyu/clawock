@@ -27,7 +27,14 @@ sleep "$(cat "$FAKE_DIR/openclaw.sleep" 2>/dev/null || echo 0)"
 prev="" channel="" target=""
 for a in "$@"; do
   case "$prev" in
-    -m) printf '%s\n----\n' "$a" >>"$FAKE_DIR/openclaw.messages" ;;
+    -m)
+      # Bash can flush each line separately. Keep parallel legs' multiline
+      # records intact without serializing the simulated transport delay.
+      {
+        flock -x 9 || exit 1
+        printf '%s\n----\n' "$a" >&9
+      } 9>>"$FAKE_DIR/openclaw.messages"
+      ;;
     --channel) channel=$a ;;
     --target) target=$a ;;
   esac
