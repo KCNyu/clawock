@@ -48,11 +48,15 @@ class MandateTest(unittest.TestCase):
         self.assertEqual(data["policy_version"], "dispatch-test")
         self.assertEqual(data["source"], {"kind": "chat", "id": "session-1"})
         self.assertEqual(data["actions"], {"gateway.restart": "allow", "live.refresh": "allow"})
-        self.assertEqual(data["notify"], {"on": "human-action", "channels": ["weixin", "telegram"]})
+        self.assertEqual(data["notify"], {"on": "end-and-quota", "channels": ["weixin", "telegram"]})
         self.assertEqual(stat.S_IMODE(self.file.stat().st_mode), 0o444)
         with self.assertRaises(SystemExit) as caught:
             create(self.dir)
         self.assertEqual(caught.exception.code, 2)
+
+    def test_disabled_notifications_record_no_events(self):
+        self.assertEqual(create(self.dir, "--notify", "none"), 0)
+        self.assertEqual(json.loads(self.file.read_text())["notify"], {"on": "none", "channels": []})
 
     def test_deny_restart_keeps_live_refresh_and_records_the_denial(self):
         self.assertEqual(create(self.dir, "--deny-restart"), 0)

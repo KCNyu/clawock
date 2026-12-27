@@ -282,7 +282,9 @@ runner that wrote between the scan and the write wins; a task whose `.ops.lock` 
 skipped. It then writes `STATE=failed`, `FAILURE_REASON=runner_gone`, `STOP_REASON=runner_gone`,
 `ATTENTION=person`, `STAGE=ended`, clears `WAITING`/`WAKE_AT`/`SLOT`, appends one `reap` line to
 `audit.log`, sends one notice on the task's `NOTIFY` legs (skipped for `NOTIFY=none`; a failed
-leg is recorded, never retried), and writes `.reaped` so a second run does nothing. It never
+leg is recorded, never retried), and writes `.reaped` so a second run does nothing.
+The reaper uses the shared notification provider with `--single-attempt` and requests
+the usual end wake for a configured origin after recording the send results. It never
 deletes the task directory, releases a lock (the dead process already did) or retries. A person
 chooses `dispatch.sh result <id>` or `task_queue_ops.py retry <id>`.
 
@@ -600,7 +602,7 @@ as a service; re-read this section after a Claude Code upgrade that changes `cla
 | `QUEUED_AT` | epoch the task first waited for its agent lock (queue order; kept across quota waits) |
 | `WAKE_AT` | epoch a quota/retry/later wait ends (empty otherwise) |
 | `EFFORT_USED` | the effort of the latest attempt (`MODEL_USED` is its model) |
-| `NOTIFIED` / `NOTIFY_FAILED` / `NOTIFY_AT` | the legs (`weixin`, `telegram`, or an unknown name) of the latest notification that were delivered / failed, and when |
+| `NOTIFIED` / `NOTIFY_FAILED` / `NOTIFY_AT` | the legs (`weixin`, `telegram`, or an unknown name) of the latest notification whose send succeeded / failed or timed out, and when |
 | `NEEDS` / `NEED_SUMMARY` | the model's last `NEEDS:` line: `none` or one concrete action for a person (api 5) |
 | `STAGE` / `ATTENTION` | the stage table: `working/queued`, `working`, `person/review`, `person/blocked`, `idle` or `ended`; `ATTENTION` is `person`, `none` or `unknown`, a recorded fact for the chip and `needs_person` |
 | `NOTICE` | whether the runner attempted the end notice: `attempted` or `none` (`--notify none`) |
@@ -670,6 +672,8 @@ the machine-readable version of what the brief used to imply: the policy version
 `dispatch.sh` and `run-agent.sh`), the source that accepted the task, its strength, its
 working root, the allowed host actions, and the notification rule. It is written once, mode
 `0444`, and never rewritten; a wider request needs a new task.
+New mandates describe the runner with `notify.on=end-and-quota` or `none` for no channels.
+Older `human-action` labels did not gate delivery.
 
 | Action | Default | `--no-restart` |
 |---|---|---|
@@ -799,9 +803,11 @@ every few seconds, plus each task's immutable runner snapshot.
 
 At the end of a task, and when it starts a quota wait, the runner sends one message per leg of
 the task's `NOTIFY` list (`weixin`, `telegram`, both by default, `none` for patrol rounds).
-Each leg is `openclaw message send --channel … --target …` using the host’s configured delivery targets.
-The legs run in parallel, each once, with a time limit: 60 s for the end-of-task and the
-quota-wait notice, 30 s on the cancel path (bounded by the unit's stop budget).
+The two legs run in parallel. Dispatch prefers the local gateway send RPC so the
+WeChat adapter can use the running account’s context and server-ID quote cache.
+A proven pre-send failure falls back to the CLI. Set `CLAWOCK_DISPATCH_TRANSPORT=cli`
+to force CLI delivery. Standalone sends may lack quote context even if the text
+appears in the transcript. Each send has a 60 s timeout, reduced to 30 s for cancellation.
 
 **The end notice.** Every terminal task attempts the end notice on each configured leg
 (`--notify none` is the only exception) and wakes the dispatching session unless it was
@@ -875,23 +881,14 @@ the cost tag rather than printing `$0`: an unknown amount is not a free run. A v
 from an earlier read is marked `约 $0.26(上次)`, and a priced `$0.00` still prints (the
 estimate did see priced tokens).
 
-Delivery is **best-effort**. A failed leg never changes the task's state, is not retried,
-and raises no alarm. It is one `notify: send failed (<leg>): rc=<n> <reason>` line in `run.log`
-(the reason is the last stderr line of the send, redacted and cut to 200 characters, or
-`timed out after <n>s` for rc 124), and
-`NOTIFIED` / `NOTIFY_FAILED` / `NOTIFY_AT` in `result.env`, which the chip shows as the
-receipt icons. A successful command does not establish receipt or reading on a
-phone; a failed command does not establish that the other leg failed. The CLI result
-labels disabled, unknown, send succeeded, partial failure and failure separately.
-Wake events snapshot these actual fields, and never claim that kcn has already read
-the notice. No automatic notification resend is added.
-
-Delivery is per leg. The WeChat channel's per-conversation token can lapse, and
-every send fails until it is renewed. The Telegram CLI is slow to start on this
-host (a `--dry-run` that sends nothing can take 13 s alone and 25 s with both
-legs starting together), so a real send can exceed 30 s. Quota-wait notices have
-60 s; a cancel notice keeps 30 s, the most the unit's stop budget (`on_signal`)
-leaves, so on a busy host a cancel can still go unannounced on Telegram.
+Delivery is **best-effort**. A leg with a configured destination can retry once on
+definite failure within its budget. An ambiguous timeout retains an unknown receipt
+to prevent duplicate delivery. WeChat allowance exhaustion skips that leg and adds
+a note to Telegram when enabled. Inspect `notifications.jsonl` for individual attempts,
+fallbacks and skips, and `notification-receipts/` for deduplication. The latest
+`NOTIFIED`, `NOTIFY_FAILED` and `NOTIFY_AT` summarize send outcomes for the chip
+and wake. Neither a Telegram API acknowledgment nor a WeChat client ID proves
+phone receipt or reading. Delivery failures leave the task state unchanged.
 
 ### A turn in the session that dispatched
 

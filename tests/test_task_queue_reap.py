@@ -36,6 +36,7 @@ esac
     systemctl.chmod(0o755)
     openclaw = tmp_path / "openclaw"
     openclaw.write_text(f"""#!/bin/sh
+if [ "$1" = gateway ]; then echo '{{"ok":true}}'; exit 0; fi
 printf '%s\\n' "$*" >>"{messages}"
 exit 0
 """)
@@ -43,6 +44,10 @@ exit 0
     conf = tmp_path / "notify.env"
     conf.write_text("NOTIFY_CHANNEL=test\nNOTIFY_TARGET=target\n")
     env = {**os.environ, "AGENT_DISPATCH_TASKS_DIR": str(tasks),
+           "AGENT_DISPATCH_NOTIFY_SRC": str(ROOT / "src"),
+           "AGENT_DISPATCH_OPENCLAW_BIN": str(openclaw),
+           "OPENCLAW_CONFIG_PATH": str(tmp_path / "no-config"),
+           "CLAWOCK_DELIVERY_DISABLED": "0",
            "AGENT_DISPATCH_SYSTEMCTL": str(systemctl),
            "AGENT_DISPATCH_NOTIFY_CONF": str(conf),
            "AGENT_DISPATCH_REAP_LOG_QUIET_SEC": "60",
@@ -205,13 +210,14 @@ def test_explicit_systemctl_dead_states_are_reaped(q, reply, code):
 def test_notification_failure_without_stderr_does_not_abort_the_reap(q):
     first = task(q, "first-dead-20260101-000000")
     second = task(q, "second-dead-20260101-000000")
-    (q["root"] / "openclaw").write_text("#!/bin/sh\nexit 1\n")
+    (q["root"] / "openclaw").write_text('#!/bin/sh\nif [ "$1" = gateway ]; then echo \'{"ok":true}\'; exit 0; fi\nexit 1\n')
     r, out = reap(q)
     assert r.returncode == 0
     assert len(out["reaped"]) == 2
     for d in (first, second):
         assert fields(d)["STATE"] == "failed"
         assert fields(d)["NOTIFY_FAILED"] == "weixin"
+        assert json.loads((d / "notifications.jsonl").read_text())["attempt"] == 1
         assert fields(d)["NOTICE"] == "attempted"
 
 
@@ -228,3 +234,24 @@ def test_archived_task_between_scan_and_lock_does_not_abort_the_batch(q):
     assert [row["id"] for row in out["reaped"]] == [second.name]
     assert not first.exists() and fields(archived)["STATE"] == "running"
     assert not sends(q)
+
+
+def test_reap_persists_receipt_before_waking_origin_once(q):
+    wake = q["root"] / "wake.py"
+    wake.write_text('''import sys
+from pathlib import Path
+_, action, directory, event, text = sys.argv
+d = Path(directory)
+assert "NOTIFIED=weixin" in (d / "result.env").read_text()
+assert "runner_gone" in Path(text).read_text()
+with (d / "wakes").open("a") as log:
+    print(action, event, file=log)
+''')
+    q["env"]["AGENT_DISPATCH_WAKE_CMD"] = str(wake)
+    d = task(q, "gone-20260101-000000")
+    with (d / "meta.env").open("a") as meta:
+        print("ORIGIN_SESSION=agent:main:main", file=meta)
+    reap(q)
+    reap(q)
+    assert (d / "wakes").read_text() == "enqueue end\n"
+    assert json.loads((d / "notifications.jsonl").read_text())["event_id"] == d.name + ":end"

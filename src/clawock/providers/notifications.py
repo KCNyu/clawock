@@ -66,8 +66,11 @@ def _dispatch_wechat_remaining(recipient, message, ledger):
 
 class Notifier:
     def __init__(self, *, tag, log, state=None, priority="normal", timeout=None,
-                 health_wait=None, retry_delay=5, report_gateway=False):
+                 health_wait=None, retry_delay=5, report_gateway=False, dispatch_gateway=False,
+                 single_attempt=False):
         self.report_gateway = report_gateway
+        self.dispatch_gateway = dispatch_gateway
+        self.single_attempt = single_attempt
         self.tag = tag
         self.log = log
         self.state = state
@@ -141,14 +144,19 @@ class Notifier:
         channel, target = recipient.channel, recipient.target
         report = (self.report_gateway and channel in {"openclaw-weixin", "telegram"}
                   and os.getenv("CLAWOCK_REPORT_TRANSPORT") != "cli")
-        use_gateway = report
+        # Direct CLI plugins can lack the gateway's inbound context and quote
+        # store. Keep dispatch readiness budgets even when using the same RPC.
+        dispatch = (self.dispatch_gateway and channel in {"openclaw-weixin", "telegram"}
+                    and os.getenv("CLAWOCK_DISPATCH_TRANSPORT") != "cli")
+        use_gateway = report or dispatch
 
         def fallback(reason):
             # Pin this leg to CLI for any existing retry. Count one event per switch.
             nonlocal use_gateway
             use_gateway = False
             try:
-                self.log({"action": "report-gateway-fallback", "count": 1, "tag": self.tag,
+                action = "dispatch-gateway-fallback" if dispatch else "report-gateway-fallback"
+                self.log({"action": action, "count": 1, "tag": self.tag,
                           "channel": channel, "reason": reason, "event_id": event})
             except OSError:
                 print("notify: report gateway fallback log unavailable", file=sys.stderr)
@@ -211,7 +219,7 @@ class Notifier:
                                         returncode=result.returncode, failure_reason="channel_error")
             self._record(recipient, event, result, start, attempt=attempt, waited=waited,
                          extra=meta)
-            if result.status != "failed" or not target or not channel:
+            if self.single_attempt or result.status != "failed" or not target or not channel:
                 return result
             if attempt == 1:
                 if urgent_deadline is not None and time.monotonic() + self.retry_delay >= urgent_deadline:
@@ -245,6 +253,7 @@ def _dispatch_main():
     parser.add_argument("--event", required=True)
     parser.add_argument("--priority", choices=("normal", "urgent"), default="normal")
     parser.add_argument("--timeout", type=int)
+    parser.add_argument("--single-attempt", action="store_true")
     parser.add_argument("--channels", required=True)
     args = parser.parse_args()
 
@@ -260,7 +269,8 @@ def _dispatch_main():
     }
     labels = args.channels.split(",")
     notifier = Notifier(tag="agent-dispatch", state=args.state / "notification-receipts",
-                        log=log, priority=args.priority, timeout=args.timeout)
+                        log=log, priority=args.priority, timeout=args.timeout, dispatch_gateway=True,
+                        single_attempt=args.single_attempt)
     message = sys.stdin.read()
     recipients = {label: configured[label] for label in labels if label in configured}
     ledger = _wechat_sends_ledger()

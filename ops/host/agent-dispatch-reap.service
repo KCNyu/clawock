@@ -5,7 +5,8 @@ After=network.target
 
 [Service]
 Type=oneshot
-Environment=PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=/root/.local/bin:/root/.local/share/pnpm:/usr/local/bin:/usr/bin:/bin
+Environment=AGENT_DISPATCH_NOTIFY_SRC=/root/.openclaw/workspace/src
 ExecStart=/root/tools/agent-dispatch/task_queue_ops.py --source runner reap
 Nice=10
 IOSchedulingClass=idle
