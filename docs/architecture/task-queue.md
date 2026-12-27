@@ -461,6 +461,10 @@ The runner looks one poll after it (re-)enters the queue, so tasks that enter to
 (at a quota reset) are all registered before one is picked; if the entry is missing or
 fails, a manual task takes the lock when it is free (the old behaviour) and a patrol round
 still never takes it while a manual task of its agent is registered.
+After that first poll, a confirmed head that finds the lock busy waits on
+the lock for up to one poll interval. Release wakes it immediately. It
+checks queue order again while holding the lock and yields to any new
+higher-priority waiter. Other waiters continue polling.
 
 ### Tasks below RUNNER_API 2
 

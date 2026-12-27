@@ -1476,3 +1476,48 @@ wait_attempt /dev/null
 [[ "$ARC" == "$1" && -z "$CHILD" && -z "$(jobs -pr)" ]]
 """
     subprocess.run(["bash", "-c", monitor + script, "probe", str(status)], check=True, timeout=4)
+
+
+@pytest.mark.parametrize("bumped", ["no", "yes"])
+def test_contended_head_wakes_on_release_and_rechecks_order(tmp_path, bumped):
+    runner = (ROOT / "ops/host/agent-dispatch/run-agent.sh").read_text()
+    lock = runner[runner.index("wait_agent_lock() {"):runner.index("release_agent_lock() {")]
+    # A real competing lock, but no dispatch, daemon or user state. Replace
+    # only the initial registration delay and count subsequent sleeps.
+    script = """
+set -u
+LOCKDIR=$1 QDIR=$1/.queue/test AGENT=test ID=first QUEUED_AT=""
+QUEUE_POLL_SEC=2 DEADLINE_EPOCH=100 MIN_RUN_SEC=1 KILL_MARGIN=1
+now() { echo 1; }
+ts() { echo t; }
+write_result() { :; }
+apply_budget() { :; }
+queue_head() {
+  echo check >>"$LOCKDIR/checks"
+  if [ -f "$LOCKDIR/bump" ]; then echo other; else echo first; fi
+}
+sleep() {
+  if [ ! -f "$LOCKDIR/start" ]; then touch "$LOCKDIR/start"; return; fi
+  if [ -f "$LOCKDIR/bump" ]; then
+    # A higher priority arrival must be able to acquire the yielded lock.
+    flock -n "$LOCKDIR/test.lock" touch "$LOCKDIR/yielded"
+    rm "$LOCKDIR/bump"
+    return
+  fi
+  echo poll >>"$LOCKDIR/polls"
+  command sleep "$@"
+}
+exec 9>"$LOCKDIR/test.lock"
+flock 9
+(while [ ! -e "$LOCKDIR/checks" ]; do command sleep .01; done
+ command sleep .1
+ if [ "$2" = yes ]; then touch "$LOCKDIR/bump"; fi
+ flock -u 9) &
+holder=$!
+wait_agent_lock 99 || exit 1
+wait "$holder"
+if [ "$2" = yes ]; then test -f "$LOCKDIR/yielded" || exit 1; fi
+[[ -f "$LOCKDIR/start" && ! -f "$LOCKDIR/polls" &&
+   $(wc -l <"$LOCKDIR/checks") -ge 2 && "$LOCK_HELD" == 1 ]]
+"""
+    subprocess.run(["bash", "-c", lock + script, "probe", str(tmp_path), bumped], check=True, timeout=6)

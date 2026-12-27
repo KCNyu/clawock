@@ -227,3 +227,14 @@ def test_interrupted_rollover_keeps_new_hot_and_cold_rows(tmp_path, monkeypatch,
     history_store.write_series(path, expected, today=TODAY)
     assert history_store.load_series(path) == expected
     assert all(row['payload'] != 'new cold' for row in history_store._read_jsonl(path))
+
+
+def test_single_day_groups_need_no_serialization_and_keep_torn_line_tolerance(tmp_path, monkeypatch):
+    rows = _rows(120)
+    path = tmp_path / "series.jsonl"
+    path.write_text("\n".join(map(json.dumps, rows)) + '\n{"torn":\n')
+    calls = []
+    encode = json.dumps
+    monkeypatch.setattr(history_store.json, "dumps", lambda row, **kw: calls.append(row) or encode(row, **kw))
+    assert history_store.load_series(path) == rows
+    assert len(calls) == 0
