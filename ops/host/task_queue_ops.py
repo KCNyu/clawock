@@ -67,11 +67,9 @@ import math
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 for _candidate in (Path(__file__).resolve().parent,
@@ -571,7 +569,7 @@ def _update_result(d: Path, values: dict[str, str], clear: tuple[str, ...] = ())
     os.replace(tmp, d / "result.env")
 
 
-def _notify_legs(meta: dict, text: str) -> tuple[str, str, str]:
+def _notify_legs(d: Path, meta: dict, text: str) -> tuple[str, str, str]:
     """Send one message on each configured leg, in parallel. Never raises."""
     raw = (meta.get("NOTIFY") or "").split(",")
     legs = []
@@ -582,26 +580,38 @@ def _notify_legs(meta: dict, text: str) -> tuple[str, str, str]:
     if not legs:
         return "", "", ""
     conf = read_env(NOTIFY_CONF)
-    binary = os.environ.get("AGENT_DISPATCH_OPENCLAW_BIN") or shutil.which("openclaw") or "openclaw"
-    targets = {"weixin": (conf.get("NOTIFY_CHANNEL", ""), conf.get("NOTIFY_TARGET", "")),
-               "telegram": (conf.get("TELEGRAM_CHANNEL", "telegram"), conf.get("TELEGRAM_TARGET", ""))}
+    env = dict(os.environ, PYTHONPATH=os.environ.get(
+        "AGENT_DISPATCH_NOTIFY_SRC", "/root/.openclaw/workspace/src"))
+    for key in ("NOTIFY_CHANNEL", "NOTIFY_TARGET", "TELEGRAM_CHANNEL", "TELEGRAM_TARGET"):
+        env[key] = conf.get(key, "telegram" if key == "TELEGRAM_CHANNEL" else "")
+    if env.get("AGENT_DISPATCH_OPENCLAW_BIN"):
+        env["CLAWOCK_OPENCLAW_BIN"] = env["AGENT_DISPATCH_OPENCLAW_BIN"]
+        env["CLAWOCK_DISPATCH_TRANSPORT"] = "cli"
+    channels = ",".join(legs)
+    at = time.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        with (d / "run.log").open("a") as log:
+            result = subprocess.run(
+                [sys.executable, "-m", "clawock.providers.notifications", "--state", str(d),
+                 "--event", f"{d.name}:end", "--channels", channels, "--single-attempt"],
+                input=text, stdout=subprocess.PIPE, stderr=log, text=True, env=env, timeout=130)
+        ok, sep, bad = result.stdout.strip().partition("|")
+        if result.returncode == 0 and sep:
+            return ok, bad, at
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return "", channels, at
 
-    def send(leg: str) -> tuple[str, bool, str]:
-        channel, target = targets.get(leg, ("", ""))
-        if not channel or not target:
-            return leg, False, "target not configured"
-        try:
-            r = subprocess.run([binary, "message", "send", "--channel", channel, "--target", target, "-m", text],
-                               capture_output=True, text=True, timeout=60)
-            return leg, r.returncode == 0, (r.stderr or "").strip()[-200:] if r.returncode else ""
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            return leg, False, str(exc)[:200]
 
-    with ThreadPoolExecutor(max_workers=len(legs)) as pool:
-        results = list(pool.map(send, legs))
-    ok = [leg for leg, good, _ in results if good]
-    bad = [leg for leg, good, _ in results if not good]
-    return ",".join(ok), ",".join(bad), time.strftime("%Y-%m-%d %H:%M:%S")
+def _wake_reaped(d: Path, text: str) -> None:
+    # Use the same session filters, depth limits and event deduplication as finish().
+    wake = os.environ.get("AGENT_DISPATCH_WAKE_CMD") or str(TOOLS_DIR / "wake-session.py")
+    try:
+        with (d / "run.log").open("a") as log:
+            subprocess.run([sys.executable, wake, "enqueue", str(d), "end", "/dev/stdin"],
+                           input=text, text=True, stdout=log, stderr=log, timeout=35, check=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"reap: wake enqueue failed for {d.name}: {type(exc).__name__}", file=sys.stderr)
 
 
 def reap_notice(meta: dict, task_id: str, log_quiet: int, age: int) -> str:
@@ -683,9 +693,12 @@ def cmd_reap(args) -> dict:
                     except OSError:
                         pass
                 (d / ".reaped").write_text(f"{stamp} source={args.source}\n")
-                ok, bad, at = _notify_legs(meta, reap_notice(meta, d.name, log_quiet, age))
+                text = reap_notice(meta, d.name, log_quiet, age)
+                ok, bad, at = _notify_legs(d, meta, text)
                 _update_result(d, {"NOTIFIED": ok, "NOTIFY_FAILED": bad, "NOTIFY_AT": at,
                                    "NOTICE": "none" if not ok and not bad else "attempted"})
+                if (ok or bad) and meta.get("ORIGIN_SESSION"):
+                    _wake_reaped(d, text)
                 row |= {"notified": ok, "notify_failed": bad, "reaped_at": stamp}
                 reaped.append(row)
         except FileNotFoundError as exc:

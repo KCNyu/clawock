@@ -282,7 +282,9 @@ runner that wrote between the scan and the write wins; a task whose `.ops.lock` 
 skipped. It then writes `STATE=failed`, `FAILURE_REASON=runner_gone`, `STOP_REASON=runner_gone`,
 `ATTENTION=person`, `STAGE=ended`, clears `WAITING`/`WAKE_AT`/`SLOT`, appends one `reap` line to
 `audit.log`, sends one notice on the task's `NOTIFY` legs (skipped for `NOTIFY=none`; a failed
-leg is recorded, never retried), and writes `.reaped` so a second run does nothing. It never
+leg is recorded, never retried), and writes `.reaped` so a second run does nothing.
+The reaper uses the shared notification provider with `--single-attempt` and requests
+the usual end wake for a configured origin after recording the send results. It never
 deletes the task directory, releases a lock (the dead process already did) or retries. A person
 chooses `dispatch.sh result <id>` or `task_queue_ops.py retry <id>`.
 
