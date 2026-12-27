@@ -7,6 +7,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+from clawock.providers import gateway_send
 from clawock.providers import notifications as notice
 
 KCN = "fixture-user@im.wechat"
@@ -23,6 +24,7 @@ def _inbound_accounts(tmp_path, at=INBOUND, target=KCN):
 
 
 def _dispatch(monkeypatch, tmp_path, *, reply):
+    monkeypatch.setenv("CLAWOCK_DISPATCH_TRANSPORT", "cli")
     state = tmp_path / "state"
     state.mkdir()
     sends = []
@@ -233,3 +235,30 @@ def test_dispatch_sends_the_last_allowed_wechat_push_with_the_note(
     wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
     assert wechat[-1]["wechat_allowance_remaining"] == 0
     assert "wechat_allowance_skipped" not in wechat[-1]
+
+
+def test_dispatch_gateway_keeps_ambiguous_leg_and_falls_back_only_before_send(
+        monkeypatch, tmp_path):
+    state, sends = _dispatch(
+        monkeypatch, tmp_path, reply=lambda channel: (0, '{"messageId":"42"}'))
+    monkeypatch.delenv("CLAWOCK_DISPATCH_TRANSPORT")
+    monkeypatch.setattr(notice, "_wechat_sends_ledger", lambda: tmp_path / "ledger")
+    accounts = _inbound_accounts(tmp_path)
+    monkeypatch.setattr(notice.wechat_allowance, "_accounts_dir", lambda: accounts)
+    calls = []
+
+    def gateway(params, timeout):
+        calls.append((params["channel"], params["to"]))
+        if params["channel"] == "telegram":
+            return None, "connect_rejected"
+        raise subprocess.TimeoutExpired("gateway send", timeout)
+
+    monkeypatch.setattr(gateway_send, "send_local", gateway)
+    notice._dispatch_main()
+    assert sorted(calls) == [("openclaw-weixin", KCN), ("telegram", "tg")]
+    assert sends == [("telegram", "正文")]
+    events = [json.loads(line) for line in (state / "notifications.jsonl").read_text().splitlines()]
+    assert any(e["action"] == "dispatch-gateway-fallback" and e["channel"] == "telegram"
+               for e in events)
+    assert any(e["channel"] == "openclaw-weixin" and e["status"] == "unknown"
+               and e["reason"] == "timeout" for e in events)

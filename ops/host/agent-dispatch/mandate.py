@@ -103,7 +103,7 @@ def cmd_create(args: argparse.Namespace) -> int:
         "source": source,
         "scope": scope,
         "actions": actions,
-        "notify": {"on": "human-action", "channels": notify},
+        "notify": {"on": "end-and-quota" if notify else "none", "channels": notify},
         "contract": CONTRACT,
     }
     write_json(path, payload)
