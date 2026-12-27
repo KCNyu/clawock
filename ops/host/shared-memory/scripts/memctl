@@ -1331,23 +1331,31 @@ def vector_view_path() -> Path:
     return Path(os.environ.get("SHARED_MEMORY_VECTOR_VIEW") or DEFAULT_VECTOR_VIEW).expanduser()
 
 
-def active_topic_files(root: Path) -> list[Path]:
-    """The vector view includes current topics only."""
+def vector_sources(root: Path, limit: int):
+    """Filter and project the same source bytes, even across atomic replacements."""
     from memory import lifecycle, split_frontmatter, structured, topic_files
 
-    pages = topic_files(root)
-    if not structured(root):
-        return pages
-    return [path for path in pages if (
-        (parsed := split_frontmatter(path.read_text(encoding="utf-8")))
-        and lifecycle(parsed[0], parsed[1]) == "active"
-    )]
+    is_structured = structured(root)
+    selected = 0
+    for page in topic_files(root):
+        if not is_structured and limit and selected >= limit:
+            break
+        data = page.read_bytes()
+        if is_structured:
+            # Match read_text's universal newlines only for lifecycle parsing.
+            text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+            parsed = split_frontmatter(text)
+            if not parsed or lifecycle(parsed[0], parsed[1]) != "active":
+                continue
+        # Preserve validation of structured sources beyond a requested limit.
+        if not limit or selected < limit:
+            yield page, vector_bytes(page, data)
+            selected += 1
 
 
-def vector_bytes(page: Path) -> bytes:
+def vector_bytes(page: Path, data: bytes) -> bytes:
     from memory import current_body
 
-    data = page.read_bytes()
     if page.parent.parent.name != "topics":
         return data
     text = data.decode("utf-8")
@@ -1375,12 +1383,13 @@ def cmd_index_view(args: list[str]) -> int:
     root = store_root()
     if _within(output, root) or _within(root, output):
         die("vector view must live outside the shared store and cannot contain it")
-    pages = active_topic_files(root)
-    if limit:
-        if limit < 0:
-            die("--limit must be non-negative")
-        pages = pages[:limit]
-    content = {page.name: vector_bytes(page) for page in pages}
+    if limit < 0:
+        die("--limit must be non-negative")
+    pages = []
+    content = {}
+    for page, data in vector_sources(root, limit):
+        pages.append(page)
+        content[page.name] = data
     desired = {name: hashlib.sha256(data).hexdigest() for name, data in content.items()}
     if len(desired) != len(pages):
         die("duplicate slug in vector sources")

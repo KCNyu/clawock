@@ -33,6 +33,7 @@ import re
 import shutil
 import sys
 import time
+from collections import deque
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -272,10 +273,15 @@ def trim_logs(now_ts, dry_run, dirpath=None):
             continue
         try:
             with p.open('r+', encoding='utf-8', errors='replace') as f:
-                lines = f.readlines()
-                if len(lines) <= KEEP_LOG_LINES * TRIM_AT_MULTIPLE and st.st_size <= cap:
+                # Preserve the original lines[-KEEP_LOG_LINES:] slice even
+                # for a zero (keep all) or negative environment override.
+                kept = deque(maxlen=KEEP_LOG_LINES if KEEP_LOG_LINES > 0 else None)
+                count = 0
+                for count, line in enumerate(f, 1):
+                    if count > -KEEP_LOG_LINES:
+                        kept.append(line)
+                if count <= KEEP_LOG_LINES * TRIM_AT_MULTIPLE and st.st_size <= cap:
                     continue
-                kept = lines[-KEEP_LOG_LINES:]
                 if not dry_run:
                     f.seek(0)
                     f.writelines(kept)
@@ -286,7 +292,7 @@ def trim_logs(now_ts, dry_run, dirpath=None):
         freed = st.st_size - sum(len(line.encode('utf-8')) for line in kept)
         n_files += 1
         n_bytes += max(freed, 0)
-        print(f'  trimmed {p.name}: {len(lines)} lines / {humansize(st.st_size)} '
+        print(f'  trimmed {p.name}: {count} lines / {humansize(st.st_size)} '
               f'→ last {len(kept)}')
     print(f'  logs (> {KEEP_LOG_LINES * TRIM_AT_MULTIPLE} lines or '
           f'{KEEP_LOG_MB:g} MB): {n_files} files, {humansize(n_bytes)}')

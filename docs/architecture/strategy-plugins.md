@@ -97,6 +97,11 @@ itself as a service of the same name:
 | `bar_signals` | `strategies/plugins/bar_signals.py` | `market_data.bar_signals` |
 | `signal_panel` | `strategy_lab/plugins/signal_panel.py` | `evaluation.signal_panel` |
 
+The decision map can call the optional `signal_panel.build_panel_with_snapshots(data_dir)`
+to get the usual panel plus raw readings keyed by session, ticker and signal.
+The last intraday reading wins, including readings without canonical bars.
+Plugins exposing only `build_panel` still use a separate history pass for the map.
+
 The old import paths are views of the mounted service
 (`plugin_host/facade.py`): reading `decision.add_policy.tranche_plan` reads the
 service's attribute, and setting one sets the service's. Deleting a name

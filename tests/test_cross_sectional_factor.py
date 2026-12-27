@@ -309,3 +309,21 @@ def test_retrospective_walk_forward_does_not_compute_unused_bar_signals(monkeypa
 
     monkeypatch.setattr(factor.bar_signals, 'bar_signal_row', fail)
     assert factor.retrospective_walk_forward(config, fetched) == expected
+
+
+def test_last_index_recent_dates_stop_at_last_match():
+    reads = []
+
+    class Bar(dict):
+        def __getitem__(self, key):
+            reads.append(key)
+            return super().__getitem__(key)
+
+    rows = _bars(0, count=420)
+    bars = list(map(Bar, rows))
+    assert factor._last_index(bars, rows[-1]["date"]) == 419
+    assert len(reads) == 1
+    assert factor._last_index(bars, rows[-2]["date"]) == 418
+    assert len(reads) == 3
+    assert factor._last_index(bars, "1900-01-01") is None
+    assert factor._last_index([rows[2], rows[0], rows[0], rows[3]], rows[1]["date"]) == 2

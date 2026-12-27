@@ -1695,3 +1695,26 @@ def test_recall_refresh_reuses_search_corpus(tmp_path, monkeypatch, fresh_proces
     replacement.replace(topic)
     os.utime(topic, ns=(stamp, stamp))
     assert "other" in memory._load_search_corpus(root, True)[0][0]["text"]
+
+
+def test_vector_view_reads_active_source_once(tmp_path, monkeypatch):
+    memctl = load_memctl()
+    monkeypatch.syspath_prepend(str(KIT / "scripts"))
+    root = tmp_path / "memory"
+    page = root / "topics/feedback/feedback-one.md"
+    page.parent.mkdir(parents=True)
+    page.write_text(TOPIC.format(slug=page.stem, desc="one", body="current\n<!-- historical-topic:start -->\nold"))
+    monkeypatch.setattr(memctl, "STORE", root)
+    reads = []
+    original = Path.open
+
+    def track(self, *args, **kwargs):
+        if self == page:
+            reads.append(self)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", track)
+    view = tmp_path / "view"
+    assert memctl.cmd_index_view(["--output", str(view)]) == 0
+    assert (view / page.name).read_text().endswith("current\n")
+    assert len(reads) == 1

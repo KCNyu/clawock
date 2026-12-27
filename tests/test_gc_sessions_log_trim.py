@@ -134,3 +134,20 @@ def test_dry_run_reports_without_cutting(tmp_path, monkeypatch):
 
     assert files == 1 and freed > 0
     assert len((logs / "nostr_broadcast.log").read_text().splitlines()) == 50000
+
+
+def test_log_sweep_streams_large_files(tmp_path, monkeypatch):
+    logs = _logs_dir(tmp_path, {"daily.log": _fat()})
+    original = Path.open
+
+    def streaming(self, *args, **kwargs):
+        stream = original(self, *args, **kwargs)
+        if args and args[0] == "r+":
+            stream.readlines = None
+        return stream
+
+    monkeypatch.setattr(Path, "open", streaming)
+    monkeypatch.setattr(gc, "KEEP_LOG_LINES", 2000)
+    assert gc.trim_logs(time.time(), dry_run=False, dirpath=logs)[0] == 1
+    assert (logs / "daily.log").read_text().splitlines() == [
+        f"line {i}" for i in range(48000, 50000)]

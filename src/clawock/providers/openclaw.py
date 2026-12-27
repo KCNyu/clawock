@@ -1169,7 +1169,7 @@ def _live_cron_transcript(paths: OpenClawPaths, job: str, now_ms: int, *,
     return best
 
 
-def _live_cron_task(paths: OpenClawPaths, job: str, now_ms: int) -> dict | None:
+def _live_cron_task(paths: OpenClawPaths, job: str, now_ms: int, store: dict) -> dict | None:
     """The identity of the named cron job's in-flight turn, or None.
 
     While a turn runs, the job's session-store entry is recent but carries no
@@ -1179,9 +1179,6 @@ def _live_cron_task(paths: OpenClawPaths, job: str, now_ms: int) -> dict | None:
     in that window — its own `[cron:<job id> <name>]` header plus a write inside
     the live window — and `task_runs` stays the fallback for a saved session.
     """
-    store = _read_session_store(paths)
-    if store is None:
-        return None
     key = entry = None
     for candidate_key, candidate in store.items():
         if isinstance(candidate, dict) and candidate.get('label') == f'Cron: {job}':
@@ -1251,9 +1248,8 @@ def _usage_for_session(paths: OpenClawPaths, *, session_id, job_id, started_at,
     )
 
 
-def _usage_for_task(paths: OpenClawPaths, task: dict, now_ms: int) -> RunUsage | None:
-    store = _read_session_store(paths)
-    entry = store.get(task.get('session_key')) if store is not None else None
+def _usage_for_task(paths: OpenClawPaths, task: dict, now_ms: int, store: dict) -> RunUsage | None:
+    entry = store.get(task.get('session_key'))
     session_id = task.get('session_id')
     if not isinstance(session_id, str) or not session_id:
         session_id = entry.get('sessionId') if isinstance(entry, dict) else None
@@ -1282,20 +1278,26 @@ def current_cron_run_usage(*, paths: OpenClawPaths | None = None,
     """
     selected = paths or runtime_paths()
     now = int(now_ms if now_ms is not None else time.time() * 1000)
-    tasks = []
-    if isinstance(job, str) and job.strip():
-        live = _live_cron_task(selected, job.strip(), now)
+    name = job.strip() if isinstance(job, str) else ""
+    # Resolve identity and model metadata from one store snapshot per call.
+    # A complete live transcript needs no fallback task query.
+    store = (_read_session_store(selected) or {}) if name else None
+    if store is not None:
+        live = _live_cron_task(selected, name, now, store)
         if live is not None:
-            tasks.append(live)
+            usage = _usage_for_task(selected, live, now, store)
+            if usage is not None:
+                return usage
     fallback = _running_cron_tasks(selected, now) or []
-    if isinstance(job, str) and job.strip():
+    if not fallback:
+        return None
+    if store is None:
         store = _read_session_store(selected) or {}
-        fallback = [task for task in fallback
-                    if isinstance(store.get(task.get('session_key')), dict)
-                    and store[task['session_key']].get('label') == f'Cron: {job.strip()}']
-    tasks.extend(fallback)
-    for task in tasks:
-        usage = _usage_for_task(selected, task, now)
+    for task in fallback:
+        entry = store.get(task.get('session_key'))
+        if name and (not isinstance(entry, dict) or entry.get('label') != f'Cron: {name}'):
+            continue
+        usage = _usage_for_task(selected, task, now, store)
         if usage is not None:
             return usage
     return None

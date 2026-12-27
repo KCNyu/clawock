@@ -552,3 +552,38 @@ def test_rebuilding_is_deterministic_apart_from_the_timestamp(monkeypatch):
     second = _payload(monkeypatch, decisions, snapshots)
     first.pop('generated_at'), second.pop('generated_at')
     assert dm.encode(first) == dm.encode(second)
+
+
+def test_map_shares_signal_history_with_panel_before_bar_filter(tmp_path, monkeypatch):
+    from clawock.evaluation import signal_panel as sp
+
+    rows = [{"as_of": "2026-05-22", "rows": {"AAA": {"rsi14": x}}} for x in (11, 22)]
+    paths = [tmp_path / name for name, _ in sp.SOURCES]
+    for path in paths:
+        path.touch()
+    reads = []
+
+    def load(path):
+        reads.append(path)
+        return rows if path.name == "quant_signals_history.jsonl" else []
+
+    monkeypatch.setattr(dm.history_store, "load_series", load)
+    monkeypatch.setattr(dm, "leg_sessions", lambda leg: [])
+    monkeypatch.setattr(sp, "canonical_bar_manifest", lambda: {})
+    monkeypatch.setattr(sp, "evaluate_cached", lambda panel: {"raw": panel})
+    evaluations = []
+
+    def scores(data_dir=None, evaluation=None):
+        if evaluation is None:
+            evaluation = sp.evaluate_cached(sp.build_panel(data_dir))
+        evaluations.append(evaluation)
+        return STUB_PANEL
+
+    monkeypatch.setattr(dm, "panel_scores", scores)
+    decisions = [_decision("d1", "AAA", "2026-05-23")]
+    actual = dm.build(ledger_rows=decisions, data_dir=tmp_path)
+    assert evaluations == [{"raw": []}]
+    assert reads == paths
+    expected = dm.build(ledger_rows=decisions, data_dir=tmp_path, panel=STUB_PANEL)
+    assert actual["decisions"] == expected["decisions"]
+    assert actual["info_source_cards"] == expected["info_source_cards"]

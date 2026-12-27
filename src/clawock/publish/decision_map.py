@@ -306,11 +306,23 @@ def build(ledger_rows=None, data_dir: Path | None = None,
           panel: dict | None = None) -> dict:
     """Assemble the payload. Pure — writing is a separate step."""
     data_dir = Path(data_dir or DATA)
-    panel = panel if panel is not None else panel_scores(data_dir)
-    rows = ledger_rows if ledger_rows is not None else [
-        json.loads(line) for line in LEDGER.read_text(encoding='utf-8').splitlines()
-        if line.strip()]
-    snapshots = load_signal_snapshots(data_dir)
+    snapshots = None
+    if panel is None:
+        from clawock.evaluation import signal_panel
+
+        combined = getattr(signal_panel, 'build_panel_with_snapshots', None)
+        if combined is None:
+            panel = panel_scores(data_dir)
+        else:
+            raw, snapshots = combined(data_dir)
+            panel = panel_scores(evaluation=signal_panel.evaluate_cached(raw))
+            del raw
+    if snapshots is None:
+        snapshots = load_signal_snapshots(data_dir)
+    rows = ledger_rows
+    if rows is None:
+        with LEDGER.open(encoding='utf-8') as stream:
+            rows = [json.loads(line) for raw in stream for line in raw.splitlines() if line.strip()]
     # Bars declare their leg upper-case; `leg_sessions('us')` matched nothing,
     # so every join fell back to calendar days under a `sessions` name (#2206).
     sessions_by_leg = {leg: leg_sessions(leg.upper()) for leg in ('us', 'hk')}
