@@ -11,18 +11,6 @@
   const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SCROLL_BEHAVIOR = REDUCED_MOTION ? "auto" : "smooth";
 
-  let enteringTimer = 0;
-  function markPanelEntering(panel) {
-    if (!DATA) return;
-    clearTimeout(enteringTimer);
-    PANELS.forEach(p => p.classList.remove("is-entering"));
-    panel.classList.add("is-entering");
-    requestAnimationFrame(() => {
-      clearTimeout(enteringTimer);
-      enteringTimer = setTimeout(() => panel.classList.remove("is-entering"), 140);
-    });
-  }
-
   // Mobile panels own their vertical scroll. Keep one disclosure reachable
   // at the end of that scroll, including after a swipe or a viewport change.
   function placeMethods(panel) {
@@ -44,7 +32,6 @@
     PANELS.forEach(p => {
       const panelIndex = TAB_ORDER.indexOf(p.dataset.panel);
       const on = panelIndex === activeIndex;
-      if (on && !p.classList.contains("active")) markPanelEntering(p);
       if (!on && p.contains(document.activeElement)) {
         document.querySelector(`.tab-btn[data-tab="${t}"]`)?.focus({ preventScroll: true });
       }
@@ -1978,7 +1965,7 @@
       }
       tip.hidden = true;
     }
-    function inspect(svg, clientX) {
+    function inspect(svg, clientX, index) {
       if (window.ClawockCmdk?.isOpen?.()) window.ClawockCmdk.close(false);
       const raw = svg.getAttribute("data-spark-pts");
       if (!raw) return;
@@ -1989,7 +1976,10 @@
       const vb = (svg.getAttribute("viewBox") || "0 0 56 18").split(/\s+/).map(Number);
       const w = vb[2] || 56, h = vb[3] || 18;
       const ratio = clientX == null ? 1 : Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const idx = Math.round(ratio * (pts.length - 1));
+      const idx = index == null ? Math.round(ratio * (pts.length - 1))
+        : Math.max(0, Math.min(pts.length - 1, index));
+      if (activeSvg === svg && svg.dataset.point === String(idx)) return;
+      svg.dataset.point = String(idx);
       const min = Math.min(...pts), max = Math.max(...pts), range = max - min || 1;
       const flat = min === max;
       const padX = 2.5, padY = 2.5;
@@ -2013,6 +2003,8 @@
       const stepEl = document.createElement("span");
       stepEl.textContent = `${idx + 1}/${pts.length}`;
       head.append(lblEl, stepEl);
+      head.insertAdjacentHTML("beforeend", sparkLensSVG);
+      drawSparkLens(head.querySelector("svg"), pts, idx, value => value);
 
       const valRow = document.createElement("div");
       valRow.className = "sp-val";
@@ -2031,6 +2023,10 @@
       rangeRow.className = "sp-range";
       rangeRow.textContent = svg.getAttribute("data-spark-flat") || `区间 ${fmtV(min)} – ${fmtV(max)}`;
 
+      if (svg.hasAttribute("aria-valuenow")) {
+        svg.setAttribute("aria-valuenow", String(idx));
+        svg.setAttribute("aria-valuetext", stepEl.textContent + " · " + fmtV(cur));
+      }
       tip.replaceChildren(head, valRow, rangeRow);
       tip.hidden = false;
       positionTip(rect);
@@ -2048,24 +2044,35 @@
     watchViewport(() => {
       if (activeSvg && !tip.hidden) positionTip(activeSvg.getBoundingClientRect());
     });
-    document.addEventListener("pointermove", e => {
-      if (e.pointerType === "touch") return;
+    function inspectPointer(e) {
       const svg = e.target?.closest?.("svg.is-scrub-spark");
       if (!svg) { if (activeSvg) clear(); return; }
+      if (activeSvg && activeSvg !== svg) clear();
       inspect(svg, e.clientX);
-    }, { passive: true });
+    }
+    document.addEventListener("pointerdown", inspectPointer, { passive: true });
+    document.addEventListener("pointermove", inspectPointer, { passive: true });
+    document.addEventListener("pointercancel", clear);
     document.addEventListener("pointerout", e => {
-      if (activeSvg && !activeSvg.contains(e.relatedTarget)) clear();
+      if (activeSvg && e.pointerType !== "touch" && !activeSvg.contains(e.relatedTarget)) clear();
     });
     document.addEventListener("focusin", e => {
       const svg = e.target?.closest?.("svg.is-scrub-spark");
-      if (svg) inspect(svg, null);
+      if (svg) inspect(svg, null, Number(svg.getAttribute("aria-valuenow")));
     });
     document.addEventListener("focusout", e => {
       if (activeSvg && e.target === activeSvg) clear();
     });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape" && activeSvg) clear();
+      const svg = e.target.closest?.('svg.is-scrub-spark[role="slider"]');
+      if (!svg) return;
+      const i = Number(svg.getAttribute("aria-valuenow"));
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowUp: i + 1, ArrowDown: i - 1,
+        Home: 0, End: Number(svg.getAttribute("aria-valuemax")) }[e.key];
+      if (next == null) return;
+      e.preventDefault();
+      inspect(svg, null, next);
     });
   })();
 

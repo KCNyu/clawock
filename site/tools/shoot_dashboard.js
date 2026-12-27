@@ -540,6 +540,19 @@ function gifCoverHTML(dashboard) {
             await bars.press('Escape');
             await bars.blur();
           }
+          for (const [tab, selector] of [['drill', '#book-heat svg'], ['risk', '.risk-dd-canvas']]) {
+            await sp.locator(`#tab-${tab}`).click();
+            const panel = sp.locator(`#panel-${tab}.active:not([aria-busy="true"])`);
+            await panel.waitFor();
+            const chart = panel.locator(`${selector}[role="slider"]`).first();
+            if (!await chart.isVisible()) continue; // Short histories have no curve.
+            await chart.evaluate(el => el.scrollIntoView({ block: 'center' }));
+            await chart.press('ArrowLeft');
+            await sp.screenshot({ path: `${shot}-${tab}.png`, animations: 'disabled' });
+            await chart.press('Escape');
+          }
+          await sp.locator('#tab-hero').click();
+          await sp.locator('#panel-hero.active').waitFor();
         }
       }
     }

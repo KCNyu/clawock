@@ -82,6 +82,22 @@
     if (n < 0) return "neg";
     return "neutral";
   };
+  const sparkLensSVG = `<svg aria-hidden="true" width="52" height="18" viewBox="0 0 52 18" fill="none">`
+      + `<polyline stroke="currentColor" stroke-width="1.5"/><circle r="2.5" fill="currentColor"/></svg>`;
+  function drawSparkLens(svg, points, i, valueOf) {
+    // Magnify up to seven adjacent sessions. Keep the selected point on
+    // the real observation even at the two ends of the series.
+    const start = Math.max(0, Math.min(i - 3, points.length - 7));
+    const values = points.slice(start, start + 7).map(valueOf);
+    const low = Math.min(...values), span = Math.max(...values) - low;
+    const x = j => 3 + 46 * j / (values.length - 1);
+    const y = v => span ? 15 - 12 * (v - low) / span : 9;
+    svg.querySelector("polyline").setAttribute("points", values.map((v, j) => `${x(j)},${y(v)}`).join(" "));
+    const marker = svg.querySelector("circle");
+    marker.setAttribute("cx", x(i - start));
+    marker.setAttribute("cy", y(values[i - start]));
+  }
+
   // Inline-SVG sparkline. Handles null gaps and degenerate (flat / 1-point) series.
   // Renders up to 30 observations with soft area wash + glowing endpoint dot (books.svg language).
   // Carries data-spark-* attributes so delegated SparkHover provides interactive crosshair readouts.
@@ -112,7 +128,10 @@
     const flatNote = flat ? escapeHtml((opts && opts.flatNote) || "无变化") : "";
     const ptsAttr = pts.map(v => Number(v).toFixed(3)).join(",");
     const aria = flat ? `${label}走势（${flatNote}）` : `${label}走势`;
-    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" role="img" aria-label="${aria}" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}"${flat ? ` data-spark-flat="${flatNote}"` : ""} viewBox="0 0 ${w} ${h}">
+    const role = opts?.inspect
+      ? `role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${pts.length - 1}" aria-valuetext="${unit}${last}"`
+      : 'role="img"';
+    return `<svg width="${w}" height="${h}" class="spark ${cls} is-scrub-spark" ${role} aria-label="${aria}" data-spark-pts="${ptsAttr}" data-spark-label="${label}" data-spark-unit="${unit}"${flat ? ` data-spark-flat="${flatNote}"` : ""} viewBox="0 0 ${w} ${h}">
       ${area}
       <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
       <line class="spark-xhair" x1="${lastX.toFixed(1)}" y1="1" x2="${lastX.toFixed(1)}" y2="${(h - 1).toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" opacity="0"/>

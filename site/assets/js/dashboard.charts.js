@@ -863,7 +863,7 @@
       return;
     }
     host.innerHTML = `<div class="risk-dd-meta" id="risk-dd-readout"></div>`
-      + `<div class="risk-dd-stage"><canvas class="risk-dd-canvas" role="img" tabindex="0" aria-label="总利润与回撤交互曲线，悬停或左右方向键查看逐日读数"></canvas><div class="risk-dd-tooltip" hidden></div></div>`;
+      + `<div class="risk-dd-stage"><canvas class="risk-dd-canvas" role="slider" aria-valuemin="0" aria-valuemax="${pts.length - 1}" tabindex="0" aria-label="总利润与回撤交互曲线，悬停或左右方向键查看逐日读数"></canvas><div class="risk-dd-tooltip" hidden></div></div>`;
     const canvas = host.querySelector("canvas");
     const tip = host.querySelector(".risk-dd-tooltip");
     const readout = host.querySelector(".risk-dd-meta");
@@ -1004,15 +1004,25 @@
         ctx.fill();
       }
     }
+    function describePoint(index) {
+      const p = pts[index];
+      canvas.setAttribute("aria-valuenow", String(index));
+      canvas.setAttribute("aria-valuetext", `${p.date} 利润 ${fmtM(p.val)} 峰值 ${fmtM(p.peak)} 回撤 ${fmtM(p.dd)}`);
+    }
+    describePoint(pts.length - 1);
     function setPoint(idx) {
-      activeIdx = Math.max(0, Math.min(pts.length - 1, idx));
+      const next = Math.max(0, Math.min(pts.length - 1, idx));
+      if (next === activeIdx) return;
+      activeIdx = next;
+      describePoint(next);
       draw();
       const p = pts[activeIdx];
       if (!tip) return;
-      tip.innerHTML = `<div><b>${escapeHtml(p.date)}</b></div>`
+      tip.innerHTML = `<div><b>${escapeHtml(p.date)}</b> ${sparkLensSVG}</div>`
         + `<div>利润 <b class="${pnlClass(p.val)}">${fmtM(p.val)}</b></div>`
         + `<div>峰值 <b>${fmtM(p.peak)}</b></div>`
         + `<div>回撤 <b class="${p.dd < 0 ? "neg" : "pos"}">${fmtM(p.dd)}</b></div>`;
+      drawSparkLens(tip.querySelector("svg"), pts, activeIdx, point => point.val);
       tip.hidden = false;
       const w = canvas.clientWidth || 300;
       const padL = 58, padR = 16;
@@ -1022,20 +1032,30 @@
       tip.style.top = "10px";
     }
     function clearPoint() {
+      if (activeIdx < 0) return;
       activeIdx = -1;
+      describePoint(pts.length - 1);
       if (tip) tip.hidden = true;
       draw();
     }
-    canvas.addEventListener("pointermove", e => {
+    function inspectPoint(e) {
       const rect = canvas.getBoundingClientRect();
       const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - 58) / Math.max(40, rect.width - 74)));
       setPoint(Math.round(frac * (pts.length - 1)));
-    });
-    canvas.addEventListener("pointerleave", clearPoint);
+    }
+    canvas.addEventListener("pointerdown", inspectPoint);
+    canvas.addEventListener("pointermove", inspectPoint);
+    canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clearPoint(); });
+    canvas.addEventListener("blur", clearPoint);
+    canvas.addEventListener("pointercancel", clearPoint);
     canvas.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") { e.preventDefault(); setPoint(activeIdx < 0 ? pts.length - 2 : activeIdx - 1); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); setPoint(activeIdx < 0 ? 0 : activeIdx + 1); }
-      else if (e.key === "Escape") { clearPoint(); }
+      const i = activeIdx < 0 ? pts.length - 1 : activeIdx;
+      const next = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowUp: i + 1, ArrowRight: i + 1,
+        Home: 0, End: pts.length - 1 }[e.key];
+      if (e.key === "Escape") clearPoint();
+      if (next == null) return;
+      e.preventDefault();
+      setPoint(next);
     });
     draw();
   }

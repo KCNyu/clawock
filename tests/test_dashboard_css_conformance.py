@@ -34,7 +34,8 @@ def test_c03_c35_theme_values_match_spec():
             for name, value in zip(keys, re.findall(r"`([^`]+)`", cell), strict=True):
                 assert theme[name].replace(" ", "").lower() == value.lower(), name
                 checked.add(name)
-    assert len(checked) == 34
+    assert len(checked) == 40
+    assert {"--page-light", "--canvas-band", "--book-light", "--pnl-light", "--glass-hover", "--glass-press"} <= checked
 
 
 def test_c03_c16_c17_c18_type_and_motion_scales():
