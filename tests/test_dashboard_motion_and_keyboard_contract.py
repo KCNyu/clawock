@@ -88,9 +88,12 @@ def test_a_view_switch_zooms_from_the_tab_that_opened_it():
     assert "var(--duration-standard)" in entry and "var(--ease-out)" in entry, (
         "the view zoom must ride the motion scale, not invent its own timing")
     rule_at = css.index("html.dashboard.is-view-switching .panel.active")
-    media_at = css.rindex("@media", 0, rule_at)
-    block = css[media_at:rule_at]
-    assert "prefers-reduced-motion: no-preference" in block, (
+    desktop_at = css.rindex("@media", 0, rule_at)
+    motion_at = css.rindex("@media", 0, desktop_at)
+    assert "min-width: 1024px" in css[desktop_at:rule_at], (
+        "the view zoom belongs to the desktop tab strip; a phone keeps its "
+        "horizontal snap carousel and must never inherit the transform")
+    assert "prefers-reduced-motion: no-preference" in css[motion_at:desktop_at], (
         "the view zoom must sit inside the no-preference block so reduced motion "
         "shows the final state instead of the animation")
     assert 'setProperty("--view-origin-x"' in ui, (

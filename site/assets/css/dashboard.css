@@ -4972,7 +4972,6 @@ html{scroll-padding-top:105px;}
   .panel.active .skeleton{animation:shimmer 1.6s var(--ease-in-out) .2s infinite backwards;}
   @keyframes shimmer { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
   @keyframes view-enter { from { opacity: .94; } }
-  /* A view switch scales up from the tab that opened it (R-106). */
   @keyframes view-zoom {
     from { opacity: .5; transform: scale(.985); }
   }
