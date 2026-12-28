@@ -16,7 +16,7 @@
       },
       "rollback": "Set left_side.mode back to \"observe\" in config/left-side-policy.json to immediately disable left-side authorization and sizing while keeping ladder display and daily history recording intact."
     },
-    "mode_rationale": "kcn 2026-12-28 正式授权启用 mode: authorize（按推荐保守门槛落地，不改变既有持仓、不自动下单）：仅授权首档（authorization.max_tranches=1）、严禁杠杆（leveraged=exclude）、单次按 0.25% 市场账（authorization.tranche_book_pct=0.0025）试探并计入现有 exploration_max_book_pct 上限，且须全部前置闸门通过（收盘>MA200、低于前20日高≥2 ATR、thesis=intact、无负面资讯与同业持续落后）。前瞻复核标准：累计 ≥20 个闸全过且首档成交样本后，复核 20 日每单位收益是否高于同期一直持有、以及闸过是否优于闸挡；不达标或需收紧时将 mode 改回 observe 即可一键回退，见 docs/architecture/harness.md § Add-side strategy。",
+    "mode_rationale": "kcn 2026-12-28 正式授权启用 mode: authorize（按推荐保守门槛落地，不改变既有持仓、不自动下单；历史回测依据见 run card add_campaigns-20260927-12aa143a）：仅授权首档（authorization.max_tranches=1）、严禁杠杆（leveraged=exclude）、单次按 0.25% 市场账（authorization.tranche_book_pct=0.0025）试探并计入现有 exploration_max_book_pct 上限，且须全部前置闸门通过（收盘>MA200、低于前20日高≥2 ATR、thesis=intact、无负面资讯与同业持续落后）。前瞻复核标准：累计 ≥20 个闸全过且首档成交样本后，复核 20 日每单位收益是否高于同期一直持有、以及闸过是否优于闸挡；不达标或需收紧时将 mode 改回 observe 即可一键回退，见 docs/architecture/harness.md § Add-side strategy。",
     "cash_observation": {
       "weights": [1, 2, 3],
       "monthly_cap": {"HK": 12000, "US": 600},
