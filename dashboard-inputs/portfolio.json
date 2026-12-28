@@ -1,6 +1,6 @@
 {
   "owner": "kcn",
-  "last_updated": "2026/12/29 00:33 HKT",
+  "last_updated": "2026/12/29 01:03 HKT",
   "portfolios": {
     "us_stocks": {
       "currency": "USD",
@@ -97,10 +97,10 @@
           "ticker": "CRCL",
           "shares": 2,
           "cost_basis": 87,
-          "current_price": 45.88,
-          "today_change_pct": -4.2371,
-          "pnl_percent": -47.2644,
-          "data_source": "Finnhub Dec 28, 2026 11:33 ET",
+          "current_price": 46.04,
+          "today_change_pct": -3.9032,
+          "pnl_percent": -47.0805,
+          "data_source": "Finnhub Dec 28, 2026 12:03 ET",
           "note": "2026-02-26/03-02 共买入14股(@88.35+@86.45,均价≈87);2026-03-04 卖4股@103.21(+64.84);03-11 卖5股@120(+165);03-23 卖3股@127(+120);剩余2股长期持有(看好稳定币+agent支付赛道)",
           "trades": [
             {
@@ -146,9 +146,9 @@
           "day_low": 45.62,
           "day_open": 46.1,
           "prev_close": 47.91,
-          "current_value": 91.76,
-          "pnl_abs": -82.24,
-          "today_change": -4.06,
+          "current_value": 92.08,
+          "pnl_abs": -81.92,
+          "today_change": -3.74,
           "name": "Circle Internet Group Inc-A",
           "volume": 6578245,
           "prev_close_date": "2026-12-24",
@@ -475,17 +475,17 @@
           "ticker": "RKLX",
           "shares": 30.0,
           "cost_basis": 22.0167,
-          "current_price": 7.55,
-          "today_change_pct": -9.3637,
-          "pnl_percent": -65.7078,
-          "data_source": "Finnhub Dec 28, 2026 11:33 ET",
+          "current_price": 7.66,
+          "today_change_pct": -8.0432,
+          "pnl_percent": -65.2082,
+          "data_source": "Finnhub Dec 28, 2026 12:03 ET",
           "day_high": 8.07,
           "day_low": 7.495,
           "day_open": 7.835,
           "prev_close": 8.33,
-          "current_value": 226.5,
-          "pnl_abs": -434.0,
-          "today_change": -23.4,
+          "current_value": 229.8,
+          "pnl_abs": -430.7,
+          "today_change": -20.1,
           "note": "2x RKLB杠杆ETF：2026-06-16 $49.69 买入 10 股，2026-11-06 $8.18 加仓 20 股，当前持仓 30 股、均价 $22.0167（风控硬止损待 kcn 处置）",
           "trades": [
             {
@@ -618,13 +618,13 @@
           "name": "SpaceX",
           "shares": 1,
           "cost_basis": 147.5,
-          "current_price": 154.15,
-          "current_value": 154.15,
-          "pnl_abs": 6.65,
-          "pnl_percent": 4.5085,
-          "today_change": -1.0,
-          "today_change_pct": -0.6445,
-          "data_source": "Finnhub Dec 28, 2026 11:33 ET",
+          "current_price": 153.96,
+          "current_value": 153.96,
+          "pnl_abs": 6.46,
+          "pnl_percent": 4.3797,
+          "today_change": -1.19,
+          "today_change_pct": -0.767,
+          "data_source": "Finnhub Dec 28, 2026 12:03 ET",
           "trades": [
             {
               "date": "2026-06-12",
@@ -662,13 +662,13 @@
           "name": "Leverage Shares 2X Long SpaceX Daily ETF",
           "shares": 320.0,
           "cost_basis": 11.7487,
-          "current_price": 9.18,
-          "current_value": 2937.6,
-          "pnl_abs": -821.98,
-          "pnl_percent": -21.8637,
-          "data_source": "Finnhub Dec 28, 2026 11:33 ET",
-          "today_change": -35.2,
-          "today_change_pct": -1.1841,
+          "current_price": 9.16,
+          "current_value": 2931.2,
+          "pnl_abs": -828.38,
+          "pnl_percent": -22.0339,
+          "data_source": "Finnhub Dec 28, 2026 12:03 ET",
+          "today_change": -41.6,
+          "today_change_pct": -1.3994,
           "trades": [
             {
               "date": "2026-06-15",
@@ -1007,36 +1007,36 @@
         }
       ],
       "total_cost": 4741.59,
-      "total_current_value": 3410.01,
-      "total_pnl": -1331.58,
-      "total_pnl_percent": -28.0829,
-      "today_total_change": -63.66,
+      "total_current_value": 3407.04,
+      "total_pnl": -1334.55,
+      "total_pnl_percent": -28.1455,
+      "today_total_change": -66.63,
       "realized_pnl": 2397.75,
       "realized_note": "NVDA 3.0股@197.5(+29.19) + CRCL 4.0股@103.21(+64.84) + CRCL 5.0股@120(+165) + CRCL 3.0股@127(+120) + NVDA 3.0股@199.41(+34.92) + QQQ 1.0股@631.3(+9.03) + TQQQ 8.0股@54.45(+69.76) + HOOD 5.0股@88.36(+74.3) + OKLO 2.0股@68(+10.34) + TCOM 5.0股@53.86(+5.6) + SOXL 5.0股@112(+100.65) + RKLX 4.0股@75(+113.2) + RKLX 2.0股@91.03(+88.66) + SOXL 3.0股@170.8(+236.79) + SOXL 2.0股@217.17(+250.6) + RKLB 5.0股@100.17(+145.85) + SPCX 5.0股@168(+48.5) + RKLX 10.0股@53.93(+7.3) + SPCH 20.0股@18.42(+34.8) + ROBN 20.0股@35.175(+231.85) + ROBN 10.0股@40(+164.17) + ROBN 10.0股@37(+134.18) + MSFU 5.0股@31.19(+10.3) + MSFU 5.0股@32(+14.35) + PLTU 4.0股@45(+16.17) + PLTU 5.0股@49(+40.2143) + MSFU 10.0股@37.32(+81.9) + PLTU 5.0股@50(+45.2143) + SKHY 1.0股@197.35(+28.165) + ANT 1.0股@110.91(+21.91)",
-      "last_updated": "2026/12/29 00:33 HKT",
+      "last_updated": "2026/12/29 01:03 HKT",
       "last_close_attempted": "May 7, 2026 16:00 ET close",
-      "last_open_attempted": "2026-12-28 11:33 EST",
+      "last_open_attempted": "2026-12-28 12:03 EST",
       "indices_snapshot": {
         "SPX": {
           "name": "S&P 500",
-          "price": 7398.44,
+          "price": 7404.55,
           "prev_close": 7430.93,
-          "change_pct": -0.437,
-          "source": "Tencent usINX index @ 2026-12-28 11:33 ET"
+          "change_pct": -0.355,
+          "source": "Tencent usINX index @ 2026-12-28 12:03 ET"
         },
         "NDX": {
           "name": "Nasdaq 100",
-          "price": 27772.93,
+          "price": 27809.48,
           "prev_close": 28003.51,
-          "change_pct": -0.823,
-          "source": "Tencent usNDX index @ 2026-12-28 11:33 ET"
+          "change_pct": -0.693,
+          "source": "Tencent usNDX index @ 2026-12-28 12:03 ET"
         },
         "DJI": {
           "name": "Dow Jones",
-          "price": 50478.32,
+          "price": 50489.07,
           "prev_close": 50539.15,
-          "change_pct": -0.12,
-          "source": "Tencent usDJI index @ 2026-12-28 11:33 ET"
+          "change_pct": -0.099,
+          "source": "Tencent usDJI index @ 2026-12-28 12:03 ET"
         }
       },
       "last_trade_update": "2026-12-02",
@@ -1095,7 +1095,7 @@
         "source_counts": {
           "Finnhub": 4
         },
-        "updated_at": "2026-12-28 11:33 EST",
+        "updated_at": "2026-12-28 12:03 EST",
         "note": "Multi-provider fetch. Sources: 4x Finnhub"
       },
       "afterhours_fetch_status": {
