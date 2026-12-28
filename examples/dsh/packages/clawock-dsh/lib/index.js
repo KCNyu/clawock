@@ -1,5 +1,5 @@
 import { Remote, TypertRemoteService } from "@deepseek-ai/dsh-typert-protocol";
-import { n as taskQueueConfig, t as createBalanceReader } from "./desk.js";
+import { createBalanceReader, taskQueueConfig } from "./desk.js";
 import { getRun, listRuns } from "./scan.js";
 import { createQueueActionRunner, createTaskQueueService } from "./taskqueue.js";
 import { readLedger, readPlans, readPortfolio, readTraces } from "./ledger.js";
