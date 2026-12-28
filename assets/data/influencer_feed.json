@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T23:02:54.430874+00:00",
+  "generated_at": "2026-12-28T23:27:22.664429+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,42 +25,12 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 17,
+    "total": 16,
     "held_hits": 0,
-    "new_ideas": 10,
+    "new_ideas": 9,
     "sector_hits": 5
   },
   "items": [
-    {
-      "author": "Pelosi",
-      "text": "Pelosi Family Makes First Bet on AI Power Stocks, Spending Millions to Build Bloom Energy Position",
-      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFB5ZGdfUlVLeFRFeDRyaV94WEw2X2dQbV9xZmRtc3JBVGNoVk9DZkhoQXBSc0kzQjVTT29Ydm1xeGgyYW93dmdqZmVBN2xGbjNMZVZvdWQ5N1E1dEhFUGxSUzVob2VVUjNtS2tkZVo3cFZYRG1RUmc?oc=5",
-      "published": "2026-12-27T13:31:52+00:00",
-      "origin": "gnews-rss",
-      "source": "BigGo Finance",
-      "tickers": [
-        "BE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BE"
-      ],
-      "sectors": [
-        "人工智能",
-        "数据中心",
-        "电力设备",
-        "氢能"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 82,
-      "summary_cn": "最新国会披露显示，Pelosi家族首次押注AI电力股并投入数百万美元建立Bloom Energy持仓。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
     {
       "author": "Burry",
       "text": "Michael Burry Warns Netflix Could Be Headed for a ‘Big Dumb Deal’",
@@ -81,8 +51,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry警告奈飞可能因追逐不当增长而达成一笔“愚蠢的大交易”，对其商业模式和估值持负面看法。",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry警告奈飞可能作出“愚蠢的巨额交易”，对Netflix的资本配置与估值前景表达明显质疑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -106,10 +76,12 @@
       "sectors": [
         "半导体"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "07709"
+      ],
       "stance": "sell",
-      "relevance": 71,
-      "summary_cn": "最新国会披露显示，众议员Kevin Hern再次减持英特尔持仓，卖出金额最高约5万美元。",
+      "relevance": 72,
+      "summary_cn": "最新国会披露显示，共和党众议员Kevin Hern再次减持英特尔持仓，潜在出售金额最高约5万美元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -138,13 +110,15 @@
       ],
       "sectors": [
         "半导体",
-        "人工智能",
+        "AI基础设施",
         "云计算"
       ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry在英伟达下跌背景下比较博通、迈威尔和谷歌并选出赢家，显示其对AI半导体及云计算产业链存在明确偏好。",
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 71,
+      "summary_cn": "据报道，Michael Burry在英伟达下跌背景下比较博通、迈威尔和谷歌并选出一只“赢家”，但标题未明确具体标的，不能据此确认推荐方向。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -168,74 +142,12 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "人工智能"
+        "机器人"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
+      "stance": "attack",
       "relevance": 68,
-      "summary_cn": "据报道，马斯克希望减少传统车辆生产，反映特斯拉正进一步向自动驾驶及机器人出租车业务转型。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk laughed at China's BYD in 2011. Now it outsells Tesla in EVs and has 15 times as many active patents",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 16:25:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
-      "tickers": [
-        "TSLA",
-        "1211.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "1211.HK",
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，比亚迪在电动车销量及有效专利数量上已大幅超过特斯拉，构成对特斯拉竞争力的现实压力。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Why Elon Musk’s SpaceX-Tesla megamerger could still happen",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 21:40:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes Australia",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车",
-        "自动驾驶"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "据报道，SpaceX与特斯拉合并的可能性仍未排除，若推进将重塑航天与电动车资产定价。",
+      "summary_cn": "据报道，马斯克考虑减少特斯拉传统汽车产量，反映其向自动驾驶或机器人业务倾斜及对电动车需求的偏谨慎态度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -262,8 +174,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据报道，段永平质疑贵州茅台相关赛马机制可能存在Bug及基数制定问题，表达了对机制合理性的疑虑。",
+      "relevance": 68,
+      "summary_cn": "据报道，段永平质疑贵州茅台相关“赛马机制”可能存在程序漏洞，并对奖励基数如何确定提出疑问。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -271,13 +183,12 @@
       }
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-24T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.06,
+      "author": "Musk",
+      "text": "Why Elon Musk’s SpaceX-Tesla megamerger could still happen",
+      "url": "",
+      "published": "Mon, 28 Dec 2026 21:40:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes Australia",
       "tickers": [
         "TSLA"
       ],
@@ -286,16 +197,47 @@
         "TSLA"
       ],
       "sectors": [
-        "电动车",
-        "自动驾驶",
-        "人工智能"
+        "航天",
+        "电动车"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "据报道，市场讨论特斯拉与SpaceX未来合并的可能性，但目前仅为假设情景，并非已宣布的交易。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk once mocked Chinese EV maker BYD. Its exec has a 3-word response.",
+      "url": "",
+      "published": "Mon, 28 Dec 2026 16:16:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
+      "tickers": [
+        "TSLA",
+        "1211.HK"
+      ],
+      "held": [],
+      "new_ideas": [
+        "1211.HK",
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
       ],
       "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 53,
-      "summary_cn": "ARK Invest于2026年12月24日卖出ARKK持有的8,760股特斯拉，但占ETF权重仅0.06%，属于规模较小的常规减仓。",
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "据报道，马斯克过去曾嘲讽中国电动车厂商比亚迪，而比亚迪方面对此作出回应，反映特斯拉与比亚迪的竞争及舆论摩擦。",
       "news_facts": {
-        "source_type": "ark_daily_trade",
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -316,13 +258,41 @@
         "CRSP"
       ],
       "sectors": [
-        "基因治疗",
-        "生物科技"
+        "生物科技",
+        "基因编辑"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日买入ARKK持有的25,401股CRISPR Therapeutics，但占ETF权重仅0.02%，属于常规小幅加仓。",
+      "relevance": 55,
+      "summary_cn": "ARK Invest于2026年12月24日买入25,401股CRISPR Therapeutics，占单只ETF比重0.02%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-24T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.06,
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 48,
+      "summary_cn": "ARK Invest于2026年12月24日卖出8,760股特斯拉股票，占单只ETF比重0.06%，属于常规小幅再平衡。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -340,18 +310,19 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "生成式AI"
+        "AI",
+        "私募股权"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry认为Anthropic已接近适合做空的位置并警告其股价一个月大涨89%后存在回落风险。",
+      "relevance": 77,
+      "summary_cn": "据报道，Michael Burry认为Anthropic目前更像一笔做空交易，警告其估值在快速上涨后已接近反转阶段；Anthropic未上市。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -370,7 +341,7 @@
       "new_ideas": [],
       "sectors": [
         "港股IPO",
-        "香港股市",
+        "资本市场",
         "科技股"
       ],
       "sector_holdings": [
@@ -379,8 +350,8 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "据报道，洪灏认为新股 fundraising连续降温及前期融资额透支市场，最快可能到次年第二季度末才回暖，显示港股IPO情绪仍弱。",
+      "relevance": 67,
+      "summary_cn": "据报道，洪灏认为新股市场首三季度融资透支、当前遇冷，最快到明年次季末才可能回暖，释放港股IPO短期偏谨慎信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -398,19 +369,19 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大模型",
-        "中国科技股"
+        "AI",
+        "大模型"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，讨论聚焦中国国产大模型的核心优势，显示本土AI模型竞争与应用生态仍是港股科技板块的重要主题。",
+      "relevance": 64,
+      "summary_cn": "据报道，洪灏讨论国产大模型的优势及其竞争能力，显示市场继续关注中国AI应用的相对优势。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -429,15 +400,15 @@
       "new_ideas": [],
       "sectors": [
         "加密货币",
-        "ETF",
-        "Web3"
+        "链上金融",
+        "ETF"
       ],
       "sector_holdings": [
         "CRCL"
       ],
       "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道，链上ETF平台Alloco宣布产品正式上线并启动UGC创作奖励，属于加密金融产品生态扩张信号。",
+      "relevance": 58,
+      "summary_cn": "据报道，链上ETF平台Alloco宣布产品正式上线并启动用户创作奖励活动，对加密金融生态构成间接利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -459,12 +430,12 @@
         "私募市场"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH"
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据报道，马斯克承诺向特朗普相关账户追加捐赠更多SpaceX股票，但SpaceX未上市且该动作不构成可交易股票信号。",
+      "relevance": 52,
+      "summary_cn": "据报道，马斯克承诺向特朗普相关账户捐赠更多SpaceX股票，但SpaceX未上市且该动作不构成公开市场交易信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -481,14 +452,13 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "国防军工",
-        "原油",
-        "地缘政治"
+        "地缘政治",
+        "国防"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
+      "stance": "attack",
       "relevance": 72,
-      "summary_cn": "特朗普称美国按其指示对古巴发动精确打击并摧毁导弹、无人机设施，意味着美古军事冲突升级，可能扰动原油与国防市场。",
+      "summary_cn": "特朗普下令美军精准打击古巴的无人机与导弹设施及相关海军船厂，凸显美古军事冲突升级风险。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -506,14 +476,14 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "香港经济",
-        "出口",
-        "贸易"
+        "中国出口",
+        "贸易",
+        "宏观经济"
       ],
       "sector_holdings": [],
       "stance": "neutral",
       "relevance": 58,
-      "summary_cn": "据报道，香港上月出口货值同比增长逾四成，显示外贸需求阶段性改善。",
+      "summary_cn": "据报道，香港上月出口货值同比增长逾四成，反映外贸需求阶段性改善，但未指向具体上市公司。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -523,36 +493,6 @@
   ],
   "held_hits": [],
   "new_ideas": [
-    {
-      "author": "Pelosi",
-      "text": "Pelosi Family Makes First Bet on AI Power Stocks, Spending Millions to Build Bloom Energy Position",
-      "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTFB5ZGdfUlVLeFRFeDRyaV94WEw2X2dQbV9xZmRtc3JBVGNoVk9DZkhoQXBSc0kzQjVTT29Ydm1xeGgyYW93dmdqZmVBN2xGbjNMZVZvdWQ5N1E1dEhFUGxSUzVob2VVUjNtS2tkZVo3cFZYRG1RUmc?oc=5",
-      "published": "2026-12-27T13:31:52+00:00",
-      "origin": "gnews-rss",
-      "source": "BigGo Finance",
-      "tickers": [
-        "BE"
-      ],
-      "held": [],
-      "new_ideas": [
-        "BE"
-      ],
-      "sectors": [
-        "人工智能",
-        "数据中心",
-        "电力设备",
-        "氢能"
-      ],
-      "sector_holdings": [],
-      "stance": "buy",
-      "relevance": 82,
-      "summary_cn": "最新国会披露显示，Pelosi家族首次押注AI电力股并投入数百万美元建立Bloom Energy持仓。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
     {
       "author": "Burry",
       "text": "Michael Burry Warns Netflix Could Be Headed for a ‘Big Dumb Deal’",
@@ -573,8 +513,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 73,
-      "summary_cn": "据报道，Michael Burry警告奈飞可能因追逐不当增长而达成一笔“愚蠢的大交易”，对其商业模式和估值持负面看法。",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry警告奈飞可能作出“愚蠢的巨额交易”，对Netflix的资本配置与估值前景表达明显质疑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -598,10 +538,12 @@
       "sectors": [
         "半导体"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "07709"
+      ],
       "stance": "sell",
-      "relevance": 71,
-      "summary_cn": "最新国会披露显示，众议员Kevin Hern再次减持英特尔持仓，卖出金额最高约5万美元。",
+      "relevance": 72,
+      "summary_cn": "最新国会披露显示，共和党众议员Kevin Hern再次减持英特尔持仓，潜在出售金额最高约5万美元。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -630,13 +572,15 @@
       ],
       "sectors": [
         "半导体",
-        "人工智能",
+        "AI基础设施",
         "云计算"
       ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 70,
-      "summary_cn": "据报道，Michael Burry在英伟达下跌背景下比较博通、迈威尔和谷歌并选出赢家，显示其对AI半导体及云计算产业链存在明确偏好。",
+      "sector_holdings": [
+        "07709"
+      ],
+      "stance": "neutral",
+      "relevance": 71,
+      "summary_cn": "据报道，Michael Burry在英伟达下跌背景下比较博通、迈威尔和谷歌并选出一只“赢家”，但标题未明确具体标的，不能据此确认推荐方向。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -660,74 +604,12 @@
       "sectors": [
         "电动车",
         "自动驾驶",
-        "人工智能"
+        "机器人"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
+      "stance": "attack",
       "relevance": 68,
-      "summary_cn": "据报道，马斯克希望减少传统车辆生产，反映特斯拉正进一步向自动驾驶及机器人出租车业务转型。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk laughed at China's BYD in 2011. Now it outsells Tesla in EVs and has 15 times as many active patents",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 16:25:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Fortune",
-      "tickers": [
-        "TSLA",
-        "1211.HK"
-      ],
-      "held": [],
-      "new_ideas": [
-        "1211.HK",
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据报道，比亚迪在电动车销量及有效专利数量上已大幅超过特斯拉，构成对特斯拉竞争力的现实压力。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Why Elon Musk’s SpaceX-Tesla megamerger could still happen",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 21:40:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes Australia",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "航天",
-        "电动车",
-        "自动驾驶"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "neutral",
-      "relevance": 61,
-      "summary_cn": "据报道，SpaceX与特斯拉合并的可能性仍未排除，若推进将重塑航天与电动车资产定价。",
+      "summary_cn": "据报道，马斯克考虑减少特斯拉传统汽车产量，反映其向自动驾驶或机器人业务倾斜及对电动车需求的偏谨慎态度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -754,8 +636,8 @@
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 57,
-      "summary_cn": "据报道，段永平质疑贵州茅台相关赛马机制可能存在Bug及基数制定问题，表达了对机制合理性的疑虑。",
+      "relevance": 68,
+      "summary_cn": "据报道，段永平质疑贵州茅台相关“赛马机制”可能存在程序漏洞，并对奖励基数如何确定提出疑问。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -763,13 +645,12 @@
       }
     },
     {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-24T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.06,
+      "author": "Musk",
+      "text": "Why Elon Musk’s SpaceX-Tesla megamerger could still happen",
+      "url": "",
+      "published": "Mon, 28 Dec 2026 21:40:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Forbes Australia",
       "tickers": [
         "TSLA"
       ],
@@ -778,16 +659,47 @@
         "TSLA"
       ],
       "sectors": [
-        "电动车",
-        "自动驾驶",
-        "人工智能"
+        "航天",
+        "电动车"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "neutral",
+      "relevance": 60,
+      "summary_cn": "据报道，市场讨论特斯拉与SpaceX未来合并的可能性，但目前仅为假设情景，并非已宣布的交易。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk once mocked Chinese EV maker BYD. Its exec has a 3-word response.",
+      "url": "",
+      "published": "Mon, 28 Dec 2026 16:16:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Business Insider",
+      "tickers": [
+        "TSLA",
+        "1211.HK"
+      ],
+      "held": [],
+      "new_ideas": [
+        "1211.HK",
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
       ],
       "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 53,
-      "summary_cn": "ARK Invest于2026年12月24日卖出ARKK持有的8,760股特斯拉，但占ETF权重仅0.06%，属于规模较小的常规减仓。",
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "据报道，马斯克过去曾嘲讽中国电动车厂商比亚迪，而比亚迪方面对此作出回应，反映特斯拉与比亚迪的竞争及舆论摩擦。",
       "news_facts": {
-        "source_type": "ark_daily_trade",
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -808,13 +720,41 @@
         "CRSP"
       ],
       "sectors": [
-        "基因治疗",
-        "生物科技"
+        "生物科技",
+        "基因编辑"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日买入ARKK持有的25,401股CRISPR Therapeutics，但占ETF权重仅0.02%，属于常规小幅加仓。",
+      "relevance": 55,
+      "summary_cn": "ARK Invest于2026年12月24日买入25,401股CRISPR Therapeutics，占单只ETF比重0.02%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-24T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.06,
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 48,
+      "summary_cn": "ARK Invest于2026年12月24日卖出8,760股特斯拉股票，占单只ETF比重0.06%，属于常规小幅再平衡。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -834,18 +774,19 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "生成式AI"
+        "AI",
+        "私募股权"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "attack",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry认为Anthropic已接近适合做空的位置并警告其股价一个月大涨89%后存在回落风险。",
+      "relevance": 77,
+      "summary_cn": "据报道，Michael Burry认为Anthropic目前更像一笔做空交易，警告其估值在快速上涨后已接近反转阶段；Anthropic未上市。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -864,7 +805,7 @@
       "new_ideas": [],
       "sectors": [
         "港股IPO",
-        "香港股市",
+        "资本市场",
         "科技股"
       ],
       "sector_holdings": [
@@ -873,8 +814,8 @@
         "07226"
       ],
       "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "据报道，洪灏认为新股 fundraising连续降温及前期融资额透支市场，最快可能到次年第二季度末才回暖，显示港股IPO情绪仍弱。",
+      "relevance": 67,
+      "summary_cn": "据报道，洪灏认为新股市场首三季度融资透支、当前遇冷，最快到明年次季末才可能回暖，释放港股IPO短期偏谨慎信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -892,19 +833,19 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大模型",
-        "中国科技股"
+        "AI",
+        "大模型"
       ],
       "sector_holdings": [
         "00100",
         "03032",
         "03033",
-        "07226"
+        "07226",
+        "07709"
       ],
       "stance": "neutral",
-      "relevance": 66,
-      "summary_cn": "据报道，讨论聚焦中国国产大模型的核心优势，显示本土AI模型竞争与应用生态仍是港股科技板块的重要主题。",
+      "relevance": 64,
+      "summary_cn": "据报道，洪灏讨论国产大模型的优势及其竞争能力，显示市场继续关注中国AI应用的相对优势。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -923,15 +864,15 @@
       "new_ideas": [],
       "sectors": [
         "加密货币",
-        "ETF",
-        "Web3"
+        "链上金融",
+        "ETF"
       ],
       "sector_holdings": [
         "CRCL"
       ],
       "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道，链上ETF平台Alloco宣布产品正式上线并启动UGC创作奖励，属于加密金融产品生态扩张信号。",
+      "relevance": 58,
+      "summary_cn": "据报道，链上ETF平台Alloco宣布产品正式上线并启动用户创作奖励活动，对加密金融生态构成间接利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -953,12 +894,12 @@
         "私募市场"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH"
+        "SPCH",
+        "SPCX"
       ],
       "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据报道，马斯克承诺向特朗普相关账户追加捐赠更多SpaceX股票，但SpaceX未上市且该动作不构成可交易股票信号。",
+      "relevance": 52,
+      "summary_cn": "据报道，马斯克承诺向特朗普相关账户捐赠更多SpaceX股票，但SpaceX未上市且该动作不构成公开市场交易信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
