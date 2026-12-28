@@ -1361,7 +1361,7 @@ def _left_context(thesis_state="intact"):
 
 
 def test_left_side_is_observed_and_recorded_never_sized():
-    """Observe mode (kcn 2026-09-27): the packet names the ladder and the gate
+    """Observe mode (rollback target): the packet names the ladder and the gate
     that would hold it, and the execution view is byte-for-byte what it is with
     the left side off — no setup, no size, no authority."""
     from clawock.decision import left_side
@@ -1373,8 +1373,9 @@ def test_left_side_is_observed_and_recorded_never_sized():
         return packet_mod.compile_packet(context, brief_context.compute_generation_id(context))
 
     live = left_side.load_policy()
+    observe_policy = {"left_side": {**live["left_side"], "mode": "observe"}}
     off = {"left_side": {**live["left_side"], "enabled": False}}
-    packet = compile_with(_left_context(), live)
+    packet = compile_with(_left_context(), observe_policy)
     row = packet["tickers"]["00100"]
     view = row["quant"]["left_side"]
     assert view["mode"] == "observe" and view["gate"] is None
@@ -1387,11 +1388,54 @@ def test_left_side_is_observed_and_recorded_never_sized():
     assert row["technical"] == baseline["technical"]
     # The leveraged product read through BASE is excluded, and says so.
     assert packet["tickers"]["LEVX"]["quant"]["left_side"]["gate"] == "leveraged_excluded"
-    broken = compile_with(_left_context("broken"), live)["tickers"]["00100"]
+    broken = compile_with(_left_context("broken"), observe_policy)["tickers"]["00100"]
     assert broken["quant"]["left_side"]["gate"] == "thesis_not_intact"
     recorded = left_side.history_row(packet)
     assert set(recorded["rows"]) == {"00100", "LEVX"}
     assert recorded["generation_id"] == packet["_meta"]["generation_id"]
+
+
+def test_left_side_authorize_mode_emits_bounded_first_rung_setup():
+    """Live `authorize` mode (kcn 2026-12-28): emits a first-rung-only,
+    0.25%-book setup inside the exploration cap when every gate passes, and
+    still blocks leveraged or broken-thesis names."""
+    from clawock.decision import left_side
+
+    def compile_with(context, policy):
+        context = copy.deepcopy(context)
+        if policy is not None:
+            context["left_side_policy"] = policy
+        return packet_mod.compile_packet(context, brief_context.compute_generation_id(context))
+
+    live = left_side.load_policy()
+    assert live["left_side"]["mode"] == "authorize"
+    ctx = _left_context()
+    ctx["preposition_policy"] = {"enabled": False}
+    packet = compile_with(ctx, live)
+    row = packet["tickers"]["00100"]
+    view = row["quant"]["left_side"]
+    assert view["mode"] == "authorize" and view["gate"] is None
+    assert view["authorization"]["max_tranches"] == 1
+    assert view["authorization"]["tranche_book_pct"] == 0.0025
+    setups = [s for s in row["technical"].get("setups") or []
+              if s.get("setup_id") == "left_scale_in"]
+    assert len(setups) == 1
+    assert setups[0]["max_tranches"] == 1
+    assert setups[0]["tranche_book_pct"] == 0.0025
+    assert setups[0]["counts_against_exploration_cap"] is True
+    assert row["execution"]["sizing_basis"] == "left_side_book_fraction_under_exploration_cap"
+
+    # Leveraged and broken-thesis names still get zero left_scale_in setup.
+    lev_row = packet["tickers"]["LEVX"]
+    assert lev_row["quant"]["left_side"]["gate"] == "leveraged_excluded"
+    assert lev_row["quant"]["left_side"]["authorization"] is None
+    assert not any(s.get("setup_id") == "left_scale_in"
+                   for s in lev_row["technical"].get("setups") or [])
+    broken = compile_with(_left_context("broken"), live)["tickers"]["00100"]
+    assert broken["quant"]["left_side"]["gate"] == "thesis_not_intact"
+    assert broken["quant"]["left_side"]["authorization"] is None
+    assert not any(s.get("setup_id") == "left_scale_in"
+                   for s in broken["technical"].get("setups") or [])
 
 
 # ── #2626: the candidate state machine and the byte-budget alarms had no entry

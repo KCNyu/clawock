@@ -112,6 +112,7 @@ TARGET_TRANCHE_LEVEL = {
     "validated": 1.0,
     "exploration": 0.25,
     "exploration_cold_start": 0.125,
+    "left_scale_in": 0.25,
 }
 
 
@@ -149,6 +150,12 @@ def tier_terms(policy: dict, tier: str, *, experiment_policy: dict | None = None
             "tranche_pct_of_position": float(_value(policy, "exploration_tranche_pct")),
             "target_tranche_level": TARGET_TRANCHE_LEVEL[tier],
         }
+    if tier == "left_scale_in":
+        return {
+            "max_tranches": 1,
+            "tranche_book_pct": 0.0025,
+            "target_tranche_level": TARGET_TRANCHE_LEVEL[tier],
+        }
     raise ValueError(f"tier {tier!r} has no size")
 
 
@@ -174,7 +181,7 @@ def size_cap_text(policy: dict | None) -> str | None:
     return f"上限探索档 {round(pct * 100, 4):g}%(add-alpha-policy)"
 
 
-EXPLORATION_TIERS = ("exploration", "exploration_cold_start")
+EXPLORATION_TIERS = ("exploration", "exploration_cold_start", "left_scale_in")
 
 #: Every tier `add_alpha.classify_authority` grants. Whether a name "is an add
 #: candidate" is asked in several layers — the campaign builder, the judgment
@@ -234,6 +241,7 @@ def tranche_plan(
     setup_tiers: list[str] | None = None,
     stop_distance: float | None = None,
     leveraged: bool = False,
+    tranche_book_pct: float | None = None,
 ) -> dict:
     """Shares for the next tranche of an add, before thesis/blocker gates.
 
@@ -258,8 +266,11 @@ def tranche_plan(
     position_room_shares = _room_shares(
         target_pct=TARGET_MAX_PCT, capital=capital, current_value=current_value,
         cash=cash, cash_is_cap=True, price=price, lot=lot)
-    tranche_pct = min(setup_pcts) if setup_pcts else 0.05
-    desired = int(shares * tranche_pct * sizing_multiplier)
+    if tranche_book_pct is not None and tranche_book_pct > 0:
+        desired = int((capital * tranche_book_pct * sizing_multiplier) // price) if price else 0
+    else:
+        tranche_pct = min(setup_pcts) if setup_pcts else 0.05
+        desired = int(shares * tranche_pct * sizing_multiplier)
     rounded = ((desired // lot) * lot if lot else 0)
     exploration_budget = max(0.0, capital * exploration_max_book_pct)
     # Both exploration tiers are budgeted (cloud review F17): the cold-start
