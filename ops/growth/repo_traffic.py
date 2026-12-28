@@ -255,6 +255,7 @@ def main(argv: list[str] | None = None) -> int:
 
     v14 = github["views"]
     c14 = github["clones"]
+    print("Repository reach")
     print(f"views  14d: {v14['count']} / {v14['uniques']} unique")
     print(f"clones 14d: {c14['count']} / {c14['uniques']} unique")
     print("referrers: " + ", ".join(
@@ -263,9 +264,12 @@ def main(argv: list[str] | None = None) -> int:
         latest = merged["authority_snapshots"][-1]
         print(f"authority: {latest['stargazers']}★ · {latest['forks']} forks · "
               f"{latest['watchers']} watching")
+    print("\nHistory coverage")
     print(f"series: +{stats['views_added']} view days, +{stats['clones_added']} clone days, "
           f"{stats['views_revised'] + stats['clones_revised']} revised")
     print(f"history now spans {len(merged['views'])} view days / {len(merged['clones'])} clone days")
+    if packages:
+        print("\nPackage downloads")
     for key in ("pypi", "npm"):
         if key in packages:
             print(f"{key}: {packages[key]}")

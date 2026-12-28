@@ -782,7 +782,12 @@ def judge_section(plan, judgment=None):
                      text(decision.get("driven_by"))],
             "fields": fields,
         })
-    return f"### {PAGE_ACTION_HEADING} · {PAGE_CONFIDENCE_HEADING}\n\n" + entries(rows)
+    heading = f"### {PAGE_ACTION_HEADING} · {PAGE_CONFIDENCE_HEADING}\n\n"
+    decisions = plan.get("decisions") or []
+    if decisions and all(d.get("action") for d in decisions):
+        active = sum(d["action"] not in plans.PASSIVE_ACTIONS for d in decisions)
+        heading += f"主动计划 {active} 条 · 持有或观察 {len(decisions) - active} 条\n\n"
+    return heading + entries(rows)
 
 
 # A clause ends at CJK/ASCII sentence punctuation — but a period only when a
@@ -1588,10 +1593,11 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
     if not actions:
         lines.append(bullet("无主动动作"))
     if holds:
+        lines += ["", "**观察计划**"]
         for kind, label in (("hold_and_watch", "持有观察"), ("watch", "保留现金，观察")):
             names = [str(d.get("ticker")) for d in holds if d["action"] == kind]
             if names:
-                lines.append(label + "：" + "、".join(names))
+                lines.append(bullet(label + "：" + "、".join(names)))
     lines.append("")
     levels = _card_levels(context)
     if levels:

@@ -1551,9 +1551,8 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             information_rows += chat_card.section_rows('\n' + text)
     news = (mover_news or {}).get('tickers')
     stances = plan_surface.stance_entries(plan_ctx)
-    plan_note = ''
+    alerts, plan_note = chat_card.plan_summary(stances)
     if compact:
-        alerts, plan_note = chat_card.plan_summary(stances)
         groups, extra = chat_card.change_groups(
             movers, leverage, news, soft_changes,
             soft_events=soft_events, signals=table_signals,
@@ -1567,7 +1566,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
     else:
         changes = (chat_card.mover_rows(movers, leverage, news) + new_signals
                    + chat_card.soft_event_rows(soft_events) + information_rows)
-        changes += [chat_card.bullet(entry['line']) for entry in stances]
+        changes += alerts
         radar_rows = chat_card.section_rows(radar.strip())
     if first_slot:
         changes = [chat_card.bullet('本交易日首档'), *changes]

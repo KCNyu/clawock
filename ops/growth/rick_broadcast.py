@@ -73,7 +73,7 @@ def scorecard():
 
 
 def render_en(s):
-    lines = ["📈 Rick's recommendation report card — directional hit rates, graded by Python:", ""]
+    lines = ["📈 Rick's recommendation report card", "Directional hit rates, graded by Python", ""]
     if s["active_hit"] is not None:
         lines.append(f"• active calls: {s['active_hit']}% (n={s['active_n']})")
     if s["hold_hit"] is not None:
@@ -91,7 +91,7 @@ def render_en(s):
 
 
 def render_zh(s):
-    lines = ["📈 Rick 的建议成绩单 —— Python 统计判断方向命中率:", ""]
+    lines = ["📈 Rick 的建议成绩单", "Python 统计判断方向命中率", ""]
     if s["active_hit"] is not None:
         lines.append(f"• 主动操作(cut/trim/加仓):命中 {s['active_hit']}%(n={s['active_n']})")
     if s["hold_hit"] is not None:

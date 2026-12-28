@@ -1093,16 +1093,19 @@ def main():
             health.append(('⚠' if current else '·', 'ledger degradation',
                            f"{row.get('kind')}{' / ' + str(row['group']) if row.get('group') else ''}: "
                            f"累计 {row.get('count')} 次{age}"))
+        if has_missing:
+            print('🔴 缺漏 — 检查 ✗ 行')
+        elif has_warn:
+            print('🟡 warn — 检查 ⚠ 行')
+        priority = {'✗': 0, '⚠': 1, '?': 2}
+        health.sort(key=lambda row: priority.get(row[0], 3))
         for line in columns(health, (1, 25, 0)):
             print("  " + line)
-        for line in cron_token_audit.format_lines(token_regressions):
-            print(f"  {line}")
-        if has_missing:
-            print()
-            print('🔴 缺漏 — 检查上面 ✗ 行')
-        elif has_warn:
-            print()
-            print('🟡 warn — 检查上面 ⚠ 行')
+        usage = cron_token_audit.format_lines(token_regressions)
+        if usage:
+            print('\nToken usage')
+            for line in usage:
+                print(f"  {line}")
 
     if has_missing:
         sys.exit(1)

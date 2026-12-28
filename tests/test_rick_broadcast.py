@@ -47,7 +47,7 @@ def test_broadcast_is_explicitly_recommendation_only_and_python_graded():
     zh = rick_broadcast.render_zh(s)
 
     assert 'recommendation report card' in en
-    assert 'directional hit rates, graded by Python' in en
+    assert en.splitlines()[1] == 'Directional hit rates, graded by Python'
     assert 'grading itself' not in en
     assert 'real money' not in en
 

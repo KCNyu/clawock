@@ -808,6 +808,7 @@ def test_weekly_publication_requires_matching_safe_draft(monkeypatch):
         model=weekly_recap.DEFAULT_MODEL, generated_at_utc="2026-12-26T00:00:00Z")
     page = publisher.article("2026-W47", source, draft, "2026-12-26")
     assert "Draft" not in page and "lang: en" in page and "last_modified_at: 2026-12-26" in page
+    assert page.index("**Scope**") < page.index("**Verification**") < page.index(weekly_recap.REQUIRED_HEADINGS[0])
     for bad in (draft + "{{ site }}", draft + "<script>", draft.replace("2026-W47", "2026-W48")):
         with pytest.raises(ValueError):
             publisher.article("2026-W47", source, bad, "2026-12-26")
@@ -844,6 +845,7 @@ def test_backup_rejects_incomplete_snapshot_before_upload(tmp_path, monkeypatch,
         gcs_backup.run_backup(targets=targets, execute=True, notify_on_failure=True,
                               lock_file=tmp_path / "lock", ledger_file=tmp_path / "ledger")
     assert len(alerts) == 1
+    assert "备份失败\n目标 · archive\n错误 · RuntimeError" in alerts[0]
     assert json.loads((tmp_path / "ledger").read_text())["status"] == "error"
 
 

@@ -562,9 +562,9 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
     return lines
 
 
-def plan_summary(stances, *, bullet_alerts=True):
+def plan_summary(stances):
     """Group structured stance entries (`plans.stance_entries`) into alerts + compact note."""
-    by_ticker, alerts = {}, []
+    grouped, alerts = {}, []
     for item in stances or ():
         if isinstance(item, dict):
             group_key = _safe_str(item.get('group_key'))
@@ -572,17 +572,14 @@ def plan_summary(stances, *, bullet_alerts=True):
             detail = _safe_str(item.get('detail'))
             line = _safe_str(item.get('line')) or (f'{name} {detail}'.strip() if name else detail)
             if group_key and name and detail:
-                by_ticker.setdefault(name, {})[detail] = None
+                grouped.setdefault(detail, {})[name] = None
             elif line:
-                alerts.append(bullet(line) if bullet_alerts else line)
+                alerts.append(bullet(line))
         elif isinstance(item, str) and item.strip():
             line = item.strip()
-            alerts.append(bullet(line) if bullet_alerts else line)
-    grouped = {}
-    for name, details in by_ticker.items():
-        grouped.setdefault('，'.join(details), []).append(name)
-    summary = '；'.join('/'.join(names) + ' ' + detail for detail, names in grouped.items())
-    return alerts, bullet('计划：' + summary) if summary else ''
+            alerts.append(bullet(line))
+    rows = [bullet(f"{detail} · {'、'.join(codes)}") for detail, codes in grouped.items()]
+    return alerts, '\n'.join(['**计划**', *rows]) if rows else ''
 
 
 def setup_rows(setups) -> list[str]:
@@ -2042,20 +2039,7 @@ def _structured_signal_detail(sig: dict, holding_ret: tuple[float, float] | None
     return ' | '.join(bits)
 
 
-def _midday_stances(entries):
-    """One line per shared ruling or stance, preserving ungrouped warnings."""
-    grouped = {}
-    alerts = []
-    for entry in entries:
-        code, detail = _safe_str(entry.get('ticker')), _safe_str(entry.get('detail'))
-        if entry.get('group_key') and code and detail:
-            grouped.setdefault(detail, {})[code] = None
-        elif line := _safe_str(entry.get('line')) or f'{code} {detail}'.strip():
-            alerts.append(bullet(line))
-    return alerts + [bullet(f"{detail} · {'、'.join(codes)}") for detail, codes in grouped.items()]
-
-
-def _midday_metrics(prose, metrics, review):
+def _report_metrics(prose, metrics, review):
     """Move only complete groups of standalone receipts. Keep inline analysis intact."""
     lines = (prose or '').splitlines()
     present = {line.strip().removesuffix('。') for line in lines}
@@ -2093,7 +2077,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                   account_summary=None, index_strip=None, holdings_table=None,
                   signals=None, news=None, open_orders=None,
                   holdings=None, full_holdings=None, anomalies=None,
-                  extra_lines=None, hk_mid=False) -> str:
+                  extra_lines=None) -> str:
     """The open/mid/pm/close card, rendered from structured context fields.
 
     `held` and `debts` are the same inputs the intraday card gets
@@ -2154,17 +2138,12 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
             bits.append(why)
         action.append(bullet(' · '.join(bits)))
     lines += section(ACTION, action)
-    metrics, signal_summary, execution = {}, [], ''
-    if hk_mid:
-        lines += section('**计划**', _midday_stances(stance_entries))
-        metrics = (suppressed_claim_lines or {}).get('metrics', {})
-        prose, signal_summary, execution = _midday_metrics(prose, metrics, session_review)
-    else:
-        stance_alerts, note = plan_summary(stance_entries, bullet_alerts=False)
-        if stance_alerts:
-            lines += ['', *(bullet(a) for a in stance_alerts)]
-        if note:
-            lines += ['', note]
+    alerts, note = plan_summary(stance_entries)
+    lines += section('**计划提醒**', alerts)
+    if note:
+        lines += ['', note]
+    metrics = (suppressed_claim_lines or {}).get('metrics', {})
+    prose, signal_summary, execution = _report_metrics(prose, metrics, session_review)
     if block_health:
         lines += ['', *block_health]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
@@ -2186,13 +2165,12 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
 
     sig_rows = [signal_row(sig) for sig in sig_list
                 if sig not in stops and not (_is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered)]
-    if hk_mid:
-        routed = list(dict.fromkeys(_safe_str(sig.get('ticker')) for sig in sig_list
-                                    if _is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered))
-        if routed:
-            signal_summary.append(bullet(f"{'、'.join(routed)} 已有订单，表中省略其止损信号"))
-        if stops:
-            signal_summary.append(bullet('止损提醒已列入待你处理：' + '、'.join(_safe_str(sig.get('ticker')) for sig in stops)))
+    routed = list(dict.fromkeys(_safe_str(sig.get('ticker')) for sig in sig_list
+                                if _is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered))
+    if routed:
+        signal_summary.append(bullet(f"{'、'.join(routed)} 已有订单，表中省略其止损信号"))
+    if stops:
+        signal_summary.append(bullet('止损提醒已列入待你处理：' + '、'.join(_safe_str(sig.get('ticker')) for sig in stops)))
     lines += _event_section(SIGNALS, [*signal_summary, *_table(['代码', '信号', '状态 / 说明'], sig_rows)])
     lines += section(NEWS, [
         bullet(f"{ticker(_safe_str(item.get('ticker')))}{' ' + _safe_str(item.get('mark')) if _safe_str(item.get('mark')) else ''} · {item.get('count', 0)} 条"

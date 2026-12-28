@@ -230,7 +230,7 @@ def test_produced_brief_recognizes_both_kinds_of_backstop_receipt(recovery):
     watchdog.check_local_recovery(TODAY)
 
     assert not dispatches
-    assert '微信送达：已确认；Telegram：已确认' in messages[0]
+    assert '- 微信送达：已确认\n- Telegram：已确认' in messages[0]
 
 
 def test_failed_offhost_run_retries_only_the_unconfirmed_escalation(recovery):

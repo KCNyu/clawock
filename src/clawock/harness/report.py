@@ -312,7 +312,6 @@ def assemble_message(ctx, prose, *, suppressed_claim_lines=None):
     raw_debts = None if ctx.get('risk_debts_error') else ctx.get('risk_debts')
     return render_report(ctx.get('title', '').strip(),
                          (ctx.get('raw_wechat_block') or '').strip(), prose,
-                         hk_mid=ctx.get('market') == 'hk' and ctx.get('phase') == 'mid',
                          held=plan_holds(ctx.get('plan_context')),
                          debts=(ctx.get('risk_debts') or ()) if legacy_debts else (),
                          debts_error=ctx.get('risk_debts_error') if legacy_debts else None,

@@ -260,13 +260,14 @@ def _surface(result):
             f"{result['scheduled_workflows']} "
             f"(lookback {result['lookback_days']}d)",
             "",
-            "| workflow | last run | detail |",
-            "|---|---|---|",
+            "| status | workflow | last run | detail |",
+            "|---|---|---|---|",
         ]
-        for row in result["workflows"]:
+        priority = {"attention": 0, "noted": 1, "ok": 2}
+        for row in sorted(result["workflows"], key=lambda item: priority[item["status"]]):
             detail = _row_detail(row) or "—"
             lines.append(
-                f"| {row['workflow']} | {(row['last_conclusion'] or '-')} "
+                f"| {row['status']} | {row['workflow']} | {(row['last_conclusion'] or '-')} "
                 f"@{(row['last_run'] or '-')[:16]} | {detail} |"
             )
         try:

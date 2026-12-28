@@ -141,11 +141,12 @@ def test_open_report_scalar_claims_keep_context_after_table_merge():
     body = chat_card.render_report(
         '港股开盘快报', '', prose, plan_context=ctx['plan_context'],
         risk_debts=[debt], suppressed_claim_lines=renderer.section_claim_lines)
-    assert '| 01234 | 触发加仓4200股 · 条件为价格≥3.488' in body
+    assert '| 01234 | 触发加仓4200股 · 计划仓位比例 100.0% · 条件为价格≥3.488' in body
     section = body.split('**操作建议与风险提示**')[1]
     assert section.count('132 天') == section.count('3.488') == section.count('4200') == 1
     assert '等待执行回报。' in body and '核对流动性。' in body
-    for text in ('计划仓位比例为 100.0%', '现价为 3.52', '穿越幅度为 0.92%', '计划重述次数为 1 次'):
+    assert '计划仓位比例 100.0%' in section and section.count('100.0%') == 1
+    for text in ('现价为 3.52', '穿越幅度为 0.92%', '计划重述次数为 1 次'):
         assert f'01234 {text}。' in body
     findings = report_lint.lint_rendered_report(body, expect_summary_table=False, expect_holdings_table=False)
     assert not [f for f in findings if f.rule == 'no-orphan-numbers-or-duplicates']
@@ -237,8 +238,9 @@ def test_hk_midday_routes_bound_metrics_without_recounting_signal_rows():
     assert '| 05678 | STOP? | 计划持有' in body
     assert body.count('25.0%') == 1 and '| 01234 | 触发加仓100股 · 计划仓位比例 25.0%' in body
     assert '留意成交量。' in body and '流动性偏低。' in body
-    opening = assemble_message(dict(ctx, phase='open'), prose, suppressed_claim_lines=renderer.section_claim_lines)
-    assert '本档止损 2 只' in opening and '01234 计划仓位比例为 25.0%。' in opening
+    for market, phase in [('hk', 'open'), ('hk', 'pm'), ('hk', 'close'), ('us', 'open'), ('us', 'close')]:
+        assert assemble_message(dict(ctx, market=market, phase=phase), prose,
+                                suppressed_claim_lines=renderer.section_claim_lines) == body
 
 
 def test_midday_incomplete_or_inline_metrics_remain_in_author_section():

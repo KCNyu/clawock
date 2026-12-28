@@ -42,7 +42,9 @@ last_modified_at: {today}
 
 # Weekly portfolio review · {week}
 
-> AI summary of a historical account record. The watchlist describes plans at the time of the review. Verify figures against the Chinese original. This is not investment advice.
+> **Scope** · AI summary of a historical account record. The watchlist describes plans at the time of the review.
+>
+> **Verification** · Verify figures against the Chinese original. This is not investment advice.
 
 {body}
 """

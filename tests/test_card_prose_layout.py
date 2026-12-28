@@ -228,7 +228,7 @@ def test_structured_fields_drive_output_without_prose_changes():
     assert '降杠杆 · 已挂账 54 天 · 2027-01-18 复查 · 累计 6 次 · 暂缓重提，到期复查 · 处置已逾期 · 尚未结案' in out_v1
     assert '| CRCL | 计划减仓10股 · 条件为价格≥95.5 · 执行状态未回填 | — |' in out_v1
     assert '| SPCH | 按策略不提供减仓建议 | — |' in out_v1
-    assert 'SPCX 保留现金，观察（不下单）' in out_v1
+    assert '保留现金，观察（不下单） · SPCX' in out_v1
     assert '| RKLB | 触发加仓4股 · 条件为开盘 · 执行状态未回填 | — |' in out_v1
     assert '计划按既定纪律跟踪。' in out_v1
     assert '未结风险按复查安排逐项核对。' in out_v1
@@ -563,7 +563,7 @@ def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
                               risk_followups=review,
                               risk_debts=[dict(breach_id='risk', targets=['A'], type='hard_stop')])
     assert '- 异动标的 A、B' in body and '**异动标的' not in body
-    assert '计划：A 以当日决定为准，持有（不下单）；B 持有（不下单）' in body
+    assert '**计划**\n- 以当日决定为准 · A\n- 持有（不下单） · B、A' in body
     assert '今日计划持有观察' not in body and '计划与执行' not in body
     assert body.count('硬止损') == body.count('处置已逾期') == 1
     assert '2027-01-18 复查 · 累计 3 次' in body and '继续核验风险边界。' in body

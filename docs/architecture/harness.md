@@ -429,10 +429,12 @@ older artifacts. The factual contract covers values and identity on the
 reference. It does not evaluate whether every interpretation in the
 surrounding sentence follows from that evidence.
 
-### Hong Kong midday card
+### Scheduled market cards
 
-For `market=hk` and `phase=mid`, `report.assemble_message` selects the midday
-layout in `chat_card.render_report`. Holdings follow the summary and indices.
+All HK and US report slots use `report.assemble_message` and
+`chat_card.render_report`. Intraday and overnight cards share the grouped
+plan section through `chat_card.plan_summary`. The morning card separates
+active orders from passive observations, including its plan-only fallback. Holdings follow the summary and indices.
 Pending orders stay separate from rulings and passive stances grouped by detail.
 The signal table omits stops already routed to pending items and names those
 tickers alongside the table. Its row count cannot replace `signal_count`.
