@@ -198,9 +198,16 @@ SERENITY_HEADERS = {
 
 def _serenity_public_posts(cutoff):
     response = requests.get(SERENITY_POSTS, timeout=TIMEOUT)
+    if response.status_code in {403, 404, 500, 502, 503, 504}:
+        print(f'  Serenity public posts HTTP {response.status_code}; trying publication archive',
+              file=sys.stderr)
+        response = requests.get('https://aleabitoreddit.substack.com/api/v1/archive?sort=new&limit=10',
+                                timeout=TIMEOUT)
     if response.status_code != 200:
+        print(f'  Serenity index HTTP {response.status_code}', file=sys.stderr)
         return [], 'failed'
-    posts = response.json()['posts']
+    payload = response.json()
+    posts = payload.get('posts') if isinstance(payload, dict) else payload
     if not isinstance(posts, list) or not posts:
         return [], 'failed'
     out = []

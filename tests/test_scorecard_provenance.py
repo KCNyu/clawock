@@ -449,11 +449,12 @@ def test_brief_score_names_its_execution_writeback(tmp_path, monkeypatch, ledger
     monkeypatch.setattr(dv2, 'load_decisions', lambda: copy.deepcopy(ledger))
     written = []
     monkeypatch.setattr(dv2, 'write_decisions', lambda rows: written.extend(copy.deepcopy(rows)))
-    monkeypatch.setattr(dv2, 'settle_decisions', lambda rows: None)
+    monkeypatch.setattr(dv2, 'settle_decisions', lambda rows: [r['evaluation'].update(triggered=True) for r in rows])
     monkeypatch.setattr(pf, '_detect_followed', lambda row: 'true')
     monkeypatch.setattr(method_evaluation, 'evaluate', lambda *a: {})
     for row in ledger:
         row['execution'] = {'status': 'unknown'}
+        row['evaluation']['triggered'] = False
     metrics = pf.compute_decision_metrics()
     assert written and all(row['execution']['status'] == 'followed' for row in written)
     block = metrics['provenance']

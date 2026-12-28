@@ -133,3 +133,35 @@ def test_digest_separates_sourced_facts_from_position_commentary():
     prompt = build_user_prompt({}, {})
     assert '- **TICKER** · 事实（附已有来源）\n  - 持仓影响' in prompt
     assert prompt.index('### Top') < prompt.index('### Per-ticker') < prompt.index('### 风险 watch')
+
+
+def test_exhausted_rate_limit_retains_valid_fresh_evidence(tmp_path, monkeypatch):
+    from clawock.automation import news_digest as digest
+    from clawock.publish.artifacts import validate_news_digest
+    import pytest
+
+    book = tmp_path / 'portfolio.json'
+    book.write_text(json.dumps({'portfolios': {'us_stocks': {
+        'holdings': [{'ticker': 'ABC', 'shares': 1}]}}}))
+    monkeypatch.setattr(digest, 'portfolio_path', lambda: book)
+    monkeypatch.setattr(digest, 'workspace_root', lambda: tmp_path)
+    monkeypatch.setattr(digest, 'fetch_news', lambda *a, **kw: (
+        _raw(['ABC']), {'ABC': {'finnhub': 'success'}}))
+
+    def fail(**kwargs):
+        raise RuntimeError('minimax failed after 5 attempts: 429 rate limit')
+
+    monkeypatch.setattr(digest, 'chat', fail)
+    assert digest.main([]) == 0
+    artifact = tmp_path / 'assets/data/us_news_digest.json'
+    validate_news_digest(artifact)
+    data = json.loads(artifact.read_text())
+    assert data['digest_mode'] == 'metadata_only' and not data['no_material_news']
+    assert 'summary' not in data['raw_news_evidence']['ABC'][0]
+
+    def broken(**kwargs):
+        raise RuntimeError('invalid credentials')
+
+    monkeypatch.setattr(digest, 'chat', broken)
+    with pytest.raises(RuntimeError, match='credentials'):
+        digest.main([])

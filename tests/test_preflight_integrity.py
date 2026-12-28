@@ -1168,3 +1168,15 @@ def test_negative_cost_basis_is_blocked_as_cost_invalid_error(run_check):
     report = run_check(data)
     assert not report['ok']
     assert any(f['code'] == 'COST_INVALID' and f['level'] == 'ERROR' for f in report['findings'])
+
+
+def test_statement_age_independent_of_estimates():
+    from datetime import date
+    from clawock.portfolio.integrity import baseline_warnings
+    book = {'portfolios': {'us': {'cash_reconciled_date': '2026-01-01'},
+                           'hk': {'cash_reconciled_date': '2026-01-02'}},
+            'gold_dca': {'units_held': 1, 'reconciled_date': '2026-01-01',
+                         'nav_date': '2026-01-31', 'auto_added_days': 20}}
+    assert [k for k, _ in baseline_warnings(book, date(2026, 1, 31))] == ['us', 'gold_dca']
+    book['gold_dca']['reconciled_date'] = '2026-02-01'
+    assert list(baseline_warnings(book, date(2026, 1, 31)))[-1][0] == 'gold_dca'

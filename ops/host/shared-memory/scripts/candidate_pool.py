@@ -95,6 +95,9 @@ def outlet(text: str, *, source: str, grade: str, wanted: str, bindings: list[di
         return "archive"
     if wanted == "private" or grade not in {"A", "B"} or not bound_numbers(text, bindings, workspace):
         return "private"
+    # Generated topics have no reviewed projection_summary yet.
+    if len(text.encode("utf-8")) > 768:
+        return "private"
     return "public"
 
 
@@ -102,6 +105,12 @@ def outlet(text: str, *, source: str, grade: str, wanted: str, bindings: list[di
 def open_candidate(store: Path, conclusion: str):
     """Serialize reservations and writes across the three producers."""
     key = sha256(" ".join(unicodedata.normalize("NFKC", conclusion).casefold().split()).encode())
+    with _receipt(store, key) as row:
+        yield row
+
+
+@contextmanager
+def _receipt(store: Path, key: str):
     root = store / ".candidate-pool"
     root.mkdir(mode=0o700, exist_ok=True)
     with (root / ".lock").open("a") as lock:
@@ -144,3 +153,46 @@ def record_source(row: dict, *, source: str, grade: str, source_sha256: str,
             and isinstance(binding.get("literal"), str) and NUMBERS.fullmatch(binding["literal"])
             and binding.get("unit") in (None, "ratio", "percent")
         ]
+
+
+def reconcile_topics(store: Path) -> int:
+    """Repair stale pointers after consolidation or retention, preserving source receipts."""
+    import memory
+
+    if not memory.structured(store):
+        return 0
+    changed = 0
+    aliases = memory.redirects(store)
+    for path in (store / ".candidate-pool").glob("*.json"):
+        if not re.fullmatch(r"[0-9a-f]{64}", path.stem) or path.is_symlink():
+            continue
+        with _receipt(store, path.stem) as row:
+            prior = row.get("result") or {}
+            old = prior.get("topic")
+            if not old or prior.get("outlet") not in {"private", "public"}:
+                continue
+            target = old
+            seen = set()
+            while target in aliases:
+                if target in seen:
+                    raise ValueError("cyclic candidate topic redirect")
+                seen.add(target)
+                target = aliases[target]
+            if not memory.NEW_SLUG_RE.fullmatch(target):
+                raise ValueError("invalid candidate topic")
+            topic = memory.topic_in_store(store, target)
+            if topic.is_symlink():
+                raise ValueError("linked candidate topic")
+            if topic.is_file():
+                parsed = memory.split_frontmatter(topic.read_text(encoding="utf-8"))
+                if not parsed:
+                    raise ValueError("invalid candidate topic metadata")
+                if memory.lifecycle(*parsed[:2]) == "active":
+                    if target == old:
+                        continue
+                    row["result"] = {**prior, "topic": target}
+                    changed += 1
+                    continue
+            row["result"] = {"outlet": "archive", "reason": "topic_retired"}
+            changed += 1
+    return changed

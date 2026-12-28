@@ -300,7 +300,7 @@ def test_serenity_blocked_rss_uses_public_index(monkeypatch):
     for response, status in [(_Resp({'posts': posts}), 'success'),
                              (_Resp({'posts': posts[2:]}), 'success_empty'),
                              (_Resp(status_code=403), 'failed'), (_Resp(), 'failed')]:
-        replies = iter([_Resp(status_code=403), response])
+        replies = iter([_Resp(status_code=403), _Resp(status_code=403), response])
         monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
         items, actual = inf.fetch_serenity(cutoff)
         assert actual == status

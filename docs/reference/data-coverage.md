@@ -243,3 +243,21 @@ rows from point-in-time research, order generation and cash-flow statistics.
    unsettled proceeds unknown. Never synthesize a sale or an FX conversion.
 6. Reconcile quantity before cost. Record skipped cost checks explicitly.
    Rebuilding from the same inputs must reproduce the same balances.
+
+### Freshness and review boundaries
+
+- Portfolio integrity emits RECONCILIATION_DUE for missing, invalid, future or
+  30-day-old cash and gold statement dates. Compare actual balances and gold
+  units with the statement before advancing the baseline. Quotes, estimated
+  purchases and same-book conservation cannot confirm broker balances.
+- Open risk acknowledgements receive a review deadline after ten days, even
+  during adaptive deferral. Earlier escalation and valid overrides retain
+  priority. Review never authorizes trading.
+- Morning execution detection reads the newly settled trigger under the ledger
+  lock. Untriggered or unevaluable rows do not establish execution. Schema 0
+  conversation records use accounting, not plan evaluation.
+- After exhausted model throttling the news digest carries digest_mode
+  metadata_only with fresh evidence and no investment interpretation.
+  Reddit retries transient server errors within the existing backoff budget.
+  Serenity may use the publication archive for public posts. Unavailable
+  sources remain missing, never synthetic zeros.
