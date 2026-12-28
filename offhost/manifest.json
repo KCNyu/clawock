@@ -4,7 +4,7 @@
     "assets/data/catalysts.json": "60631affadd6caa4bc54786b2b56c5fcd2f1dde93e3bb2b6a74d50b9899bb655",
     "assets/data/cross_sectional_factor.json": "186355d7fca1c0481fcc80aafcc86335bd459416c6c39f00287a8c275f7d2778",
     "assets/data/cross_sectional_factor_history.jsonl": "5627c452caf1af72319e918b6ade6d844f960021c6ab51bafee52aed49c18683",
-    "assets/data/decision_map.json": "e2fe6b7dc63bc6ca4c8b197989c42610b8bd568aefd3d97e17c9386d3849fc99",
+    "assets/data/decision_map.json": "4fb067c8ae6daccc9eca9f93d9ab7236906b714011fab05ada6c95901f6b8e99",
     "assets/data/em_news.json": "42a3cadfc9e4ef8e8b55168e34822f1643d6930a64fd8a7520b921b1bfe5541d",
     "assets/data/influencer_feed.json": "f4273e0dd5257c86a57f912cc0bfb0a318ee4920a5b1d68d8e3c4bb0a8b6367f",
     "assets/data/lev_regime.json": "7fd3b915479824e05ad12663bc18bfbe4d048f14fcfb10b5b9308fdb8d78fdf2",
@@ -14,8 +14,8 @@
     "assets/data/quant_signals.json": "3d59c96ea29b2b1f201ac4ab6e58d26002f79fa87a5e0a35a728b55f46630018",
     "assets/data/risk.json": "4bbce1307c9e336f2f674467cb312bd6370892993eb85cf2c29970a2d39dc101",
     "assets/data/sentiment.json": "7c698b69b59261c8e3ca9ab5c5837e9af1d53c16956b81282b7b7fc92d3f637c",
-    "assets/data/t0_setups.json": "9c224bb531c85aece484ce6ad2d6ab68c3b567c7b91ef179121e8abc233f1ec7",
-    "assets/data/t0_setups_history.jsonl": "d56a6919279cc6ae0beed4c004d571b23d36a5a6d287fcf475219f55292293bc",
+    "assets/data/t0_setups.json": "5243a1f1b8f462c9b7b1a1f8076fc46f1ace984750dff286279b8ad6b8ce0907",
+    "assets/data/t0_setups_history.jsonl": "357254ebf0f7bbcd1b4333ab2f66957c89a78d79439e9b3c4973b1a78420e3b4",
     "memory/2026-05-17-plan.json": "72d26bf63f31130a4e8131d07175665037a4e40e92d1cdcc2eaea1b0452b6205",
     "memory/2026-05-18-plan.json": "49f69559f0b43c05fd44e85923da29994063fd88c51b8b74eb8e46337e1dd4b7",
     "memory/2026-05-19-plan.json": "210ba33f31fdd08061b7675fb9faa393f108070f44b99e0b65f42896252e8ed9",
@@ -327,7 +327,8 @@
     "memory/snapshots/2026-12-22.json": "0d388f281615d96ad16d8f7fcfba9ba288a27c862aeaa729cb4e65d4d57b52c5",
     "memory/snapshots/2026-12-23.json": "e033677318d4f888063fc2ec3292a96066e05b1cff0680d6b28e56fbc18afee7",
     "memory/snapshots/2026-12-24.json": "cb90d420a85f5c0e2f6354d8463a22a239627b54f7dd5e5cccd32eb81034289a",
-    "memory/snapshots/2026-12-28.json": "d60166efc0d7b9f3590e65032ba56919021cd2a8ccf9246454ab3fdaf54014f9",
+    "memory/snapshots/2026-12-28.json": "cb8cf5d815252405bd4d321850ef37f3e33cc7a00c9c374a09ff35c45aa97ca3",
+    "memory/snapshots/2026-12-29.json": "e13fc54944ab78ab5b932568ab998b9acca7f8089501dcdadfb89f89b7164206",
     "memory/snapshots/_archive/2026-05-16.json": "ebec6b7d1233a95dff218f0b4c32035df9175fa4b56f9b1704a30c2192a14f60",
     "memory/snapshots/_archive/2026-05-17.json": "6730289614d5346e4f92a7d2b0ba6cbea9b1b1b433ee8fe91e0cc8aec8628506",
     "memory/snapshots/_archive/2026-05-18.json": "6730289614d5346e4f92a7d2b0ba6cbea9b1b1b433ee8fe91e0cc8aec8628506",
@@ -363,7 +364,7 @@
     "memory/snapshots/_archive/2026-06-26.json": "74b4c44b305d2d68884ac85dcce7af7aa0fb2c9b3290cb72596a6b9c684ac20c",
     "memory/snapshots/_archive/2026-06-29.json": "4c3c3e6815f5ccbb33fcbae74481dc4e25d4b7419f91f56fa32f86687f96cc79",
     "memory/snapshots/_archive/2026-06-30.json": "ca5eb8a60c98e3966f9b262c0c30b13fdf02d24cdf9bd192b86c2347ecb0ad84",
-    "portfolio.json": "d60166efc0d7b9f3590e65032ba56919021cd2a8ccf9246454ab3fdaf54014f9"
+    "portfolio.json": "e13fc54944ab78ab5b932568ab998b9acca7f8089501dcdadfb89f89b7164206"
   },
   "version": 1
 }
