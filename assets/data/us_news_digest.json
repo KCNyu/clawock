@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T04:56:43.471321+00:00",
+  "generated_at": "2026-12-28T23:07:13.054162+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,9 +14,10 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **RKLB** · Yahoo/Finnhub 标题称 Rocket Lab 已完成 **80 亿美元 Iridium 交易**，并讨论合并后公司的盈利前景；摘要未提供交易结构、财务贡献或整合细节（[来源](https://finnhub.io/api/news?id=9101456b1b78d87cde8977923a74d9274124e2d095f68732f9b9a47cba6bc0e0)）\n  - 持仓影响：若交易确已完成，规模足以重估 RKLB；但现有信息主要来自标题。持仓为 **RKLX**，其 **2x 杠杆**会同步放大交易利好、整合不及预期及高波动。\n- **CRCL** · Coinbase 圣诞日遭黑客攻击，估算损失 **8000万—8600万美元公司现金**、主要为 USDC，客户资金未受影响；报道指 Circle 的 USDC 有 **31% 曝险于 Coinbase**（[来源](https://finnhub.io/api/news?id=bb35d439376e84dca13d9f257c5568d0ca90986a9f61cb9ab719c998f1aa0609)）\n  - 持仓影响：偏空，增加 Circle 的交易对手、赎回流动性及潜在监管审查风险；但 Coinbase 损失不等于 Circle 损失，亦无客户资金受损或 USDC 挤兑证据。\n- **RKLB** · Rocket Lab 公布 **2026 年成功完成26次 Electron 发射**、年度纪录，累计第105次任务为机密商业客户部署卫星；2027 路线图包括提高发射频率、Neutron 首飞及阿拉斯加新发射场（[任务公告](https://finnhub.io/api/news?id=e7eddf9a6e8785e385c56e102e8a6b66513a7faa10b9a30289514147248f8d52)；[路线图](https://finnhub.io/api/news?id=5b27ca74a04539bf83c8ca95655aaa8fcb1020e01c4c9bfa7cd322438612f207)）\n  - 持仓影响：偏多，发射记录与商业任务支撑执行能力，2027 里程碑提供催化剂；同时 **RKLX 的2x**会放大任何延期、频率或 Neutron 首飞失误。\n- **SPCX** · SpaceX 进入上市后的首个完整财年；相关报道引述分析师预计其 2027 年收入接近 **1860亿美元**、约为当前的四倍，华尔街目标价分布在 **100—800美元**（[公开市场年度](https://finnhub.io/api/news?id=9f191250b708cf55e539044d17c4fb1550f14a68957df2815c963558ec0ecba0)；[收入预期](https://finnhub.io/api/news?id=64cce082b3e336217e246167876e78a6a4ad8e9f825af0eb17b87c5b1e66851d)）\n  - 持仓影响：偏中性、高波动；1860亿美元为分析师预期而非公司指引。持仓为 **SPCH**，其 **2x**会放大公开市场重估、业绩落差及目标价区间内的波动。\n- **SPCX** · Yahoo/Finnhub 报道，Cathie Wood 在 Musk 相关头寸上涨约 **11亿美元**后削减其最大重仓；摘要未披露减持规模或价格（[来源](https://finnhub.io/api/news?id=aefb2de4a25dfa6b1d4f770f65f90ed3c78f863aa85fbca88f1cc139c9442218)）\n  - 持仓影响：边际偏空，代表知名机构获利了结；但卖出量未知，尚不能视为基本面转弱。**SPCH 的2x**会放大该资金流信号。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL** · Coinbase 黑客事件及31%集中度是近端主要风险；客户资金未受影响，暂偏空但无挤兑证据。\n- **RKLB** · 80亿美元 Iridium 交易与创纪录 Electron/2027 路线图构成上行催化，但 RKLX 2x 同样放大整合和执行风险。\n- **SPCX** · 首个完整上市年度叠加知名基金减持，股价更易受预期和资金流驱动；SPCH 2x 放大波动。\n\n### 风险 watch (若有)\n- **CRCL** · Coinbase 估算损失、USDC 集中度及后续监管/声誉风险；需区分 Coinbase 公司资金损失与 Circle 客户资产。\n- **RKLB** · Neutron 2027 首飞、更高发射频率及阿拉斯加发射场均属管理层运营目标，存在进度风险；Iridium 交易仍缺交易结构与整合数据。\n- **SPCX** · Cathie Wood 减持属于已知大持仓资金流风险；收入高增长仅为分析师预测，且 SPCH 的2x会放大日度路径风险。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **CRCL** · [Yahoo/Finnhub](https://finnhub.io/api/news?id=bb35d439376e84dca13d9f257c5568d0ca90986a9f61cb9ab719c998f1aa0609) 报道 Coinbase 圣诞日遭黑客攻击，估计损失 **8000万–8600万美元企业现金**、主要为 USDC，但客户资金未受影响；报道同时称 Circle **31% 的 USDC 储备依赖 Coinbase**。\n  - 持仓影响：直接抬升 CRCL 的对手方集中度、流动性与声誉风险；损失属于 Coinbase 企业现金，并非 Circle 已确认损失，直接财务影响仍不确定。\n- **RKLB** · FCC 已批准 Rocket Lab 的 **80亿美元 Iridium 交易**；[报道](https://finnhub.io/api/news?id=5288b510e3808a6ae2fb4858138e26a3476f0307fa430931f0444481b3f5d3dd)称 Iridium 已占其约一半收入，但股价年内仍跌 **23%**，投资者关注火箭延期及现金消耗型扩张。\n  - 持仓影响：监管里程碑强化收入规模，但市场已转向审视整合、交付和融资；持仓实际为 **RKLX（2x RKLB）**，会同时放大利好兑现或失望带来的波动。\n- **SPCX** · 12月22日完成 Starship 飞船及助推器完整回收；Musk 称 **3–4年后** Starship 日入轨载荷可能超过全球其他火箭一年，Jefferies 维持 Buy、目标价 **210美元**；Amazon 因火箭短缺延缓卫星扩张，但仍落后于 Starlink。\n  - 持仓影响：技术进度和相对需求叙事增强，但运力目标属于长期预测，并非近期 financial guidance 或已签订单；持仓实际为 **SPCH（2x SPCX）**，会放大叙事波动；若 Starship 规模化兑现，亦可能通过 **RKLX（2x）** 放大 RKLB 的竞争压力。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL** · Coinbase 黑客事件及 31% 储备集中度 · 未证实客户资产损失，但对手方、赎回与声誉风险上升。\n- **RKLB** · FCC 放行 80亿美元 Iridium 交易、Iridium 约占一半收入 · 战略利好与客户集中、火箭延期及现金消耗风险并存，RKLX 杠杆放大波动。\n- **SPCX** · Starship 完整回收、Jefferies 目标价及 Starlink 相对领先 · 长期技术叙事改善但兑现周期较长，SPCH 2x 风险收益波动更高。\n\n### 风险 watch (若有)\n- **CRCL** · 网络攻击与 Coinbase 集中度构成核心风险；8000万–8600万美元损失不能直接计作 Circle 损失。\n- **RKLB** · Iridium 贡献约 50% 收入，集中度上升；火箭延期和现金消耗型扩张可能继续压制估值。\n- **SPCX** · 3–4年运力目标及分析师目标价均非已锁定收入；火箭短缺和发射延期仍是执行瓶颈。\n- **组合层面** · 本批新闻未见新增 financial guidance、大股东减持或失败合约披露。",
+  "digest_mode": "llm",
   "raw_news_counts": {
-    "CRCL": 2,
+    "CRCL": 1,
     "RKLB": 5,
     "SPCX": 5
   },
@@ -34,27 +35,15 @@
           "event_type": "other",
           "impact_direction": "unknown"
         }
-      },
-      {
-        "headline": "Tokenized Stocks Surge as Binance’s bStocks Vault Past Ondo, xStocks and Robinhood",
-        "datetime": 1798305607,
-        "source": "Benzinga",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=7cae86ded7039b1c02eac7d22d1cd10c516a7fa1e745c87b9a75ac03f363834a",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
       }
     ],
     "RKLB": [
       {
-        "headline": "Rocket Lab Just Closed Its $8 Billion Iridium Deal. Here's What the Combined Company Earns -- and What I'd Pay for the Stock.",
-        "datetime": 1798413602,
+        "headline": "Rocket Lab Is Down 23% This Year Even After Winning FCC Approval for Its $8 Billion Iridium Deal. Can RKLB Hit $100 by 2029?",
+        "datetime": 1798484019,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9101456b1b78d87cde8977923a74d9274124e2d095f68732f9b9a47cba6bc0e0",
+        "url": "https://finnhub.io/api/news?id=25cc6db3f89a8cdf1b7e940522500808a875103624ac3f0f0261e0fbf63fe9fd",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -62,11 +51,11 @@
         }
       },
       {
-        "headline": "Rocket Lab (RKLB) Maps Out 2027 After 26 Electron Missions Set A New Mark",
-        "datetime": 1798405706,
+        "headline": "Rocket Lab Is No Longer Just a Rocket Company. This Is How Much of Its Revenue Now Comes From Iridium.",
+        "datetime": 1798482002,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=5b27ca74a04539bf83c8ca95655aaa8fcb1020e01c4c9bfa7cd322438612f207",
+        "url": "https://finnhub.io/api/news?id=5288b510e3808a6ae2fb4858138e26a3476f0307fa430931f0444481b3f5d3dd",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -74,11 +63,11 @@
         }
       },
       {
-        "headline": "If You'd Invested $10,000 in Each of These 5 Space Stocks at the Start of 2026, Here's How Much You'd Have Today",
-        "datetime": 1798405501,
+        "headline": "‘Starship Will Enable Radical Breakthroughs in Understanding the Universe,’ Says Elon Musk. SpaceX Stock Has Surged 22% in a Month",
+        "datetime": 1798480294,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=79aabba56ba4017dea67a31b956ecb6695a998cc024a715363439606f3968f50",
+        "url": "https://finnhub.io/api/news?id=66be16a58bdce8028827adb893905bf8dd447b98cf3fa4701bb69923bf7bb8d0",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -86,11 +75,11 @@
         }
       },
       {
-        "headline": "Musk Calls Exponential Growth “the Most Powerful Force in the Universe.” SpaceX’s Revenue Forecasts Count on It",
-        "datetime": 1798392022,
+        "headline": "Musk: “Starship Will Be Absurdly Off-Scale” in Tonnage to Orbit. So Where Does That Leave Rocket Lab?",
+        "datetime": 1798473961,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=64cce082b3e336217e246167876e78a6a4ad8e9f825af0eb17b87c5b1e66851d",
+        "url": "https://finnhub.io/api/news?id=773838b8b70b04a1abed033c9ffb749d9c85290582da286f4028b60cb2dba1c7",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -98,11 +87,11 @@
         }
       },
       {
-        "headline": "MISSION SUCCESS: Rocket Lab Closes Out Record-Breaking 2026 With 105th Electron Launch",
-        "datetime": 1798384500,
+        "headline": "Rocket Lab Enters 2027 With a Big Advantage",
+        "datetime": 1798473239,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e7eddf9a6e8785e385c56e102e8a6b66513a7faa10b9a30289514147248f8d52",
+        "url": "https://finnhub.io/api/news?id=dd8717d274dd053f846cad49590f373afc63b7857aca19e2ee67ee2f80f615b5",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -112,11 +101,11 @@
     ],
     "SPCX": [
       {
-        "headline": "Could SpaceX Stock Repeat Facebook's IPO Success? Here's What a $10,000 Investment Could Be Worth by 2031.",
-        "datetime": 1798426202,
+        "headline": "Mizuho Thinks This Stock Could Benefit From Trump’s Go-Ahead For Chip Export Controls",
+        "datetime": 1798494930,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=800a738597dda973f70a9681b7a9a476d8899cd7c1fce03ee136b28ad72db88c",
+        "url": "https://finnhub.io/api/news?id=2012e12ff37045ccf1be7f602f30391a038f260c6cb388676981dd775263f3e8",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -124,11 +113,11 @@
         }
       },
       {
-        "headline": "SPCX, GOOGL, AMZN, META, INTC— Why Retail Traders Couldn’t Take Their Eyes Off These Stocks Last Week",
-        "datetime": 1798424025,
+        "headline": "Elon Musk Says SpaceX Starship Could Soon Outlaunch The World In A Day: Analyst Calls Cost Cuts Key To Unlocking Space Economy Scale",
+        "datetime": 1798493820,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=86964a056f92decc4097bc080c66a36cb15bca2ff3dc105ba5d493f33eee41ba",
+        "url": "https://finnhub.io/api/news?id=aa37ca72bdae8da03b42618a7575eea590ca437362ce6d6a48b856a6f4c73b13",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -136,11 +125,11 @@
         }
       },
       {
-        "headline": "Cathie Wood trims top bet after $1.1 billion Musk surge",
-        "datetime": 1798419780,
+        "headline": "Musk: “China Is Making a Lot of Smart Moves” on Solar. Tesla’s 100GW Factory Has to Catch Up",
+        "datetime": 1798493183,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=aefb2de4a25dfa6b1d4f770f65f90ed3c78f863aa85fbca88f1cc139c9442218",
+        "url": "https://finnhub.io/api/news?id=f2c6b816aa990f2f51acabd0e4983075b9ce048c09d27be811ab5f03c5404c89",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -148,11 +137,11 @@
         }
       },
       {
-        "headline": "SpaceX’s First Full Year as a Public Company Starts Now. Here’s What It Could Be Worth by the End of 2027.",
-        "datetime": 1798419002,
+        "headline": "SpaceX Has Stalled Since June: Why Jefferies Sees 35% Upside",
+        "datetime": 1798491017,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9f191250b708cf55e539044d17c4fb1550f14a68957df2815c963558ec0ecba0",
+        "url": "https://finnhub.io/api/news?id=71e8326917cb5c7c29e9b34e4b1db0829728b7c27523fe0aac30b5944f621eb6",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -160,11 +149,11 @@
         }
       },
       {
-        "headline": "Elon Musk's one big wish has SpaceX stock investors watching",
-        "datetime": 1798411620,
+        "headline": "Amazon Trails Musk's Starlink as Satellite Launch Delays Mount",
+        "datetime": 1798489882,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=e2d88b4f304b4ed046fe7fe32b6f7d230b31e56ca9578e4ddba1d4d49e8f902b",
+        "url": "https://finnhub.io/api/news?id=b559e92c9c85dc8eba3d7878b8328a30cbe10a8b462dbc2c3ca9dc99a588376e",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
