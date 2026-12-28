@@ -32,12 +32,12 @@ Coverage is bilingual, but it is not symmetric, and the asymmetry is in research
 | 2 · Fundamentals & filings | 3 | SEC EDGAR · Eastmoney datacenter · HKEX |
 | 3 · Capital flow | 1 | Eastmoney push2his |
 | 4 · News & catalysts (bilingual) | 7 | Eastmoney · Finnhub · Google News · Yahoo · 10jqka · exchange filings · DeepSeek Search · Tavily |
-| 5 · Macro & sentiment | 3 | Yahoo · Reddit · CNN · social feeds |
+| 5 · Macro & sentiment | 3 | Yahoo · Google News · CNN · social feeds |
 | 6 · Quant & risk | 9 | deterministic math over price history |
 | 7 · Book & FX integrity | 6 | Frankfurter · the reconciliation ledger · local invariants |
 | 8 · Backtest & calibration | 11 | local snapshots + canonical bars |
 
-The fetch layer degrades gracefully: every live Eastmoney call routes through **one throttled gateway**, critical paths (quotes, FX) use **multi-source fallback**, and an empty fetch **keeps the prior value** instead of overwriting a good series with a blank. Public sources include Tencent, stooq, yfinance, Frankfurter, SEC EDGAR (including its full-text search), HKEXnews, Finnhub, Nasdaq, Eastmoney, 10jqka, Polygon, Alpha Vantage, Reddit, Google News, Yahoo Finance RSS, and DeepSeek Search and Tavily side by side for web search — full command and provider catalog in [the command reference](https://github.com/KCNyu/clawock/blob/master/docs/reference/commands.md), whose inventory is generated from the same registries this table is checked against. Which module sits in which layer is itself an artifact — [`config/information-layers.json`](https://github.com/KCNyu/clawock/blob/master/config/information-layers.json), where every packaged command is either in a layer or listed with the reason it is not collection — and CI checks the table here against it, so a module that moves cannot leave its count standing.
+The fetch layer degrades gracefully: every live Eastmoney call routes through **one throttled gateway**, critical paths (quotes, FX) use **multi-source fallback**, and an empty fetch **keeps the prior value** instead of overwriting a good series with a blank. Public sources include Tencent, stooq, yfinance, Frankfurter, SEC EDGAR (including its full-text search), HKEXnews, Finnhub, Nasdaq, Eastmoney, 10jqka, Polygon, Alpha Vantage, Google News, Yahoo Finance RSS, and DeepSeek Search and Tavily side by side for web search — full command and provider catalog in [the command reference](https://github.com/KCNyu/clawock/blob/master/docs/reference/commands.md), whose inventory is generated from the same registries this table is checked against. Which module sits in which layer is itself an artifact — [`config/information-layers.json`](https://github.com/KCNyu/clawock/blob/master/config/information-layers.json), where every packaged command is either in a layer or listed with the reason it is not collection — and CI checks the table here against it, so a module that moves cannot leave its count standing.
 
 ### What each run actually receives
 
@@ -52,7 +52,7 @@ No run gets everything: each job's preflight assembles only the blocks it can ac
 | **Position truth** | holdings, book totals, concentration, leverage look-through | fresh quote block, naming any row this run could not refresh | fresh quote block |
 | **Risk** | guardrail, discipline ledger, β/vol/drawdown, breakeven math | risk section only when signals demand it; open breaches with no exit on record | signal counts and detail; open breaches with no exit on record |
 | **Signals** | quant factors and their hit-rate review, cross-sectional factor, peer residual, T+0 setups, the close-confirmed opportunity radar (which names closed above their prior 20-day high, and why an empty add side is empty) | peer/sector scan | peer/sector scan, T+0 setups, anomaly flags, entry setups and early-trend candidates re-run on the open bar, price-surface opportunity radar |
-| **News and events** | evidence graph, Chinese-language company news, catalyst calendar, macro, Reddit and social feeds, live filings and news since the last close (HKEXnews, EDGAR full-text, Google News, Yahoo) | catalyst probe on flagged names, live filings and news for every holding | catalyst probe on flagged names, live filings, news and 7×24 flashes for every holding every slot |
+| **News and events** | evidence graph, Chinese-language company news, catalyst calendar, macro, social feeds, live filings and news since the last close (HKEXnews, EDGAR full-text, Google News, Yahoo) | catalyst probe on flagged names, live filings and news for every holding | catalyst probe on flagged names, live filings, news and 7×24 flashes for every holding every slot |
 | **Research state** | thesis registry, research work queue (reviews due, overdue promises, ungated positions) | thesis and red lines for flagged names | thesis and red lines for flagged names |
 | **History** | retrospective, decision metrics, reflections, data-integrity report | — | heartbeat slot state |
 | **Today's plan** | writes it | the morning's still-open decisions for this leg, and which of their trigger prices the current quote already satisfies | the morning's still-open decisions for this leg, and which of their trigger prices the current quote already satisfies — checked arithmetically and printed in the block, not left for the model to notice |
@@ -65,7 +65,7 @@ The catalyst probe is the narrow, time-sensitive one: it fires **only for names 
 
 Eight sources are scanned twice per trading day over a rolling 48-hour window:
 Trump (first-party Truth Social), Musk (news proxy), Cathie Wood / ARK (published
-daily trades), Serenity (public Substack), 段永平, 洪灏, Michael Burry and Pelosi
+daily trades), Serenity (media coverage), 段永平, 洪灏, Michael Burry and Pelosi
 (media/disclosure proxies). Per-source candidate budgets prevent a loud feed from
 crowding out the rest. Each item retains source type and age; delayed disclosures
 are not current trades.

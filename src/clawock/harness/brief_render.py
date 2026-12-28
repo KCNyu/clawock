@@ -1084,7 +1084,7 @@ def sentiment_section(context, judgment):
         sessions = recent.get("n_sessions") if isinstance(recent.get("n_sessions"), int) else 5
         rows.append({
             "title": f"**{ticker}** · 近 {sessions} 日 {move}",
-            "meta": [mentions],
+            "meta": [mentions] if "reddit_mentions_7d" in row else [],
             "fields": [("新闻", headlines or "没有可用新闻"),
                        ("信号判断", text((judgments.get(ticker) or {}).get("sentiment_read")))],
         })

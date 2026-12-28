@@ -1066,7 +1066,7 @@ def _sentiment_reading(issues):
     else:
         unanswered = detail['unanswered']
         print(f"   sentiment: {detail['with_signal']}/{detail['scanned']} tickers "
-              f'have reddit/news signal'
+              f'have news or attention signals'
               + (f'; reddit did not answer for {unanswered}' if unanswered else ''))
     return answer['reading']
 

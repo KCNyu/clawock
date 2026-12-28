@@ -22,7 +22,7 @@
 | 2 · 基本面/申报 | 3 | SEC EDGAR · 东财 datacenter · 港交所 |
 | 3 · 资金面 | 1 | 东财 push2his |
 | 4 · 消息面与催化剂(双语) | 7 | 东财 · Finnhub · Google News · Yahoo · 同花顺 · 交易所公告 · DeepSeek 搜索 · Tavily |
-| 5 · 宏观/情绪 | 3 | Yahoo · Reddit · CNN · 社交 feed |
+| 5 · 宏观/情绪 | 3 | Yahoo · Google News · CNN · 社交 feed |
 | 6 · 量化与风险 | 9 | 对价格历史做确定性计算 |
 | 7 · 账本/汇率校验 | 6 | Frankfurter · 对账账本 · 本地不变量 |
 | 8 · 回测/自省 | 11 | 本地快照 + 基准行情 |

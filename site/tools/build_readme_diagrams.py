@@ -1064,7 +1064,7 @@ def decision_pipeline():
           'Every trading day Python collects quotes through ordered fallback chains (HK Tencent plus '
           'Eastmoney, then stooq, then yfinance; US through a seven-route chain; USD/HKD Frankfurter, '
           'exchangerate.host, Yahoo), SEC and HKEX filings, Eastmoney capital flow, bilingual news, '
-          'Reddit and influencer sentiment, and macro and catalyst calendars. It reconciles the book, '
+          'news and influencer sentiment, and macro and catalyst calendars. It reconciles the book, '
           'computes portfolio risk (beta, volatility, drawdown), per-leg concentration, the leverage '
           'regime dial, quant factors, cross-sectional ranks and peer residuals. Validated factor '
           'authority requires a bootstrap interval clear of 50%; prospective activation and capped '
@@ -1103,7 +1103,7 @@ def decision_pipeline():
                ('filing', 'SEC · HKEX', 'filings'),
                ('bars', 'Capital flow', 'Eastmoney'),
                ('news', 'Bilingual news', 'Google/Finnhub'),
-               ('pulse', 'Sentiment', 'Reddit · radar'),
+               ('pulse', 'Sentiment', 'News · radar'),
                ('calendar', 'Macro + events', 'calendars')]
     for i, (icon, name, source) in enumerate(sources):
         x, yy = xs[i % 3], y + 70 + (i // 3) * 100

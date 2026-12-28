@@ -717,8 +717,9 @@ def _sentiment_view(rows: list[dict], ticker: str, source_ticker: str) -> dict:
         # fetch had failed, which was every day for three months (#1237). The
         # count passes through as-is — `None` when it was not obtained — and the
         # status travels with it so the reader can tell silence from absence.
-        "reddit_mentions_7d": _mention_count(row.get("reddit_mentions_7d")),
-        "reddit_status": row.get("reddit_status") or ("ok" if row else "missing"),
+        **({"reddit_mentions_7d": _mention_count(row.get("reddit_mentions_7d")),
+            "reddit_status": row.get("reddit_status") or ("ok" if row else "missing")}
+           if "reddit_mentions_7d" in row or "reddit_status" in row else {}),
         **({"reddit_sampled": True} if row.get("reddit_sampled") is True else {}),
         "recent_move": row.get("recent_move") if isinstance(row.get("recent_move"), dict) else {},
         "headline_count": len(headlines),
@@ -3149,7 +3150,8 @@ def compile_pages_projection(
                 for key in (
                     "source_ticker", "reddit_mentions_7d", "reddit_sampled", "headline_count", "coverage",
                 )
-                if key != "reddit_sampled" or (row.get("sentiment") or {}).get(key) is True
+                if (key != "reddit_sampled" or (row.get("sentiment") or {}).get(key) is True)
+                and (key != "reddit_mentions_7d" or key in (row.get("sentiment") or {}))
             },
             "risk": {
                 "count": len(risks),
