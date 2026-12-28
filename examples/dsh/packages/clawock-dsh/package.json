@@ -97,7 +97,7 @@
   },
   "dependencies": {
     "@deepseek-ai/dsh-error": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.5",
     "zod": "^4.4.3"
   },
   "openclaw": {
