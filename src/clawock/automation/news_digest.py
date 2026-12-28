@@ -302,7 +302,9 @@ def main(argv=None):
                  '- 本次未生成分析。以下按标的列出本轮采集的新闻条数，未判断事件方向、重要性或交易影响。',
                  '- 请查阅原始来源核实标题与发布时间。零条记录不代表没有新闻，具体覆盖以各来源采集状态为准。']
         lines.extend(f'- {ticker} · {len(items)} 条' for ticker, items in raw.items())
-        _write_artifact(tickers, raw, source_status, digest='\n'.join(lines),
+        digest = validate_sections('\n'.join(lines), label='news metadata',
+                                   required=('新闻索引', '模型限流'), min_chars=100)
+        _write_artifact(tickers, raw, source_status, digest=digest,
                         held_via=held_via, digest_mode='metadata_only')
         print('::warning::News digest rate limited; published evidence metadata only')
         return 0

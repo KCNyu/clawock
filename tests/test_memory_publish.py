@@ -380,3 +380,11 @@ def test_candidate_redirect_and_retirement(tmp_path):
     assert pool.reconcile_topics(tmp_path) == 0
     with pool.open_candidate(tmp_path, "rule") as row:
         assert row["result"]["outlet"] == "archive"
+
+
+def test_generated_long_conclusion_stays_private(tmp_path):
+    load_publish()
+    import candidate_pool as pool
+    options = dict(source="ranking", grade="A", wanted="public", bindings=[], workspace=tmp_path)
+    assert pool.outlet("复核结论", **options) == "public"
+    assert pool.outlet("复核结论" * 80, **options) == "private"

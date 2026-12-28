@@ -27,6 +27,9 @@ def pi():
 def run_check(pi, monkeypatch):
     """Run the real gate against JSON held entirely in memory."""
 
+    # The fixture represents a July statement, independent of CI wall time.
+    monkeypatch.setattr(pi, "hkt_today", lambda: pi.date(2026, 7, 17))
+
     def run(data, *, last_session="2026-07-17", previous_cash=None, bars=None, bar_rows=None, config_path=None):
         if bars is None:
             bars = {(h['ticker'], h.get('prev_close_date')): h.get('prev_close')
@@ -137,7 +140,7 @@ def _portfolio_data(*, region="us_stocks", holdings=None, cash=100.0):
     }
     return {
         "portfolios": {region: port},
-        "gold_dca": {"principal_invested": 100.0, "units_held": 10.0, "nav": 10.0},
+        "gold_dca": {"reconciled_date": "2026-07-01", "principal_invested": 100.0, "units_held": 10.0, "nav": 10.0},
     }
 
 
@@ -963,17 +966,17 @@ def test_cash_reconstruction_without_baseline_is_intentionally_skipped(run_check
 
 
 def test_gold_reconciliation_ratio_boundaries_pass_and_just_outside_warns(run_check):
-    exact_low = {"gold_dca": {"principal_invested": 3.0, "units_held": 1.0, "nav": 10.0}}
+    exact_low = {"gold_dca": {"reconciled_date": "2026-07-01", "principal_invested": 3.0, "units_held": 1.0, "nav": 10.0}}
     _assert_clean(run_check(exact_low))
-    exact_high = {"gold_dca": {"principal_invested": 30.0, "units_held": 1.0, "nav": 10.0}}
+    exact_high = {"gold_dca": {"reconciled_date": "2026-07-01", "principal_invested": 30.0, "units_held": 1.0, "nav": 10.0}}
     _assert_clean(run_check(exact_high))
 
-    over = {"gold_dca": {"principal_invested": 30.001, "units_held": 1.0, "nav": 10.0}}
+    over = {"gold_dca": {"reconciled_date": "2026-07-01", "principal_invested": 30.001, "units_held": 1.0, "nav": 10.0}}
     _assert_only(run_check(over), "GOLD_RECON", "WARN", "偏离 3.00×")
 
 
 def test_gold_reconciliation_rejects_nonpositive_reconciled_values(run_check):
-    bad = {"gold_dca": {"principal_invested": 0.0, "units_held": 1.0, "nav": 10.0}}
+    bad = {"gold_dca": {"reconciled_date": "2026-07-01", "principal_invested": 0.0, "units_held": 1.0, "nav": 10.0}}
     _assert_only(run_check(bad), "GOLD_RECON", "WARN", "principal_invested/units_held 非正")
 
 
@@ -1180,3 +1183,13 @@ def test_statement_age_independent_of_estimates():
     assert [k for k, _ in baseline_warnings(book, date(2026, 1, 31))] == ['us', 'gold_dca']
     book['gold_dca']['reconciled_date'] = '2026-02-01'
     assert list(baseline_warnings(book, date(2026, 1, 31)))[-1][0] == 'gold_dca'
+
+
+def test_integrity_exposes_missing_gold_and_stale_cash_dates(run_check):
+    data = _portfolio_data(holdings=[])
+    _port(data)['cash_reconciled_date'] = '2026-06-17'
+    del data['gold_dca']['reconciled_date']
+    report = run_check(data)
+    assert report['ok'] and report['warn_count'] == 2
+    assert {f['region'] for f in report['findings'] if f['code'] == 'RECONCILIATION_DUE'} == {
+        'us_stocks', 'gold_dca'}
