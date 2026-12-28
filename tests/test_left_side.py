@@ -14,9 +14,11 @@ from clawock.decision import left_side
 
 LIVE = left_side.load_policy(
     Path(__file__).resolve().parents[1] / "config" / "left-side-policy.json")
-# The rule tests below exercise the setup a sized form would emit; live runs
-# `observe`, which `test_observe_mode_never_emits_a_setup` pins.
-POLICY = {"left_side": {**LIVE["left_side"], "mode": "authorize"}}
+# Multi-rung policy fixture for testing rung advancement; live `authorize` caps
+# authorization to the first rung (max_tranches=1, tranche_book_pct=0.0025).
+POLICY = {"left_side": {**LIVE["left_side"], "mode": "authorize",
+                        "authorization": {"max_tranches": 3, "tranche_book_pct": 0.0025}}}
+OBSERVE = {"left_side": {**LIVE["left_side"], "mode": "observe"}}
 
 
 def _row(close=90.0, high=100.0, atr_pct=4.0, ma200=80.0):
@@ -60,12 +62,37 @@ def test_a_disabled_policy_places_nothing():
 
 
 def test_observe_mode_never_emits_a_setup():
-    """Live is `observe`: the ladder is read, nothing the packet could size."""
-    assert LIVE["left_side"]["enabled"] is True
-    assert LIVE["left_side"]["mode"] == "observe"
-    assert left_side.ladder(_row(), LIVE) is not None
-    assert left_side.scale_in_setup(_row(), LIVE, ticker="MSFT", market="US",
+    """Rollback to `observe`: the ladder is read, nothing the packet could size."""
+    assert OBSERVE["left_side"]["enabled"] is True
+    assert OBSERVE["left_side"]["mode"] == "observe"
+    assert left_side.ladder(_row(), OBSERVE) is not None
+    assert left_side.scale_in_setup(_row(), OBSERVE, ticker="MSFT", market="US",
                                     leveraged=False) is None
+    assert left_side.observe(_row(), OBSERVE, leveraged=False,
+                             thesis_state="intact")["authorization"] is None
+
+
+def test_live_authorize_policy_caps_first_rung_and_book_fraction():
+    """Live `authorize` (kcn 2026-12-28): first rung only, non-leveraged,
+    0.25% market book, counted against exploration cap, with explicit rollback."""
+    terms = LIVE["left_side"]
+    assert terms["enabled"] is True
+    assert terms["mode"] == "authorize"
+    assert terms["leveraged"] == "exclude"
+    auth = terms["authorization"]
+    assert auth["max_tranches"] == 1
+    assert auth["tranche_book_pct"] == 0.0025
+    assert auth["counts_against_exploration_cap"] is True
+    assert "observe" in auth["rollback"]
+    setup = left_side.scale_in_setup(_row(), LIVE, ticker="MSFT", market="US",
+                                     leveraged=False)
+    assert setup is not None
+    assert setup["max_tranches"] == 1
+    assert setup["tranche_book_pct"] == 0.0025
+    assert setup["counts_against_exploration_cap"] is True
+    assert setup["entry_price"] == setup["rungs"][0]
+    assert left_side.scale_in_setup(_row(), LIVE, ticker="TQQQ", market="US",
+                                    leveraged=True) is None
 
 
 def test_live_left_terms_stay_out_of_the_add_alpha_policy():
@@ -83,7 +110,13 @@ def _observe(thesis_state="intact", blockers=(), leveraged=False):
 
 def test_each_gate_is_named_in_the_order_the_packet_checks_it():
     passed = _observe()
-    assert passed["gate"] is None and passed["authorization"] is None
+    assert passed["gate"] is None
+    assert passed["authorization"] == {
+        "tier": "left_scale_in",
+        "max_tranches": 1,
+        "tranche_book_pct": 0.0025,
+        "counts_against_exploration_cap": True,
+    }
     assert passed["rungs"] == left_side.ladder(_row(), LIVE)["rungs"]
     for kwargs, gate in ((dict(leveraged=True, thesis_state="broken"), "leveraged_excluded"),
                          (dict(thesis_state="unknown"), "thesis_unrecorded"),
@@ -91,7 +124,8 @@ def test_each_gate_is_named_in_the_order_the_packet_checks_it():
                          (dict(blockers=["negative_information", "peer_laggard_avoidance"]),
                           "negative_information"),
                          (dict(blockers=["peer_laggard_avoidance"]), "peer_laggard")):
-        assert _observe(**kwargs)["gate"] == gate
+        blocked = _observe(**kwargs)
+        assert blocked["gate"] == gate and blocked["authorization"] is None
     # Not fired at all (too shallow) is None, not a gate.
     assert left_side.observe(_row(close=95.0), LIVE, leveraged=False,
                              thesis_state="intact") is None

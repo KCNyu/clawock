@@ -136,6 +136,24 @@ def ladder(row: dict, policy: dict) -> dict | None:
     }
 
 
+def _authorization_terms(terms: dict, total_rungs: int) -> dict:
+    auth = terms.get("authorization") if isinstance(terms.get("authorization"), dict) else {}
+    raw_max = auth.get("max_tranches")
+    max_tranches = (
+        max(1, min(int(raw_max), total_rungs))
+        if raw_max is not None else total_rungs
+    )
+    raw_pct = _number(auth.get("tranche_book_pct"))
+    tranche_book_pct = float(raw_pct) if raw_pct is not None and raw_pct > 0 else None
+    return {
+        "max_tranches": max_tranches,
+        "tranche_book_pct": tranche_book_pct,
+        "counts_against_exploration_cap": bool(
+            auth.get("counts_against_exploration_cap", True)
+        ),
+    }
+
+
 def scale_in_setup(
     row: dict,
     policy: dict,
@@ -154,17 +172,18 @@ def scale_in_setup(
     terms = _terms(policy)
     if terms is None or (leveraged and terms.get("leveraged", "exclude") == "exclude"):
         return None
-    # `observe` (the live mode) never produces a setup the packet could size.
+    # `observe` never produces a setup the packet could size.
     if terms.get("mode", "observe") != "authorize":
         return None
     levels = ladder(row, policy)
     if levels is None:
         return None
     rungs = levels["rungs"]
+    auth = _authorization_terms(terms, len(rungs))
     policy_hash = hashlib.sha256(
         json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()[:8]
-    next_rung = min(int(used_tranches), len(rungs) - 1)
+    next_rung = min(int(used_tranches), auth["max_tranches"] - 1)
     return {
         "setup_id": SETUP_ID,
         "campaign_id": f"{str(market).upper()}:{ticker}:left:p1:{policy_hash}",
@@ -173,11 +192,14 @@ def scale_in_setup(
         "entry_type": "price_below",
         "entry_price": rungs[next_rung],
         "invalidation_price": levels["invalidation_price"],
-        "max_tranches": len(rungs),
+        "max_tranches": auth["max_tranches"],
         "rungs": rungs,
         "authority_tier": TIER,
         "authority_sources": ["left_side_weakness"],
         "evidence_families": ["technical_weakness"],
+        **({"tranche_book_pct": auth["tranche_book_pct"]}
+           if auth["tranche_book_pct"] is not None else {}),
+        "counts_against_exploration_cap": auth["counts_against_exploration_cap"],
         "valid_for_sessions": int(terms["valid_for_sessions"]),
         "evaluation_sessions": int(terms["evaluation_sessions"]),
         "signal_date": str(as_of or row.get("as_of") or "")[:10] or None,
@@ -185,7 +207,7 @@ def scale_in_setup(
         **({"trend_floor": levels["trend_floor"]} if levels["trend_floor"] else {}),
         "detail": (
             f"收盘低于前 20 日高 {levels['depth_atr']:g} 个 ATR、仍在 MA200 上方；"
-            f"分 {len(rungs)} 档挂低吸，每档间隔 {terms['ladder_atr']:g} ATR，"
+            f"授权首 {auth['max_tranches']} 档挂低吸（共 {len(rungs)} 档参考，间隔 {terms['ladder_atr']:g} ATR），"
             f"盘中跌破 {levels['invalidation_price']:g}（首档下 "
             f"{terms['stop_atr_below_first']:g} ATR）或收盘跌破 MA200"
             + (f" {levels['trend_floor']:g}" if levels["trend_floor"] else "")
@@ -222,15 +244,25 @@ def observe(row: dict, policy: dict, *, leveraged: bool, thesis_state: str | Non
         gate = "negative_information"
     elif "peer_laggard_avoidance" in blockers:
         gate = "peer_laggard"
+    mode = terms.get("mode", "observe")
+    authorization = None
+    if mode == "authorize" and gate is None:
+        auth = _authorization_terms(terms, len(levels["rungs"]))
+        authorization = {
+            "tier": TIER,
+            "max_tranches": auth["max_tranches"],
+            "tranche_book_pct": auth["tranche_book_pct"],
+            "counts_against_exploration_cap": auth["counts_against_exploration_cap"],
+        }
     return {
-        "mode": terms.get("mode", "observe"),
+        "mode": mode,
         "gate": gate,
         "rungs": levels["rungs"],
         "invalidation_price": levels["invalidation_price"],
         "trend_floor": levels["trend_floor"],
         "depth_atr": levels["depth_atr"],
         "close": _number(row.get("close")),
-        "authorization": None,
+        "authorization": authorization,
     }
 
 

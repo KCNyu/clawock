@@ -530,7 +530,7 @@ each caller loads the policy and the context it already holds and passes them in
 | defaults for omitted keys, entry profiles, per-tier size, tranche sizing | `strategies/plugins/add_policy.py` (`READ_DEFAULTS`, `ENTRY_PROFILES`, `read_params`, `tier_terms`, `tranche_plan`) | brief packet, brief opportunity read, intraday add-side read |
 | evidence families and authority tier | `strategies/plugins/add_alpha.py` (`classify_authority`, `confirmation_setup`) | brief packet; `evaluate-add-alpha` walk-forward |
 | opportunity radar and the three-state reads | `strategies/plugins/add_side.py` (`radar`, `read_through`, `read_rows`) | `brief_preflight._opportunity_reads` (entry `brief`), `intraday_preflight` (entry `intraday`) |
-| left-side scale-in ladder (rungs under the 20-day high, MA200 permission, invalidation) and its gates, **observe mode** | `strategies/plugins/left_side.py` (`ladder`, `observe`, `record_history`); rule data `config/left-side-policy.json` | both radars (`left_policy`), brief packet `quant.left_side`, `assets/data/left_side_history.jsonl`, `evaluate-add-shapes --campaigns` |
+| left-side scale-in ladder (rungs under the 20-day high, MA200 permission, invalidation) and its gates, **`authorize` mode** (first rung, non-leveraged, 0.25% book under exploration cap; one-field rollback to `observe`) | `strategies/plugins/left_side.py` (`ladder`, `observe`, `scale_in_setup`, `record_history`); rule data `config/left-side-policy.json` | both radars (`left_policy`), brief packet `quant.left_side` & bounded `technical.setups`, `assets/data/left_side_history.jsonl`, `evaluate-add-shapes --campaigns` |
 | setup detection over bars | the `factors` service, `strategies/plugins/quant_factors.py`, mounted by the `live` rows of `config/strategy-plugins.json`; `decision/signals.compute_signals` is the name callers use and delegates to it | quant refresh, both radars, `evaluate-add-shapes` |
 
 Entries differ only through `add_policy.ENTRY_PROFILES` and their inputs, never
@@ -549,22 +549,32 @@ in a caller. Parity is pinned by behaviour, not by searching source:
 `test_both_readers_build_the_same_radar_from_the_same_signals` and
 `test_the_entries_differ_only_in_how_sure_the_close_is`.
 
-### Left side (observe mode)
+### Left side (`authorize` mode, bounded first rung)
 
-kcn 2026-09-26 「我个人偏左侧交易…不能只有右侧确认」, and 2026-09-27 「还是要加上，
-只是看怎么用，不可能只有单边右侧交易是好的」: the direction is settled (the 09-27
-rejections on #2005/#1968 are withdrawn). What follows is the shape it runs in.
+kcn 2026-09-26 「我个人偏左侧交易…不能只有右侧确认」, 2026-09-27 「还是要加上，
+只是看怎么用，不可能只有单边右侧交易是好的」, and 2026-12-28 authorized enabling
+`mode: authorize` under the conservative bounds recommended below (without
+placing orders automatically or changing existing positions).
 
-**Live form: `mode: observe`.** When a held, non-leveraged name closes at least
-`min_depth_atr` ATRs under its prior 20-day high while above MA200, both entries
-print a `wait` row with `kind: left_scale_in`, the first rung and the
-invalidation (`test_both_entries_read_the_left_ladder_as_an_unsized_wait`); the
+**Live form: `mode: authorize` (bounded).** When a held, non-leveraged name closes at
+least `min_depth_atr` ATRs under its prior 20-day high while above MA200, both radar
+entries still print an unsized `wait` row with `kind: left_scale_in`, the first rung
+and the invalidation (`test_both_entries_read_the_left_ladder_as_an_unsized_wait`); the
 brief packet records `quant.left_side` — rungs, invalidation, MA200 floor and the
-first gate that would hold it back (`leveraged_excluded`, `thesis_unrecorded`, `thesis_not_intact`,
-`negative_information`, `peer_laggard`, or none) — and never adds it to
-`technical.setups`, so it cannot size or authorise
-(`test_left_side_is_observed_and_recorded_never_sized`). Every brief appends one
-row per date to `assets/data/left_side_history.jsonl`, a quiet day included.
+first gate that would hold it back (`leveraged_excluded`, `thesis_unrecorded`,
+`thesis_not_intact`, `negative_information`, `peer_laggard`, or none). Only when
+**all five gates pass** (`gate is None`) does the packet add a bounded `left_scale_in`
+setup to `technical.setups`: **first rung only** (`authorization.max_tranches = 1`),
+**non-leveraged only** (`leveraged = exclude`), sized at **0.25% of the market book**
+(`authorization.tranche_book_pct = 0.0025`) and counted inside the existing
+`exploration_max_book_pct` cap (`test_left_side_authorize_mode_emits_bounded_first_rung_setup`).
+**Rollback:** set `left_side.mode` back to `"observe"` in `config/left-side-policy.json`
+to immediately disable left-side authorization and sizing while keeping ladder display
+and daily `assets/data/left_side_history.jsonl` recording intact
+(`test_left_side_is_observed_and_recorded_never_sized`). Forward review gate: after
+collecting ≥20 gate-passed, first-rung filled samples, verify that 20-session return
+per deployed unit beats always-in holding and gate-passed outperforms gate-blocked.
+Every brief still appends one row per date to `assets/data/left_side_history.jsonl`, a quiet day included.
 The brief renders an **observe-only cash scenario** after packet compilation
 (`decision/dca_ladder.py`). It cannot change setups, scores or approved sizes.
 The daily history's optional `cash_observation[leg]` carries currency, budget,

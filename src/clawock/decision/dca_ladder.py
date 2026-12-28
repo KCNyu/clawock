@@ -58,7 +58,7 @@ def scenario(row, signal, holding, terms, capital, budget, remaining, prior):
         return "资讯或同业未通过"
     if not view:
         return "持有观察，未触发左侧"
-    if view["mode"] != "observe" or set(execution["blockers"]) - {"no_approved_setup"}:
+    if view["mode"] not in ("observe", "authorize") or set(execution["blockers"]) - {"no_approved_setup"}:
         return "执行条件未通过"
     used = len(prior)
     weights = terms["weights"]
@@ -88,7 +88,7 @@ def observe(packet, portfolio, signals, policy):
     """Return the per-leg audit snapshot and compact brief lines."""
     left = policy.get("left_side") or {}
     terms = left.get("cash_observation")
-    if not terms or not left.get("enabled") or left.get("mode") != "observe":
+    if not terms or not left.get("enabled") or left.get("mode") not in ("observe", "authorize"):
         return {}, []
     today = date.fromisoformat(packet["date"][:10])
     audit, lines = {}, []

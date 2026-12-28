@@ -447,6 +447,9 @@ def _execution_view(holding: dict, leg: str, capital: float, cash: float,
     experimental = next((s for s in technical.get("setups") or []
                          if s.get("setup_id") == preposition.SETUP_ID
                          and s.get("remaining_tranches", 0) > 0), None)
+    left_authorized = next((s for s in technical.get("setups") or []
+                            if s.get("setup_id") == left_side.SETUP_ID
+                            and s.get("remaining_tranches", 0) > 0), None)
     setup_pcts = [
         row.get("tranche_pct_of_position")
         for row in technical.get("setups") or []
@@ -455,12 +458,17 @@ def _execution_view(holding: dict, leg: str, capital: float, cash: float,
     if experimental:
         setup_pcts = [experimental["tranche_pct_of_position"]]
     overlay = overlay or {}
+    left_book_pct = (
+        left_authorized.get("tranche_book_pct")
+        if authority_tier == left_side.TIER and left_authorized else None
+    )
     plan = add_policy.tranche_plan(
         tier=authority_tier, price=price, lot=lot, shares=shares,
         current_value=current_value, capital=capital, cash=cash,
         setup_pcts=setup_pcts,
         sizing_multiplier=float(overlay.get("sizing_multiplier") or 1.0),
         exploration_max_book_pct=exploration_max_book_pct,
+        tranche_book_pct=left_book_pct,
     )
     target_max_pct = plan["target_max_pct"]
     position_room_shares = plan["position_room_shares"]
@@ -527,7 +535,11 @@ def _execution_view(holding: dict, leg: str, capital: float, cash: float,
         "information_overlay": overlay,
         "preposition_authorized": bool(experimental),
         "preposition_required": bool(leveraged and authority_tier != "validated" and experimental),
-        "sizing_basis": ("position_fraction_times_information_overlay" if experimental else "registered_setup"),
+        "sizing_basis": (
+            "position_fraction_times_information_overlay" if experimental
+            else "left_side_book_fraction_under_exploration_cap" if left_book_pct is not None
+            else "registered_setup"
+        ),
         "blockers": sorted(set(blockers)),
     }
 
@@ -1461,15 +1473,38 @@ def _ticker_authority_views(*, holding, leg, ticker, source_ticker, technical,
     if early_setup is not None:
         technical["setups"].append(early_setup)
         technical = _apply_setup_usage(technical, ticker_usage)
-    # Left side, observe mode (kcn 2026-09-27; evidence in `left_side`):
-    # which gate would hold the ladder back, recorded for the forward
-    # sample. It never joins `technical.setups`, so nothing here can size
-    # or authorise an add. A stale bar row is no evidence of weakness.
+    # Left side (`config/left-side-policy.json`): always record the ladder and
+    # first holding gate for the forward sample. In `observe` mode it never joins
+    # `technical.setups`. In `authorize` mode (kcn 2026-12-28) it joins only when
+    # every gate passes (`gate is None`), bounded to the policy's first-rung cap
+    # and book fraction under `exploration_max_book_pct`.
     left_view = (left_side.observe(
         quant_rows.get(source_ticker) or {}, left_policy, leveraged=leveraged,
         thesis_state=thesis.get("state"),
         blockers=alpha_authority.get("blockers") or [])
         if technical.get("usable") else None)
+    if (left_view is not None
+            and left_view.get("mode") == "authorize"
+            and left_view.get("gate") is None):
+        probe = left_side.scale_in_setup(
+            quant_rows.get(source_ticker) or {}, left_policy,
+            ticker=ticker, market=leg, leveraged=leveraged,
+            as_of=context.get("date"),
+        )
+        if probe is not None:
+            used_left = int(ticker_usage.get(probe["campaign_id"], 0) or 0)
+            left_setup = (
+                probe if used_left == 0 else left_side.scale_in_setup(
+                    quant_rows.get(source_ticker) or {}, left_policy,
+                    ticker=ticker, market=leg, leveraged=leveraged,
+                    used_tranches=used_left, as_of=context.get("date"),
+                )
+            )
+            if left_setup is not None:
+                technical["setups"].append(left_setup)
+                technical = _apply_setup_usage(technical, ticker_usage)
+                if execution_tier == "none" and left_setup.get("remaining_tranches", 0) > 0:
+                    execution_tier = left_side.TIER
     experiment = preposition.setup(
         (context.get("preposition_inputs") or quant_rows).get(ticker) or {}, information_view,
         context["preposition_policy"],
@@ -1671,11 +1706,17 @@ def _candidate_rows(tickers: dict) -> tuple[list, dict, dict]:
         )
         experiment = next((s for s in (row.get("technical") or {}).get("setups") or []
                            if s.get("setup_id") == preposition.SETUP_ID), None)
+        left_setup = next((s for s in (row.get("technical") or {}).get("setups") or []
+                           if s.get("setup_id") == left_side.SETUP_ID), None)
         if experiment:
             tier_counts[tier] -= 1
             tier = preposition.TIER
             tier_counts[tier] = tier_counts.get(tier, 0) + 1
-        active_setup = experiment or setup or early_setup
+        elif left_setup and tier == "none" and left_setup.get("remaining_tranches", 0) > 0:
+            tier_counts[tier] -= 1
+            tier = left_side.TIER
+            tier_counts[tier] = tier_counts.get(tier, 0) + 1
+        active_setup = experiment or setup or early_setup or left_setup
         constraints = row.get("constraints") or {}
         execution = row.get("execution") or {}
         allowed = "add_only_on_trigger" in (constraints.get("allowed_actions") or [])
@@ -1696,11 +1737,13 @@ def _candidate_rows(tickers: dict) -> tuple[list, dict, dict]:
             "sources": sorted(set(
                 list(authority.get("sources") or [])
                 + (list(experiment.get("authority_sources") or []) if experiment else [])
+                + (list(left_setup.get("authority_sources") or []) if left_setup else [])
                 + (["early_trend", "information"] if early_ready else [])
             )),
             "evidence_families": sorted(set(
                 list(authority.get("evidence_families") or [])
                 + (list(experiment.get("evidence_families") or []) if experiment else [])
+                + (list(left_setup.get("evidence_families") or []) if left_setup else [])
                 + (list(early.get("evidence_families") or []) if early_ready else [])
             )),
             "authority_blockers": list(authority.get("blockers") or []),

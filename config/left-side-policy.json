@@ -2,8 +2,21 @@
   "purpose": "Left-side scale-in rule (the one owner). Read by the brief packet, both add-side reads and `evaluate-add-shapes --campaigns`. Kept out of add-alpha-policy.json on purpose: that file's hash is the exploration campaign id, so editing it would reset every one-tranche-per-policy exploration count.",
   "left_side": {
     "enabled": true,
-    "mode": "observe",
-    "mode_rationale": "kcn 2026-09-27: 左侧要进策略（「不可能只有单边右侧交易是好的」）。形态：observe = 两入口出左侧读数与档位、packet 记录闸门状态并逐日留痕到 assets/data/left_side_history.jsonl，不给尺寸、不进 technical.setups、不授权下单。依据（run card add_campaigns-20260927-12aa143a 的 families，非杠杆 OOS：每单位投入 0.64% vs 基准 1.70%；以下 left_vs_right 数字晚于该卡、不在卡内，见 harness.md 脚注 ²）：左侧与右侧日 P&L 相关 0.57、对右侧 beta 0.78、年化 alpha -0.72% book/单位，Sharpe 门槛 0.62 > 左侧 0.42，任何权重并入右侧都降低风险调整收益；合体 CI 下界转正是样本合并效应，不是分散化。唯一未测的 edge 来源是 thesis/资讯/同业闸，只能前瞻测。改成 authorize 与尺寸数值是 kcn 拍板项，见 docs/architecture/harness.md § Add-side strategy。",
+    "mode": "authorize",
+    "authorization": {
+      "authorized_by": "kcn",
+      "authorized_at": "2026-12-28",
+      "max_tranches": 1,
+      "tranche_book_pct": 0.0025,
+      "counts_against_exploration_cap": true,
+      "review_gate": {
+        "min_samples": 20,
+        "require_beats_always_in_20d": true,
+        "require_gate_passed_beats_blocked": true
+      },
+      "rollback": "Set left_side.mode back to \"observe\" in config/left-side-policy.json to immediately disable left-side authorization and sizing while keeping ladder display and daily history recording intact."
+    },
+    "mode_rationale": "kcn 2026-12-28 正式授权启用 mode: authorize（按推荐保守门槛落地，不改变既有持仓、不自动下单）：仅授权首档（authorization.max_tranches=1）、严禁杠杆（leveraged=exclude）、单次按 0.25% 市场账（authorization.tranche_book_pct=0.0025）试探并计入现有 exploration_max_book_pct 上限，且须全部前置闸门通过（收盘>MA200、低于前20日高≥2 ATR、thesis=intact、无负面资讯与同业持续落后）。前瞻复核标准：累计 ≥20 个闸全过且首档成交样本后，复核 20 日每单位收益是否高于同期一直持有、以及闸过是否优于闸挡；不达标或需收紧时将 mode 改回 observe 即可一键回退，见 docs/architecture/harness.md § Add-side strategy。",
     "cash_observation": {
       "weights": [1, 2, 3],
       "monthly_cap": {"HK": 12000, "US": 600},
