@@ -1,0 +1,136 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 15.43,
+    "prev": 14.82,
+    "change_pct": 4.12,
+    "source": "yahoo",
+    "as_of": 1798492501
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.036,
+    "prev": 5.028,
+    "change_pct": 0.16,
+    "source": "yahoo",
+    "as_of": 1798487993,
+    "yield_pct": 5.036
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.422,
+    "prev": 106.064,
+    "change_pct": 0.34,
+    "source": "yahoo",
+    "as_of": 1798499097
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22383.55,
+    "prev": 22697.41,
+    "change_pct": -1.38,
+    "source": "tencent",
+    "as_of": "2026-12-28"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3495.72,
+    "prev": 3621.78,
+    "change_pct": -3.48,
+    "source": "tencent",
+    "as_of": "2026-12-28"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7418.97,
+    "prev": 7430.93,
+    "change_pct": -0.16,
+    "source": "tencent",
+    "as_of": "2026-12-28"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 25090.63,
+    "prev": 25187.15,
+    "change_pct": -0.38,
+    "source": "tencent",
+    "as_of": "2026-12-28"
+  },
+  "fear_greed": {
+    "score": 52.3,
+    "rating": "neutral",
+    "prev_close": 54.3,
+    "prev_1_week": 43.3,
+    "as_of": "2026-12-28T23:02:37+00:00"
+  },
+  "fed_press": [],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-28",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.36,
+      "1.5m": 4.45,
+      "2m": 4.49,
+      "3m": 4.5,
+      "4m": 4.57,
+      "6m": 4.64,
+      "1y": 4.75,
+      "2y": 4.85,
+      "3y": 4.85,
+      "5y": 4.87,
+      "7y": 4.94,
+      "10y": 5.04,
+      "20y": 5.47,
+      "30y": 5.44
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 19.0,
+    "spread_10y_3m_bps": 54.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 13.37,
+      "prev": 11.71,
+      "change_pct": 14.18,
+      "source": "cboe",
+      "as_of": "2026-12-28",
+      "previous_as_of": "2026-12-24",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 18.25,
+      "prev": 18.71,
+      "change_pct": -2.46,
+      "source": "cboe",
+      "as_of": "2026-12-28",
+      "previous_as_of": "2026-12-24",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-28T23:20:44.682248+00:00"
+}
