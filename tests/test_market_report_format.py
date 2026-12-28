@@ -203,3 +203,51 @@ def test_missing_subject_or_currency_denies_even_a_known_metric():
     draft = '[[/ctx/plan_triggers/0/last]]\n[[/ctx/account_summary/market_value]]'
     assert renderer.render(draft, '报告', report_labels=True) == '—\n—'
     assert len(renderer.blocking_issues) == 2 and not renderer.resolved_tokens
+
+
+def test_hk_midday_routes_bound_metrics_without_recounting_signal_rows():
+    from clawock.harness.report import assemble_message
+
+    counts = dict(followed=0, not_followed=0, unknown=1, passive=2)
+    ctx = dict(market='hk', phase='mid', prose_claims_version=2,
+               quote_coverage=dict(refreshed=2, active=3),
+               signal_count=dict(alert=0, watch=1, stop=2, trim=0),
+               session_review=dict(plan_status='ok', execution_status='ok', intraday_status='ok', counts=counts),
+               plan_context={'open': [
+                   dict(ticker='01234', action='add_only_on_trigger', shares=100, pct=25.0),
+                   dict(ticker='05678', action='hold_and_watch')]},
+               analyzer_signals=[dict(ticker='01234', level='STOP', kind='STOP?'),
+                                 dict(ticker='05678', level='STOP', kind='STOP?')])
+    draft = ('▎技术面\n[[/ctx/quote_coverage/refreshed]]\n[[/ctx/quote_coverage/active]]\n'
+             '[[/ctx/signal_count/alert]]\n[[/ctx/signal_count/watch]]\n'
+             '[[/ctx/signal_count/stop]]\n[[/ctx/signal_count/trim]]\n\n留意成交量。\n'
+             '▎操作建议\n[[/ctx/plan_context/open/0/pct]]\n'
+             + '\n'.join(f'[[/ctx/session_review/counts/{key}]]' for key in counts)
+             + '\n▎风险提示\n流动性偏低。')
+    renderer = ClaimRenderer(ctx)
+    prose = renderer.render(draft, '报告', report_labels=True)
+    assert not renderer.issues
+    body = assemble_message(ctx, prose, suppressed_claim_lines=renderer.section_claim_lines)
+    assert body.index('**待你处理**') < body.index('**计划**') < body.index('**盘前至本档**')
+    assert '待核验 1 条 · 已执行 0 条 · 已记未执行 0 条 · 被动 2 条' in body
+    assert '计划未知' not in body
+    assert '**信号**\n- 已刷新行情 2 只 · 在场持仓 3 只' in body
+    assert '预警 0 只 · 观察 1 只 · 止损 2 只 · 减仓 0 只' in body
+    assert '01234 已有订单' in body and '| 01234 | STOP?' not in body
+    assert '| 05678 | STOP? | 计划持有' in body
+    assert body.count('25.0%') == 1 and '| 01234 | 触发加仓100股 · 计划仓位比例 25.0%' in body
+    assert '留意成交量。' in body and '流动性偏低。' in body
+    opening = assemble_message(dict(ctx, phase='open'), prose, suppressed_claim_lines=renderer.section_claim_lines)
+    assert '本档止损 2 只' in opening and '01234 计划仓位比例为 25.0%。' in opening
+
+
+def test_midday_incomplete_or_inline_metrics_remain_in_author_section():
+    from clawock.harness.report import assemble_message
+
+    ctx = dict(market='hk', phase='mid', quote_coverage=dict(active=3, refreshed=2))
+    renderer = ClaimRenderer(ctx)
+    prose = renderer.render('▎技术面\n[[/ctx/quote_coverage/active]]\n'
+                            '本次更新了[[/ctx/quote_coverage/refreshed]]只，仍有缺口。', '报告', report_labels=True)
+    body = assemble_message(ctx, prose, suppressed_claim_lines=renderer.section_claim_lines)
+    assert '**信号**' not in body
+    assert '在场持仓 3 只' in body and '本次更新了2只，仍有缺口。' in body

@@ -651,7 +651,7 @@ def risk_review_section(view):
     return section('**风险待复查**', rows)
 
 
-def review_sections(session_review=None, risk_followups=None, *, compact=False) -> list[str]:
+def review_sections(session_review=None, risk_followups=None, *, compact=False, execution_summary=None) -> list[str]:
     """Deterministic recap/review blocks shared by intraday and report cards."""
     lines = []
     if session_review is not None:
@@ -664,7 +664,9 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False) 
             if not compact:
                 rows.append(bullet(f'对照 {day} 盘前计划（当前版本）'))
             counts = view['counts']
-            if compact:
+            if execution_summary:
+                rows.append(bullet(execution_summary))
+            elif compact:
                 totals = '，'.join(f'{label} {counts[key]}' for key, label in (
                     ('unknown', '待核验'), ('followed', '已执行'), ('not_followed', '已记未执行'))
                     if counts[key])
@@ -1134,7 +1136,8 @@ def _hard_stop_tickers(risk_debts, risk_followups) -> set[str]:
 
 
 def _build_structured_plans(plan_context, holding_policies, risk_debts,
-                            risk_followups, strategy_conflicts, summarized=()) -> dict[str, list[dict]]:
+                            risk_followups, strategy_conflicts, summarized=(), *,
+                            metrics=None, action_echoes=None) -> dict[str, list[dict]]:
     plans: dict[str, list[dict]] = {}
     policies = holding_policies if isinstance(holding_policies, dict) else {}
     hard_stops = _hard_stop_tickers(risk_debts, risk_followups)
@@ -1154,7 +1157,9 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
                and not plan_context.get('open_add_gate_error'))
     today = _safe_str(plan_context.get('plan_date')) if plan_ok else ''
     open_rows = plan_context.get('open') if plan_ok else None
-    for row in _iter_dicts(open_rows):
+    for index, row in enumerate(open_rows if isinstance(open_rows, (list, tuple)) else ()):
+        if not isinstance(row, dict):
+            continue
         code = _safe_str(row.get('ticker'))
         action = _safe_str(row.get('action'))
         if not code or not action:
@@ -1187,6 +1192,10 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
         else:
             is_stop = False
             parts = [f'计划{action}{shares}股' if shares else f'计划{action}']
+        if action_echoes is not None and (metric := (metrics or {}).get(f'/ctx/plan_context/open/{index}/pct')):
+            sentence, name, value = metric
+            parts.append(f'{name} {value}')
+            action_echoes.add(sentence)
         if cond:
             parts.append(f'条件为{cond}')
         parts.append(f'执行状态{exec_status}')
@@ -1488,7 +1497,7 @@ def _section_bounds(lines: list[str], headings: list[int], heading_pos: int) -> 
 
 def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_policies,
                                  risk_followups, risk_debts, strategy_conflicts,
-                                 shown: dict, suppressed_claim_lines=None, summarized=()) -> tuple[list[str], set[str]]:
+                                 shown: dict, suppressed_claim_lines=None, summarized=(), metrics=None) -> tuple[list[str], set[str]]:
     """Build action/risk tables directly from structured inputs; keep prose commentary."""
     has_plan = _has_structured_plan(plan_context, holding_policies, strategy_conflicts)
     has_risk = _has_structured_risk(risk_followups, risk_debts)
@@ -1509,7 +1518,8 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     )
 
     structured_plans = (_build_structured_plans(
-        plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts, summarized)
+        plan_context, holding_policies, risk_debts, risk_followups, strategy_conflicts, summarized,
+        metrics=metrics, action_echoes=action_echoes)
         if has_plan else {})
     structured_risks = (_build_structured_risks(risk_followups, risk_debts)
                         if has_risk else {})
@@ -1883,7 +1893,7 @@ def _structured_anomaly_headings(anomalies, suppressed_claim_lines) -> set[str]:
 def _report_points(body, table, *, shown_risks=(), plan_context=None,
                    holding_policies=None, risk_followups=None, risk_debts=None,
                    strategy_conflicts=None, suppressed_claim_lines=None,
-                   holdings=None, full_holdings=None, anomalies=None, summarized=()):
+                   holdings=None, full_holdings=None, anomalies=None, summarized=(), metrics=None):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = _holding_quotes(table)
     quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
@@ -1896,7 +1906,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
         risk_followups=risk_followups,
         risk_debts=risk_debts,
         strategy_conflicts=strategy_conflicts,
-        shown=shown, summarized=summarized,
+        shown=shown, summarized=summarized, metrics=metrics,
         suppressed_claim_lines=suppressed_claim_lines,
     )
     out, rows = [], []
@@ -2032,6 +2042,50 @@ def _structured_signal_detail(sig: dict, holding_ret: tuple[float, float] | None
     return ' | '.join(bits)
 
 
+def _midday_stances(entries):
+    """One line per shared ruling or stance, preserving ungrouped warnings."""
+    grouped = {}
+    alerts = []
+    for entry in entries:
+        code, detail = _safe_str(entry.get('ticker')), _safe_str(entry.get('detail'))
+        if entry.get('group_key') and code and detail:
+            grouped.setdefault(detail, {})[code] = None
+        elif line := _safe_str(entry.get('line')) or f'{code} {detail}'.strip():
+            alerts.append(bullet(line))
+    return alerts + [bullet(f"{detail} · {'、'.join(codes)}") for detail, codes in grouped.items()]
+
+
+def _midday_metrics(prose, metrics, review):
+    """Move only complete groups of standalone receipts. Keep inline analysis intact."""
+    lines = (prose or '').splitlines()
+    present = {line.strip().removesuffix('。') for line in lines}
+    moved = set()
+
+    def group(root, keys, labels=None):
+        cells = []
+        for key in keys:
+            item = metrics.get(f'/ctx/{root}/{key}')
+            if not item or item[0] not in present:
+                return ''
+            sentence, name, value = item
+            cells.append((sentence, (labels or {}).get(key, name), value))
+        moved.update(sentence for sentence, _, _ in cells)
+        return ' · '.join(f'{name} {value}' for _, name, value in cells)
+
+    coverage = group('quote_coverage', ('refreshed', 'active'))
+    totals = group('signal_count', ('alert', 'watch', 'stop', 'trim'))
+    execution = ''
+    if review and review.get('plan_status') == 'ok':
+        counts = group('session_review/counts', ('unknown', 'followed', 'not_followed', 'passive'),
+                       {'unknown': '待核验', 'not_followed': '已记未执行'})
+        if counts:
+            execution = '执行账：' + counts
+    summary = [bullet(coverage)] if coverage else []
+    if totals:
+        summary.append(bullet('本档 · ' + totals))
+    return '\n'.join(line for line in lines if line.strip().removesuffix('。') not in moved), summary, execution
+
+
 def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                   debts_error=None, session_review=None, risk_followups=None,
                   plan_context=None, holding_policies=None, risk_debts=None,
@@ -2039,7 +2093,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                   account_summary=None, index_strip=None, holdings_table=None,
                   signals=None, news=None, open_orders=None,
                   holdings=None, full_holdings=None, anomalies=None,
-                  extra_lines=None) -> str:
+                  extra_lines=None, hk_mid=False) -> str:
     """The open/mid/pm/close card, rendered from structured context fields.
 
     `held` and `debts` are the same inputs the intraday card gets
@@ -2058,7 +2112,6 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         x is not None for x in (account_summary, index_strip, signals, news)
     )
     stance_entries = plan_surface.stance_entries(plan_context) if isinstance(plan_context, dict) else []
-    stance_alerts, note = plan_summary(stance_entries, bullet_alerts=False)
     top_extra = [*(index_strip or ()), *(extra_lines or ())]
     if not has_structured_analyzer and not tbl and block_plain:
         top_extra = [*block_plain, *top_extra]
@@ -2101,14 +2154,21 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
             bits.append(why)
         action.append(bullet(' · '.join(bits)))
     lines += section(ACTION, action)
-    if stance_alerts:
-        lines += ['', *(bullet(a) for a in stance_alerts)]
-    if note:
-        lines += ['', note]
+    metrics, signal_summary, execution = {}, [], ''
+    if hk_mid:
+        lines += section('**计划**', _midday_stances(stance_entries))
+        metrics = (suppressed_claim_lines or {}).get('metrics', {})
+        prose, signal_summary, execution = _midday_metrics(prose, metrics, session_review)
+    else:
+        stance_alerts, note = plan_summary(stance_entries, bullet_alerts=False)
+        if stance_alerts:
+            lines += ['', *(bullet(a) for a in stance_alerts)]
+        if note:
+            lines += ['', note]
     if block_health:
         lines += ['', *block_health]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
-    lines += review_sections(session_review, risk_followups, compact=True)
+    lines += review_sections(session_review, risk_followups, compact=True, execution_summary=execution)
 
     returns = _holding_returns(tbl, holdings=holdings, full_holdings=full_holdings)
 
@@ -2126,7 +2186,14 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
 
     sig_rows = [signal_row(sig) for sig in sig_list
                 if sig not in stops and not (_is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered)]
-    lines += _event_section(SIGNALS, _table(['代码', '信号', '状态 / 说明'], sig_rows))
+    if hk_mid:
+        routed = list(dict.fromkeys(_safe_str(sig.get('ticker')) for sig in sig_list
+                                    if _is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered))
+        if routed:
+            signal_summary.append(bullet(f"{'、'.join(routed)} 已有订单，表中省略其止损信号"))
+        if stops:
+            signal_summary.append(bullet('止损提醒已列入待你处理：' + '、'.join(_safe_str(sig.get('ticker')) for sig in stops)))
+    lines += _event_section(SIGNALS, [*signal_summary, *_table(['代码', '信号', '状态 / 说明'], sig_rows)])
     lines += section(NEWS, [
         bullet(f"{ticker(_safe_str(item.get('ticker')))}{' ' + _safe_str(item.get('mark')) if _safe_str(item.get('mark')) else ''} · {item.get('count', 0)} 条"
                + ('（Finnhub 按代码检索）' if item.get('feed') == 'finnhub_company_news' else '')
@@ -2136,7 +2203,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     body = _report_points(
         prose_markdown(prose),
         tbl,
-        shown_risks=_shown_risk_notices(risk_followups),
+        shown_risks=_shown_risk_notices(risk_followups), metrics=metrics,
         summarized={(item['ticker'], 'hold_and_watch' if item['kind'] == 'hold' else 'watch')
                     for item in stance_entries if item.get('kind') in ('hold', 'watch')
                     and item.get('ticker') and item.get('group_key') and item.get('detail')},
