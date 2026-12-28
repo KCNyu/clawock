@@ -1127,6 +1127,9 @@ class ClaimRenderer:
                     expanded_measurements[match.start()] = value
                 self.resolved_tokens.add(match[1])
                 if standalone:
+                    if report_labels and not before.strip() and after.strip() in ('', '。'):
+                        self.section_claim_lines.setdefault('metrics', {})[pointer] = (
+                            standalone.removesuffix('。'), measurement.metric.name, value)
                     if echo := measurement.metric.echo:
                         self.section_claim_lines[echo].add(standalone.removesuffix('。'))
                     return standalone

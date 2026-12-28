@@ -429,6 +429,22 @@ older artifacts. The factual contract covers values and identity on the
 reference. It does not evaluate whether every interpretation in the
 surrounding sentence follows from that evidence.
 
+### Hong Kong midday card
+
+For `market=hk` and `phase=mid`, `report.assemble_message` selects the midday
+layout in `chat_card.render_report`. Holdings follow the summary and indices.
+Pending orders stay separate from rulings and passive stances grouped by detail.
+The signal table omits stops already routed to pending items and names those
+tickers alongside the table. Its row count cannot replace `signal_count`.
+
+`ClaimRenderer.section_claim_lines['metrics']` maps standalone report pointers
+to the resolved sentence, metric name and formatted value. Complete groups from
+`quote_coverage` and `signal_count` move to signals. Complete
+`session_review/counts` move to the recap when the plan is available.
+`plan_context/open/<index>/pct` travels with its active plan row. Inline
+commentary and incomplete count groups stay in the author's section.
+The original draft and validation receipts retain all references.
+
 ### Report presentation linter (`clawock lint-reports`)
 
 `src/clawock/harness/report_lint.py` and `tests/test_report_lint_rules.py`
