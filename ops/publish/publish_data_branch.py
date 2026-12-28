@@ -177,6 +177,18 @@ def _dashboard_content(path, value, contract):
     if "workflow_outcomes" in contract["outputs"][path].get("status_fields", ()):
         fx = projected.get("fx", {})
         projected.pop("build_status", None)
+        # The scan writers publish their own files, but only a dashboard
+        # generation can update the source warnings shown on first paint.
+        # Compare the findings without any clocks or unrelated diagnostics.
+        files = (value.get("build_status") or {}).get("files") or []
+        issues = {
+            row["name"]: sorted(row["subsource_issues"])
+            for row in files
+            if row.get("name") in {"sentiment.json", "influencer_feed.json"}
+            and row.get("subsource_issues")
+        }
+        if issues:
+            projected["build_status"] = {"scan_issues": issues}
         if isinstance(fx, dict):
             fx.pop("age", None)
     return projected
