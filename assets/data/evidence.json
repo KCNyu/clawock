@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "omitted": [],
-  "generated_at": "2026-12-24T08:04:36+08:00",
+  "generated_at": "2026-12-28T02:38:06+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -50,7 +50,7 @@
       "rows": [
         {
           "label": "`prospective_dates`",
-          "value": "86 / 需要 24 · ✅"
+          "value": "87 / 需要 24 · ✅"
         },
         {
           "label": "`prospective_tickers`",
@@ -62,15 +62,15 @@
         },
         {
           "label": "`price_coverage`",
-          "value": "0.5385 / 需要 0.8 · ⚪ 未达标"
+          "value": "0.5128 / 需要 0.8 · ⚪ 未达标"
         },
         {
           "label": "`quality_coverage`",
-          "value": "0.6667 / 需要 0.6 · ✅"
+          "value": "0.65 / 需要 0.6 · ✅"
         },
         {
           "label": "`clustered_edge`",
-          "value": "[-0.01337, 0.03161] / 需要 CI lower > 0.0 · ⚪ 未达标"
+          "value": "[-0.01556, 0.0305] / 需要 CI lower > 0.0 · ⚪ 未达标"
         },
         {
           "label": "`membership_history`",
@@ -134,7 +134,7 @@
       "verdict": "🟢 通过",
       "verdict_key": "passed",
       "tone": "good",
-      "sample": "留痕 142 天",
+      "sample": "留痕 143 天",
       "source": "`assets/data/quant_signal_review.json`",
       "reading": "解锁规则是 `cluster_ci_entirely_above_or_below_50pct`：先过样本闸（MIN_N，#934），置信区间还必须整体落在 50% 一侧。目前 1/6 个因子达标。CI 跨 50% 是「样本还不够」，不是「因子无效」——两者的处置相同（不入决策），结论不同。",
       "rows": [
@@ -148,11 +148,11 @@
         },
         {
           "label": "`stop_breach_continue`",
-          "value": "命中率 57.9% · CI95 [49.2%, 65.7%] · n=672（122 日 × 12 标的）· ⚪ CI 跨 50%，锁定"
+          "value": "命中率 57.8% · CI95 [49.1%, 65.3%] · n=673（123 日 × 12 标的）· ⚪ CI 跨 50%，锁定"
         },
         {
           "label": "`trend_off_avoid`",
-          "value": "命中率 59.0% · CI95 [50.1%, 66.0%] · n=821（134 日 × 11 标的）· ✅ 可入决策"
+          "value": "命中率 58.7% · CI95 [50.6%, 65.7%] · n=828（135 日 × 11 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_on_follow`",
@@ -165,5 +165,5 @@
       ]
     }
   ],
-  "built_at": "2026-12-24T00:47:17.307954+00:00"
+  "built_at": "2026-12-28T00:04:09.187001+00:00"
 }

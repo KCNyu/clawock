@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-24T08:46:31.900761+08:00",
+  "generated_at": "2026-12-28T08:03:32.477841+08:00",
   "lookback_window_days": 14,
-  "window_start": "2026-12-24",
-  "window_end": "2027-01-07",
+  "window_start": "2026-12-28",
+  "window_end": "2027-01-11",
   "earnings_queried": [
     "CRCL",
     "RKLB",
@@ -25,6 +25,6 @@
     "macro_count": 1,
     "scheduled_count": 0,
     "scheduled_undated": 0,
-    "highest_impact_within_7d": null
+    "highest_impact_within_7d": "NFP 2027-01-01"
   }
 }
