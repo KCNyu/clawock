@@ -350,3 +350,41 @@ def test_desk_summary_binds_source_preserves_receipts_and_rejects_drift(tmp_path
         assert (repo / "MEMORY.md").read_text() == text
     path.write_text(edited.replace("publish: public", "publish: private"))
     assert publish.check(repo, store, manifest) != 0
+
+
+def test_large_evidence_needs_bound_projection_summary():
+    mod = load_publish()
+    body = "证据" * 420
+    row = {"slug": "feedback-large", "body": body}
+    with pytest.raises(mod.ProjectionError, match="1024"):
+        mod._desk_rules(row, body)
+    row.update(projection_summary="仅投影复核过的结论。", projection_sha256=mod.sha256(body))
+    assert mod._desk_rules(row, body) == "- 仅投影复核过的结论。"
+
+
+def test_candidate_redirect_and_retirement(tmp_path):
+    load_publish()
+    import candidate_pool as pool
+    root = tmp_path / "topics/feedback"
+    root.mkdir(parents=True)
+    target = root / "feedback-next.md"
+    target.write_text(topic("feedback-next", "# Next").replace(
+        "name: feedback-next", 'name: feedback-next\naliases: ["feedback-old"]'))
+    with pool.open_candidate(tmp_path, "rule") as row:
+        row["result"] = {"outlet": "private", "topic": "feedback-old"}
+    assert pool.reconcile_topics(tmp_path) == 1
+    with pool.open_candidate(tmp_path, "rule") as row:
+        assert row["result"]["topic"] == "feedback-next"
+    target.unlink()
+    assert pool.reconcile_topics(tmp_path) == 1
+    assert pool.reconcile_topics(tmp_path) == 0
+    with pool.open_candidate(tmp_path, "rule") as row:
+        assert row["result"]["outlet"] == "archive"
+
+
+def test_generated_long_conclusion_stays_private(tmp_path):
+    load_publish()
+    import candidate_pool as pool
+    options = dict(source="ranking", grade="A", wanted="public", bindings=[], workspace=tmp_path)
+    assert pool.outlet("复核结论", **options) == "public"
+    assert pool.outlet("复核结论" * 80, **options) == "private"

@@ -1263,6 +1263,27 @@ def _check_region_book(region, port, *, market, currency, cash_field, last_updat
                     f'{stated - derived:+.2f}）；改/补 trades 后须跑 clawock cash', region)
 
 
+def baseline_warnings(book, today):
+    """Independent statement dates, never quote refresh dates or estimated fills."""
+    for region, account in book.get('portfolios', {}).items():
+        if isinstance(account, dict) and ('cash_reconciled' in account or 'cash_reconciled_date' in account):
+            yield from _baseline_age(region, account.get('cash_reconciled_date'), today)
+    gold = book.get('gold_dca')
+    if isinstance(gold, dict) and 'units_held' in gold:
+        yield from _baseline_age('gold_dca', gold.get('reconciled_date'), today)
+
+
+def _baseline_age(region, stamp, today):
+    try:
+        age = (today - date.fromisoformat(stamp)).days
+    except (TypeError, ValueError):
+        age = None
+    if age is None or age < 0 or age >= 30:
+        reason = '基线日期缺失或无效' if age is None or age < 0 else f'距上次对账 {age} 天'
+        field = '黄金份额及本金' if region == 'gold_dca' else '现金余额'
+        yield region, f'{region} {reason}，请用账户实际{field}核对并同步基线日期'
+
+
 def check(portfolio_path=None, *, config_path=None, document=None):
     """Conservation findings for one book.
 
@@ -1281,6 +1302,9 @@ def check(portfolio_path=None, *, config_path=None, document=None):
     def add(code, level, msg, region=None, ticker=None):
         findings.append({'code': code, 'level': level, 'region': region,
                          'ticker': ticker, 'msg': msg})
+
+    for region, message in baseline_warnings(data, hkt_today()):
+        add('RECONCILIATION_DUE', 'WARN', message, region=region)
 
     # A non-finite float is not a missing value: it is a number every
     # comparison below reads as healthy (`abs(nan - x) > tol` is false), and

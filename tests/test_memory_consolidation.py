@@ -917,3 +917,9 @@ def test_similarity_strips_dreaming_template_shell_for_unrelated_lessons():
     }
     sig = sim.pair_candidate_signal(topic_a, topic_dup, embeddings={})
     assert sig is not None and sig["lexical_jaccard"] == 1.0
+
+
+def test_generated_dream_slug_uses_source_stem_and_line_range():
+    sim = _load_module("similarity_stem_test", SCRIPTS / "similarity.py")
+    assert sim._slug_tokens_text("lessons-dreaming-weekly-notes-14-21") == ""
+    assert sim._slug_tokens_text("lessons-dreaming-review") == "lessons dreaming review"

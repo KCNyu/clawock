@@ -85,7 +85,7 @@ def _discover_embedding_db() -> Path | None:
     return None
 
 
-_DREAMING_SLUG_RE = re.compile(r"^lessons-dreaming-\d{4}-\d{2}-\d{2}(?:-[a-z0-9]+)*$")
+_DREAMING_SLUG_RE = re.compile(r"^lessons-dreaming-(?:[a-z0-9]+-)+\d+-\d+$")
 
 
 def strip_template_shell(body: str) -> str:
@@ -437,9 +437,9 @@ def match_existing_topic(
                 "jaccard": 1.0,
             }
 
-    wanted_text = f"{summary} {conclusion}".strip()
+    wanted_text = f"{strip_template_shell(summary)} {strip_template_shell(conclusion)}".strip()
     wanted = tokens(wanted_text)
-    wanted_full = tokens(f"{slug.replace('-', ' ')} {wanted_text}")
+    wanted_full = tokens(f"{_slug_tokens_text(slug)} {wanted_text}")
     norm_conclusion = normalized_body(conclusion)
     norm_summary = normalized_body(summary)
 

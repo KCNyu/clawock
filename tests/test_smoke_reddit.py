@@ -119,6 +119,7 @@ def test_archive_retries_an_index_timeout_with_backoff(monkeypatch):
     timeout_body = {'data': None, 'error': 'Timeout. Maybe slow down a bit'}
     responses = iter([
         _response(422, timeout_body),
+        _response(500, {}),
         _response(422, {'data': None, 'error': 'Query timed out'}),
         _response(200, {'data': [post]}),
     ])
@@ -134,7 +135,7 @@ def test_archive_retries_an_index_timeout_with_backoff(monkeypatch):
 
     entries, count = sentiment.fetch_reddit_community('stocks', now=now, get=get)
     assert count == len(entries) == 1
-    assert waits == list(sentiment.REDDIT_RETRY_DELAYS[:2])
+    assert waits == list(sentiment.REDDIT_RETRY_DELAYS[:3])
 
 
 def test_probe_spaces_requests_between_communities(monkeypatch):

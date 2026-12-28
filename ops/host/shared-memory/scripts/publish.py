@@ -139,6 +139,9 @@ def _desk_body(topic):
 def _desk_rules(topic, body):
     """Keep evidence in the topic and bind edited display copy to the active source."""
     summary = topic.get("projection_summary")
+    # Long evidence belongs in the source. Never truncate a rule mid-condition.
+    if len((summary or body).encode("utf-8")) > 1024:
+        raise ProjectionError(f"{topic['slug']}: provide a digest-bound projection_summary within 1024 bytes")
     digest = topic.get("projection_sha256")
     if summary is not None or digest is not None:
         if not summary or digest != sha256(topic["body"]):

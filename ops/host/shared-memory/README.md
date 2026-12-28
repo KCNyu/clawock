@@ -458,3 +458,9 @@ write CLI refuses workspaces with a projection manifest; their writer is
 Replay requires at least 30 days of observed recall history before emitting an
 `unused-high-salience` candidate. An absent or newly installed counter is unknown
 usage, not evidence of disuse; duplicate and contradiction candidates remain available.
+
+Structured public rules over 1024 UTF-8 bytes require a shorter
+projection_summary bound to the current body by projection_sha256. Generated
+pool conclusions over 768 bytes stay private pending review. A writing
+dreaming promotion pass also reconciles candidate pointers through aliases
+and archives retired targets without deleting the source receipts.

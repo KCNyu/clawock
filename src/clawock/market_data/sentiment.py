@@ -173,7 +173,8 @@ def fetch_reddit_community(subreddit, *, now=None, get=None):
     }
     response = get(REDDIT_INDEX, params=params, headers=HEADERS, timeout=TIMEOUT)
     for delay in REDDIT_RETRY_DELAYS:
-        if not is_arctic_shift_timeout(response):
+        if (getattr(response, 'status_code', None) not in {500, 502, 503, 504}
+                and not is_arctic_shift_timeout(response)):
             break
         # Arctic Shift uses HTTP 422 with an explicit timeout/slow-down error
         # when its index aborts an otherwise valid request under load.

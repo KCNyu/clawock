@@ -777,6 +777,8 @@ def compute_decision_metrics():
     with decision_v2.ledger_lock():
         decisions = decision_v2.load_decisions()
         writeback_input = copy.deepcopy(decisions)
+        # Detect only against this batch's trigger, never yesterday's cached verdict.
+        decision_v2.settle_decisions(decisions)
         # Preserve execution ground truth while migrating; prospective detection is
         # applied only to triggered decisions whose execution is still unknown.
         for d in decisions:
@@ -794,7 +796,6 @@ def compute_decision_metrics():
                 d['execution'] = {'status': 'followed' if verdict == 'true' else 'not_followed',
                                   'detected_at': datetime.now().isoformat(), 'source': 'snapshot_shares_diff',
                                   'share_snapshots': legacy_view.get('share_snapshots')}
-        decision_v2.settle_decisions(decisions)
         decision_v2.write_decisions(decisions)
     from clawock import scorecard_provenance
     metrics = trim_abstaining_calibrators(decision_v2.compute_metrics(decisions))

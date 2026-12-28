@@ -141,3 +141,14 @@ def test_brief_delivery_suppresses_market_repeat_until_risk_changes(tmp_path, mo
 
     save(age_days=11, acknowledgement={'status': 'acknowledged'})
     assert '已确认承担风险' in market_card('2026-11-03T10:00:00+00:00')[1]
+
+
+def test_acknowledged_exposure_gets_periodic_review_without_override(tmp_path):
+    path = write(tmp_path, [record('old', age_days=166, adaptive={'eligible': True, 'forced_on': '2026-12-01'}, acknowledgement={
+        'status': 'acknowledged', 'acknowledged_at': '2026-10-22T08:00:00+00:00'})])
+    before = path.read_bytes()
+    assert risk.followups(path, now='2026-10-31')['rows'][0]['state'] == 'scheduled'
+    row = risk.followups(path, now=NOW)['rows'][0]
+    assert row['state'] == 'due' and row['review_at'] == NOW
+    assert row['acknowledged'] and not row['decision_overdue']
+    assert path.read_bytes() == before

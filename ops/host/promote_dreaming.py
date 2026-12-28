@@ -389,6 +389,8 @@ def main() -> int:
             raise PromotionError(
                 "MEMORY.md still carries the legacy '## Reviewed Dreaming Memory' section; "
                 "move its reviewed entries to public store topics before promotion")
+        if pooled and not args.check:
+            candidate_pool.reconcile_topics(store)
         existing = existing_promotions(store)
         aliases = memory_tool.redirects(store) if memory_tool.structured(store) else {}
         retired_markers = []

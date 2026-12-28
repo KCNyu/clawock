@@ -300,8 +300,19 @@ def test_serenity_blocked_rss_uses_public_index(monkeypatch):
     for response, status in [(_Resp({'posts': posts}), 'success'),
                              (_Resp({'posts': posts[2:]}), 'success_empty'),
                              (_Resp(status_code=403), 'failed'), (_Resp(), 'failed')]:
-        replies = iter([_Resp(status_code=403), response])
+        replies = iter([_Resp(status_code=403), response, _Resp(status_code=403)])
         monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
         items, actual = inf.fetch_serenity(cutoff)
         assert actual == status
         assert [item['text'] for item in items] == (['Public'] if status == 'success' else [])
+
+
+def test_serenity_archive_after_both_endpoints_blocked(monkeypatch):
+    cutoff = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    post = {'post_date': cutoff.isoformat(), 'title': 'Public',
+            'canonical_url': 'https://example.org/p', 'audience': 'everyone'}
+    replies = iter([_Resp(status_code=403), _Resp(status_code=403),
+                    _Resp({'posts': [post, dict(post, audience='paid')]})])
+    monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
+    items, status = inf.fetch_serenity(cutoff)
+    assert status == 'success' and [item['text'] for item in items] == ['Public']

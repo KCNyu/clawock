@@ -569,6 +569,25 @@ def followups(path: Path = LEDGER, *, leg=None, now=None, limit=12) -> dict:
                 state, reason = "watch", "已确认承担风险，仍待风险消退"
             else:
                 state, reason = "undecided", "尚未记录处置决定"
+            # An acknowledgement settles the decision, not the exposure.
+            # Recheck against the clock even when the ledger has not refreshed.
+            ack = record.get("acknowledgement") or {}
+            if state in {"watch", "undecided"} or (
+                    state == "scheduled" and not override_is_active(record, current)
+                    and ack.get("status") == "acknowledged"):
+                anchor = _parse_stamp(ack.get("acknowledged_at"))
+                anchor = anchor or _parse_stamp(record.get("current_opened_at") or record.get("first_seen_at"))
+                reviewed = _parse_stamp(reassessment.get("reviewed_at"))
+                if reviewed and (not anchor or reviewed > anchor):
+                    anchor = reviewed
+                if anchor:
+                    deadline = anchor + timedelta(days=STANDING_DECISION_DAYS)
+                    if not due or deadline < _parse_stamp(due):
+                        due = _stamp(deadline)
+                    if current >= deadline:
+                        state, reason = "due", "风险仍开放，已到定期复核日"
+                elif int(record.get("age_days") or 0) >= STANDING_DECISION_DAYS:
+                    state, reason = "due", reason + "，长期风险缺少复核日期，请核对"
             if requested:
                 state = "due"
                 reason += "；已请求重新评估"

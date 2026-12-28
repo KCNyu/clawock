@@ -171,7 +171,7 @@ def fetch_news(tickers, since_days=2):
 
 
 def _write_artifact(tickers, raw, source_status, *, digest='', no_material_news=False,
-                    held_via=None):
+                    held_via=None, digest_mode='llm'):
     source_per_ticker = {
         ticker: (items[0]['origin'] if items else 'none')
         for ticker, items in raw.items()
@@ -184,6 +184,7 @@ def _write_artifact(tickers, raw, source_status, *, digest='', no_material_news=
         # because we hold PLTU); empty when the holding reports for itself
         'held_via': held_via or {},
         'digest_markdown': digest.strip(),
+        'digest_mode': 'empty' if no_material_news else digest_mode,
         'raw_news_counts': {ticker: len(items) for ticker, items in raw.items()},
         # Persist only licensable evidence metadata. Summaries/article bodies stay
         # in-memory for digest generation and are deliberately excluded here.
@@ -290,8 +291,23 @@ def main(argv=None):
     # share cannot be finished by adding attempts -- it just spends the share on
     # copies of the same doomed call. That is how the weekly review lost
     # 2026-W33 and 2026-W35. Clamped down to the share by _attempt_timeout.
-    digest = chat(system=system, user=user, max_tokens=32000, temperature=0.5,
-                  timeout=NEWS_DIGEST_LLM_TIMEOUT_SECONDS)
+    try:
+        digest = chat(system=system, user=user, max_tokens=32000, temperature=0.5,
+                      timeout=NEWS_DIGEST_LLM_TIMEOUT_SECONDS)
+    except RuntimeError as exc:
+        if '429 rate limit' not in str(exc):
+            raise
+        # Publish fresh, attributable metadata only. No invented analysis or stale reuse.
+        lines = ['## 新闻索引（模型限流，仅列来源）',
+                 '- 本次未生成分析。以下按标的列出本轮采集的新闻条数，未判断事件方向、重要性或交易影响。',
+                 '- 请查阅原始来源核实标题与发布时间。零条记录不代表没有新闻，具体覆盖以各来源采集状态为准。']
+        lines.extend(f'- {ticker} · {len(items)} 条' for ticker, items in raw.items())
+        digest = validate_sections('\n'.join(lines), label='news metadata',
+                                   required=('新闻索引', '模型限流'), min_chars=100)
+        _write_artifact(tickers, raw, source_status, digest=digest,
+                        held_via=held_via, digest_mode='metadata_only')
+        print('::warning::News digest rate limited; published evidence metadata only')
+        return 0
     # Refuse before the artifact is written (#1264): us_news_digest.json is
     # read by the brief and by news_evidence_graph, both of which treat an
     # empty digest_markdown as "no news" rather than "the model failed".
