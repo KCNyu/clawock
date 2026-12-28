@@ -1,34 +1,34 @@
 {
-  "generated_at": "2026-12-27T23:25:37.407904+00:00",
+  "generated_at": "2026-12-28T05:59:16.114307+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
     "trump": "trumpstruth.org/feed (primary)",
     "musk": "google-news-rss (proxy)",
     "ark": "arkfunds.io/api/v2/etf/trades (ARK 日度调仓, 一手)",
-    "serenity": "aleabitoreddit.substack.com (RSS or public post index)",
     "duan": "google-news-rss zh-HK (段永平 报道, 二手)",
     "honghao": "google-news-rss zh-HK (洪灏 报道, 二手)",
     "burry": "google-news-rss en-US (Burry 报道, 二手)",
-    "pelosi": "google-news-rss en-US (Pelosi 报道, 二手)"
+    "pelosi": "google-news-rss en-US (Pelosi 报道, 二手)",
+    "serenity": "google-news-rss en-US (Serenity 报道, 二手)"
   },
   "source_status": {
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "serenity": "failed",
     "duan": "success",
     "honghao": "success",
     "burry": "success",
-    "pelosi": "success"
+    "pelosi": "success",
+    "serenity": "success"
   },
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 18,
+    "total": 12,
     "held_hits": 0,
-    "new_ideas": 7,
-    "sector_hits": 8
+    "new_ideas": 6,
+    "sector_hits": 3
   },
   "items": [
     {
@@ -50,18 +50,21 @@
         "NVDA"
       ],
       "sectors": [
-        "流媒体",
-        "半导体",
+        "人工智能",
         "AI芯片",
-        "科技股"
+        "半导体",
+        "流媒体"
       ],
       "sector_holdings": [
         "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
-      "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry警示Netflix增长风险，同时在担忧Nvidia的情况下更看好Broadcom。",
+      "stance": "buy",
+      "relevance": 85,
+      "summary_cn": "据报道，Michael Burry在快速清仓英伟达（NVDA）后转向做多博通（AVGO），称其为英伟达优势减弱时的“自然赢家”，同时警示奈飞（NFLX）的增长担忧。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -69,12 +72,12 @@
       }
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Sold His Nvidia Stake Within a Week, and He’s Building a New Position in This AI Chip Stock Instead",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNSEJfQW9XeEpIbTJseHlBMVp0ZW9fWHNqX1VNRENGMHdfSkx3UXYzTjA2Y2NXcWV1c2dlVzJVallnVHBOMlJ1WFVXS25kQ1hjczJ0cFRqRVNKUlRFeDM3b2QxbTN4ODE5WlhMVk9TNzB3M2VZQnFoRzI5cjUxYkxwZzFCYkJad1huc1VfMl9ZcV9vSG9iRC1KZmVaTlJOaldNa2dNQW93SV8wY1UzVE9namdVOTBCQUEyRGQzc3NQQWk1elU3UTNLemt6cWM2MWtWYUFjaUV6VDdWbTZWbkE?oc=5",
-      "published": "2026-12-26T20:30:02+00:00",
+      "author": "Serenity",
+      "text": "X user aleabitoreddit: Jensen Huang says Nvidia will act as a frontier AI model company",
+      "url": "https://news.google.com/rss/articles/CBMiREFVX3lxTE10YXBSaHVzQXExcEhRVWxydXk5QXMxVzFmLXFhUHc4YXI5RWNKY0ZXdDdKejJ4cTJuX1dHLVUwUmJaMlJl?oc=5",
+      "published": "2026-12-26T13:52:22+00:00",
       "origin": "gnews-rss",
-      "source": "The Motley Fool",
+      "source": "Digg",
       "tickers": [
         "NVDA"
       ],
@@ -83,17 +86,20 @@
         "NVDA"
       ],
       "sectors": [
+        "人工智能",
         "AI芯片",
-        "半导体",
-        "科技股"
+        "半导体"
       ],
       "sector_holdings": [
         "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
-      "stance": "sell",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry在一周内卖出Nvidia持仓并转而建立一项AI芯片新仓位，显示其对AI芯片配置的调整。",
+      "stance": "endorse",
+      "relevance": 79,
+      "summary_cn": "据X用户aleabitoreddit转述，黄仁勋表示英伟达（NVDA）将转型为前沿AI模型公司，强化其从芯片厂商向AI模型企业延伸的定位。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -102,63 +108,32 @@
     },
     {
       "author": "Burry",
-      "text": "JPMorgan Sees Palantir at $262. Michael Burry Is Short. New Contracts Will Settle It",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNl9pTnhhVFZleG0yLWFnMHM2Nm1JNXdtNHMzWnRINEgxcy1uMUtwRnBadkp4OUJvcGJ1b0EtY2YtTEtmTlN3NjM3cG5QOHlmSzN2aGIzXy1Eb3UxSmxKTms1WDdtOHRGODlMTHhuLXdRZXkyc3NkNmVzTXhXNG41a1kzaGx6TTFOdGRoUVRkZjh1OU5qbS1zdnRsbGhJZkRf?oc=5",
-      "published": "2026-12-27T15:36:11+00:00",
+      "text": "Michael Burry Is Getting Close to Shorting Anthropic. Why ANT Stock’s Rocky Nasdaq-100 Debut Matters More for Your Money.",
+      "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNY2xDbmVMQnE2Zk15NkpFRmhiM1U1TmhXNU1adHBLWHhJVzBIWHZPN3JzUFNlTThMaFd4Yl85a1o1NXZEcEkwejdTLUJ2YW1idnF2MzlHMGp3OUpJSmVoLW9aSVdreWNvWGlwSXFxeVdlME9RT0YtT3pEZzNyN1NsOWY1UEtrYlQ0OEQwZUlwOTFuWTNzLTVRbHdac2JySzhYMXk5blU3SnR0UFZmUVVjU3V3ak9MUDZDc1NPbkR0MFJHcHNIN1hhdnZ6TndWM002Y09SdzJBNWhvRjJzNXRJdFRpLUtUckNIdzZSQlF1bGJQTEN0?oc=5",
+      "published": "2026-12-28T04:30:03+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Barchart.com",
       "tickers": [
-        "PLTR"
+        "ANT"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "ANT"
       ],
       "sectors": [
-        "AI",
-        "数据分析",
-        "软件",
-        "做空"
+        "人工智能",
+        "大型语言模型",
+        "IPO"
       ],
       "sector_holdings": [
-        "00100"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "attack",
       "relevance": 78,
-      "summary_cn": "据报道，Michael Burry做空Palantir，而摩根大通给予其262美元目标价，双方对估值分歧显著。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "The Bull and Bear Case for Palo Alto Stock, According to Dan Ives and Michael Burry",
-      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNanpvel9RSjVxb3ZoQlBWTV9KNkFEZExxR3VmU2REaUdwa1pIZlVVQTRNQnVGTjltTXlaeWJ0X05MTm9hV1Y3QkRrcEhvY0pMdUVZNmVjZjlQYWptQWxOcmxmOXNZR0Vsa2NOTkdRNnJTZFprV3lsR0t2V0RmV1BjQnZFMVVXR1VtZExCTnpYUEgyNnNZcWlVNUxIYmZVR1V3WDdKWE50UktkNENRUlBBX21Bcjc0eVRobS03UXFmckszVU56aHM3Z3hLeW9YTzNrdTFmWTZB?oc=5",
-      "published": "2026-12-27T20:00:05+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "PANW",
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PANW",
-        "PLTR"
-      ],
-      "sectors": [
-        "网络安全",
-        "软件",
-        "AI"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据报道，Michael Burry与Dan Ives对Palo Alto Networks和Palantir分别持看空与看多立场，呈现明显估值分歧。",
+      "summary_cn": "据报道，Michael Burry正接近做空Anthropic（ANT），认为其上市后的市场表现及估值存在风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -173,53 +148,23 @@
       "origin": "gnews-rss",
       "source": "TradingView",
       "tickers": [
-        "600519.SS"
+        "600519"
       ],
       "held": [],
       "new_ideas": [
-        "600519.SS"
+        "600519"
       ],
       "sectors": [
         "白酒",
-        "贵州茅台",
-        "消费"
+        "消费",
+        "公司治理"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 65,
-      "summary_cn": "据报道，段永平质疑贵州茅台相关“赛马机制”可能存在程序漏洞及定价基数不明，对茅台激励机制提出担忧。",
+      "stance": "neutral",
+      "relevance": 63,
+      "summary_cn": "据报道，段永平评论贵州茅台的“赛马机制”可能存在漏洞，并质疑机制基数由谁设定，呈现对相关治理及激励安排的审慎态度。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-24T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.06,
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "ARK ETF"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日卖出ARKK中的8,760股Tesla，占ETF权重0.06%，属于规模较小的常规再平衡。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -241,13 +186,41 @@
       ],
       "sectors": [
         "基因编辑",
-        "生物科技",
-        "ARK ETF"
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日买入ARKK中的25,401股CRISPR Therapeutics，占ETF权重0.02%，属于规模较小的常规再平衡。",
+      "relevance": 57,
+      "summary_cn": "ARK Invest于12月24日买入25,401股CRISPR Therapeutics（CRSP），占ARKK权重0.02%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-24T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.06,
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 56,
+      "summary_cn": "ARK Invest于12月24日卖出8,760股特斯拉（TSLA），占ARKK权重0.06%，属于规模较小的常规减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -264,13 +237,12 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "半导体",
         "出口管制",
-        "中美关系",
-        "农业科技"
+        "中美贸易",
+        "半导体",
+        "农业"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
         "07226",
@@ -278,9 +250,69 @@
       ],
       "stance": "attack",
       "relevance": 82,
-      "summary_cn": "特朗普拒绝签署《2026年出口管制现代化法案》，称其将损害美中关系并伤害美国农民，利好出口管制较宽松的科技供应链但加剧中美贸易风险。",
+      "summary_cn": "特朗普表示将不签署《2026年出口管制现代化法案》，认为该法案损害中美关系并伤害美国农民，释放反对强化对华出口管制的信号。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "新股今季遇冷鋒集資288億跌七成洪灝：首3季籌3884億透支市場最快明年次季末始回暖- 20261228 - 報章內容",
+      "url": "https://news.google.com/rss/articles/CBMiigRBVV95cUxOV3hoU2dqRVFVN0pydVJvLVBUTV9rd2xsWjJoczdyRnVwWnVEdmdDWVdXVW5xcnJEREE1T0lIVm9ibVVnS0txSFNqc3FDMEowOG5ZQ1FXX3pRbnNTTTBlZWlWSlpRTmxoZVpFcktoRzdLU1UwcFNZUVRiT0RzMGl0V0hBWkNoYmpGekZld3NwQ3l3TDZNNFNyek1XRk9xZ1AwMmRmQXV0NVI5a0M5YjR6MF80N1hiWk9JN2V3OE9sd1lqREJlYjJfaTk4b2x3WkIyOHk3Mmk4Qi1ndU5peHk3VlQ3bXdaSGN4ek9BTXJXOXRVN2QzR25xQ2NoWDRTejBrOW1HUkZUQ2RtdE9SaVJuRWtYQ2N5b0dlOFZuRTBLRHJFdmV4UE5LZzJrUmlNdE1OMDNrS3A4dUxBY3c0VnhUVnZ3TDUzTVdDRkQwNmtmUWVyQ3pDTlUtUW52ek9LVWFpZjdmQVFVTVVIdWt4bW1FazRtLWxYMmlHeXo0ekxNcUh2RVItdDR5Q3l5MGFOdUF3bllCczd5U0s2UmhadldtYTJfNFRHMGJ0YlNjZW1Wd3VKbXhVUk5CQVgtbXlfOVFzZG9zZzBnNGk5TUtxb2d0eGV6d1o1RkhUVk11YS1SNnJZLVVHNVRDWmxaY0R3M2F0Z19QM0FVZDBMY1FIWHU0cmFsWE1Bd1pQMHc?oc=5",
+      "published": "2026-12-27T20:31:42+00:00",
+      "origin": "gnews-rss",
+      "source": "明報財經網",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "港股",
+        "新股",
+        "香港科技",
+        "市场流动性"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 67,
+      "summary_cn": "据报道，洪灏称香港新股市场遇冷、季度集资额较前三季度明显回落，并认为市场透支后最快或于明年次季末回暖。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "基投單季帳蝕45億 淡馬錫GIC齊損手 - 20261228 - 經濟",
+      "url": "https://news.google.com/rss/articles/CBMiswJBVV95cUxNVnpocnlncFVOdlVDejJXY1VkaVo0ZTNXcVpXeVgwdUhRTlF6cnFhNENTRjJrTDJNM1JHNUdXZkVDWDBHNklIelVhWWhMSDNTVTVLaGVRNkI3MVJXYWl3SjhSeXFScm1fRHZad2VzS1BINTJOaUdndlkzU1FvYjh2NFpjblBDcVNZRnowR05zS0VkX3JEQVpRUHFmV1VnRk5VekhjaWJSS3BNbXZUVUI1UUpJX050Z0NLbl9OT2Z4M2JyRksxU1FlRHNYYnFjQ3JBVFFIT0w1YnNmSjdyTUhhbmEyME1pLUNZb0ZqOFJmaFF6eklkaTlGX1FPajBncFpINlhFcl9rREUzRFREWmRFX0U1bnNqeUtfTzBLWkJnMkQ4RkYza2lCX3BWVjlmaWNSVlZV?oc=5",
+      "published": "2026-12-27T20:30:00+00:00",
+      "origin": "gnews-rss",
+      "source": "明報新聞網",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "全球股市",
+        "机构投资",
+        "港股"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据报道，淡马锡与GIC等长期机构投资组合单季亏损约45亿港元，显示全球及香港市场承受投资账面压力。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -297,19 +329,12 @@
       "sectors": [
         "美联储",
         "利率",
-        "宏观经济",
-        "科技股估值"
+        "宏观经济"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "特朗普称美联储是美国最危险的敌人并主张压低利率，可能影响美债收益率、美元及高估值科技资产。",
+      "relevance": 88,
+      "summary_cn": "特朗普抨击美联储并主张美国应拥有全球最低利率，同时称高利息支出已成为政府最大成本，释放要求降息及施压美联储的信号。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -317,169 +342,22 @@
       }
     },
     {
-      "author": "Musk",
-      "text": "Elon Musk Nears Trillionaire Status After SpaceX’s Starship Catch",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 17:48:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX",
-        "Starship"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "据报道，SpaceX完成Starship捕获后使Musk接近万亿美元身家，强化市场对SpaceX估值及航天商业进展的关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "新股今季遇冷鋒集資288億跌七成洪灝：首3季籌3884億透支市場最快明年次季末始回暖- 20261228 - 報章內容",
-      "url": "https://news.google.com/rss/articles/CBMiigRBVV95cUxOV3hoU2dqRVFVN0pydVJvLVBUTV9rd2xsWjJoczdyRnVwWnVEdmdDWVdXVW5xcnJEREE1T0lIVm9ibVVnS0txSFNqc3FDMEowOG5ZQ1FXX3pRbnNTTTBlZWlWSlpRTmxoZVpFcktoRzdLU1UwcFNZUVRiT0RzMGl0V0hBWkNoYmpGekZld3NwQ3l3TDZNNFNyek1XRk9xZ1AwMmRmQXV0NVI5a0M5YjR6MF80N1hiWk9JN2V3OE9sd1lqREJlYjJfaTk4b2x3WkIyOHk3Mmk4Qi1ndU5peHk3VlQ3bXdaSGN4ek9BTXJXOXRVN2QzR25xQ2NoWDRTejBrOW1HUkZUQ2RtdE9SaVJuRWtYQ2N5b0dlOFZuRTBLRHJFdmV4UE5LZzJrUmlNdE1OMDNrS3A4dUxBY3c0VnhUVnZ3TDUzTVdDRkQwNmtmUWVyQ3pDTlUtUW52ek9LVWFpZjdmQVFVTVVIdWt4bW1FazRtLWxYMmlHeXo0ekxNcUh2RVItdDR5Q3l5MGFOdUF3bllCczd5U0s2UmhadldtYTJfNFRHMGJ0YlNjZW1Wd3VKbXhVUk5CQVgtbXlfOVFzZG9zZzBnNGk5TUtxb2d0eGV6d1o1RkhUVk11YS1SNnJZLVVHNVRDWmxaY0R3M2F0Z19QM0FVZDBMY1FIWHU0cmFsWE1Bd1pQMHc?oc=5",
-      "published": "2026-12-27T20:26:15+00:00",
-      "origin": "gnews-rss",
-      "source": "明報財經網",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股IPO",
-        "新股市场",
-        "资本流动"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据报道，洪灏认为首三季度新股集资3884亿港元已透支市场，最快到2027年第二季末才会回暖。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk says SpaceX will donate more shares to Trump Accounts 'as soon as possible'",
-      "url": "",
-      "published": "Sun, 27 Dec 2026 17:51:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "据报道，SpaceX捐赠给特朗普儿童账户的股份将尽快追加，但该举措可能引发治理及利益输送关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says SpaceX will transfer two shares to claimed US child accounts",
-      "url": "",
-      "published": "Sun, 27 Dec 2026 02:29:10 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据报道，Musk表示SpaceX将向已申领相关美国儿童账户再转让两股，涉及慈善分配和公司治理话题。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "基投單季帳蝕45億 淡馬錫GIC齊損手 - 20261228 - 經濟",
-      "url": "https://news.google.com/rss/articles/CBMiswJBVV95cUxNVnpocnlncFVOdlVDejJXY1VkaVo0ZTNXcVpXeVgwdUhRTlF6cnFhNENTRjJrTDJNM1JHNUdXZkVDWDBHNklIelVhWWhMSDNTVTVLaGVRNkI3MVJXYWl3SjhSeXFScm1fRHZad2VzS1BINTJOaUdndlkzU1FvYjh2NFpjblBDcVNZRnowR05zS0VkX3JEQVpRUHFmV1VnRk5VekhjaWJSS3BNbXZUVUI1UUpJX050Z0NLbl9OT2Z4M2JyRksxU1FlRHNYYnFjQ3JBVFFIT0w1YnNmSjdyTUhhbmEyME1pLUNZb0ZqOFJmaFF6eklkaTlGX1FPajBncFpINlhFcl9rREUzRFREWmRFX0U1bnNqeUtfTzBLWkJnMkQ4RkYza2lCX3BWVjlmaWNSVlZV?oc=5",
-      "published": "2026-12-27T20:30:00+00:00",
-      "origin": "gnews-rss",
-      "source": "明報新聞網",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "长期投资",
-        "主权财富基金",
-        "全球股市"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 54,
-      "summary_cn": "据报道，洪灏关注主权财富基金单季亏损约45亿港元及淡马锡、GIC同步受损，反映全球资产配置压力。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
       "author": "Trump",
-      "text": "Biden and the Democrats imported hundreds of thousands of Somali SCAMMERS into our Country who have looted BILLIONS in Welfare Dollars from the American People, and who are sending this money back to Somalia where it routinely winds up in the hands of criminals, terrorists, and radical jihadists. To stop these scammers, and protect American National Security, I am directing my Administration to institute a BAN on these money transfers from the United States to Somalia known as “remittances.” This will soon be fully-implemented via an upcoming Executive Order. Thank you for your attention to th",
-      "url": "https://www.trumpstruth.org/statuses/44088",
-      "published": "2026-12-27T17:02:25+00:00",
+      "text": "White House: Trump Economy 'Roaring, Soaring' as Holiday Sales Break Records: https://www.newsmax.com/finance/streettalk/white-house-donald-trump-economy/2026/11/30/id/1277931/",
+      "url": "https://www.trumpstruth.org/statuses/44095",
+      "published": "2026-12-28T05:30:49+00:00",
       "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "汇款",
-        "金融科技",
-        "支付",
-        "地缘政治"
+        "宏观经济",
+        "零售消费"
       ],
-      "sector_holdings": [
-        "CRCL"
-      ],
-      "stance": "attack",
-      "relevance": 53,
-      "summary_cn": "特朗普政府拟禁止向索马里汇款，涉及跨境支付及数字支付监管，可能影响汇款服务商。",
+      "sector_holdings": [],
+      "stance": "endorse",
+      "relevance": 68,
+      "summary_cn": "据报道，特朗普称美国经济在假日销售创纪录的推动下正“轰鸣、飙升”，释放对经济与消费景气度的乐观信号。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -496,68 +374,16 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "伊朗",
-        "核能",
-        "地缘政治",
-        "原油"
+        "伊朗核问题",
+        "能源",
+        "地缘政治"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 63,
-      "summary_cn": "特朗普质疑伊朗核活动强于以往，增加核政策及能源市场的不确定性。",
+      "relevance": 61,
+      "summary_cn": "特朗普质疑伊朗所称核活动“比以前更强”，对伊朗核问题及潜在能源市场波动表示关注。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "US Congress reports nearly $600 million in stock trades in 2026: Ro Khanna and Dave McCormick lead the list",
-      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxOd2pUQlZNNG1EQzZIWlFWZ0JDc1ZDQUVSUl9TYmV5VUIwR3k4cUdhZjFnQjVKeTBsV0ZwdHBXellhb1M2WDk2bkdES2EtamJKWWIzMjQ3dG5hZE9vTExZODBwc3hkeGNDdzRZTDBLRG9yU1hDZmdOS2NLQ0V3akgxUXZuajlMZWN3a0xrdFpXM1BncVFrZEw1d2ZJbjQ5Szd6a3JHYjQxeHM3UmwycXR0VkZ1Y2FJRWpBSzN1WkhmblQ1eThVWEV1X1NWU0dEVGVwR2Njc0pPdk1QZw?oc=5",
-      "published": "2026-12-26T15:51:00+00:00",
-      "origin": "gnews-rss",
-      "source": "Business Upturn",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美国国会",
-        "股票交易",
-        "政治交易披露",
-        "监管"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "国会交易披露显示2026年股票交易接近6亿美元，并点名Ro Khanna与Dave McCormick交易规模居前。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "大佬們激辯：黃金明年能不能投！",
-      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9nYUpVQlpFZlMyUGJrM3dmanBjNXV6dXVwS09VX0tmWnY4UzJJUzlMOXhCUFYySTNuak5sV19vSXctSmp0TkQyNE1jVlJyWjUwdkpieEpFWWYtR09wUFJfYlhuaTBoUGRmRWc?oc=5",
-      "published": "2026-12-26T08:40:34+00:00",
-      "origin": "gnews-rss",
-      "source": "TradingView",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "黄金",
-        "贵金属",
-        "宏观资产配置"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 56,
-      "summary_cn": "据报道，洪灏参与了关于黄金明年投资价值的讨论，显示市场对贵金属配置前景存在分歧。",
-      "news_facts": {
-        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -584,18 +410,21 @@
         "NVDA"
       ],
       "sectors": [
-        "流媒体",
-        "半导体",
+        "人工智能",
         "AI芯片",
-        "科技股"
+        "半导体",
+        "流媒体"
       ],
       "sector_holdings": [
         "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
-      "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据报道，Michael Burry警示Netflix增长风险，同时在担忧Nvidia的情况下更看好Broadcom。",
+      "stance": "buy",
+      "relevance": 85,
+      "summary_cn": "据报道，Michael Burry在快速清仓英伟达（NVDA）后转向做多博通（AVGO），称其为英伟达优势减弱时的“自然赢家”，同时警示奈飞（NFLX）的增长担忧。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -603,12 +432,12 @@
       }
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Sold His Nvidia Stake Within a Week, and He’s Building a New Position in This AI Chip Stock Instead",
-      "url": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxNSEJfQW9XeEpIbTJseHlBMVp0ZW9fWHNqX1VNRENGMHdfSkx3UXYzTjA2Y2NXcWV1c2dlVzJVallnVHBOMlJ1WFVXS25kQ1hjczJ0cFRqRVNKUlRFeDM3b2QxbTN4ODE5WlhMVk9TNzB3M2VZQnFoRzI5cjUxYkxwZzFCYkJad1huc1VfMl9ZcV9vSG9iRC1KZmVaTlJOaldNa2dNQW93SV8wY1UzVE9namdVOTBCQUEyRGQzc3NQQWk1elU3UTNLemt6cWM2MWtWYUFjaUV6VDdWbTZWbkE?oc=5",
-      "published": "2026-12-26T20:30:02+00:00",
+      "author": "Serenity",
+      "text": "X user aleabitoreddit: Jensen Huang says Nvidia will act as a frontier AI model company",
+      "url": "https://news.google.com/rss/articles/CBMiREFVX3lxTE10YXBSaHVzQXExcEhRVWxydXk5QXMxVzFmLXFhUHc4YXI5RWNKY0ZXdDdKejJ4cTJuX1dHLVUwUmJaMlJl?oc=5",
+      "published": "2026-12-26T13:52:22+00:00",
       "origin": "gnews-rss",
-      "source": "The Motley Fool",
+      "source": "Digg",
       "tickers": [
         "NVDA"
       ],
@@ -617,17 +446,20 @@
         "NVDA"
       ],
       "sectors": [
+        "人工智能",
         "AI芯片",
-        "半导体",
-        "科技股"
+        "半导体"
       ],
       "sector_holdings": [
         "00100",
+        "03032",
+        "03033",
+        "07226",
         "07709"
       ],
-      "stance": "sell",
-      "relevance": 80,
-      "summary_cn": "据报道，Michael Burry在一周内卖出Nvidia持仓并转而建立一项AI芯片新仓位，显示其对AI芯片配置的调整。",
+      "stance": "endorse",
+      "relevance": 79,
+      "summary_cn": "据X用户aleabitoreddit转述，黄仁勋表示英伟达（NVDA）将转型为前沿AI模型公司，强化其从芯片厂商向AI模型企业延伸的定位。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -636,63 +468,32 @@
     },
     {
       "author": "Burry",
-      "text": "JPMorgan Sees Palantir at $262. Michael Burry Is Short. New Contracts Will Settle It",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQNl9pTnhhVFZleG0yLWFnMHM2Nm1JNXdtNHMzWnRINEgxcy1uMUtwRnBadkp4OUJvcGJ1b0EtY2YtTEtmTlN3NjM3cG5QOHlmSzN2aGIzXy1Eb3UxSmxKTms1WDdtOHRGODlMTHhuLXdRZXkyc3NkNmVzTXhXNG41a1kzaGx6TTFOdGRoUVRkZjh1OU5qbS1zdnRsbGhJZkRf?oc=5",
-      "published": "2026-12-27T15:36:11+00:00",
+      "text": "Michael Burry Is Getting Close to Shorting Anthropic. Why ANT Stock’s Rocky Nasdaq-100 Debut Matters More for Your Money.",
+      "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxNY2xDbmVMQnE2Zk15NkpFRmhiM1U1TmhXNU1adHBLWHhJVzBIWHZPN3JzUFNlTThMaFd4Yl85a1o1NXZEcEkwejdTLUJ2YW1idnF2MzlHMGp3OUpJSmVoLW9aSVdreWNvWGlwSXFxeVdlME9RT0YtT3pEZzNyN1NsOWY1UEtrYlQ0OEQwZUlwOTFuWTNzLTVRbHdac2JySzhYMXk5blU3SnR0UFZmUVVjU3V3ak9MUDZDc1NPbkR0MFJHcHNIN1hhdnZ6TndWM002Y09SdzJBNWhvRjJzNXRJdFRpLUtUckNIdzZSQlF1bGJQTEN0?oc=5",
+      "published": "2026-12-28T04:30:03+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "Barchart.com",
       "tickers": [
-        "PLTR"
+        "ANT"
       ],
       "held": [],
       "new_ideas": [
-        "PLTR"
+        "ANT"
       ],
       "sectors": [
-        "AI",
-        "数据分析",
-        "软件",
-        "做空"
+        "人工智能",
+        "大型语言模型",
+        "IPO"
       ],
       "sector_holdings": [
-        "00100"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "attack",
       "relevance": 78,
-      "summary_cn": "据报道，Michael Burry做空Palantir，而摩根大通给予其262美元目标价，双方对估值分歧显著。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "The Bull and Bear Case for Palo Alto Stock, According to Dan Ives and Michael Burry",
-      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNanpvel9RSjVxb3ZoQlBWTV9KNkFEZExxR3VmU2REaUdwa1pIZlVVQTRNQnVGTjltTXlaeWJ0X05MTm9hV1Y3QkRrcEhvY0pMdUVZNmVjZjlQYWptQWxOcmxmOXNZR0Vsa2NOTkdRNnJTZFprV3lsR0t2V0RmV1BjQnZFMVVXR1VtZExCTnpYUEgyNnNZcWlVNUxIYmZVR1V3WDdKWE50UktkNENRUlBBX21Bcjc0eVRobS03UXFmckszVU56aHM3Z3hLeW9YTzNrdTFmWTZB?oc=5",
-      "published": "2026-12-27T20:00:05+00:00",
-      "origin": "gnews-rss",
-      "source": "Benzinga",
-      "tickers": [
-        "PANW",
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PANW",
-        "PLTR"
-      ],
-      "sectors": [
-        "网络安全",
-        "软件",
-        "AI"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "neutral",
-      "relevance": 67,
-      "summary_cn": "据报道，Michael Burry与Dan Ives对Palo Alto Networks和Palantir分别持看空与看多立场，呈现明显估值分歧。",
+      "summary_cn": "据报道，Michael Burry正接近做空Anthropic（ANT），认为其上市后的市场表现及估值存在风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -707,53 +508,23 @@
       "origin": "gnews-rss",
       "source": "TradingView",
       "tickers": [
-        "600519.SS"
+        "600519"
       ],
       "held": [],
       "new_ideas": [
-        "600519.SS"
+        "600519"
       ],
       "sectors": [
         "白酒",
-        "贵州茅台",
-        "消费"
+        "消费",
+        "公司治理"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 65,
-      "summary_cn": "据报道，段永平质疑贵州茅台相关“赛马机制”可能存在程序漏洞及定价基数不明，对茅台激励机制提出担忧。",
+      "stance": "neutral",
+      "relevance": 63,
+      "summary_cn": "据报道，段永平评论贵州茅台的“赛马机制”可能存在漏洞，并质疑机制基数由谁设定，呈现对相关治理及激励安排的审慎态度。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-24T20:00:00+00:00",
-      "origin": "ark-funds",
-      "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.06,
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "自动驾驶",
-        "ARK ETF"
-      ],
-      "sector_holdings": [],
-      "stance": "sell",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日卖出ARKK中的8,760股Tesla，占ETF权重0.06%，属于规模较小的常规再平衡。",
-      "news_facts": {
-        "source_type": "ark_daily_trade",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -775,13 +546,41 @@
       ],
       "sectors": [
         "基因编辑",
-        "生物科技",
-        "ARK ETF"
+        "生物科技"
       ],
       "sector_holdings": [],
       "stance": "buy",
-      "relevance": 50,
-      "summary_cn": "ARK Invest于2026年12月24日买入ARKK中的25,401股CRISPR Therapeutics，占ETF权重0.02%，属于规模较小的常规再平衡。",
+      "relevance": 57,
+      "summary_cn": "ARK Invest于12月24日买入25,401股CRISPR Therapeutics（CRSP），占ARKK权重0.02%，属于规模较小的常规加仓。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-24 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,760 股（最大单只 ETF 占比 0.06%）",
+      "url": "https://www.ark-funds.com/funds/arkk/",
+      "published": "2026-12-24T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.06,
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶"
+      ],
+      "sector_holdings": [],
+      "stance": "sell",
+      "relevance": 56,
+      "summary_cn": "ARK Invest于12月24日卖出8,760股特斯拉（TSLA），占ARKK权重0.06%，属于规模较小的常规减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -800,13 +599,12 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "半导体",
         "出口管制",
-        "中美关系",
-        "农业科技"
+        "中美贸易",
+        "半导体",
+        "农业"
       ],
       "sector_holdings": [
-        "00100",
         "03032",
         "03033",
         "07226",
@@ -814,69 +612,9 @@
       ],
       "stance": "attack",
       "relevance": 82,
-      "summary_cn": "特朗普拒绝签署《2026年出口管制现代化法案》，称其将损害美中关系并伤害美国农民，利好出口管制较宽松的科技供应链但加剧中美贸易风险。",
+      "summary_cn": "特朗普表示将不签署《2026年出口管制现代化法案》，认为该法案损害中美关系并伤害美国农民，释放反对强化对华出口管制的信号。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Interest Expense is our Number One cost, higher than the Military, or anything else! With Switzerland at ZERO, only because we buy so much from them, and other countries near ZERO, the United States has to seriously look at its going forward Cost Structure. We should pay the lowest Interest Rates in the World because almost all of these countries that are paying a lower Interest Rate than us, are being substantially subsidized by the United States, and they are far less credit worthy. The Federal Reserve, not China, Russia, or anyone else, is our Country's biggest and most dangerous enemy. Whe",
-      "url": "https://www.trumpstruth.org/statuses/44093",
-      "published": "2026-12-27T21:25:58+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "美联储",
-        "利率",
-        "宏观经济",
-        "科技股估值"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 78,
-      "summary_cn": "特朗普称美联储是美国最危险的敌人并主张压低利率，可能影响美债收益率、美元及高估值科技资产。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Nears Trillionaire Status After SpaceX’s Starship Catch",
-      "url": "",
-      "published": "Wed, 23 Dec 2026 17:48:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Forbes",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX",
-        "Starship"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "据报道，SpaceX完成Starship捕获后使Musk接近万亿美元身家，强化市场对SpaceX估值及航天商业进展的关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -885,83 +623,29 @@
       "author": "洪灏",
       "text": "新股今季遇冷鋒集資288億跌七成洪灝：首3季籌3884億透支市場最快明年次季末始回暖- 20261228 - 報章內容",
       "url": "https://news.google.com/rss/articles/CBMiigRBVV95cUxOV3hoU2dqRVFVN0pydVJvLVBUTV9rd2xsWjJoczdyRnVwWnVEdmdDWVdXVW5xcnJEREE1T0lIVm9ibVVnS0txSFNqc3FDMEowOG5ZQ1FXX3pRbnNTTTBlZWlWSlpRTmxoZVpFcktoRzdLU1UwcFNZUVRiT0RzMGl0V0hBWkNoYmpGekZld3NwQ3l3TDZNNFNyek1XRk9xZ1AwMmRmQXV0NVI5a0M5YjR6MF80N1hiWk9JN2V3OE9sd1lqREJlYjJfaTk4b2x3WkIyOHk3Mmk4Qi1ndU5peHk3VlQ3bXdaSGN4ek9BTXJXOXRVN2QzR25xQ2NoWDRTejBrOW1HUkZUQ2RtdE9SaVJuRWtYQ2N5b0dlOFZuRTBLRHJFdmV4UE5LZzJrUmlNdE1OMDNrS3A4dUxBY3c0VnhUVnZ3TDUzTVdDRkQwNmtmUWVyQ3pDTlUtUW52ek9LVWFpZjdmQVFVTVVIdWt4bW1FazRtLWxYMmlHeXo0ekxNcUh2RVItdDR5Q3l5MGFOdUF3bllCczd5U0s2UmhadldtYTJfNFRHMGJ0YlNjZW1Wd3VKbXhVUk5CQVgtbXlfOVFzZG9zZzBnNGk5TUtxb2d0eGV6d1o1RkhUVk11YS1SNnJZLVVHNVRDWmxaY0R3M2F0Z19QM0FVZDBMY1FIWHU0cmFsWE1Bd1pQMHc?oc=5",
-      "published": "2026-12-27T20:26:15+00:00",
+      "published": "2026-12-27T20:31:42+00:00",
       "origin": "gnews-rss",
       "source": "明報財經網",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "港股IPO",
-        "新股市场",
-        "资本流动"
+        "港股",
+        "新股",
+        "香港科技",
+        "市场流动性"
       ],
       "sector_holdings": [
+        "00100",
         "03032",
         "03033",
         "07226"
       ],
       "stance": "attack",
       "relevance": 67,
-      "summary_cn": "据报道，洪灏认为首三季度新股集资3884亿港元已透支市场，最快到2027年第二季末才会回暖。",
+      "summary_cn": "据报道，洪灏称香港新股市场遇冷、季度集资额较前三季度明显回落，并认为市场透支后最快或于明年次季末回暖。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk says SpaceX will donate more shares to Trump Accounts 'as soon as possible'",
-      "url": "",
-      "published": "Sun, 27 Dec 2026 17:51:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "据报道，SpaceX捐赠给特朗普儿童账户的股份将尽快追加，但该举措可能引发治理及利益输送关注。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says SpaceX will transfer two shares to claimed US child accounts",
-      "url": "",
-      "published": "Sun, 27 Dec 2026 02:29:10 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "SpaceX"
-      ],
-      "sector_holdings": [
-        "RKLX",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "据报道，Musk表示SpaceX将向已申领相关美国儿童账户再转让两股，涉及慈善分配和公司治理话题。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -977,47 +661,20 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "长期投资",
-        "主权财富基金",
-        "全球股市"
+        "全球股市",
+        "机构投资",
+        "港股"
       ],
       "sector_holdings": [
         "03032",
         "03033",
         "07226"
       ],
-      "stance": "attack",
-      "relevance": 54,
-      "summary_cn": "据报道，洪灏关注主权财富基金单季亏损约45亿港元及淡马锡、GIC同步受损，反映全球资产配置压力。",
+      "stance": "neutral",
+      "relevance": 56,
+      "summary_cn": "据报道，淡马锡与GIC等长期机构投资组合单季亏损约45亿港元，显示全球及香港市场承受投资账面压力。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Biden and the Democrats imported hundreds of thousands of Somali SCAMMERS into our Country who have looted BILLIONS in Welfare Dollars from the American People, and who are sending this money back to Somalia where it routinely winds up in the hands of criminals, terrorists, and radical jihadists. To stop these scammers, and protect American National Security, I am directing my Administration to institute a BAN on these money transfers from the United States to Somalia known as “remittances.” This will soon be fully-implemented via an upcoming Executive Order. Thank you for your attention to th",
-      "url": "https://www.trumpstruth.org/statuses/44088",
-      "published": "2026-12-27T17:02:25+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "汇款",
-        "金融科技",
-        "支付",
-        "地缘政治"
-      ],
-      "sector_holdings": [
-        "CRCL"
-      ],
-      "stance": "attack",
-      "relevance": 53,
-      "summary_cn": "特朗普政府拟禁止向索马里汇款，涉及跨境支付及数字支付监管，可能影响汇款服务商。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
