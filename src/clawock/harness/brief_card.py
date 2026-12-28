@@ -260,7 +260,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                 and a.get('action') not in (None, 'hold_and_watch', 'watch')]
         from clawock.decision.plans import stance_entries
         alerts, note = plan_summary(stance_entries({'open': plan.get('decisions') or []}))
-        lines.extend(alerts + ([note] if note else []))
+        lines.extend(alerts)
         if acts:
             lines += ['', '**今日动作**']
             for a in acts:
@@ -277,6 +277,8 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
                         + (f' {report_metrics.compact_num(shares)}{report_metrics.SHARES}'
                            if isinstance(shares, (int, float)) else ''), when, conf]
                 lines.append('- ' + ' · '.join(b for b in bits if b))
+        if note:
+            lines += ['', note]
     except Exception:
         pass  # link-only fallback
     lines += ['', MISSING_VIEW, '', f'完整报告：{url}']

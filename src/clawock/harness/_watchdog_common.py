@@ -1038,7 +1038,7 @@ def telegram_with_receipt(path, send, *, sender, dry_run=False, upgrade=False):
 def send_preflight_failure_alert(product_receipt, job_name, *, send, dry_run):
     """Deduplicate the alert independently of the report's delivery receipt."""
     receipt = product_receipt.with_suffix('.preflight-alert.json')
-    body = f'🧯 {job_name}预检失败，本档未生成可投递报告。'
+    body = f'🧯 {job_name}预检失败\n本档未生成可投递报告。'
     return telegram_with_receipt(
         receipt, lambda: send(body), sender='watchdog', dry_run=dry_run,
     )
@@ -1505,9 +1505,9 @@ def wechat_backstop(kind, tag, message, marker, marker_path, flag_path, dry_run,
              'reason': f'already alerted for {miss_subject} today'})
     elif not ok:
         alert = (f'⚠️ 微信未送达：{tag}\n\n'
-                 f'postflight 微信发送失败（{first_failure or "无输出"}），'
-                 f'watchdog 补发一次也失败（{(out or "无输出")[-200:]}）。\n'
-                 f'这一条请以 Telegram 为准；微信不会再自动重试。'
+                 f'这一条请以 Telegram 为准；微信不会再自动重试。\n\n'
+                 f'- postflight 微信发送失败（{first_failure or "无输出"}）\n'
+                 f'- watchdog 补发一次也失败（{(out or "无输出")[-200:]}）。\n\n'
                  f'今天微信通道之后的失败（不分档位）不再逐条提醒，恢复后再掉会重新提醒；'
                  f'次数见数据健康牌。')
         try:

@@ -127,3 +127,9 @@ def test_a_manifest_bigger_than_the_budget_is_kept_whole_not_sliced():
     assert [t for t in tickers if t in payload] == []
     assert payload['_omitted_tickers'] == tickers
     assert json.loads(_compact(payload)) == payload
+
+
+def test_digest_separates_sourced_facts_from_position_commentary():
+    prompt = build_user_prompt({}, {})
+    assert '- **TICKER** · 事实（附已有来源）\n  - 持仓影响' in prompt
+    assert prompt.index('### Top') < prompt.index('### Per-ticker') < prompt.index('### 风险 watch')

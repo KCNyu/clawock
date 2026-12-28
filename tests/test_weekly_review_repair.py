@@ -284,6 +284,8 @@ def test_verified_digest_on_exhausted_synthesis(tmp_path, monkeypatch, failure):
     validate_weekly_review(path)
     body = path.read_text()
     assert '-10 USD' in body and '未按计划执行' in body and '2026-12-24' in body
+    assert body.index('**净值区间** 2026-12-14 至 2026-12-18') < body.index('**风险快照** 2026-12-24') < body.index('## 1.')
+    assert '- **未按计划执行** · 2026-12-14 · TEST · dec-demo' in body
     assert '[[' not in body and str(failure) not in body
     del bundle['current_risk']['combined']['max_dd_30d']
     with pytest.raises(LLMOutputError):

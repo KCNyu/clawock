@@ -252,6 +252,8 @@ def test_the_card_carries_the_actions_the_plan_holds():
 
     assert "07226" in card and "6,200 股" in card
     assert "00100" in card and "持有观察" in card and "hold_and_watch" not in card
+    assert card.index("**今日动作**") < card.index("**观察计划**") < card.index("- 持有观察：")
+    assert "主动计划 " in render.judge_section(PLAN)
     assert card.rstrip().endswith("https://example.invalid/brief")
 
 

@@ -42,3 +42,12 @@ def test_sidecar_check_reads_the_backfilled_week():
     assert artifacts.weekly_review_week_id({}, today=date(2026, 9, 15)) == '2026-W38'
     with pytest.raises(AssertionError):
         artifacts.weekly_review_week_id({'WEEKLY_REVIEW_WEEK': '37'})
+
+
+def test_scope_only_prints_available_dates():
+    assert weekly.review_scope({}) == ''
+    bundle = {'bundle_evidence': {'nav_change': {'start_date': '2026-09-08', 'end_date': '2026-09-12'}}}
+    assert '2026-09-08 至 2026-09-12' in weekly.review_scope(bundle)
+    assert '风险快照' not in weekly.review_scope(bundle)
+    bundle['current_risk'] = {'as_of': '2026-09-14<script>'}
+    assert '<script>' not in weekly.review_scope(bundle)

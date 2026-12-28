@@ -526,7 +526,7 @@ def build_user_prompt(payload):
         "风险看 current_risk，下周看 plans 或 current_risk。可用相应叶字段，"
         "也可用 [[/ctx/current_risk|ack]] 这一类确认引用，确认只留校验凭据。"
         "缺数据时，写清缺的是哪项、因此不能判断什么。\n"
-        "四个小节的二级标题必须逐字使用下面四行：\n"
+        "每节先写结论，再列依据。决策兑现按事件分点，下周关注按标的分点。四个小节的二级标题必须逐字使用下面四行：\n"
         + '\n'.join(WEEKLY_SECTION_HEADINGS) + "\n\n"
         f"数据 bundle (JSON):\n```json\n{_compact(payload)}\n```\n\n"
         "若上面 JSON 含 `_omitted`，对应 section 因 prompt 预算被整体省略——"
@@ -639,6 +639,22 @@ def generate_review(system, user, *, clock=time.monotonic, evidence=None):
             raise
 
 
+def review_scope(bundle):
+    """Separate the NAV window from the risk observation, especially on backfills."""
+    change = (bundle.get('bundle_evidence') or {}).get('nav_change')
+    if not isinstance(change, dict):
+        return ''
+    risk = (bundle.get('current_risk') or {}).get('as_of')
+    start, end = change.get('start_date'), change.get('end_date')
+    if not all(isinstance(day, str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day)
+               for day in (start, end)):
+        return ''
+    lines = [f'> **净值区间** {start} 至 {end}（含期内出入金）']
+    if isinstance(risk, str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', risk):
+        lines.append(f'> **风险快照** {risk}')
+    return '  \n'.join(lines) + '\n\n'
+
+
 def verified_digest(evidence):
     """Build an independent, fact-bound review without reusing rejected prose."""
     nav, decisions, risk, watch = WEEKLY_SECTION_HEADINGS
@@ -659,11 +675,14 @@ def verified_digest(evidence):
         '[[/ctx/bundle_evidence/decision_episodes]] 个决策事件。'
         '执行状态取自复盘时的记录，不能据此推算成交价格或策略收益。[[/ctx/decision_episodes|ack]]',
     ])
+    episodes = []
     for i, row in enumerate(evidence['decision_episodes']):
         status = (row.get('execution') or {}).get('status')
         label = {'followed': '按计划执行', 'not_followed': '未按计划执行'}.get(status, '执行情况待核实')
         base = f'/ctx/decision_episodes/{i}'
-        lines.append(f'- [[{base}/plan_date]] · [[{base}/ticker]] · [[{base}/decision_id]]：{label}。')
+        episodes.append(f'- **{label}** · [[{base}/plan_date]] · [[{base}/ticker]] · [[{base}/decision_id]]')
+    if episodes:
+        lines.append('\n'.join(episodes))
     lines.extend([
         risk,
         '风险快照截至 [[/ctx/current_risk/as_of]]，组合近三十日年化波动率为 '
@@ -721,7 +740,7 @@ def main(argv=None):
     os.makedirs(path.parent, exist_ok=True)
     fm = f"---\nlayout: default\ntitle: 周复盘 · {week_id}\n---\n\n"
     safe_write_text(str(path),
-                    fm + backfill_note(args.as_of, week_id) + escape_raw_html(out.strip()))
+                    fm + backfill_note(args.as_of, week_id) + review_scope(bundle) + escape_raw_html(out.strip()))
     print(f'  wrote {path}  ({len(out)} chars)')
 
 

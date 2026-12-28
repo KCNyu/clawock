@@ -413,9 +413,13 @@ def render(report: dict, payload: dict | None = None) -> str:
     queries = report.get("queries") or {}
     lines.append(f"  queries reported {queries.get('reported', 0)}"
                  f" (top: {', '.join(repr(q['query']) for q in queries.get('top', [])[:3]) or '—'})")
+    if report["sitemaps"]:
+        lines.append("\nSitemaps")
     for sitemap in report["sitemaps"]:
         fetched = sitemap["lastDownloaded"] or "NEVER DOWNLOADED"
         lines.append(f"  sitemap submitted {sitemap['lastSubmitted']} · fetched {fetched}")
+    if report["coverage"]:
+        lines.append("\nPage coverage")
     for page, status in report["coverage"].items():
         lines.append(f"  {page:16} {status.get('coverageState') or status.get('error')}"
                      f"  last crawl {status.get('lastCrawlTime') or '—'}")

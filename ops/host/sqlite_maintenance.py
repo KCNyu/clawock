@@ -426,7 +426,10 @@ def write_report(report: dict, stamp: str) -> Path:
 
 def print_summary(report: dict) -> None:
     print(f"SQLite maintenance · {report['result']} · {report['finished_at']}")
-    for item in report.get('databases', []):
+    databases = report.get('databases', [])
+    skipped = sum(bool(item.get('skipped')) for item in databases)
+    print(f"Databases listed {len(databases)} · skipped {skipped}")
+    for item in databases:
         if item.get('skipped'):
             print(f"\n{item['path']}")
             print(f"  skipped       {item['skipped']}")

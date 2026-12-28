@@ -16,6 +16,6 @@ fi
 PYTHONPATH="$repo/src" python3 - <<'PY'
 from clawock.harness._watchdog_common import cosend_telegram
 
-cosend_telegram("⚠️ clawock 账本审计或 data-plane 发布失败，请查看本机审计日志。", "portfolio-data-audit")
+cosend_telegram("⚠️ clawock 账本审计或 data-plane 发布失败\n请查看本机审计日志。", "portfolio-data-audit")
 PY
 exit 1

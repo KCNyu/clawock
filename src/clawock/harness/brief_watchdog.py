@@ -607,8 +607,8 @@ def _brief_missing_alert_text(today, issues, state, rerun_inflight,
         + (f"重跑判据：{state['run_evidence']}\n" if state.get('run_evidence') else '')
         + (f"恢复状态：无法读取（{state['state_error']}）\n"
            if state.get('state_error') else '')
+        + '恢复进度\n' + recovery_note
         + retry_budget_note()
-        + recovery_note
         + '\n查因：openclaw cron runs --id $(openclaw cron list | grep 盘前深度简报) '
           f'/ sar -q 看 {BRIEF_SLOT_HKT} 起的 blocked'
     )
@@ -739,27 +739,27 @@ def _fallback_outcome_message(today, outcome, detail):
     """
     if outcome == 'success':
         return (f'✅ off-host 兜底已完成 — {today}\n\n'
-                f'{detail}\n\n'
+                f'运行记录 · {detail}\n\n'
                 f'已在 data-plane 核实简报与计划；渠道送达须以各自回执确认。')
     if outcome == 'success-incomplete':
         return (f'🔴 off-host 兜底运行结了，但产物仍不完整 — {today}\n\n'
-                f'{detail}\n\n'
+                f'运行记录 · {detail}\n\n'
                 f'这次运行没有生成/推送 watchdog 缺失的产物，不能当作已恢复。\n'
                 f'请查 gh run view <id> 的 step summary 与 '
                 f'data-plane 的 memory/{today}-pre-open.md 与 offhost/memory/{today}-plan.json。')
     if outcome == 'success-unverified':
         return (f'⚠️ off-host 兜底运行结论 success，但无法复核产物 — {today}\n\n'
-                f'{detail}\n\n'
+                f'运行记录 · {detail}\n\n'
                 f'data-plane 归档复核失败。\n'
                 f'请查 gh run view <id> 与 data-plane 的 memory/{today}-pre-open.md。')
     if outcome == 'failure':
         return (f'🔴 off-host 兜底失败 — {today}\n\n'
-                f'{detail}\n\n'
+                f'运行记录 · {detail}\n\n'
                 f'今天两条路径都没产出简报，没有自动补救了。\n'
                 f'手动：gh run rerun <id> 或 gh workflow run brief-fallback.yml'
                 f'（10:00 HKT 前有效）')
     return (f'⚠️ off-host 兜底结果未确认 — {today}\n\n'
-            f'{detail}\n\n'
+            f'运行记录 · {detail}\n\n'
             f'注意：这不代表成功。请查 '
             f'gh run list --workflow=brief-fallback.yml')
 
@@ -821,8 +821,8 @@ def check_local_recovery(today, dry_run=False):
         marker_path = delivery_receipts.receipt_path(WS / 'memory' / '.tmp', 'brief', date=today)
         wechat_ok, telegram_ok = brief_delivered_channels(marker_path, today)
         message = (f'本地简报重跑已生成产物 — {today}\n'
-                   f'微信送达：{"已确认" if wechat_ok else "未确认"}；'
-                   f'Telegram：{"已确认" if telegram_ok else "未确认"}。')
+                   f'- 微信送达：{"已确认" if wechat_ok else "未确认"}\n'
+                   f'- Telegram：{"已确认" if telegram_ok else "未确认"}。')
     elif corrupt_state:
         outcome = 'corrupt-state'
         message = (f'⚠️ 简报恢复状态无法读取，结果未确认 — {today}\n\n'

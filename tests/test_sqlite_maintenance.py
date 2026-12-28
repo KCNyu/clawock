@@ -114,3 +114,10 @@ def test_check_cli_is_read_only_and_reports_space(tmp_path, monkeypatch, capsys)
     conn = sqlite3.connect(index)
     assert conn.execute('PRAGMA auto_vacuum').fetchone()[0] == 0
     conn.close()
+
+
+def test_summary_distinguishes_skips_from_completed_maintenance(capsys):
+    maintenance.print_summary({'result': 'ok', 'finished_at': 'today',
+                               'databases': [{'path': 'example.db', 'skipped': 'absent'}]})
+    output = capsys.readouterr().out
+    assert 'Databases listed 1 · skipped 1' in output and 'absent' in output

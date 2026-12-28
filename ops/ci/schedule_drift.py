@@ -312,7 +312,7 @@ def measure(token: str, workflows: Iterable[Path]) -> list[dict[str, Any]]:
 
 
 def render(rows: list[dict[str, Any]]) -> str:
-    lines = [f"{'workflow':<28} {'cron(s)':<26} {'n':>3} {'min':>7} {'med':>7} {'max':>7}"]
+    lines = ["Scheduled-run delay (minutes, lower bound)", f"{'workflow':<28} {'cron(s)':<26} {'n':>3} {'min':>7} {'med':>7} {'max':>7}"]
     for row in sorted(rows, key=lambda r: -r.get("drift_median", -1)):
         if not row["samples"]:
             lines.append(f"{row['workflow']:<28} {','.join(row['crons'])[:26]:<26} "

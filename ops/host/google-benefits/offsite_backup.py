@@ -746,7 +746,8 @@ def run_backup(
             if notify_on_failure:
                 for name, entry in (result["destinations"] or {"archive": result}).items():
                     if entry["status"] == "error":
-                        _notify_failure_best_effort(f"[clawock-backup] {day} {name} 失败 {entry['error']}")
+                        _notify_failure_best_effort(
+                            f"[clawock-backup] {day} 备份失败\n目标 · {name}\n错误 · {entry['error']}")
             _append_ledger(ledger_file, result)
 
 

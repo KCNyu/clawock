@@ -203,6 +203,7 @@ def test_the_rollup_surfaces_on_the_run_page(tmp_path, monkeypatch, capsys):
 
     text = summary.read_text()
     assert "Scheduled workflow health" in text
+    assert text.index("| attention | broken.yml |") < text.index("| ok | healthy.yml |")
     assert "broken.yml" in text and "3 consecutive failures" in text
     assert "no run for 30h" in text
     out = capsys.readouterr().out

@@ -308,8 +308,8 @@ def test_hk_compact_intraday_preserves_book_and_surfaces_actions():
         {'kind': 'truncated', 'ticker': None, 'detail': '计划超出展示上限', 'group_key': None, 'line': '计划超出展示上限'},
     ])
     assert alerts == ['- 计划超出展示上限']
-    assert note.count('01234') == 1
-    assert '01234 持有（不下单），计划冲突，以 2026-01-06 决定为准；05678 持有（不下单）' in note
+    assert note.count('持有（不下单）') == 1
+    assert '**计划**\n- 持有（不下单） · 01234、05678\n- 计划冲突，以 2026-01-06 决定为准 · 01234' in note
     review = dict(plan_status='ok', execution_status='ok', intraday_status='ok',
                   counts=dict(unknown=2, followed=0, not_followed=0), observed_signals=[dict(ticker='OLD')])
     card = chat_card.render(analyzer=HK, account_summary=HK_SUMMARY_DATA, compact=True,
@@ -356,7 +356,7 @@ def test_missing_author_keeps_a_readable_card(block, summary_data, sigs):
         '快报', block, '',
         account_summary=summary_data, signals=sigs, plan_context=plan,
     )
-    assert 'AAA/BBB 持有（不下单）' in card
+    assert '持有（不下单） · AAA、BBB' in card
     assert card.index(TABLE_HEAD) < card.index(chat_card.ACTION) < card.index('本档摘要')
     assert card.count(chat_card.JUDGMENT) == 1 and chat_card.MISSING_VIEW in card
     assert 'Validation' not in card
@@ -464,7 +464,7 @@ def test_unified_intraday_compact_table_absorbs_us_watch_and_hk_held_stop_withou
         radar=us_radar, add_side_reads={}, health=[], compact=True,
     )
     us_card = chat_card.render(analyzer=US, **us_parts)
-    us_changes = us_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n- 计划：', 1)[0]
+    us_changes = us_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n**计划**', 1)[0]
     assert not [l for l in us_changes.splitlines() if l.startswith('- ')]
     assert '| CRCL | WATCH | 54.9/16.4 | — |' in us_changes
     assert '| RKLX | RKLB +3.39% · 无公告 | — | — |' in us_changes
@@ -524,7 +524,7 @@ def test_unified_intraday_compact_table_absorbs_us_watch_and_hk_held_stop_withou
         radar=hk_radar, add_side_reads={}, health=[], compact=True,
     )
     hk_card = chat_card.render(analyzer=HK, **hk_parts)
-    hk_changes = hk_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n- 计划：', 1)[0]
+    hk_changes = hk_card.split(chat_card.CHANGES + '\n', 1)[1].split('\n\n**计划**', 1)[0]
     assert not [l for l in hk_changes.splitlines() if l.startswith('- ')]
     assert '| 00100 | ⚠️ STOP·计划持有 T+0 首观偏高位追高险 无公告 @232 | 240/3.3 | 1.45 |' in hk_changes
     assert '| 02208 | ⚠️ STOP·计划持有 首入区间 T+0→追高低质 | 6.83/1.6 | 1.13 |' in hk_changes
