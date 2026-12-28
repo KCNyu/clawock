@@ -86,3 +86,30 @@ def test_default_ledger_follows_workspace_changes(monkeypatch, tmp_path):
     decision_v2.upsert_plan_decisions({'decisions': [{'decision_id': 'new'}]})
     assert decision_v2.load_decisions()[0]['decision_id'] == 'new'
     assert decision_v2.load_decisions(old / 'memory' / 'decisions.jsonl')[0]['decision_id'] == 'old'
+
+
+def test_explicit_swap_decline_is_atomic_and_scoped(tmp_path, monkeypatch):
+    import pytest
+
+    path = tmp_path / "decisions.jsonl"
+    monkeypatch.setattr(decision_v2, "ledger_path", lambda: path)
+    pair = [dict(row, ticker=ticker, action=action, driven_by="risk_rule", leg="US",
+                 decision_group_id="swap-1", plan_date="2026-01-05", evaluation={"status": "pending"})
+            for row, ticker, action in zip(_rows(), ("AAA", "BBB"), ("cut", "add_only_on_trigger"))]
+    older = dict(pair[1], decision_id="older", plan_date="2026-01-02")
+    args = ["--decline-swap", "d1", "d2"]
+    for changed in ({"execution": {"status": "followed"}}, {"decision_group_id": "swap-2"},
+                    {"plan_date": "2026-01-04"}, {"leg": "HK"}):
+        decision_v2.write_decisions([pair[0], {**pair[1], **changed}], path)
+        before = path.read_bytes()
+        with pytest.raises(SystemExit):
+            execution.main(args)
+        assert path.read_bytes() == before
+    decision_v2.write_decisions([*pair, older], path)
+    execution.main(args)
+    cut, add, untouched = decision_v2.load_decisions(path)
+    assert untouched == older
+    assert cut["execution"] == add["execution"]
+    assert cut["execution"]["status"] == "not_followed"
+    assert cut["execution"]["source"] == "manual"
+    assert cut["execution"]["detected_at"]

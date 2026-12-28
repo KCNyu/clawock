@@ -515,7 +515,7 @@ def upgrade_mirror_precision(events, *, now, window_minutes):
 
 def probe(issuers, *, market: str, now=None, window_minutes: int,
           budget_s: float, max_issuers: int, http=None, clock=None,
-          finnhub_key=None) -> dict:
+          finnhub_key=None, issuer_markets=None) -> dict:
     """Return normalized primary disclosures and honest source status.
 
     Every bound is supplied by the caller.  A provider must not smuggle one
@@ -534,21 +534,22 @@ def probe(issuers, *, market: str, now=None, window_minutes: int,
             "status": "no_recent_disclosure", "events": [], "notes": [],
             "degraded_sources": [], "healthy_sources": [],
         }
-        symbol = tencent_symbol(issuer, market)
+        listing = (issuer_markets or {}).get(issuer, market)
+        symbol = tencent_symbol(issuer, listing)
         calls = (
             ("sec", (lambda t=issuer: fetch_sec(
                 t, now=now, window_minutes=window_minutes, http=http
-            )) if market == "us" else None),
+            )) if listing == "us" else None),
             ("nasdaq_filing_mirror", (lambda t=issuer: fetch_nasdaq_filings(
                 t, now=now, window_minutes=window_minutes, http=http
-            )) if market == "us" else None),
+            )) if listing == "us" else None),
             # Only consulted when SEC direct is unavailable: it is slower to see
             # a filing than either source above, so with SEC healthy it would
             # spend a request and a rate-limit slot to learn nothing new.
             ("finnhub", (lambda t=issuer: fetch_finnhub_filings(
                 t, now=now, window_minutes=window_minutes, http=http,
                 api_key=finnhub_key,
-            )) if market == "us" else None),
+            )) if listing == "us" else None),
             ("exchange", (lambda s=symbol: fetch_exchange(
                 s, now=now, window_minutes=window_minutes, http=http
             )) if symbol else None),
@@ -642,6 +643,8 @@ def probe_cached(issuers, *, market: str, now=None, window_minutes: int,
         key: value for key, value in sorted(kwargs.items())
         if isinstance(value, (str, int, float, bool, type(None)))
     }
+    if kwargs.get("issuer_markets"):
+        signature["issuer_markets"] = dict(kwargs["issuer_markets"])
     if probe_options:
         signature["probe_options"] = probe_options
     try:
