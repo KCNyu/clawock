@@ -3,7 +3,7 @@ name: Influence Radar (multi-source)
 # Market-moving statements AND actions from high-impact figures, LLM-filtered for
 # relevance + cross-matched to holdings. Sources (see clawock/automation/influencer.py):
 # Trump 原帖(Truth Social) · Musk 报道(新闻代理) · ARK/Cathie Wood 日度调仓(一手 JSON)
-# · Serenity Substack 公开帖 · 段永平/洪灏(zh-HK 港媒) + Burry/Pelosi(en-US) 报道.
+# · Serenity 账号媒体报道 · 段永平/洪灏(zh-HK 港媒) + Burry/Pelosi(en-US) 报道.
 # Runs twice on (HKT) weekdays:
 #   21:40 UTC Sun–Thu = 05:40 HKT Mon–Fri  → morning fallback
 # The host dispatches the morning run via ops/host/dispatch_preopen_scans.sh.

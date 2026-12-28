@@ -91,7 +91,7 @@ free and open source (MIT).
 ## Where does the data come from?
 
 48 fetch and compute modules across 8 layers: Tencent, Yahoo, Eastmoney,
-Polygon, SEC EDGAR, HKEX, Finnhub, Frankfurter, Reddit, Google News and more —
+Polygon, SEC EDGAR, HKEX, Finnhub, Frankfurter, Google News and more —
 bilingual HK + US coverage, with multi-source fallback on critical paths. The
 influencer radar scans eight public sources twice every trading day over a
 rolling 48-hour lookback window (so weekend statements still surface before

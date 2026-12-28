@@ -245,8 +245,9 @@ def _attention(loaded, per_ticker):
     for row in (loaded.get('sentiment') or {}).get('tickers') or []:
         if str(row.get('ticker')) in per_ticker:
             attention[row['ticker']] = {
-                'reddit_mentions_7d': row.get('reddit_mentions_7d'),
-                'reddit_status': row.get('reddit_status'),
+                **({'reddit_mentions_7d': row.get('reddit_mentions_7d'),
+                'reddit_status': row.get('reddit_status')}
+                   if 'reddit_mentions_7d' in row or 'reddit_status' in row else {}),
                 **({'reddit_sampled': True} if row.get('reddit_sampled') is True else {}),
                 'google_news_en': len(row.get('google_news_en') or []),
                 'google_news_zh': len(row.get('google_news_zh') or []),

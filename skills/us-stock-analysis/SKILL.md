@@ -105,20 +105,10 @@ Sources, in order:
    clawock web-search "{TICKER} reddit wallstreetbets" --bucket report
    ```
    某个源 `unavailable`（Tavily 额度尽 / DeepSeek 限速）时 exit 0，别当报错；用另一个源的结果并写明哪个源没取到。
-3. **Reddit JSON (no auth needed)** — direct fetch:
-   ```bash
-   curl -sH "User-Agent: openclaw/1.0" \
-     "https://www.reddit.com/r/wallstreetbets/search.json?q={TICKER}&restrict_sr=1&sort=new&limit=25" \
-     | jq '.data.children[].data | {title, score, num_comments, created_utc}'
-   curl -sH "User-Agent: openclaw/1.0" \
-     "https://www.reddit.com/r/stocks/search.json?q={TICKER}&restrict_sr=1&sort=new&limit=15" \
-     | jq '.data.children[].data | {title, score}'
-   ```
-   r/wallstreetbets is retail momentum; r/stocks is more measured. Both together give the retail temperature.
-4. **scrapling fallback** — if Reddit JSON 429s or content needs comment-level depth, use `StealthyFetcher` (see `../scrapling/SKILL.md`). Same for X if web search misses.
+3. The scheduled scan measures news coverage. Use dated search results for a specific community question only, label the sample, and leave unavailable discussion counts unknown.
 
 Output:
-- **Sentiment score**: -1 (extremely fearful) to +1 (euphoric); call out divergence from price action ("price up but Reddit fearful — short squeeze setup" or vice versa)
+- **Sentiment score**: -1 (extremely fearful) to +1 (euphoric); call out divergence from price action ("price up but coverage cautious — short squeeze setup" or vice versa)
 - **Key narratives** (2-3 bullets): what people are actually saying / focused on
 - **Catalyst chatter**: earnings expectations, upcoming events, FUD threads
 - **Volume signal**: ↑ post count vs prior week = topic heating up
@@ -165,6 +155,6 @@ For interactive technical, fundamental or full reports, use
 
 ## Companion tools
 
-- `../scrapling/SKILL.md` — when all 7 script-internal fallbacks fail, or when Reddit/social needs comment-level depth past the public JSON
+- `../scrapling/SKILL.md` — when all 7 script-internal fallbacks fail
 - `../tavily-search/SKILL.md` — optional configured search; skill 名是 `tavily`，catalog/key 不可用或脚本返回 unavailable 时用当前会话可用搜索
 - `portfolio-swarm-review` skill — deep bull/bear/judge debate framework (analysts → researchers → risk debators → trader), inspired by TauricResearch/TradingAgents design; use when single-shot analysis isn't enough

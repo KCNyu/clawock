@@ -51,17 +51,9 @@ def collect(root, now, receipt):
     check(cross[-1]['as_of'] == expected and cross[-1]['rows'], 'cross_freshness')
     check(news[-1]['as_of'] == str(day) and news[-1]['events']
           and instant(news[-1]['observed_at']) <= now, 'news_freshness')
-    sentiment = read('sentiment')
-    stamp = instant(sentiment['generated_at'])
-    mentions = {r['ticker']: r['reddit_mentions_7d'] for r in sentiment['tickers']
-                if r.get('reddit_status') == 'ok' and not r.get('reddit_mentions_capped')
-                and type(r.get('reddit_mentions_7d')) is int and r['reddit_mentions_7d'] >= 0}
-    receipt['attention_excluded'] = len(sentiment['tickers']) - len(mentions)
-    check(mentions, 'no_uncapped_attention')
-    check(mentions and timedelta(0) <= now - stamp <= timedelta(hours=36), 'attention_freshness')
-    if 'attention_freshness' not in failures:
-        receipt['attention'] = mentions
-        receipt['attention_generated_at'] = stamp.isoformat()
+    # Keep prior observations available to historical replay. News volume is
+    # not comparable to forum mentions and must never extend that series.
+    receipt['attention_status'] = 'retired'
     attention, trials = {}, {}
     for path in sorted((root / DIRECTORY).glob('*.json'))[-90:]:
         if str(day - timedelta(days=90)) <= path.stem < str(day):

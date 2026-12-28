@@ -1534,7 +1534,7 @@
         `</section>`;
     }).join('');
     if (wrap.dataset) wrap.dataset.drawerHtml = allSummaryHtml;
-    wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">Reddit ${totalReddit} 条 · 新闻 ${totalNews} 篇</span></div>` +
+    wrap.innerHTML = `<div class="sd-strip-head"><span>标的舆情速览</span><span class="muted">${withSignal.some(t => t.reddit != null) ? `Reddit ${totalReddit} 条 · ` : ''}新闻 ${totalNews} 篇</span></div>` +
       `<div class="sd-chips">` + withSignal.map((t, idx) => {
         const reg = regionTag(t.region);
         const a11y = `${t.ticker}${reg ? ' ' + reg : ''} 新闻 ${t.news.length} 篇${t.reddit ? ` Reddit ${t.reddit} 条` : ''}`;
@@ -1555,7 +1555,7 @@
         window.ClawockDrawer?.open({
           kicker: `标的舆情 · ${regionTag(t.region) || '组合'}`,
           title: `${t.ticker} ${t.name || ''}`.trim(),
-          html: `<div class="drw-meta-grid"><div class="drw-stat"><span>7 日新闻</span><b>${t.news.length} 篇</b></div><div class="drw-stat"><span>Reddit</span><b>${escapeHtml(rTxt)}</b></div></div>` +
+          html: `<div class="drw-meta-grid"><div class="drw-stat"><span>7 日新闻</span><b>${t.news.length} 篇</b></div>${t.reddit_status || t.reddit != null ? `<div class="drw-stat"><span>Reddit</span><b>${escapeHtml(rTxt)}</b></div>` : ''}</div>` +
             `<section class="drw-sec"><h4>新闻头条</h4>${newsLis ? `<ul class="drw-list">${newsLis}</ul>` : '<div class="empty-state">暂无新闻标题</div>'}</section>` +
             (redditLis ? `<section class="drw-sec"><h4>Reddit 讨论</h4><ul class="drw-list">${redditLis}</ul></section>` : ''),
           trigger: btn,

@@ -310,11 +310,10 @@ no item in 81 contexts).
 | DeepSeek Search | `POST api.deepseek.com/v1/tools/search` — `<中文名> 新闻 lang:zh after:<day>` / `<theme> 走势 …` (HK), `<issuer> stock news lang:en after:<day>` (US) | 1 per issuer/theme | 12 | DeepSeek's `date`; a day-only date (00:00 Beijing) is `今日发布、时刻未知`, an undated hit is dropped; grade from the host, quote pages dropped, `rerank_score` < 1 dropped | `DeepSeek搜索（…）` (key missing, 402, 429 after retries) | RKLB `Rocket Lab Stock (RKLB) Falls on Neutron Launch Delay`（TipRanks, 2026-10-17） |
 | 东财 7×24 (tier 1) | `newsapi.eastmoney.com/kuaixun/…` via the Eastmoney gateway | 1 | 1 | `showtime` | `东财7×24（…）` as before | — |
 
-Not wired: **Reddit** — its public JSON is 403 (`market_data/sentiment.py`);
+Not wired: **Reddit** — its public JSON is 403;
 the working `search.rss` answered once and then 429 five seconds later
 (2026-09-26), the morning scan measured 1/10 answered on a paced sweep, it is
-retail chatter rather than news (its 7-day counts already reach the lane as
-`attention`), and `docs/legal/third-party-data.md` records that unauthenticated
+retail chatter rather than news (the daily scan has retired the archive), and `docs/legal/third-party-data.md` records that unauthenticated
 public access is not a substitute for a compliant Reddit Data API setup —
 adding 18 unauthenticated calls a day goes the wrong way. **Yahoo for HK**
 symbols — `2208.HK` answered with 2025 headlines and the HSTECH ETFs with

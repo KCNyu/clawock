@@ -13,10 +13,7 @@ Sources (港股 + 美股; roster/per-source budget live in `_sources()`):
   • Musk     — Google News RSS proxy  (no reliable free X RSS in 2026; Nitter dead,
                xcancel needs per-reader email whitelist → unusable in GH Action.
                So we proxy via news coverage of his market-relevant statements.)
-  • Serenity — aleabitoreddit.substack.com/feed  (AI/semi supply-chain "chokepoint"
-               stock picker, huge on X. Her X firehose has no free RSS — same Musk
-               dead-end, and paid X-scrapers need a funded account — so we take only
-               her FREE public Substack posts. Low-frequency but primary-source.)
+  • Serenity — Google News coverage of @aleabitoreddit (secondary, 48h)
   • Cathie Wood / ARK — arkfunds.io/api/v2/etf/trades  (ARK 官方日度调仓的免费 JSON
                镜像：ticker + 买入/卖出 + 股数 + 占 ETF 比重，逐日更新。这是"做了
                什么"而不是"说了什么"，也是本雷达唯一的机构一手数据。)
@@ -180,97 +177,6 @@ def fetch_musk():
     return out, _source_status(out)
 
 
-# Serenity (@aleabitoreddit) — her X firehose has no free RSS (same Musk dead-end)
-# and her depth is largely paywalled, so only her FREE public posts hit this feed →
-# low-frequency (often nothing in a 48h window). That's correct for a radar: she
-# surfaces only when she drops a fresh public idea. Every post is a candidate.
-SERENITY_FEED = 'https://aleabitoreddit.substack.com/feed'
-# Some hosted runners receive 403 for RSS. Try the same publication's
-# public post index once, without using a proxy or fetching article bodies.
-SERENITY_POSTS = 'https://aleabitoreddit.substack.com/api/v1/posts?limit=10'
-SERENITY_HEADERS = {
-    'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-                   '(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36'),
-    'Accept': 'application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
-    'Accept-Language': 'en-US,en;q=0.9',
-}
-
-
-def _serenity_public_posts(cutoff):
-    response = requests.get(SERENITY_POSTS, timeout=TIMEOUT)
-    if response.status_code in {403, 404, 500, 502, 503, 504}:
-        print(f'  Serenity public posts HTTP {response.status_code}; trying publication archive',
-              file=sys.stderr)
-        response = requests.get('https://aleabitoreddit.substack.com/api/v1/archive?sort=new&limit=10',
-                                timeout=TIMEOUT)
-    if response.status_code != 200:
-        print(f'  Serenity index HTTP {response.status_code}', file=sys.stderr)
-        return [], 'failed'
-    payload = response.json()
-    posts = payload.get('posts') if isinstance(payload, dict) else payload
-    if not isinstance(posts, list) or not posts:
-        return [], 'failed'
-    out = []
-    for post in posts:
-        pub = _parse_published(post.get('post_date'))
-        if not pub or not post.get('title') or not post.get('canonical_url'):
-            return [], 'failed'
-        if pub < cutoff or post.get('audience') != 'everyone':
-            continue
-        text = '. '.join(filter(None, [post['title'], post.get('subtitle')]))
-        out.append({'author': 'Serenity', 'text': text[:600],
-                    'url': post['canonical_url'], 'published': pub.isoformat(),
-                    'origin': 'substack'})
-    return out, _source_status(out)
-
-
-def fetch_serenity(cutoff):
-    """Serenity's Substack RSS — title + teaser (carries the thesis + cashtags).
-
-    We use <description> (a compact teaser, e.g. "...among $LITE, $COHR, $MTSI...")
-    not <content:encoded> (a 60KB+ full-text HTML body that would blow the LLM token
-    budget). Returns [] on both fetch failure AND no-recent-post — and main() does
-    NOT retain her prior items on an empty fetch, because empty is her normal state,
-    not an outage (see the Trump/Musk retention note in main)."""
-    out = []
-    try:
-        r = requests.get(SERENITY_FEED, headers=SERENITY_HEADERS, timeout=TIMEOUT)
-        if r.status_code != 200:
-            print(f'  ⚠️ serenity feed HTTP {r.status_code}', file=sys.stderr)
-            if r.status_code == 403:
-                return _serenity_public_posts(cutoff)
-            return out, 'failed'
-        root = ET.fromstring(r.text)
-        for it in root.findall('.//item'):
-            title = (it.findtext('title') or '').strip()
-            desc = _strip_html(it.findtext('description') or '')
-            link = (it.findtext('link') or '').strip()
-            pub_raw = (it.findtext('pubDate') or '').strip()
-            try:
-                pub = parsedate_to_datetime(pub_raw) if pub_raw else None
-                if pub and pub.tzinfo is None:
-                    pub = pub.replace(tzinfo=timezone.utc)
-            except Exception:
-                pub = None
-            if not _within_lookback(pub, cutoff):
-                continue
-            # Lead with the title (the thesis headline), then the teaser body.
-            text = f'{title}. {desc}'.strip('. ') if title else desc
-            if not text:
-                continue
-            out.append({
-                'author':    'Serenity',
-                'text':      text[:600],
-                'url':       link,
-                'published': pub.isoformat() if pub else pub_raw,
-                'origin':    'substack',
-            })
-    except Exception as e:
-        print(f'  ⚠️ serenity feed: {e}', file=sys.stderr)
-        return out, 'failed'
-    return out, _source_status(out)
-
-
 # ---------------------------------------------------------------------------
 # Cathie Wood / ARK Invest — 官方日度调仓（"做了什么"，不是"说了什么"）
 #
@@ -422,6 +328,10 @@ PERSONA_SOURCES = (
         'key': 'pelosi', 'author': 'Pelosi', 'hl': 'en-US', 'gl': 'US', 'cap': 5,
         'query': '"Nancy Pelosi" (stock OR shares OR trade OR filing) when:2d',
     },
+    {
+        'key': 'serenity', 'author': 'Serenity', 'hl': 'en-US', 'gl': 'US', 'cap': 4,
+        'query': '"aleabitoreddit" when:2d', 'retain': False,
+    },
 )
 
 
@@ -502,10 +412,9 @@ def load_holdings():
 
 LLM_SYSTEM = (
     "你是 kcn 的市场情报分析师。给你一批高影响力人物/机构的言论与动作(含港美媒体对他们的"
-    "报道)，以及 kcn 当前的持仓清单。来源分四类："
+    "报道)，以及 kcn 当前的持仓清单。来源分三类："
     "① Trump 原帖(Truth Social，一手)；② Cathie Wood 的 ARK Invest **每日调仓**(一手数据："
-    "ticker + 买入/卖出 + 股数 + 占 ETF 比重)；③ Serenity(@aleabitoreddit) Substack 公开帖"
-    "(AI/半导体供应链'卡点'选股，直接点名多为微盘小票)；④ 港美媒体对 Musk / 段永平 / 洪灏 / "
+    "ticker + 买入/卖出 + 股数 + 占 ETF 比重)；③ 港美媒体对 Serenity(@aleabitoreddit) / Musk / 段永平 / 洪灏 / "
     "Michael Burry / Pelosi(国会披露) 的报道(二手代理)。"
     "任务：挑出有市场含义的条目，提取结构化信息。\n"
     "判定要点：\n"
@@ -613,11 +522,9 @@ def _sources():
          'desc': 'google-news-rss (proxy)'},
         {'key': 'ark', 'origin': 'ark-funds', 'author': 'Cathie Wood', 'cap': ARK_MAX_ITEMS, 'retain': True,
          'desc': 'arkfunds.io/api/v2/etf/trades (ARK 日度调仓, 一手)'},
-        {'key': 'serenity', 'origin': 'substack', 'author': 'Serenity', 'cap': 4, 'retain': False,
-         'desc': 'aleabitoreddit.substack.com (RSS or public post index)'},
     ] + [
         {'key': spec['key'], 'origin': 'gnews-rss', 'author': spec['author'], 'cap': spec['cap'],
-         'retain': True,
+         'retain': spec.get('retain', True),
          'desc': f"google-news-rss {spec['hl']} ({spec['author']} 报道, 二手)"}
         for spec in PERSONA_SOURCES
     ]
@@ -629,7 +536,6 @@ def _fetchers(cutoff):
         'trump': lambda: fetch_trump(cutoff),
         'musk': lambda: fetch_musk(),
         'ark': lambda: fetch_ark(cutoff),
-        'serenity': lambda: fetch_serenity(cutoff),
         **{spec['key']: (lambda spec=spec: fetch_persona(spec, cutoff))
            for spec in PERSONA_SOURCES},
     }

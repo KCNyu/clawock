@@ -126,8 +126,8 @@
 |---|---|
 | `technical` | 价格/MA/RSI/缺口/量价(默认值；纯图表驱动归这里) |
 | `catalyst` | 硬事件：财报/指引/SEC/EDGAR/M&A/产品发布(catalysts + 新闻里的硬催化) |
-| `sentiment` | 软情绪：Reddit 热度 / Google News 情绪 / 散户温度 |
-| `influencer` | Trump 原帖 / Musk·段永平·洪灏·Burry·Pelosi 报道 / ARK 日度调仓 / Serenity |
+| `sentiment` | 软情绪：Google News 中英文新闻情绪 |
+| `influencer` | Trump 原帖 / Musk·段永平·洪灏·Burry·Pelosi 报道 / ARK 日度调仓 / Serenity 报道 |
 | `macro` | VIX/利率/DXY/指数 regime |
 | `peer` | 相对强弱 / 板块轮动(同行扫描驱动) |
 | `risk_rule` | 组合上限、杠杆、β 等政策型再平衡 |
@@ -352,23 +352,23 @@ preflight 已算好,直接读 `context.risk_guardrail`:
 
 #### 社交舆情：每票 `sentiment_read`
 
-`context.sentiment.tickers` 只含有信号的票（0 mention + 0 news 的已剔掉）。
+`context.sentiment.tickers` 只含有信号的票（无新闻 的已剔掉）。
 - **price-in 判断必做**：近 N 日涨跌取自 `recent_move`（`px_pct` over `n_sessions`，可能为 null=无快照）。利好 + 该票近期已大涨 → 多半"已在价"，追/不减都行但别当新理由出手；利好 + 没动 → 才有"未反应"的可操作空间；利空 + 已大跌 = 部分消化，利空 + 没跌 = 风险未释放要警惕
 - 新闻只抽 2-3 个动词/名词短语，不复制全标题
 - 判断必须连到**你今天对这个票的具体 strategy/action**（一致 / 矛盾要点出来）
 - 可标 `[confirming]` 或 `[disconfirming]` 说明它与 thesis 的关系；两者都不限制动作，异议按「谁决定什么」记账
-- 该票 news_top + reddit_top 命中负面关键词（`miss/SEC/probe/fraud/lawsuit/downgrade/halt/recall/short report`）时，在它的 `sentiment_read` 里点名是哪个
+- 该票 news_top 命中负面关键词（`miss/SEC/probe/fraud/lawsuit/downgrade/halt/recall/short report`）时，在它的 `sentiment_read` 里点名是哪个
 - sentiment 数据 age_hours > 36：写"⚠️ sentiment 数据 stale"，不据此下判断
 
 #### 名人异动/政策风向：引用口径
 
 这一段由 harness 从 `context.influencer` 全部印出（Trump 原帖 + Musk/段永平/洪灏/Burry/Pelosi 的港美媒体报道 +
-ARK 日度调仓 + Serenity 选股帖，LLM 已筛市场相关性并交叉匹配过持仓）。你在辩论、判断或下一时段里引用这些条目时：
+ARK 日度调仓 + Serenity 相关报道，LLM 已筛市场相关性并交叉匹配过持仓）。你在辩论、判断或下一时段里引用这些条目时：
 - 优先级 **撞持仓 > 新机会 > 板块相关**；撞持仓的条目要连到该持仓今天的 action
 - 新机会是 kcn 没持有但被点名/推荐的票——选股线索，点出 stance 和是否值得进 watchlist；stance=attack/sell 是**规避/做空**信号，不是买入信号
 - Musk / 段永平 / 洪灏 / Burry / Pelosi 条目是"新闻代理"(二手)，可信度低于 Trump 原帖；Pelosi 的成交发生在 30-45 天前、新闻点是**披露**本身，别写成"今天买入"
 - ARK(Cathie Wood) 是机构日度成交记录：`买入`= 加仓、`卖出`= 减仓，**不是**看空/抨击；周末与港股假期看到的是上一个美股交易日的动作
-- Serenity 来自 Substack(一手但低频)，多为微盘/小票选股 idea：当线索看，**别当买入指令**，需自查基本面/一手证据(见 [[serenity-skill]])
+- Serenity 来自账号名匹配的媒体报道（二手），多为微盘/小票选股 idea：当线索看，**别当买入指令**，需自查基本面/一手证据(见 [[serenity-skill]])
 - `source_status` 有 `failed` 的来源是没取到，不能写成该作者没有动向；age_hours > 36 或 counts.total=0 时不引用
 
 #### 决策校准：`calibration_read`

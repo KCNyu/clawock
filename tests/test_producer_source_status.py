@@ -47,15 +47,16 @@ def _run_sentiment(tmp_path, monkeypatch, get):
     return output, json.loads(output.read_text(encoding='utf-8'))
 
 
-def test_sentiment_producer_marks_quiet_news_and_unavailable_archive(
+def test_sentiment_producer_marks_quiet_news_without_retired_archive(
         tmp_path, monkeypatch):
     output, payload = _run_sentiment(
         tmp_path, monkeypatch, lambda *args, **kwargs: _Empty200())
 
     assert payload['source_status'] == {
-        'reddit': 'failed',
         'google_news': 'ok',
     }
+    assert payload['sources'] == ['google-news-rss']
+    assert 'reddit' not in json.dumps(payload)
     validate_sidecars.validate_sentiment(
         output, _portfolio(tmp_path / 'portfolio.json'))
 
@@ -68,7 +69,6 @@ def test_sentiment_producer_marks_total_http_outage_failed(
     output, payload = _run_sentiment(tmp_path, monkeypatch, fail)
 
     assert payload['source_status'] == {
-        'reddit': 'failed',
         'google_news': 'failed',
     }
     with pytest.raises(AssertionError, match='sentiment: all sources failed'):
@@ -102,9 +102,6 @@ def _run_influencer(tmp_path, monkeypatch, statuses, previous=None):
     monkeypatch.setattr(
         fetch_influencer_feed, 'fetch_ark',
         lambda _cutoff=None: ([], statuses['ark']))
-    monkeypatch.setattr(
-        fetch_influencer_feed, 'fetch_serenity',
-        lambda _cutoff: ([], statuses['serenity']))
     monkeypatch.setattr(
         fetch_influencer_feed, 'fetch_persona',
         lambda spec, _cutoff: ([], statuses[spec['key']]))
@@ -210,3 +207,26 @@ def test_news_producer_total_source_outage_fails_without_writing(
         gh_action_news_digest.main([])
 
     assert not (tmp_path / 'assets/data/us_news_digest.json').exists()
+
+
+def test_news_only_readers_do_not_expect_forum_coverage(tmp_path):
+    from clawock.strategies.plugins.sentiment import Sentiment
+    from clawock.publish.dashboard import _inspect_subsource_issues
+    from clawock.decision.packet import _sentiment_view
+    from clawock.evidence.intraday_information import _attention
+
+    scan = {'generated_at': datetime.now(timezone.utc).isoformat(),
+            'sources': ['google-news-rss'], 'source_status': {'google_news': 'ok'},
+            'tickers': [{'ticker': 'ABC', 'google_news_en': [{'title': 'New product'}]},
+                        {'ticker': 'XYZ', 'google_news_en': []}]}
+    path = tmp_path / 'assets/data/sentiment.json'
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(scan))
+    answer = Sentiment(36).attention(tmp_path, lambda _: {})
+    rows = answer['reading']['tickers']
+    assert len(rows) == 1 and answer['detail']['unanswered'] == 0
+    assert 'reddit' not in json.dumps([rows, _sentiment_view(rows, 'ABC', 'ABC'),
+                                      _attention({'sentiment': scan}, {'ABC'})])
+    assert not _inspect_subsource_issues(path.name, scan)
+    scan['source_status']['google_news'] = 'failed'
+    assert _inspect_subsource_issues(path.name, scan)

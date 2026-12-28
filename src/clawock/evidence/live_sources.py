@@ -259,6 +259,22 @@ def host_grade(url):
 
 # ── Planning ──────────────────────────────────────────────────────────────────
 
+NAME_TAIL_NOISE = (
+    'exposure', 'index', 'etf', 'adr', 'group', 'holdings', 'holding',
+    'markets', 'market', 'inc', 'corp', 'corporation', 'ltd', 'limited',
+    'plc', 'co',
+)
+
+
+def _clean_name(name: str) -> str:
+    """Registry name minus the wrapper words and the share-class suffix."""
+    text = re.sub(r'-[A-Z]$', '', (name or '').strip())
+    parts = text.split()
+    while parts and parts[-1].strip('.,').lower() in NAME_TAIL_NOISE:
+        parts.pop()
+    return ' '.join(parts)
+
+
 def plan(market, tickers, *, targets, names, sources=None):
     """The requests one call makes, each with the tickers its answer belongs to.
 
@@ -267,8 +283,6 @@ def plan(market, tickers, *, targets, names, sources=None):
     gets its theme's news and no filing or per-symbol feed — the Finnhub HK
     lesson (15 requests a slot, no item in 81 contexts) is not repeated.
     """
-    from clawock.market_data.sentiment import _clean_name  # noqa: PLC0415
-
     wanted = [s for s in (sources or SOURCES) if market in SOURCES[s].markets]
     issuers, themes, inherited = {}, {}, {}
     for ticker in tickers:

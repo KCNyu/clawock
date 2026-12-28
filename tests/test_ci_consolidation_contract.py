@@ -82,20 +82,14 @@ def test_smoke_data_fetch_does_no_work_for_a_docs_only_change():
     job = _job("smoke-data-fetch")
     assert "python3 ops/ci/push_scope.py" in job, (
         "the job must decide its own lane rather than waiting for validate's")
-    for step in ("clawock-python", "smoke_fx.py", "smoke_reddit.py"):
+    for step in ("clawock-python", "smoke_fx.py"):
         head = job.split(step, 1)[0]
         assert "steps.changes.outputs.code == 'true'" in head.rsplit("- name:", 1)[-1], (
             f"{step} runs without the code-lane gate; a docs-only PR pays for it")
 
 
-def test_live_reddit_probe_is_scheduled_or_manual_only():
-    job = _job("smoke-data-fetch")
-    step = job.split("run: python3 ops/ci/smoke_reddit.py")[0].rsplit("- name:", 1)[1]
-    assert "run: python3 ops/ci/smoke_reddit.py" in job
-    assert step.split("if:", 1)[1].strip() == (
-        "steps.changes.outputs.code == 'true' && "
-        "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
-    )
+def test_retired_archive_has_no_live_probe():
+    assert "smoke_reddit.py" not in _job("smoke-data-fetch")
 
 
 def test_nothing_waits_for_validate_just_to_read_its_lane():

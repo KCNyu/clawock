@@ -2,8 +2,7 @@
 
 Two files are produced off-host each morning and committed before the brief:
 
-* `assets/data/sentiment.json` — `market_data.sentiment`: Reddit mentions over
-  seven days and Google News titles for every active holding;
+* `assets/data/sentiment.json` — `market_data.sentiment`: Google News titles for every active holding;
 * `assets/data/influencer_feed.json` — `automation.influencer`: statements and
   trades by named figures, scored for relevance by one model call.
 
@@ -61,9 +60,8 @@ SIGNAL_SOURCE = {
     'summary': 'Retail attention per holding and statements by named figures, read from '
                'the two morning scans with an explicit status.',
     'inputs': [
-        {'name': 'sentiment.json', 'what': 'per-holding Reddit mention counts and Google News titles',
-         'source': 'market_data.sentiment, run off-host by sentiment-scan; Arctic Shift Reddit archive and '
-                   'Google News RSS, both unauthenticated'},
+        {'name': 'sentiment.json', 'what': 'per-holding Google News titles',
+         'source': 'market_data.sentiment, run off-host by sentiment-scan; Google News RSS'},
         {'name': 'influencer_feed.json', 'what': 'statements and trades scored 0-100 for relevance',
          'source': 'automation.influencer, run off-host by influencer-scan; primary feeds, ARK '
                    'trades and news proxies, filtered by one model call'},
@@ -83,8 +81,8 @@ SIGNAL_SOURCE = {
         {'field': 'attention.age_hours / statements.age_hours', 'unit': 'hours rounded to 0.1', 'window': 'since generated_at', 'missing': 'reading omitted if age unknown'},
         {'field': 'attention.sources / statements.sources', 'unit': 'source labels or label-to-endpoint mapping', 'window': 'scan', 'missing': 'empty list/map'},
         {'field': 'attention.tickers[].ticker / name / region', 'unit': 'instrument identity strings', 'window': 'current scan universe', 'missing': 'null if not supplied'},
-        {'field': 'attention.tickers[].reddit_status', 'unit': 'ok or source failure/unknown label', 'window': '7-day sample', 'missing': 'unknown if mentions unmeasured'},
-        {'field': 'attention.tickers[].reddit_top', 'unit': 'at most 3 {title,url} records; text, no score or votes', 'window': '7-day Reddit search', 'missing': 'empty list'},
+        {'field': 'attention.tickers[].reddit_status', 'unit': 'legacy scans only, ok or source failure/unknown label', 'window': '7-day sample', 'missing': 'unknown if mentions unmeasured'},
+        {'field': 'attention.tickers[].reddit_top', 'unit': 'at most 3 {title,url} records; text, no score or votes', 'window': 'legacy 7-day Reddit search', 'missing': 'empty list'},
         {'field': 'attention.tickers[].recent_move.px_pct',
          'unit': 'percent price return',
          'window': 'n_sessions, at most 5 completed sessions',
@@ -107,7 +105,7 @@ SIGNAL_SOURCE = {
         _out('status', 'ok, missing, stale or unreadable', 'this read', 'never null'),
         _out('age_hours', 'hours since the payload\'s generated_at', 'this read',
              'null when the payload carries no readable stamp, and the reading is then stale'),
-        _out('attention.tickers[].reddit_mentions_7d', 'posts', '7 days before the scan',
+        _out('attention.tickers[].reddit_mentions_7d', 'posts', 'legacy scans only, 7 days before the scan',
              'null when Reddit did not answer for the name, with reddit_status saying so; '
              'zero when the selected sample contained no match'),
         _out('attention.tickers[].news_top', 'up to 3 headlines with source metadata', 'the scan\'s Google News answer',
@@ -167,6 +165,7 @@ class Sentiment:
         """Mentions and titles per holding. `recent_moves(tickers)` answers
         {ticker: {'px_pct', 'n_sessions'}} for the names that carry a signal."""
         def build(scan, age):
+            legacy = scan.get('sources') != ['google-news-rss']
             signalled = [row.get('ticker') for row in scan.get('tickers', [])
                          if row.get('reddit_mentions_7d') or row.get('google_news_en')
                          or row.get('google_news_zh')]
@@ -180,18 +179,18 @@ class Sentiment:
                 # Nothing measured on either source is noise. A name whose
                 # Reddit lookup did not answer is unknown, not quiet, and
                 # dropping it would hide the outage (#1237).
-                if not mentions and reddit_status == 'ok' and not english and not chinese:
+                if not mentions and (not legacy or reddit_status == 'ok') and not english and not chinese:
                     continue
                 headlines = [item for item in english + chinese if news_headline_is_usable(item)]
                 rows.append({
                     'ticker': row.get('ticker'),
                     'name': row.get('name'),
                     'region': row.get('region'),
-                    'reddit_mentions_7d': mentions,
+                    **({'reddit_mentions_7d': mentions,
                     'reddit_status': reddit_status,
                     **({'reddit_sampled': True} if row.get('reddit_sampled') is True else {}),
                     'reddit_top': [{'title': post.get('title'), 'url': post.get('url')}
-                                   for post in (row.get('reddit_posts') or [])[:3]],
+                                   for post in (row.get('reddit_posts') or [])[:3]]} if legacy else {}),
                     'news_top': [{key: item[key] for key in ('title', 'source', 'url', 'published')
                                   if item.get(key)}
                                  for item in headlines[:3]],
@@ -206,8 +205,8 @@ class Sentiment:
             return _answer(
                 OK, reading, age,
                 scanned=len(scan.get('tickers', [])),
-                with_signal=sum(1 for row in rows if row['reddit_mentions_7d'] or row['news_top']),
-                unanswered=sum(1 for row in rows if row['reddit_status'] != 'ok'))
+                with_signal=sum(1 for row in rows if row.get('reddit_mentions_7d') or row['news_top']),
+                unanswered=sum(1 for row in rows if row.get('reddit_status', 'ok') != 'ok'))
         return self._read(Path(workspace) / ATTENTION_FILE, build)
 
     def statements(self, workspace) -> dict:

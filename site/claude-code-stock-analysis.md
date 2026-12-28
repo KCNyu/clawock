@@ -40,7 +40,7 @@ clawock separates evidence collection from LLM opinions across 8 data layers wit
 1. **Quotes & daily bars**: Hong Kong (Tencent, Eastmoney, Stooq, yfinance fallback) and US equities (Nasdaq-first multi-provider fallback chain) plus USD/HKD FX rates.
 2. **Primary filings & fundamentals**: SEC EDGAR and HKEX disclosures, earnings review templates, and entry-gate checklists.
 3. **Capital flow & microstructure**: Eastmoney flow signals, liquidity/cost estimates (`bar-signals`), and technical factor rankings (`factors`).
-4. **News, macro & sentiment**: Bilingual financial news with freshness labels (stale news is tagged stale; failed sources report `not fetched`, never `no news`), macro snapshots, Reddit mentions, and an influencer radar scanning public statements with misses published alongside hits.
+4. **News, macro & sentiment**: Bilingual financial news with freshness labels (stale news is tagged stale; failed sources report `not fetched`, never `no news`), macro snapshots, and an influencer radar scanning public statements with misses published alongside hits.
 
 ## Five-minute quickstart
 

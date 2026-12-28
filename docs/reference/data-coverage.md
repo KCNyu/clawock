@@ -19,25 +19,21 @@ instrument: a provider listed below does not promise every new IPO or ETF.
 | Personal analyst research (`fundamentals --analysts`) | US issuer recommendation counts and already-reported quarterly EPS estimate/actual/surprise | Existing Finnhub free key; two requests per issuer, cached 24h | Private stdout/ignored cache only; denied/rate-limited/missing states explicit; historical EPS estimates are not forward consensus |
 | Personal credit spread (`macro --credit-spreads`) | Moody's Baa corporate yield minus 10Y Treasury, percentage points and bps | FRED public CSV, no key required for this download | Private stdout/ignored cache only; observation date/lag preserved; over 7 days is stale; not high-yield OAS |
 | Volatility structure / tail risk (`macro`) | Cboe VIX (30-day), VIX9D, VIX3M, SKEW; same-session VIX/VIX3M ratio | Cboe official daily CSVs (one independent operator, four series) | Requires latest completed US session; missing prior session means unknown change; mismatched dates mean no ratio. Daily closes, not intraday ticks or return forecasts. Included in brief context; three added indices shown with dates |
-| News / attention / statements | Per-issuer HK/US headlines, publication times, market flashes; Reddit attention and public-person statements | Tencent, Eastmoney, Google News RSS, Yahoo RSS, 同花顺, Finnhub; DeepSeek/Tavily search; Arctic Shift's Reddit archive and individual statement sources | Per-source status, cache windows and evidence timestamps. Reddit counts matches in the latest 25 indexed titles per community (r/stocks, r/investing and r/wallstreetbets) within seven days. The count is unknown if a community fails or its latest indexed post is older than 48 hours. DeepSeek/Tavily search requires existing credentials |
+| News / attention / statements | Per-issuer HK/US headlines, publication times, market flashes; public-person statements | Tencent, Eastmoney, Google News RSS, Yahoo RSS, 同花顺, Finnhub; DeepSeek/Tavily search; individual statement sources | Per-source status, cache windows and evidence timestamps. DeepSeek/Tavily search requires existing credentials |
 | Portfolio risk (`portfolio-risk`, `integrity`) | Exposure, concentration, underlying leverage, beta, range/stop checks, cash and P&L reconciliation | Derived from ledger, canonical bars, registry and FX; not another independent data vendor | Missing evidence stays unknown; integrity distinguishes arithmetic errors, quote warnings and rejected bar conflicts |
 
-## Reddit archive freshness
+## Attention source coverage
 
-The seven-day window bounds title matching. The separate 48-hour maximum
-age of the newest indexed submission allows a missed daily scan interval
-while rejecting a sample that omits two full days of recent activity.
-This is a coverage policy, not an archive SLA. Compare UTC submission times
-across communities, even after a stale response. A shared cutoff can reflect
-[upstream ingestion trouble](https://github.com/ArthurHeitmann/arctic_shift/issues/99)
-despite HTTP 200. Keep all counts unknown until every community passes.
+The scheduled scan reads bilingual Google News RSS. Arctic Shift could not
+supply a complete community sample. The public Reddit JSON and RSS routes
+returned 403 and 404, and no approved Data API credentials were configured.
+Archived observations remain readable. Daily research no longer requires
+forum counts or extends the old series with news volume.
 
-Scheduled sentiment scans surface warnings alongside the published source
-status. Weekly and manually dispatched CI retain the independent live probe.
-PRs and master pushes exercise the parser and degradation rules offline
-because archive lag varies independently of the diff. The 10-second request
-timeout bounds network inactivity. Only explicit HTTP 422 overload responses
-get the 2/4/8-second backoff. Retrying stale content cannot repair the index.
+Serenity uses the exact handle query `"aleabitoreddit" when:2d` through the
+media radar. These are secondary reports, subject to the 48-hour publication
+filter. Substack feed and index access varied by runner, and neither an
+authenticated subscription nor a paid X integration is required.
 
 ## Health entry points
 
@@ -258,6 +254,5 @@ rows from point-in-time research, order generation and cash-flow statistics.
   conversation records use accounting, not plan evaluation.
 - After exhausted model throttling the news digest carries digest_mode
   metadata_only with fresh evidence and no investment interpretation.
-  Reddit retries transient server errors within the existing backoff budget.
-  Serenity may use the publication archive for public posts. Unavailable
+  Unavailable
   sources remain missing, never synthetic zeros.

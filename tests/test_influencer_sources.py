@@ -123,7 +123,6 @@ def test_chatty_source_cannot_crowd_the_others_out(tmp_path, monkeypatch):
     monkeypatch.setattr(inf, 'fetch_musk', lambda: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_ark', lambda _cutoff=None: (
         [_item('Cathie Wood', 'ark trade')], 'success'))
-    monkeypatch.setattr(inf, 'fetch_serenity', lambda _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_persona', lambda spec, _cutoff: (
         [_item(spec['author'], f"{spec['key']} headline")], 'success'))
     seen = {}
@@ -138,7 +137,7 @@ def test_chatty_source_cannot_crowd_the_others_out(tmp_path, monkeypatch):
     candidates = seen['candidates']
     assert len(candidates) <= inf.MAX_CANDIDATES
     authors = {c['author'] for c in candidates}
-    assert authors == {'Trump', 'Cathie Wood', '段永平', '洪灏', 'Burry', 'Pelosi'}
+    assert authors == {'Trump', 'Cathie Wood', '段永平', '洪灏', 'Burry', 'Pelosi', 'Serenity'}
     trump_cap = next(s['cap'] for s in inf._sources() if s['key'] == 'trump')
     assert sum(1 for c in candidates if c['author'] == 'Trump') == trump_cap
 
@@ -154,7 +153,6 @@ def _quiet_sources(monkeypatch, persona_items):
     monkeypatch.setattr(inf, 'fetch_trump', lambda _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_musk', lambda: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_ark', lambda _cutoff=None: ([], 'success_empty'))
-    monkeypatch.setattr(inf, 'fetch_serenity', lambda _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_persona', lambda spec, _cutoff: (
         [dict(_item(spec['author'], f"{spec['key']} {t}"), published=datetime.now(timezone.utc).isoformat())
          for t in persona_items], 'success'))
@@ -233,7 +231,6 @@ def test_routine_ark_rebalancing_is_capped_below_the_news(tmp_path, monkeypatch)
     monkeypatch.setattr(inf, 'fetch_trump', lambda _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_musk', lambda: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_ark', lambda _cutoff=None: ([routine, big], 'success'))
-    monkeypatch.setattr(inf, 'fetch_serenity', lambda _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'fetch_persona', lambda spec, _cutoff: ([], 'success_empty'))
     monkeypatch.setattr(inf, 'llm_filter', lambda candidates, _held: {
         i: {'tickers': ['TWST'] if 'TWST' in c['text'] else ['CRCL'],
@@ -292,27 +289,17 @@ def test_ark_origin_gets_its_own_non_primary_source_tier():
     assert 'ark_daily_trade' not in PRIMARY_SOURCE_TYPES
 
 
-def test_serenity_blocked_rss_uses_public_index(monkeypatch):
-    cutoff = datetime(2026, 12, 11, tzinfo=timezone.utc)
-    post = {'post_date': cutoff.isoformat(), 'title': 'Public',
-            'canonical_url': 'https://example.org/p', 'audience': 'everyone'}
-    posts = [post, dict(post, audience='paid'), dict(post, post_date='2026-12-01')]
-    for response, status in [(_Resp({'posts': posts}), 'success'),
-                             (_Resp({'posts': posts[2:]}), 'success_empty'),
-                             (_Resp(status_code=403), 'failed'), (_Resp(), 'failed')]:
-        replies = iter([_Resp(status_code=403), response, _Resp(status_code=403)])
-        monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
-        items, actual = inf.fetch_serenity(cutoff)
-        assert actual == status
-        assert [item['text'] for item in items] == (['Public'] if status == 'success' else [])
+def test_serenity_uses_secondary_reports_without_reusing_old_posts(monkeypatch):
+    spec = next(s for s in inf._sources() if s['key'] == 'serenity')
+    assert spec['origin'] == 'gnews-rss' and not spec['retain']
+    now = datetime.now(timezone.utc)
 
+    def news(query, **kwargs):
+        assert query == '"aleabitoreddit" when:2d'
+        return [{'title': 'aleabitoreddit report', 'published': now.isoformat()},
+                {'title': 'old', 'published': '2020-01-01'}], 'ok'
 
-def test_serenity_archive_after_both_endpoints_blocked(monkeypatch):
-    cutoff = datetime(2026, 12, 11, tzinfo=timezone.utc)
-    post = {'post_date': cutoff.isoformat(), 'title': 'Public',
-            'canonical_url': 'https://example.org/p', 'audience': 'everyone'}
-    replies = iter([_Resp(status_code=403), _Resp(status_code=403),
-                    _Resp({'posts': [post, dict(post, audience='paid')]})])
-    monkeypatch.setattr(inf.requests, 'get', lambda *a, **kw: next(replies))
-    items, status = inf.fetch_serenity(cutoff)
-    assert status == 'success' and [item['text'] for item in items] == ['Public']
+    monkeypatch.setattr(inf, 'fetch_google_news', news)
+    items, status = inf._fetchers(now - timedelta(hours=48))['serenity']()
+    assert status == 'success' and len(items) == 1
+    assert items[0]['origin'] == 'gnews-rss' and items[0]['author'] == 'Serenity'

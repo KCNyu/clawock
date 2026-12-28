@@ -1,6 +1,6 @@
 {
  "an empty scan": {
-  "console": "   sentiment: 0/0 tickers have reddit/news signal\n   influencer: 0 held-hits, 0 new-ideas, 0 sector\n",
+  "console": "   sentiment: 0/0 tickers have news or attention signals\n   influencer: 0 held-hits, 0 new-ideas, 0 sector\n",
   "issues": [],
   "readings": [
    {
@@ -40,7 +40,7 @@
   ]
  },
  "just inside the window": {
-  "console": "   sentiment: 9/9 tickers have reddit/news signal\n   influencer: 0 held-hits, 14 new-ideas, 7 sector\n",
+  "console": "   sentiment: 9/9 tickers have news or attention signals\n   influencer: 0 held-hits, 14 new-ideas, 7 sector\n",
   "issues": [],
   "readings": [
    {
@@ -558,7 +558,7 @@
   ]
  },
  "reddit silent on every name": {
-  "console": "   sentiment: 1/3 tickers have reddit/news signal; reddit did not answer for 1\n   influencer: 0 held-hits, 0 new-ideas, 0 sector\n",
+  "console": "   sentiment: 1/3 tickers have news or attention signals; reddit did not answer for 1\n   influencer: 0 held-hits, 0 new-ideas, 0 sector\n",
   "issues": [],
   "readings": [
    {
@@ -816,7 +816,7 @@
   ]
  },
  "the scans as committed": {
-  "console": "   sentiment: 9/9 tickers have reddit/news signal\n   influencer: 0 held-hits, 14 new-ideas, 7 sector\n",
+  "console": "   sentiment: 9/9 tickers have news or attention signals\n   influencer: 0 held-hits, 14 new-ideas, 7 sector\n",
   "issues": [],
   "readings": [
    {

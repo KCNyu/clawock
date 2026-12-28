@@ -4196,14 +4196,6 @@ def _inspect_subsource_issues(name, payload):
         bad_src = [f'{k}={v}' for k, v in sorted(src_st.items()) if v != 'ok']
         if bad_src:
             issues.append('情绪源异常：' + ', '.join(bad_src))
-        tickers = payload.get('tickers') or []
-        bad_reddit = sorted(
-            str(row.get('ticker'))
-            for row in tickers
-            if isinstance(row, dict) and row.get('reddit_status') not in (None, 'ok')
-        )
-        if bad_reddit:
-            issues.append(f'Reddit 未知/失败：{len(bad_reddit)} 只')
     elif name == 'us_news_digest.json':
         if payload.get('llm_failure_reason') == 'minimax_quota_exhausted':
             issues.append('摘要未更新（MiniMax 额度不足）')
