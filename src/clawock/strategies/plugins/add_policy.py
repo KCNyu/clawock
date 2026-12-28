@@ -150,6 +150,12 @@ def tier_terms(policy: dict, tier: str, *, experiment_policy: dict | None = None
             "tranche_pct_of_position": float(_value(policy, "exploration_tranche_pct")),
             "target_tranche_level": TARGET_TRANCHE_LEVEL[tier],
         }
+    if tier == "left_scale_in":
+        return {
+            "max_tranches": 1,
+            "tranche_book_pct": 0.0025,
+            "target_tranche_level": TARGET_TRANCHE_LEVEL[tier],
+        }
     raise ValueError(f"tier {tier!r} has no size")
 
 
