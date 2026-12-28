@@ -641,8 +641,10 @@ def generate_review(system, user, *, clock=time.monotonic, evidence=None):
 
 def review_scope(bundle):
     """Separate the NAV window from the risk observation, especially on backfills."""
-    change = bundle['bundle_evidence'].get('nav_change') or {}
-    risk = bundle['current_risk'].get('as_of')
+    change = (bundle.get('bundle_evidence') or {}).get('nav_change')
+    if not isinstance(change, dict):
+        return ''
+    risk = (bundle.get('current_risk') or {}).get('as_of')
     start, end = change.get('start_date'), change.get('end_date')
     if not all(isinstance(day, str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day)
                for day in (start, end)):
