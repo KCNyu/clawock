@@ -586,3 +586,27 @@ def test_deploy_reads_required_blobs_in_a_single_batch():
     assert not publisher.deploy_relevant(BatchStore(before), "prev", after, ROOT)
     assert calls == [("prev", set(after))]
     assert publisher.deploy_relevant(BatchStore({}), "prev", after, ROOT)
+
+
+@pytest.mark.parametrize("name", ["sentiment.json", "influencer_feed.json"])
+@pytest.mark.parametrize("path", ["assets/data/dashboard.json", "assets/data/overview.json"])
+def test_scan_outage_and_recovery_publish_without_book_changes(name, path):
+    publisher = _publisher()
+    equivalent = publisher.publication_equivalent(ROOT)
+
+    def generation(age, issues):
+        files = _generation()
+        payload = json.loads(files[path])
+        payload["build_status"] = {"files": [
+            {"name": name, "age_hours": age, "subsource_issues": issues}]}
+        files[path] = json.dumps(payload)
+        return files
+
+    healthy = generation(1, [])
+    failed = generation(2, ["feed unavailable"])
+    later = generation(3, ["feed unavailable"])
+    assert equivalent(path, failed[path], later[path])
+    assert not publisher.deploy_relevant(_Stored(failed), "prev", later, ROOT)
+    for before, after in ((healthy, failed), (failed, healthy)):
+        assert not equivalent(path, before[path], after[path])
+        assert publisher.deploy_relevant(_Stored(before), "prev", after, ROOT)

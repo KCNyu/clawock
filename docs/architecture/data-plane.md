@@ -86,7 +86,10 @@ from that build.
 - The dashboard's 36-hour outcome rollup and the schedule grid ride each
   content publish. Per-slot evidence and build receipts reach Cron Health
   Check through the independent snapshot described below. Build-health changes
-  and workflow exceptions ride the next substantive publication too.
+  and workflow exceptions ride the next substantive publication too, except
+  for sentiment and influencer subsource findings. Changes to those warnings
+  require a new dashboard generation even when the holdings are unchanged,
+  since the scan writers publish only the separate source files.
 - Quote, holdings, risk, reconciliation inputs, and changes to the set of
   published files still count. A missing branch or a branch missing
   substantive updates is repaired on the next successful publish. The
