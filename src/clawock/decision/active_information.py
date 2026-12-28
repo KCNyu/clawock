@@ -177,14 +177,20 @@ def scan(portfolio: dict | None, *, market: str, policy=DEFAULT_POLICY, now=None
     chased = scope[:policy.max_active_issuers]
     skipped = scope[policy.max_active_issuers:]
     issuers = [row["issuer"] for row in chased]
+    # A proxy trades in the desk market, its issuer may file elsewhere.
+    regions = {}
+    for issuer in issuers:
+        meta = default_instruments.get(issuer, registry=registry) or {}
+        region = str(meta.get("region") or "").lower()
+        regions[issuer] = region if region in {"hk", "us"} else market
     evidence = disclosure_probe(
-        issuers, market=market, now=now, http=http,
+        issuers, market=market, issuer_markets=regions, now=now, http=http,
         window_minutes=policy.window_minutes, budget_s=policy.budget_s,
         max_issuers=policy.max_active_issuers,
     ) if issuers else {}
     try:
         quotes = quote_fetcher(
-            [{"ticker": issuer, "region": market} for issuer in issuers],
+            [{"ticker": issuer, "region": regions[issuer]} for issuer in issuers],
             deadline_s=12, workers=min(4, len(issuers)),
         ) if issuers else {}
     except Exception as exc:  # noqa: BLE001 - discovery must not red the slot

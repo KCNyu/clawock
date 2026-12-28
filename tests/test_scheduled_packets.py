@@ -710,3 +710,19 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
             "value": key,
             "context_generation_id": "gen",
         }
+
+
+def test_bad_snapshot_retry_offers_current_choices_without_rebinding(tmp_path):
+    ctx = _unchanged_ctx(context_id="today", prose_claims_version=2, full_holdings=[
+        {"ticker": "00100", "price": 215.6, "pct_1d": 5.0},
+        {"ticker": "00200", "price": 13.0, "pct_1d": 1.0, "quote_fresh": False},
+    ])
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    draft = {"prose": "▎我的看法\n[[/ctx/full_holdings/0|snapshot.1234567890123456]]",
+             "new_signal_claim": False, "sidecar": {"status_banner": "等待", "movers": {}}}
+    detail = {}
+    assert intraday.save(tmp_path, receipt, ctx, json.dumps(draft), detail) == "fallback_deterministic_card"
+    assert list(detail["snapshot_choices"]) == ["00100"]
+    assert detail["snapshot_choices"]["00100"].startswith("[[/ctx/full_holdings/0|snapshot.")
+    assert "1234567890123456" not in str(detail["snapshot_choices"])
+    assert not side.exists()

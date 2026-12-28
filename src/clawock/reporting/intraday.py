@@ -246,6 +246,14 @@ def save(root, receipt, ctx, text, detail=None):
             reason = _failure_reason(issues)
             detail["issue_count"] = len(issues)
             detail["issue_sample"] = [str(issue)[:160] for issue in issues[:2]]
+            if prose_claims.typed(ctx):
+                # Give the retry exact choices near the error. Never guess which
+                # ticker the author meant or rebind a stale digest automatically.
+                choices = {fact["value"]: fact["token"]
+                           for name, fact in prose_claims.report_facts(ctx).items()
+                           if name.startswith("full_holdings.")}
+                if choices:
+                    detail["snapshot_choices"] = choices
             raise ValueError("invalid claims")
         if semantic_unchanged and new_signal_claim:
             prose = minimum(ctx, context)

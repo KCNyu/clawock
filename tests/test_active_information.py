@@ -570,3 +570,36 @@ def test_the_finnhub_reconciliation_path_still_works_when_sec_is_down(monkeypatc
     assert event["source_class"] == "sec_filing_mirror"
     assert event["time_precision"] == "datetime"
     assert event["precision_source"] == "finnhub_filing"
+
+
+def test_proxy_uses_issuer_market_for_filings_cache_and_quotes(tmp_path, monkeypatch):
+    calls = []
+    quotes = []
+
+    def fetch(symbol, **kwargs):
+        calls.append(symbol)
+        return [], None
+
+    for name in ("fetch_sec", "fetch_nasdaq_filings", "fetch_finnhub_filings", "fetch_exchange"):
+        monkeypatch.setattr(primary_disclosures, name, fetch)
+
+    def cached(issuers, **kwargs):
+        return primary_disclosures.probe_cached(issuers, cache_path=tmp_path / "cache", **kwargs)
+
+    def prices(rows, **kwargs):
+        quotes.extend(rows)
+        return {}
+
+    book = portfolio(hk=[{"ticker": "00100", "shares": 1}, {"ticker": "07709", "shares": 1}])
+    kwargs = dict(market="hk", now=NOW, disclosure_probe=cached, quote_fetcher=prices)
+    old = {**REGISTRY, "SKHY": {**REGISTRY["SKHY"], "region": "HK"}}
+    ai.scan(book, registry=old, **kwargs)
+    calls.clear()
+    quotes.clear()
+    result = ai.scan(book, registry=REGISTRY, **kwargs)
+    assert "hk00100" in calls and "SKHY" in calls
+    assert {"ticker": "SKHY", "region": "us"} in quotes
+    assert result["issuer_status"]["SKHY"] == "no_recent_disclosure"
+    assert "sec" in result["issuer_source_health"]["SKHY"]["healthy_sources"]
+    assert result["market"] == "hk"
+    assert ai.scan(book, registry=REGISTRY, **kwargs)["collection"]["cache_hit"]

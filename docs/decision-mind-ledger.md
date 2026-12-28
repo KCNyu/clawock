@@ -201,3 +201,10 @@ distinct matching publication is accepted. HTTP Date measures response
 freshness, not the schedule revision time. Responses older than one day
 or over five minutes ahead are rejected. Fallback is visible as WARN,
 missing evidence as CRITICAL. No dates are inferred from weekday patterns.
+
+### 明确拒绝整组换仓
+
+用户明确决定不执行某一组风控换仓时，先按日期、市场和组号核对两条决策，再运行
+`clawock mark-followed --decline-swap CUT_ID ADD_ID`。两腿须同组、待评估且执行未知。
+命令加锁一次写入两条带同一时间的手工未执行记录。保留晨间原始计划、持仓和风险账。
+单独确认知悉风险不表示拒绝换仓。更新后核对报告待办并显式发布决策账本和面板。
