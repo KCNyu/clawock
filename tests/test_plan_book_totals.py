@@ -81,13 +81,18 @@ def test_postflight_binds_book_to_generation_inputs(tmp_path):
     }]
     plan['book'].update(pnl_totals(-50801.64, -999.56, 7.846))
     plan['book']['hk_leg_hkd'] = 123
+    plan['fx_source'] = 'not_provided'
     path = tmp_path / '2026-09-30-plan.json'
     path.write_text(json.dumps(plan))
     errors = brief_postflight.normalize_plan_json(path, tmp_path / 'absent-ledger.jsonl',
-        context={'book_totals': {'hk_pnl_hkd': -50801.64, 'us_pnl_usd': -999.56, 'fx_used': 7.846}})
+        context={
+            'fx': {'rate': 7.846, 'source': 'Frankfurter'},
+            'book_totals': {'hk_pnl_hkd': -50801.64, 'us_pnl_usd': -999.56, 'fx_used': 7.846},
+        })
     assert not errors
     normalized = json.loads(path.read_text())
     assert normalized['book']['usd_total_pnl'] == -7474.41
+    assert normalized['fx_source'] == 'Frankfurter'
     assert not ledger.validate_plan(normalized, path)
 
 

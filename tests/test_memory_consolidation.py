@@ -872,3 +872,48 @@ def test_consolidate_skips_retire_unused_nominations_by_default(tmp_path):
     assert rep_optin["candidates_total"] == 1
     assert rep_optin["applied"] == 1
     assert "status: historical" in (store / "topics/feedback/feedback-unused-hyp.md").read_text(encoding="utf-8")
+
+
+def test_similarity_strips_dreaming_template_shell_for_unrelated_lessons():
+    sim = _load_module("similarity_shell_test", SCRIPTS / "similarity.py")
+    topic_a = {
+        "slug": "lessons-dreaming-2026-12-16-17-20",
+        "description": "凡受夏令时影响的定时任务，所有调度行必须由同一季节性真源生成。",
+        "meta": {"type": "lessons", "scope": "engineering", "publish": "public"},
+        "body": (
+            "## Dreaming 晋升 2026-12-16（17-20）\n\n"
+            "<!-- openclaw-memory-promotion:memory:memory/2026-12-16.md:17:20 -->\n"
+            "- 凡受夏令时影响的定时任务，所有调度行必须由同一季节性真源生成。\n"
+            "- Source: memory/2026-12-16.md:17-20 (reviewed 2026-12-21; SHA256 bb76e805f8b4274d74ccac5ef42ac8aabe815b5b83d85ad3a0030b6b8da0be3c)\n"
+        ),
+    }
+    topic_b = {
+        "slug": "lessons-dreaming-2026-12-20-11-14",
+        "description": "Safari/WebKit 可能跳过 prefers-reduced-transparency 条件块；透明弱化样式必须提供回退路径。",
+        "meta": {"type": "lessons", "scope": "engineering", "publish": "public"},
+        "body": (
+            "## Dreaming 晋升 2026-12-20（11-14）\n\n"
+            "<!-- openclaw-memory-promotion:memory:memory/2026-12-20.md:11:14 -->\n"
+            "- Safari/WebKit 可能跳过 prefers-reduced-transparency 条件块；透明弱化样式必须提供回退路径。\n"
+            "- Source: memory/2026-12-20.md:11-14 (reviewed 2026-12-26; SHA256 6ea34987bd32844ea26a22ca7db784c9c20b507891dbd0bf2aae402fd27eb2da)\n"
+        ),
+    }
+    # Even when embedding cosine is high because both carry identical boilerplate embeddings,
+    # stripping the dreaming template shell drops lexical Jaccard below the recall floor.
+    embs = {topic_a["slug"]: [1.0, 0.0], topic_b["slug"]: [0.95, 0.3122]}
+    assert sim.pair_candidate_signal(topic_a, topic_b, embeddings=embs) is None
+
+    # Genuinely identical substantive conclusions still match via exact_body or lexical overlap.
+    topic_dup = {
+        **topic_b,
+        "slug": "lessons-dreaming-2026-12-22-9-12",
+        "description": topic_a["description"],
+        "body": (
+            "## Dreaming 晋升 2026-12-22（9-12）\n\n"
+            "<!-- openclaw-memory-promotion:memory:memory/2026-12-22.md:9:12 -->\n"
+            "- 凡受夏令时影响的定时任务，所有调度行必须由同一季节性真源生成。\n"
+            "- Source: memory/2026-12-22.md:9-12 (reviewed 2026-12-27; SHA256 1111111111111111111111111111111111111111111111111111111111111111)\n"
+        ),
+    }
+    sig = sim.pair_candidate_signal(topic_a, topic_dup, embeddings={})
+    assert sig is not None and sig["lexical_jaccard"] == 1.0
