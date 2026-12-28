@@ -483,10 +483,17 @@ def normalize_plan_json(path, ledger_path=None, *, decision_packet=None,
             ('hk_pnl_hkd', 'us_pnl_usd', 'fx_used'))):
         # Use this generation's deterministic inputs, not a second model-authored
         # copy. Validation below still rejects invalid source inputs.
-        authored = {**authored, 'fx_rate_usdhkd': core_book['fx_used'],
-                    'book': {**(authored.get('book') or {}),
-                             'hk_leg_hkd': core_book['hk_pnl_hkd'],
-                             'us_leg_usd': core_book['us_pnl_usd']}}
+        fx_ctx = (context or {}).get('fx')
+        fx_source = fx_ctx.get('source') if isinstance(fx_ctx, dict) else None
+        book_updates = {
+            'fx_rate_usdhkd': core_book['fx_used'],
+            'book': {**(authored.get('book') or {}),
+                     'hk_leg_hkd': core_book['hk_pnl_hkd'],
+                     'us_leg_usd': core_book['us_pnl_usd']},
+        }
+        if isinstance(fx_source, str) and fx_source.strip():
+            book_updates['fx_source'] = fx_source.strip()
+        authored = {**authored, **book_updates}
 
     authored_issues = decision_v2.validate_plan(authored, path, publication=True)
     semantic_issues = [

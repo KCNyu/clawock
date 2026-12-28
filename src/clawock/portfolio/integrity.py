@@ -572,14 +572,23 @@ def _refused_bars(log_path=None, *, issues=None) -> dict:
     return out
 
 
-def _bar_close(ticker, day):
-    """Canonical-store close for ``ticker`` on ``day``; None when not on file."""
+def _bar_row(ticker, day):
+    """Canonical-store OHLC bar for ``ticker`` on ``day``; None when not on file."""
     path = (workspace_root() / 'memory' / 'bars'
             / f'{ticker}.json')
     try:
-        close = json.loads(path.read_text())['bars'][day]['close']
+        row = json.loads(path.read_text())['bars'][day]
     except (OSError, ValueError, KeyError, TypeError):
         return None
+    return row if isinstance(row, dict) else None
+
+
+def _bar_close(ticker, day):
+    """Canonical-store close for ``ticker`` on ``day``; None when not on file."""
+    row = _bar_row(ticker, day)
+    if row is None:
+        return None
+    close = row.get('close')
     return float(close) if isinstance(close, (int, float)) \
         and not isinstance(close, bool) else None
 
@@ -951,11 +960,26 @@ def _check_region_holdings(holdings, active, *, region, market, last_updated,
                 and h['prev_close_date'] < sess_date
                 and not h.get('quote_incomplete_prev_close')
                 and abs(cur - prev) < 1e-4):
-            add('STALE_PRICE', 'WARN',
-                f'{t} current_price={cur:.4f} 与上一交易日前收 {prev:.4f}'
-                f'（{h["prev_close_date"]}）四位小数完全相等；报价源大概率停在昨收，'
-                f'当日涨跌被算成 0（today_change_pct={h.get("today_change_pct")}）',
-                region, t)
+            # Genuine flat close: if the independent canonical bar for this
+            # session exists with real intraday range (high > low) and matches
+            # current_price, the print is corroborated rather than stale.
+            session_bar = _bar_row(t, sess_date)
+            bar_close = _num(session_bar.get('close')) if session_bar else None
+            bar_high = _num(session_bar.get('high')) if session_bar else None
+            bar_low = _num(session_bar.get('low')) if session_bar else None
+            confirmed_flat_close = (
+                bar_close is not None
+                and abs(bar_close - cur) < 1e-4
+                and bar_high is not None
+                and bar_low is not None
+                and bar_high > bar_low
+            )
+            if not confirmed_flat_close:
+                add('STALE_PRICE', 'WARN',
+                    f'{t} current_price={cur:.4f} 与上一交易日前收 {prev:.4f}'
+                    f'（{h["prev_close_date"]}）四位小数完全相等；报价源大概率停在昨收，'
+                    f'当日涨跌被算成 0（today_change_pct={h.get("today_change_pct")}）',
+                    region, t)
 
         # PREV_CLOSE_SESSION：前收日那天的 canonical bar 收盘 ≠ 记的前收
         # → 日期戳到了别的 session（#2270：休市日把前收盖成报价自己那一场）。

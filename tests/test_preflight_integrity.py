@@ -27,7 +27,7 @@ def pi():
 def run_check(pi, monkeypatch):
     """Run the real gate against JSON held entirely in memory."""
 
-    def run(data, *, last_session="2026-07-17", previous_cash=None, bars=None, config_path=None):
+    def run(data, *, last_session="2026-07-17", previous_cash=None, bars=None, bar_rows=None, config_path=None):
         if bars is None:
             bars = {(h['ticker'], h.get('prev_close_date')): h.get('prev_close')
                     for p in data.get('portfolios', {}).values() if isinstance(p, dict) for h in p.get('holdings', [])
@@ -54,6 +54,7 @@ def run_check(pi, monkeypatch):
             "Path",
             lambda _unused: SimpleNamespace(read_text=lambda: payload),
         )
+        monkeypatch.setattr(pi, "_bar_row", lambda _ticker, _day: (bar_rows or {}).get((_ticker, _day)))
         monkeypatch.setattr(pi, "_bar_close", lambda _ticker, _day: bars.get((_ticker, _day)))
         monkeypatch.setattr(pi, "_last_session", lambda _market: last_session)
         monkeypatch.setattr(
@@ -761,6 +762,36 @@ def test_stale_price_gate_fires_only_when_prev_close_date_is_prior_session(run_c
     broken["day_session_date"] = "2026-07-17"
     report_broken = run_check(_portfolio_data(region="hk_stocks", holdings=[broken]))
     assert not any(f["code"] == "STALE_PRICE" for f in report_broken["findings"])
+
+
+def test_stale_price_skips_genuine_flat_close_corroborated_by_canonical_bar(run_check):
+    row = _holding(ticker="SPCH", current=9.29, previous=9.29, cost=11.75)
+    row["prev_close_date"] = "2026-07-16"
+    row["day_session_date"] = "2026-07-17"
+    row["day_high"] = 9.54
+    row["day_low"] = 9.27
+    row["day_open"] = 9.48
+    data = _portfolio_data(region="us_stocks", holdings=[row])
+
+    # Independent canonical bar with real intraday range and matching close clears the false positive.
+    corroborated = run_check(
+        data,
+        bar_rows={("SPCH", "2026-07-17"): {"open": 9.47, "high": 9.54, "low": 9.27, "close": 9.29}},
+    )
+    assert not any(f["code"] == "STALE_PRICE" for f in corroborated["findings"])
+
+    # Flat/halted canonical bar (high == low) or mismatched bar close still warns.
+    flat_bar = run_check(
+        data,
+        bar_rows={("SPCH", "2026-07-17"): {"open": 9.29, "high": 9.29, "low": 9.29, "close": 9.29}},
+    )
+    assert any(f["code"] == "STALE_PRICE" for f in flat_bar["findings"])
+
+    mismatched_bar = run_check(
+        data,
+        bar_rows={("SPCH", "2026-07-17"): {"open": 9.47, "high": 9.54, "low": 9.27, "close": 9.40}},
+    )
+    assert any(f["code"] == "STALE_PRICE" for f in mismatched_bar["findings"])
 
 
 @pytest.mark.parametrize("source", [None, "synthetic quote 2026-07-17"])

@@ -85,9 +85,26 @@ def _discover_embedding_db() -> Path | None:
     return None
 
 
+_DREAMING_SLUG_RE = re.compile(r"^lessons-dreaming-\d{4}-\d{2}-\d{2}(?:-[a-z0-9]+)*$")
+
+
+def strip_template_shell(body: str) -> str:
+    """Strip promotion template headers, HTML markers and source footers before similarity."""
+    text = re.sub(r"<!--[\s\S]*?-->", " ", body or "")
+    text = re.sub(r"\A\s*#\s+[^\n]*\n+", "", text)
+    text = re.sub(r"(?m)^\s*##\s+Dreaming\s+晋升[^\n]*$", " ", text)
+    text = re.sub(r"(?m)^\s*-\s*Source:\s+[^\n]*$", " ", text)
+    return text
+
+
+def _slug_tokens_text(slug: str) -> str:
+    if _DREAMING_SLUG_RE.fullmatch(slug or ""):
+        return ""
+    return (slug or "").replace("-", " ")
+
+
 def normalized_body(body: str) -> str:
-    text = re.sub(r"\A\s*#\s+[^\n]*\n+", "", body or "")
-    text = re.sub(r"<!--[\s\S]*?-->", " ", text)
+    text = strip_template_shell(body)
     return re.sub(r"\s+", " ", text.lower()).strip()
 
 
@@ -310,8 +327,8 @@ def load_topic_embeddings(db_path: Path | None = None) -> dict[str, list[float]]
 def topic_combined_tokens(topic: dict) -> set[str]:
     slug = topic.get("slug", "")
     desc = topic.get("description") or (topic.get("fields") or {}).get("description", "")
-    body = topic.get("body", "")
-    return tokens(f"{slug.replace('-', ' ')} {desc} {body}")
+    body = strip_template_shell(topic.get("body", ""))
+    return tokens(f"{_slug_tokens_text(slug)} {desc} {body}")
 
 
 def pair_candidate_signal(
@@ -430,9 +447,10 @@ def match_existing_topic(
     direct_slug = slug if slug in by_slug else alias_map.get(slug)
     if direct_slug and direct_slug in by_slug:
         existing = by_slug[direct_slug]
-        have = tokens(f"{existing['slug']} {existing.get('description', '')} {existing.get('body', '')} {existing.get('tags', '')}")
+        existing_clean_body = strip_template_shell(existing.get("body", ""))
+        have = tokens(f"{_slug_tokens_text(existing['slug'])} {existing.get('description', '')} {existing_clean_body} {existing.get('tags', '')}")
+        jac = jaccard(wanted_full, tokens(f"{_slug_tokens_text(existing['slug'])} {existing.get('description', '')} {existing_clean_body}"))
         cov = coverage(wanted, have)
-        jac = jaccard(wanted_full, tokens(f"{existing['slug']} {existing.get('description', '')} {existing.get('body', '')}"))
         existing_body_norm = normalized_body(existing.get("body", ""))
         if (norm_conclusion and norm_conclusion in existing_body_norm) or cov >= INTAKE_EXACT_COVERAGE:
             return {
@@ -469,9 +487,10 @@ def match_existing_topic(
                 "jaccard": 1.0,
             }
         if norm_summary and len(norm_summary) >= 12 and norm_summary == desc_norm:
-            have = tokens(f"{topic['slug']} {topic.get('description', '')} {topic.get('body', '')} {topic.get('tags', '')}")
+            clean_body = strip_template_shell(topic.get("body", ""))
+            have = tokens(f"{_slug_tokens_text(topic['slug'])} {topic.get('description', '')} {clean_body} {topic.get('tags', '')}")
             cov = coverage(wanted, have)
-            jac = jaccard(wanted_full, tokens(f"{topic['slug']} {topic.get('description', '')} {topic.get('body', '')}"))
+            jac = jaccard(wanted_full, tokens(f"{_slug_tokens_text(topic['slug'])} {topic.get('description', '')} {clean_body}"))
             cls = "exact_duplicate" if cov >= INTAKE_EXACT_COVERAGE else "near_duplicate"
             return {
                 "classification": cls,
@@ -488,8 +507,9 @@ def match_existing_topic(
         tscope = topic.get("scope") or ""
         if scope and tscope and tscope != scope:
             continue
-        have_full = tokens(f"{topic['slug']} {topic.get('description', '')} {topic.get('body', '')} {topic.get('tags', '')}")
-        have_core = tokens(f"{topic['slug']} {topic.get('description', '')} {topic.get('body', '')}")
+        clean_body = strip_template_shell(topic.get("body", ""))
+        have_full = tokens(f"{_slug_tokens_text(topic['slug'])} {topic.get('description', '')} {clean_body} {topic.get('tags', '')}")
+        have_core = tokens(f"{_slug_tokens_text(topic['slug'])} {topic.get('description', '')} {clean_body}")
         cov = coverage(wanted, have_full)
         jac = jaccard(wanted_full, have_core)
         desc_cov = coverage(tokens(conclusion), tokens(f"{topic.get('description', '')} {topic.get('tags', '')}"))
