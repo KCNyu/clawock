@@ -204,7 +204,19 @@ class Notifier:
             except OSError:
                 print("notify: report gateway fallback log unavailable", file=sys.stderr)
 
-        health_budget = min(2, self.health_wait) if report else self.health_wait
+        recover = report and not dispatch and not self.single_attempt and self.priority == "normal"
+        reconnect_used = False
+
+        def reconnect():
+            nonlocal reconnect_used
+            reconnect_used = True
+            try:
+                self.log({"action": "report-gateway-reconnect", "channel": channel,
+                          "tag": self.tag, "event_id": event, "reason": "handshake_timeout"})
+            except OSError:
+                print("notify: reconnect log unavailable", file=sys.stderr)
+
+        health_budget = min(3 if recover else 2, self.health_wait) if report else self.health_wait
         # Stop handlers share 80s with agent teardown and usage collection.
         # Keep the original 30s first-send budget and cap time used by retries.
         urgent_deadline = time.monotonic() + 46 if self.priority == "urgent" else None
@@ -244,8 +256,12 @@ class Notifier:
                         self._record(recipient, event, result, start, attempt=attempt,
                                      waited=waited, extra=meta)
                         return result
-                provider = OpenClawDelivery(account=recipient.account, timeout=time_left,
-                                            gateway_fallback=fallback if use_gateway else None)
+                provider = OpenClawDelivery(
+                    account=recipient.account, timeout=time_left,
+                    gateway_fallback=fallback if use_gateway else None,
+                    gateway_reconnect=(reconnect if recover and use_gateway and not reconnect_used
+                                       and time_left >= 15 else None),
+                )
                 _save(path, {"status": "unknown", "failure_reason": "interrupted",
                              "detail": "previous send ended without a receipt"})
                 try:
@@ -270,7 +286,11 @@ class Notifier:
             if attempt == 1:
                 if urgent_deadline is not None and time.monotonic() + self.retry_delay >= urgent_deadline:
                     return result
-                time.sleep(self.retry_delay)
+                delay = self.retry_delay
+                if (recover and channel == "telegram" and result.failure_reason == "channel_error"
+                        and "Network request for 'sendMessage' failed" in (result.detail or "")):
+                    delay = min(delay, 2)
+                time.sleep(delay)
         return result
 
     def fanout(self, message, recipients, *, event_id=None, prepares=None,
