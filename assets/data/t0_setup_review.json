@@ -188,17 +188,17 @@
         "chase_low_quality": {
           "label": "🔴 追高低质",
           "n": 248,
-          "hit_rate": 0.637,
+          "hit_rate": 0.633,
           "ci95": [
-            0.576,
-            0.694
+            0.571,
+            0.691
           ],
           "edge_significant": true,
           "sample_sufficient": true,
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 2.54,
+          "avg_dir_fwd_pct": 2.51,
           "usable": true,
           "note": "",
           "non_overlap_cap": 255
@@ -234,13 +234,13 @@
           "edge_supported": false,
           "reverse_edge_supported": true,
           "decision_direction": null,
-          "avg_dir_fwd_pct": -0.57,
+          "avg_dir_fwd_pct": -0.56,
           "usable": false,
           "note": "Wilson CI 支持相反方向；原牌面禁用，不自动反向交易",
           "non_overlap_cap": 255
         }
       },
-      "summary": "🔴 追高低质 命中64%[58–69](n=248)"
+      "summary": "🔴 追高低质 命中63%[57–69](n=248)"
     },
     "H20": {
       "horizon": 20,
@@ -258,7 +258,7 @@
           "edge_supported": true,
           "reverse_edge_supported": false,
           "decision_direction": "original",
-          "avg_dir_fwd_pct": 5.65,
+          "avg_dir_fwd_pct": 5.59,
           "usable": true,
           "note": "",
           "non_overlap_cap": 119

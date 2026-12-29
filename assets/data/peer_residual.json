@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T00:03:39.399254+00:00",
+  "generated_at": "2026-12-29T01:05:39.473705+00:00",
   "as_of": "2026-12-28",
   "registered_at": "2026-07-26",
   "taxonomy": {
@@ -9,24 +9,24 @@
     "targets": 17,
     "priced_symbols": 33,
     "failed_symbols": {
+      "09678": "empty_history",
       "02513": "empty_history",
-      "06682": "empty_history",
       "03317": "empty_history",
       "01384": "empty_history",
-      "09678": "empty_history",
       "00020": "empty_history",
-      "03033": "empty_history",
+      "06682": "empty_history",
       "03032": "empty_history",
-      "RKLB": "empty_history",
+      "03033": "empty_history",
       "ASTS": "empty_history",
-      "CRCL": "empty_history",
+      "RKLB": "empty_history",
       "COIN": "empty_history",
+      "CRCL": "empty_history",
       "HOOD": "empty_history",
       "XYZ": "empty_history",
-      "SNOW": "empty_history",
-      "DDOG": "empty_history",
       "PLTR": "empty_history",
+      "SNOW": "empty_history",
       "NET": "empty_history",
+      "DDOG": "empty_history",
       "03690": "empty_history",
       "07747": "empty_history",
       "07709": "empty_history",
@@ -228,9 +228,9 @@
       "peer_count_20d": 5,
       "liquidity_weights_20d": {
         "NVDA": 0.4,
+        "AMD": 0.213133,
         "AVGO": 0.216089,
         "TSM": 0.090062,
-        "AMD": 0.213133,
         "SMH": 0.080715
       },
       "leadership_persistence": 1,
@@ -282,9 +282,9 @@
       "peer_count_20d": 4,
       "liquidity_weights_20d": {
         "GOOGL": 0.259613,
-        "AAPL": 0.379669,
         "ORCL": 0.093036,
-        "META": 0.267683
+        "META": 0.267683,
+        "AAPL": 0.379669
       },
       "leadership_persistence": 2,
       "laggard_persistence": 1,
@@ -332,10 +332,10 @@
       "peer_dispersion_20d": 0.127122,
       "peer_count_20d": 4,
       "liquidity_weights_20d": {
-        "NVDA": 0.4,
         "MU": 0.4,
-        "STX": 0.109267,
-        "WDC": 0.090733
+        "NVDA": 0.4,
+        "WDC": 0.090733,
+        "STX": 0.109267
       },
       "leadership_persistence": 0,
       "laggard_persistence": 3,
