@@ -156,7 +156,8 @@ case "$AGENT" in
 esac
 STALL_FIRST="${STALL_FIRST_SEC:-$STALL_FIRST}" STALL_IDLE="${STALL_IDLE_SEC:-$STALL_IDLE}" STALL_TOOL="${STALL_TOOL_SEC:-$STALL_TOOL}"
 STALL_CHECK_SEC="${STALL_CHECK_SEC:-30}"
-STALLS=0 STALL_NOTE=""
+MAX_CONSECUTIVE_STALLS="${MAX_CONSECUTIVE_STALLS:-2}"
+STALLS=0 CONSECUTIVE_STALLS=0 STALL_NOTE=""
 
 exec >>"$DIR/run.log" 2>&1
 
@@ -969,6 +970,7 @@ finish() {
       failing_why=""
       case "${STOP_REASON:-${FAILURE_REASON:-}}" in
         attempt_budget) failing_why="已尝试 $ATTEMPTS/$MAX_ATTEMPTS 次" ;;
+        consecutive_stalls) failing_why="连续 $CONSECUTIVE_STALLS 次卡死，已停止自动重试并释放 $AGENT 锁" ;;
         retry_after_deadline) failing_why="剩余时间不足，未继续自动重试" ;;
         reset_after_deadline)
           if [ -n "$q_recover" ]; then
@@ -2001,9 +2003,12 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   if [ -n "$STALLED" ]; then
     # A stall is a failed attempt: it uses the retry budget (MAX_ATTEMPTS), never QUOTA_RESUMES,
     # and goes down the ordinary error path - next pool model, same session when there is one.
+    CONSECUTIVE_STALLS=$((CONSECUTIVE_STALLS + 1))
     [ "$AKIND" = ok ] && AKIND=error
     ATEXT="${ATEXT:+$ATEXT
 }runner：$STALL_NOTE"
+  else
+    CONSECUTIVE_STALLS=0
   fi
   RC=$ARC; FINAL_TEXT=$ATEXT
   echo "---- $(ts) attempt $ATTEMPTS ($kind) rc=$ARC kind=$AKIND session=${SESSION:--}${INTERRUPTED:+ interrupted}${STALLED:+ stalled}"
@@ -2011,7 +2016,17 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
 
   if [ -n "$INTERRUPTED" ]; then
     # The resumed session carries on this same attempt with the appended text.
+    CONSECUTIVE_STALLS=0
     NEXT_KIND=append INTERRUPT_NOTE=1; write_result; continue
+  fi
+  if [ -n "$STALLED" ] && [ "${#MODEL_POOL[@]}" -le 1 ] \
+     && [ "$MAX_CONSECUTIVE_STALLS" -gt 0 ] \
+     && [ "$CONSECUTIVE_STALLS" -ge "$MAX_CONSECUTIVE_STALLS" ]; then
+    STATE=failed STOP_REASON=consecutive_stalls FAILURE_REASON=stalled
+    FINAL_TEXT="${ATEXT:+$ATEXT
+}runner：连续 ${CONSECUTIVE_STALLS} 次 attempt 因 stall 中止；已停止自动重试并释放 $AGENT 锁，保留会话供追加指令或排查。"
+    echo "---- $(ts) consecutive_stalls: stopping after ${CONSECUTIVE_STALLS} consecutive stalled attempts (limit ${MAX_CONSECUTIVE_STALLS})"
+    break
   fi
   if [ "$AKIND" = ok ]; then
     if ! inbox_close if-empty; then

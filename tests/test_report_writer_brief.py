@@ -358,3 +358,27 @@ def test_metric_examples_bind_without_duplicate_readings(tmp_path):
     draft = FakeWriter()._draft(request, bad, "test")
     prompt = build_revise_prompt(request, draft, [{"severity": "error", "message": issue}])
     assert "逐行排查全文同类错误" in prompt and "删除旁边手写的读数与单位" in prompt
+
+
+def test_peer_snapshot_brief_requires_standalone_line_without_punctuation():
+    ctx = dict(
+        _context(),
+        prose_claims_version=2,
+        peer_scan={
+            "00100": {
+                "theme": "HK AI",
+                "rank": 6,
+                "rank_size": 7,
+                "top_3": [
+                    {"ticker": "03317", "pct_1d": 7.32},
+                    {"ticker": "02513", "pct_1d": 4.32},
+                ],
+            }
+        },
+    )
+    catalog = evidence.build_catalog(ctx)
+    brief = build_brief(ctx, catalog, market="hk", phase="close", budget=3800)
+    assert "{{peer_scan.00100.snapshot}}（独占一行，同行勿加前缀、标签或标点）" in brief
+    assert "00100 → {{peer_scan.00100.snapshot}}" not in brief
+    assert "板块全景（top_3）至少一条：{{peer_scan.00100.snapshot}}" in brief
+    assert "整行令牌独占一行，同行不加前缀、项目符号、标题、解释或句末标点" in brief

@@ -580,6 +580,13 @@ expect_grep "codex hung command log names the tool" "a tool has run for over 8s;
 expect_grep "retry explains the stall" "上一轮因 stall 中止" "$FAKE_DIR/codex.argv"
 expect_grep "retry names the tool limit" "检测到工具运行超过 8s" "$FAKE_DIR/codex.argv"
 expect "codex hung command leaves nothing behind" "$(pgrep -fxc 'sleep 3597' || true)" 0
+reset_fake codex hang-cmd-always
+d29c=$(mk stall-codex-repeat codex 900 300)
+e29c=0
+MAX_ATTEMPTS=4 MAX_CONSECUTIVE_STALLS=2 STALL_FIRST_SEC=4 STALL_IDLE_SEC=4 STALL_TOOL_SEC=5 STALL_CHECK_SEC=1 RETRY_WAIT=1 bash "$R" "$d29c" || e29c=$?
+expect "repeated codex stalls trip the consecutive-stall breaker" "$e29c/$(field "$d29c" STATE)/$(field "$d29c" STOP_REASON)/$(field "$d29c" FAILURE_REASON)/$(field "$d29c" ATTEMPTS)/$(field "$d29c" STALLS)" 1/failed/consecutive_stalls/stalled/2/2
+expect_grep "consecutive-stall breaker logs the limit" "consecutive_stalls: stopping after 2 consecutive stalled attempts" "$d29c/run.log"
+expect "repeated codex stalls leave nothing behind" "$(pgrep -fxc 'sleep 3597' || true)" 0
 
 echo; echo "=== [26] claude: its transcript is progress; a silent attempt is stopped and resumed ($(date +%T))"
 reset_fake claude slow-transcript

@@ -718,6 +718,36 @@ def test_validation_summary_keeps_late_blocker():
     assert summary["validation_sample"][0] == error
 
 
+def test_brief_submit_ledger_retains_string_validation_diagnostics(tmp_path, monkeypatch):
+    args = SimpleNamespace(job="盘前深度简报", ledger=tmp_path / "daily-deep-brief.jsonl")
+    receipt = {
+        "status": "revise",
+        "issues": [
+            "decision[6] SKHY: swap buy leg 20 x 121.48 (19,046.12 HKD) exceeds mandate max_value 2502 HKD [AUTH_SWAP_MANDATE]",
+            "plain text diagnostic",
+            "third diagnostic truncated from sample",
+        ],
+    }
+    monkeypatch.setattr(run, "_clawock", lambda *_: (0, receipt, ""))
+    _, result, _ = run._run_phase(args, "tag", "submit", ["brief", "submit"], 10)
+    assert result == receipt
+    entry = json.loads(args.ledger.read_text())
+    assert entry["issue_count"] == 3
+    assert entry["validation_counts"] == {"error": 3}
+    assert entry["validation_sample"] == [
+        {
+            "code": "AUTH_SWAP_MANDATE",
+            "severity": "error",
+            "message": receipt["issues"][0],
+        },
+        {
+            "code": None,
+            "severity": "error",
+            "message": "plain text diagnostic",
+        },
+    ]
+
+
 def test_pipeline_child_receives_run_tag_without_global_change(tmp_path, monkeypatch):
     import os
     monkeypatch.delenv("CLAWOCK_REPORT_RUN_TAG", raising=False)
