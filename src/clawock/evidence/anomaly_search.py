@@ -61,12 +61,20 @@ def query_for(ticker, market, name=None, target=None):
 
 
 def _since(session):
-    """The day before the session (Beijing days in DeepSeek's index): the
-    evening before an HK open and a US session's own afternoon both count."""
+    """Earliest Beijing day to query DeepSeek for this trading session.
+
+    For HK (`hk:YYYY-MM-DD`), the evening before open falls on `day - 1` HKT.
+    For US (`us:YYYY-MM-DD`), the session opens at 21:30/22:30 HKT on `day` and
+    runs into `day + 1`, so Beijing `day` already spans prior after-hours and
+    the full current US session; asking `day - 1` pulls the prior US session.
+    """
+    text = str(session or '')
     try:
-        day = date.fromisoformat(str(session)[-10:])
+        day = date.fromisoformat(text[-10:])
     except ValueError:
         day = datetime.now(timezone.utc).date()
+    if text.lower().startswith('us:'):
+        return day.isoformat()
     return (day - timedelta(days=1)).isoformat()
 
 
@@ -77,11 +85,12 @@ def _tavily_run(workspace):
     return run
 
 
-def _deepseek_run(session):
+def _deepseek_run(session, workspace=None):
     def run(query, question=None):
         # The operator goes last and must survive DeepSeek's 128-character cap.
         return web_search.run_deepseek(f'{query[:100]} after:{_since(session)}', count=MAX_ITEMS + 2,
-                                       ori_question=question, timeout=DEEPSEEK_TIMEOUT_S)
+                                       ori_question=question, timeout=DEEPSEEK_TIMEOUT_S,
+                                       workspace=workspace)
     return run
 
 
@@ -136,7 +145,7 @@ def search_anomalies(workspace, market, session, anomalies, *, names=None, targe
     grade first), `providers[p]` that provider's own `{status, reason?, query,
     as_of, items, cached}`. `runners[p]` replaces a provider (tests)."""
     now = now or datetime.now(timezone.utc)
-    runners = {'deepseek': _deepseek_run(session), 'tavily': _tavily_run(workspace),
+    runners = {'deepseek': _deepseek_run(session, workspace), 'tavily': _tavily_run(workspace),
                **(runners or {})}
     cache_path = Path(cache_path or (Path(workspace) / 'memory' / '.tmp'
                                      / f'intraday-anomaly-search-{market}.json'))

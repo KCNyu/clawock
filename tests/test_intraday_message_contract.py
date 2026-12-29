@@ -1022,3 +1022,40 @@ def test_new_watch_section_does_not_displace_the_action_tail():
     card = intraday_postflight.assemble_message({'raw_wechat_block': block}, prose)
     assert card.index(chat_card.WATCH) < card.index(chat_card.JUDGMENT) < card.index(chat_card.ACTION)
     assert card.endswith(chat_card.bullet('核对触发条件'))
+
+
+def test_add_side_merges_identical_proxy_and_underlying_wait_rows_on_card_only():
+    reads = {
+        'rows': [
+            {
+                'ticker': 'SPCH', 'verdict': 'wait', 'kind': None,
+                'why': '窗口内无一手公告', 'needs': 'SPCX 站上 159.9(现距高 -1.33%)',
+                'evidence': {'proxy_label': 'SPCX', 'proxy_prior_20d_high': 159.9},
+            },
+            {
+                'ticker': 'SPCX', 'verdict': 'wait', 'kind': None,
+                'why': '窗口内无一手公告', 'needs': '站上 159.9(现距高 -1.33%)',
+                'evidence': {'prior_20d_high': 159.9},
+            },
+        ],
+    }
+    rendered = pre.append_add_side_section('', reads)
+    assert rendered.strip().splitlines() == [
+        pre.ADD_SIDE_HEADER,
+        '  · SPCX / SPCH 等待：窗口内无一手公告 → SPCX 站上 159.9(现距高 -1.33%)',
+    ]
+    # Audit payload keeps both per-ticker rows untouched.
+    assert [r['ticker'] for r in reads['rows']] == ['SPCH', 'SPCX']
+
+    # Distinct reasons or per-ticker strategy gaps stay separate.
+    with_gap = pre.append_add_side_section('', reads, gaps={'SPCH': ['五日涨幅未取到']})
+    assert '  · SPCH 等待：' in with_gap and '  · SPCX 等待：' in with_gap
+
+    diff_why = {
+        'rows': [
+            {**reads['rows'][0], 'why': '窗口内无一手公告、杠杆产品需一手/权威证据'},
+            reads['rows'][1],
+        ],
+    }
+    separate = pre.append_add_side_section('', diff_why)
+    assert '  · SPCH 等待：' in separate and '  · SPCX 等待：' in separate

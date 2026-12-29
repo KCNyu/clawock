@@ -58,9 +58,49 @@ def _grade(url):
 
 # ── Providers: each `(query, **options) -> (status, reason, items)` ───────────
 
-def run_deepseek(query, *, count=5, days=None, ori_question=None, timeout=8, **_k):
+def _self_site_prefix(workspace=None):
+    from clawock.workspace import workspace_root  # noqa: PLC0415
+
+    root = Path(workspace or workspace_root())
+    try:
+        contract = json.loads((root / 'config' / 'pages-public.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError, TypeError):
+        return None
+    site = str((contract or {}).get('site_url') or '').strip().rstrip('/')
+    if not site:
+        return None
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    parts = urlsplit(site)
+    host = (parts.hostname or '').lower().rstrip('.')
+    if not host:
+        return None
+    return host, parts.path.rstrip('/')
+
+
+def _is_self_archive_url(url, self_site):
+    if not self_site:
+        return False
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    try:
+        parts = urlsplit(str(url or ''))
+    except ValueError:
+        return False
+    host = (parts.hostname or '').lower().rstrip('.')
+    prefix_host, prefix_path = self_site
+    if host != prefix_host:
+        return False
+    if not prefix_path:
+        return True
+    path = parts.path or ''
+    return path == prefix_path or path.startswith(prefix_path + '/')
+
+
+def run_deepseek(query, *, count=5, days=None, ori_question=None, timeout=8, workspace=None, **_k):
     """`ok`/`empty` with rows, or `unavailable` with the reason. Never raises."""
     from clawock.market_data import deepseek_search  # noqa: PLC0415
+    from clawock.research_records import publisher_block  # noqa: PLC0415
 
     if days and 'after:' not in query:
         since = (datetime.now(HKT) - timedelta(days=days)).date()
@@ -71,9 +111,12 @@ def run_deepseek(query, *, count=5, days=None, ori_question=None, timeout=8, **_
                                       timeout=timeout)
     except deepseek_search.SearchError as exc:
         return 'unavailable', exc.reason, []
+    self_site = _self_site_prefix(workspace)
     items = []
     for row in rows:
-        if deepseek_search.is_quote_page(row):
+        if (deepseek_search.is_quote_page(row)
+                or _is_self_archive_url(row.get('url'), self_site)
+                or publisher_block(row)):
             continue
         items.append({'title': row['title'][:120], 'url': row['url'],
                       'one_liner': str(row.get('snippet') or row.get('summary') or '')[:160],

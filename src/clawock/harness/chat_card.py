@@ -941,7 +941,7 @@ def prose_points(text: str, *, bullets: bool = True) -> str:
                 or re.match(r'\d+[.)] ', line)):
             result.append(line)
         else:
-            parts = re.split(r'(?<=[。！？])(?=[^”’」』）】。！？])', line)
+            parts = re.split(r'(?<=[。！？])(?=[^”’」』）】》〉。！？])', line)
             result.extend(bullet(part) if bullets else part for part in parts)
     return '\n'.join(result)
 

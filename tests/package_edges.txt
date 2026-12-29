@@ -136,6 +136,7 @@ prose_claims -> portfolio
 prose_claims -> prose_validation
 prose_claims -> report_metrics
 prose_claims -> research_records
+prose_claims -> sessions
 publish -> decision
 publish -> evaluation
 publish -> history_store

@@ -185,12 +185,18 @@ field the prompt names is in the core or the index).
 
 Postflight delivers the harness-rendered card in its original order. The
 summary table leads both the intraday and open/mid/pm/close cards, and both
-carry the complete holdings table before the model's prose. On the intraday
-card, checked triggers are part of **接下来盯**, followed by **加仓侧** when
-present and then **我的看法**. The data-only fallback also carries the holdings
+carry the complete holdings table before the model's prose. In the live
+`intraday_compact` layout (`chat_card.render(..., compact=True)`, enforced by
+`report_lint.SECTION_PROFILES['intraday_compact']`), the rendered section order
+is: title → summary table → index strip (HK) → holdings table → **待你处理** →
+**盘前至本档** → **风险待复查** → **欠着的账** → **本档变化** (unified 4-col
+table) → **接下来盯** → **加仓侧** (identical proxy/underlying `wait` rows
+merged on the card while keeping both rows in `context.json`) → **我的看法** →
+degradation quote footer. The data-only fallback also carries the holdings
 table. Scheduled delivery cadence stays in `config/intraday-delivery.json`.
 
-The following table describes the data and prose behind the card.
+The following table describes the underlying data and prose inventory behind
+the card (including legacy pre-`chat_card` block names retained by unit tests).
 
 | # | Block | Answers | Omitted when | Owner |
 |---|---|---|---|---|

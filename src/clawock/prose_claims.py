@@ -1,6 +1,7 @@
 """Resolve publication claims against the evidence visible in one generation."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -11,6 +12,7 @@ from math import isfinite
 from urllib.parse import urlsplit, urlunsplit
 
 from clawock import report_metrics, research_records
+from clawock.sessions import ET, HKT
 from clawock.report_metrics import snapshot_value
 from clawock.portfolio.breakeven_claims import DRAG_FIELD, DRAG_SUM_FIELD, priced_drag_total, validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
@@ -297,14 +299,168 @@ _NEWS_SOURCE_LABELS = {
 }
 
 
-def _stamp_is_prior_day(stamp: str, session_date: str | None) -> bool:
+_US_TZ = ET
+_HK_TZ = HKT
+_DEEPSEEK_DAY_ONLY_RE = re.compile(r'(?:T16:00:00(?:\.0+)?(?:Z|\+00:00)|T00:00:00(?:\.0+)?\+08:00)$')
+_ANOMALY_UP_RE = re.compile(
+    r'(?<![不未非没沒止反])(?:大[涨漲]|暴[涨漲]|[飙飆]升|大升|急[涨漲升]|拉升|上[涨漲升]|走高|收[涨漲]|反[弹彈])'
+    r'|\b(?:rises?|rose|surges?|surged|soars?|soared|rallies|rallied|rally|jumps?|jumped|gains?|gained|climbs?|climbed)\b',
+    re.I,
+)
+_ANOMALY_DOWN_RE = re.compile(
+    r'(?<![不未非没沒止反])(?:大跌|暴跌|重挫|急跌|跳水|下跌|走低|收跌|暴挫|[股價股价]挫|跌超|跌逾|跌近)'
+    r'|\b(?:falls?|fell|drops?|dropped|slips?|slipped|slides?|slid|plunges?|plunged|tumbles?|tumbled|slumps?|slumped|sinks?|sank|tanks?|tanked)\b',
+    re.I,
+)
+
+
+def _ctx_session_date(ctx):
+    if not isinstance(ctx, dict):
+        return None
+    for raw in (
+        ctx.get('session_date'),
+        (ctx.get('semantic_state') or {}).get('session')
+        if isinstance(ctx.get('semantic_state'), dict) else None,
+        (ctx.get('session_review') or {}).get('session')
+        if isinstance(ctx.get('session_review'), dict) else None,
+    ):
+        if isinstance(raw, str):
+            tail = raw.rpartition(':')[2] if ':' in raw else raw
+            if re.fullmatch(r'\d{4}-\d{2}-\d{2}', tail):
+                return tail
+    return None
+
+
+def _stamp_is_prior_day(stamp: str, session_date: str | None, *, market: str | None = None) -> bool:
     if not (isinstance(session_date, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', session_date)):
         return False
-    m = re.match(r'(\d{4}-\d{2}-\d{2})', str(stamp or ''))
+    raw = str(stamp or '').strip()
+    if not raw:
+        return False
+    if _DEEPSEEK_DAY_ONLY_RE.search(raw):
+        try:
+            day = dt.datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(_HK_TZ).date().isoformat()
+            return day < session_date
+        except ValueError:
+            pass
+    if len(raw) > 10 and market in ('us', 'hk'):
+        try:
+            parsed = dt.datetime.fromisoformat(raw.replace('Z', '+00:00'))
+            if parsed.tzinfo is not None:
+                tz = _US_TZ if market == 'us' else _HK_TZ
+                return parsed.astimezone(tz).date().isoformat() < session_date
+        except ValueError:
+            pass
+    m = re.match(r'(\d{4}-\d{2}-\d{2})', raw)
     return bool(m and m.group(1) < session_date)
 
 
-def _citation(row, *, session_date=None):
+def _anomaly_item_prior_session(row: dict, session_date: str | None, market: str | None) -> str | None:
+    if row.get('stale') is True:
+        return '标记为过时旧闻'
+    if not session_date:
+        return None
+    raw = (row.get('published_at') or row.get('filed_date') or row.get('published_date')
+           or row.get('date') or (row.get('publication_time') or {}).get('iso'))
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    raw = raw.strip()
+    if _DEEPSEEK_DAY_ONLY_RE.search(raw) or len(raw) == 10:
+        if _stamp_is_prior_day(raw, session_date, market=market):
+            return raw[:10]
+        return None
+    if market == 'hk':
+        try:
+            parsed = dt.datetime.fromisoformat(raw.replace('Z', '+00:00'))
+            if parsed.tzinfo is not None:
+                sday = dt.date.fromisoformat(session_date)
+                prior_close = dt.datetime(sday.year, sday.month, sday.day, 16, 0, tzinfo=_HK_TZ) - dt.timedelta(days=1)
+                return raw if parsed.astimezone(_HK_TZ) < prior_close else None
+        except ValueError:
+            pass
+    if _stamp_is_prior_day(raw, session_date, market=market):
+        return raw
+    return None
+
+
+def _anomaly_subject_moves(ctx: dict, ticker: str) -> dict[str, tuple[float, list[str]]]:
+    """Audited live session moves for `ticker` and its underlying, plus match aliases."""
+    moves: dict[str, float] = {}
+    for row in ctx.get('full_holdings') or []:
+        if isinstance(row, dict) and row.get('ticker') and row.get('quote_fresh') is not False:
+            pct = row.get('pct_1d')
+            if type(pct) in (int, float) and isfinite(pct):
+                moves[str(row['ticker']).upper()] = float(pct)
+    for row in ctx.get('anomalies') or []:
+        if isinstance(row, dict) and row.get('ticker'):
+            code = str(row['ticker']).upper()
+            pct = row.get('move_pct')
+            if code not in moves and type(pct) in (int, float) and isfinite(pct):
+                moves[code] = float(pct)
+    subjects = [str(ticker).upper()]
+    for leg in ctx.get('leverage_legs') or []:
+        if isinstance(leg, dict) and str(leg.get('ticker') or '').upper() == subjects[0]:
+            under = str(leg.get('underlying') or '').upper()
+            if under and under not in subjects:
+                subjects.append(under)
+            pct = leg.get('underlying_pct')
+            if under and under not in moves and type(pct) in (int, float) and isfinite(pct):
+                moves[under] = float(pct)
+    mover_target = (((ctx.get('mover_news') or {}).get('tickers') or {}).get(ticker) or {}).get('target') or {}
+    issuer = str(mover_target.get('issuer') or '').upper()
+    if issuer and issuer not in subjects:
+        subjects.append(issuer)
+    t0_rows = (ctx.get('t0_setups') or {}).get('rows') or {}
+    out: dict[str, tuple[float, list[str]]] = {}
+    for code in subjects:
+        if code not in moves or abs(moves[code]) < 0.5:
+            continue
+        aliases = [code]
+        raw_name = str((t0_rows.get(code) or {}).get('name') or '').strip()
+        if raw_name and len(raw_name) >= 4 and len(raw_name.split()) <= 2:
+            aliases.append(raw_name)
+        out[code] = (moves[code], aliases)
+    return out
+
+
+def _validate_anomaly_search_item(ctx: dict, ticker: str, row: dict) -> None:
+    if not isinstance(row, dict):
+        return
+    market = ctx.get('market')
+    session_date = _ctx_session_date(ctx)
+    prior = _anomaly_item_prior_session(row, session_date, market)
+    if prior:
+        raise ValueError(f'异动检索条目非本交易日（{prior}），不可作为本档实时归因引用')
+    subjects = _anomaly_subject_moves(ctx, ticker)
+    if not subjects:
+        return
+    text = '\n'.join(part for part in (str(row.get('title') or ''), str(row.get('one_liner') or '')) if part)
+    for clause in research_records._MOVE_CLAUSE_SPLIT.split(text):
+        clause = clause.strip()
+        if not clause or research_records._NON_SESSION_HORIZON.search(clause):
+            continue
+        for code, (actual, aliases) in subjects.items():
+            if not any(
+                research_records._ticker_in_text(alias, clause)
+                if alias == code else research_records._name_in_text(alias, clause)
+                for alias in aliases
+            ):
+                continue
+            for _pos, claimed in research_records._clause_move_claims(clause):
+                if claimed * actual < 0 and abs(claimed) >= 0.5:
+                    raise ValueError(
+                        f'异动检索条目所述 {code} 涨跌方向与本档行情（{actual:+.2f}%）矛盾，不可引用为本档归因'
+                    )
+            has_up = bool(_ANOMALY_UP_RE.search(clause))
+            has_down = bool(_ANOMALY_DOWN_RE.search(clause))
+            if has_up != has_down:
+                if (has_down and actual >= 0.5) or (has_up and actual <= -0.5):
+                    raise ValueError(
+                        f'异动检索条目所述 {code} 涨跌方向与本档行情（{actual:+.2f}%）矛盾，不可引用为本档归因'
+                    )
+
+
+def _citation(row, *, session_date=None, market=None):
     if not isinstance(row, dict):
         raise ValueError('需要一条来源记录')
     if row.get('cite'):
@@ -328,9 +484,11 @@ def _citation(row, *, session_date=None):
     else:
         kind, stamp = when_raw
         notes = []
-        if len(stamp) == 10:
+        if len(stamp) == 10 or _DEEPSEEK_DAY_ONLY_RE.search(stamp):
             notes.append('时刻未知')
-        if _stamp_is_prior_day(stamp, session_date):
+            if _DEEPSEEK_DAY_ONLY_RE.search(stamp):
+                stamp = dt.datetime.fromisoformat(stamp.replace('Z', '+00:00')).astimezone(_HK_TZ).date().isoformat()
+        if _stamp_is_prior_day(stamp, session_date, market=market):
             notes.append('非当日')
         suffix = f'（{"，".join(notes)}）' if notes else ''
         when = f'{kind} {stamp}{suffix}'
@@ -342,7 +500,7 @@ def _has_market_reading(text):
     return isinstance(text, str) and _MARKET_TOPIC.search(text) and _MARKET_NUMBER.search(text)
 
 
-def _source_citation(row, title, *, advise=None, session_date=None):
+def _source_citation(row, title, *, advise=None, session_date=None, market=None):
     # kcn 2026-12-01: the reader sees the headline, source and time. The raw
     # article URL stays in the context record (row['url']), not in the message
     # — a 200-char Google News redirect adds noise, not provenance, on WeChat.
@@ -362,17 +520,20 @@ def _source_citation(row, title, *, advise=None, session_date=None):
     display_source = display_source or source
     display_source = _inline(display_source) if display_source else '来源未取到'
     display_source = _NEWS_SOURCE_LABELS.get(display_source, display_source)
+    day_only = bool(has_time and _DEEPSEEK_DAY_ONLY_RE.search(timestamp))
     clock = timestamp if has_time else ('时间未取到（未核对当日盘面）' if session_date else '时间未取到')
-    if has_time and len(clock) == 10:
+    if day_only:
+        clock = dt.datetime.fromisoformat(timestamp.replace('Z', '+00:00')).astimezone(_HK_TZ).date().isoformat()
+    if has_time and (len(clock) == 10 or day_only):
         notes = ['时刻未知']
-        if _stamp_is_prior_day(timestamp, session_date):
+        if _stamp_is_prior_day(timestamp, session_date, market=market):
             notes.append('非当日')
         clock += f'（{"，".join(notes)}）'
     elif has_time and row.get('time_precision') == 'date':
         # An old evidence projection may have kept the graph's normalized
         # timestamp for a date. The clock in that timestamp is artificial.
-        clock = '发布时刻未知（非当日）' if _stamp_is_prior_day(timestamp, session_date) else '发布时刻未知'
-    elif has_time and _stamp_is_prior_day(timestamp, session_date):
+        clock = '发布时刻未知（非当日）' if _stamp_is_prior_day(timestamp, session_date, market=market) else '发布时刻未知'
+    elif has_time and _stamp_is_prior_day(timestamp, session_date, market=market):
         clock += '（非当日）'
     fields = [display_source, clock]
     if row.get('stale') is True or '开盘前旧闻' in (row.get('cite') or ''):
@@ -390,7 +551,7 @@ def citation(row, *, market=None, advise=None, session_date=None, structured=Fal
         if canonical and canonical != parent:
             return _cited_text(f'同 {parent} 消息（见 {canonical}）')
         return _cited_text(f'同 {parent} 消息')
-    value = _citation(row, session_date=session_date)
+    value = _citation(row, session_date=session_date, market=market)
     _cited_text(value)
     title = row.get('title') or row.get('headline') or ''
     external_reading = not structured and market in ('hk', 'us') and (
@@ -398,7 +559,7 @@ def citation(row, *, market=None, advise=None, session_date=None, structured=Fal
     if external_reading and not _has_market_reading(title):
         raise ValueError('外部市场读数需要同代原始标题中的数值')
     if external_reading or ((structured or row.get('grade')) and title):
-        value = _source_citation(row, title, advise=advise, session_date=session_date)
+        value = _source_citation(row, title, advise=advise, session_date=session_date, market=market)
     if row.get('inherited_from'):
         value = f"{_inline(row['inherited_from'])} 的消息：{value}"
     return _cited_text(value)
@@ -890,11 +1051,18 @@ class ClaimRenderer:
                        or path[0] == 'packet' and 'evidence' in path[1:-1])
             if not allowed:
                 raise ValueError('需要资讯来源字段')
+            record = _resolve(roots, path)
+            if typed(roots['ctx']) and path[:2] == ['ctx', 'anomaly_search'] and len(path) >= 3:
+                _validate_anomaly_search_item(roots['ctx'], path[2], record)
+            session_date = (
+                research_records.session_day(roots['ctx'])
+                if path[:2] == ['ctx', 'research']
+                else (_ctx_session_date(roots['ctx']) if path[:2] == ['ctx', 'anomaly_search'] else None)
+            )
             return citation(
-                _resolve(roots, path), market=roots['ctx'].get('market'), structured=typed(roots['ctx']),
+                record, market=roots['ctx'].get('market'), structured=typed(roots['ctx']),
                 advise=lambda issue: self.advisories.append(Advisory(f'{pointer}：{issue}')),
-                session_date=(research_records.session_day(roots['ctx'])
-                              if path[:2] == ['ctx', 'research'] else None),
+                session_date=session_date,
             ), False
         value = _resolve(roots, path)
         kind = mode.partition('.')[0]
@@ -1273,19 +1441,86 @@ def status_display(context, pointer):
     return display if matched and display is not None else None
 
 
+def _trigger_priority(source):
+    src = str(source or '')
+    if src.startswith(('plan_context.', 'plan_triggers.')):
+        return 0
+    if src.startswith('watch_levels.'):
+        return 1
+    if src.startswith('provisional_setups.'):
+        return 2
+    if src == 'add_side_reads.invalidation':
+        return 3
+    if src.endswith(('.prior_20d_high', '.prior_5d_low')):
+        return 4
+    if src.startswith('add_side_reads.') and not src.endswith('.close'):
+        return 5
+    return 9
+
+
+def _is_spot_trigger_row(row):
+    if row.get('current') is True:
+        return True
+    src = str(row.get('source') or '')
+    return src.endswith(('.close', '.price', '.current_price'))
+
+
+def _trigger_mode_hint(source, mode):
+    src = str(source or '').lower()
+    if mode == 'above':
+        return any(k in src for k in ('prior_20d_high', 'entry_price', 'resistance', 'reclaim', '_high'))
+    return any(k in src for k in ('prior_5d_low', 'invalidation', 'breakdown', 'stop', 'support', '_low'))
+
+
 def trigger_references(context):
-    """A copy-ready trigger row per ticker, with both supported directions."""
+    """Copy-ready trigger tokens per ticker, preferring real levels over spot quotes."""
     triggers = {}
     for ticker, rows in (context.get('trigger_prices') or {}).items():
-        for i, row in enumerate(rows):
+        valid = []
+        for i, row in enumerate(rows or []):
             try:
-                _trigger_price(row)
+                price = _trigger_price(row)
             except ValueError:
                 continue
-            key = ticker.replace('~', '~0').replace('/', '~1')
-            pointer = f'/ctx/trigger_prices/{key}/{i}'
-            triggers[ticker] = {mode: f'[[{pointer}|{mode}]]' for mode in ('above', 'below')}
-            break
+            valid.append((i, row, price))
+        if not valid:
+            continue
+        current = next((price for _, row, price in valid if row.get('current') is True), None)
+        actionable = [item for item in valid if not _is_spot_trigger_row(item[1])]
+
+        def pick(mode):
+            if actionable:
+                if current is not None:
+                    directional = [
+                        item for item in actionable
+                        if (item[2] > current if mode == 'above' else item[2] < current)
+                    ]
+                    if directional:
+                        return min(
+                            directional,
+                            key=lambda item: (
+                                _trigger_priority(item[1].get('source')),
+                                abs(item[2] - current),
+                                item[0],
+                            ),
+                        )[0]
+                hinted = [item for item in actionable if _trigger_mode_hint(item[1].get('source'), mode)]
+                if hinted:
+                    return min(
+                        hinted,
+                        key=lambda item: (_trigger_priority(item[1].get('source')), item[0]),
+                    )[0]
+                return (max if mode == 'above' else min)(
+                    actionable,
+                    key=lambda item: (-_trigger_priority(item[1].get('source')), item[2], -item[0]),
+                )[0]
+            return valid[0][0]
+
+        key = ticker.replace('~', '~0').replace('/', '~1')
+        triggers[ticker] = {
+            mode: f'[[/ctx/trigger_prices/{key}/{pick(mode)}|{mode}]]'
+            for mode in ('above', 'below')
+        }
     return triggers
 
 

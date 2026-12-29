@@ -445,3 +445,130 @@ def test_brief_revise_enrichment_and_prepare_authoring(tmp_path):
     assert rep_meta['required_anomaly_attribution'][0]['dimensions'] == ['消息面/一手公告', '情绪/同业面', '基本面/论点']
     assert rep_meta['required_peer_scan_examples'] == ['[[/ctx/peer_scan/00100/top_3/0/pct_1d]]']
     assert rep_meta['required_section_acks']['▎风险提示'] == '[[/ctx/risk_debts|ack]]'
+
+
+def test_trigger_references_prefer_actionable_levels_over_current_spot():
+    ctx = {
+        'trigger_prices': {
+            'SPCX': [
+                {'price': '157.68', 'source': 'full_holdings.price', 'current': True},
+                {'price': '157.77', 'source': 'opportunity_radar.levels.close'},
+                {'price': '159.9', 'source': 'opportunity_radar.levels.prior_20d_high'},
+                {'price': '146.95', 'source': 'opportunity_radar.levels.prior_5d_low'},
+            ],
+            'CRCL': [
+                {'price': '45.1', 'source': 'full_holdings.price', 'current': True},
+                {'price': '48.0', 'source': 'plan_context.open.condition_price'},
+                {'price': '51.84', 'source': 'opportunity_radar.levels.prior_20d_high'},
+                {'price': '44.67', 'source': 'opportunity_radar.levels.prior_5d_low'},
+            ],
+            'RKLB': [
+                {'price': '54.86', 'source': 'opportunity_radar.levels.close'},
+                {'price': '65.17', 'source': 'opportunity_radar.levels.prior_20d_high'},
+                {'price': '53.62', 'source': 'opportunity_radar.levels.prior_5d_low'},
+            ],
+            'RKLX': [
+                {'price': '7.83', 'source': 'full_holdings.price', 'current': True},
+            ],
+        },
+    }
+    refs = prose_claims.trigger_references(ctx)
+    # SPCX picks prior_20d_high (159.9) for above and prior_5d_low (146.95) for below.
+    assert refs['SPCX'] == {
+        'above': '[[/ctx/trigger_prices/SPCX/2|above]]',
+        'below': '[[/ctx/trigger_prices/SPCX/3|below]]',
+    }
+    # Plan condition_price outranks radar prior_20d_high on the upside.
+    assert refs['CRCL'] == {
+        'above': '[[/ctx/trigger_prices/CRCL/1|above]]',
+        'below': '[[/ctx/trigger_prices/CRCL/3|below]]',
+    }
+    # Non-held proxy without current quote picks prior_20d_high / prior_5d_low over close.
+    assert refs['RKLB'] == {
+        'above': '[[/ctx/trigger_prices/RKLB/1|above]]',
+        'below': '[[/ctx/trigger_prices/RKLB/2|below]]',
+    }
+    # Spot-only holding still falls back cleanly to its single valid row.
+    assert refs['RKLX'] == {
+        'above': '[[/ctx/trigger_prices/RKLX/0|above]]',
+        'below': '[[/ctx/trigger_prices/RKLX/0|below]]',
+    }
+
+
+def test_anomaly_search_cite_blocks_prior_session_and_opposite_direction_items():
+    ctx = {
+        'prose_claims_version': prose_claims.VERSION,
+        'market': 'us',
+        'date': '2026-12-30',
+        'semantic_state': {'session': 'us:2026-12-29'},
+        'full_holdings': [
+            {'ticker': 'SPCX', 'price': 157.68, 'pct_1d': 2.08, 'quote_fresh': True},
+            {'ticker': 'SPCH', 'price': 9.60, 'pct_1d': 4.29, 'quote_fresh': True},
+        ],
+        'leverage_legs': [
+            {'ticker': 'SPCH', 'underlying': 'SPCX', 'multiple': 2.0, 'leg_pct': 4.29, 'underlying_pct': 2.08},
+        ],
+        't0_setups': {'rows': {'SPCX': {'name': 'SpaceX'}}},
+        'anomaly_search': {
+            'SPCH': {
+                'status': 'ok',
+                'items': [
+                    {
+                        'title': '道指下跌，因SPCX股價重挫。',
+                        'publisher': 'Moomoo',
+                        'published_at': '2026-12-28T00:00:00+08:00',
+                        'one_liner': '$SpaceX (SPCX.US)$（下跌1.1%）',
+                        'grade': 'soft',
+                        'provider': 'deepseek',
+                    },
+                    {
+                        'title': 'SPCX 股價重挫引发避险抛售',
+                        'publisher': 'Reuters',
+                        'published_at': '2026-12-29T16:10:00+00:00',
+                        'one_liner': 'SPCX 下跌 2.4%',
+                        'grade': 'authoritative',
+                        'provider': 'deepseek',
+                    },
+                    {
+                        'title': 'SpaceX Stock Slips: What Is Going On?',
+                        'publisher': 'NewsBreak',
+                        'one_liner': 'SpaceX slipped in early trade',
+                        'grade': 'soft',
+                        'provider': 'tavily',
+                    },
+                    {
+                        'title': 'SpaceX announces Starlink launch milestone; 本周累计跌5%后今日反弹',
+                        'publisher': 'Reuters',
+                        'published_at': '2026-12-29T16:15:00+00:00',
+                        'one_liner': 'SPCX rises 2.1% on milestone',
+                        'grade': 'authoritative',
+                        'provider': 'deepseek',
+                    },
+                ],
+            },
+        },
+    }
+    _modes, fields = prose_claims.reference_contract(ctx)
+    # Items 0 (prior day + opposite), 1 (same day opposite), 2 (undated opposite) are not offered.
+    assert fields['/ctx/anomaly_search/SPCH/items/0']['display'] == []
+    assert fields['/ctx/anomaly_search/SPCH/items/1']['display'] == []
+    assert fields['/ctx/anomaly_search/SPCH/items/2']['display'] == []
+    # Item 3 (same day, matching direction + multi-day clause ignored) is offered and resolves.
+    assert fields['/ctx/anomaly_search/SPCH/items/3']['token'] == '[[/ctx/anomaly_search/SPCH/items/3|cite]]'
+
+    r_prior = prose_claims.ClaimRenderer(ctx)
+    r_prior.render('[[/ctx/anomaly_search/SPCH/items/0|cite]]', '盘中判断')
+    assert any('非本交易日' in issue for issue in r_prior.blocking_issues)
+
+    r_opp = prose_claims.ClaimRenderer(ctx)
+    r_opp.render('[[/ctx/anomaly_search/SPCH/items/1|cite]]', '盘中判断')
+    assert any('涨跌方向与本档行情' in issue and '矛盾' in issue for issue in r_opp.blocking_issues)
+
+    r_en = prose_claims.ClaimRenderer(ctx)
+    r_en.render('[[/ctx/anomaly_search/SPCH/items/2|cite]]', '盘中判断')
+    assert any('涨跌方向与本档行情' in issue and '矛盾' in issue for issue in r_en.blocking_issues)
+
+    r_ok = prose_claims.ClaimRenderer(ctx)
+    out = r_ok.render('[[/ctx/anomaly_search/SPCH/items/3|cite]]', '盘中判断')
+    assert not r_ok.blocking_issues
+    assert 'Reuters' in out and '2026-12-29T16:15:00+00:00' in out

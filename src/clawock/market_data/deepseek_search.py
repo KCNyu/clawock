@@ -48,8 +48,9 @@ QPS = 5
 TIMEOUT_S = 8
 MAX_COUNT = 50
 RETRY_STATUSES = (408, 429, 500, 502, 503, 504)
-#: DeepSeek stamps a page it knows only the day of at 00:00 Beijing time.
-_DAY_ONLY = re.compile(r'T16:00:00(?:\.0+)?(?:Z|\+00:00)$')
+#: DeepSeek stamps a page it knows only the day of at 00:00 Beijing time
+#: (either as 16:00:00Z / +00:00 or directly as 00:00:00+08:00).
+_DAY_ONLY = re.compile(r'(?:T16:00:00(?:\.0+)?(?:Z|\+00:00)|T00:00:00(?:\.0+)?\+08:00)$')
 
 
 class SearchError(RuntimeError):
