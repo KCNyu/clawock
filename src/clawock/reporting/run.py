@@ -427,6 +427,18 @@ def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
                  elapsed_s=round(time.monotonic() - start, 2), **details)
     if "delivery" in row:
         entry["delivery"] = row["delivery"]
+    if (stage == "submit" and argv and argv[0] in {"report", "intraday"}
+            and row.get("status") in {"revise", "warn", "fail"}):
+        # Packets rotate before the cron ledger. Keep bounded diagnostics only,
+        # never the full revision payload (draft excerpts, patches or locations).
+        issues = [item for item in (row.get("issues") or []) if isinstance(item, dict)]
+        if issues:
+            entry["issue_count"] = len(issues) + (row.get("omitted_advisories") or 0)
+            entry["validation_sample"] = [
+                {"code": item.get("code"), "severity": item.get("severity"),
+                 "message": str(item.get("message") or "")[:160]}
+                for item in issues[:2]
+            ]
     if row.get("timings_s"):
         entry["timings_s"] = row["timings_s"]
     _ledger(args, entry)

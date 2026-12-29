@@ -524,13 +524,21 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
             continue
         reason = _trim(row.get("reason") or "", 36)
         why = f"（{reason}）" if reason else ""
-        out.append(
-            f"- 复查 {_scalar(row.get('ticker') or '—')}{why}："
-            f"{_scalar(row.get('review_at') or '未定')} "
-            f"{refs.token(f'/ctx/risk_followups/rows/{index}/review_at')}，累计 "
-            f"{_num(row.get('recurrence_count', '—'))}{report_metrics.TIMES} "
-            f"{refs.token(f'/ctx/risk_followups/rows/{index}/recurrence_count')}"
-        )
+        base = f"/ctx/risk_followups/rows/{index}"
+        # A follow-up can belong to a ticker outside the protected action scope.
+        # Its count still requires a whole-line receipt under the typed contract.
+        snapshot = refs.token(base + "|snapshot")
+        label = f"- 复查 {_scalar(row.get('ticker') or '—')}{why}"
+        if snapshot:
+            rule = prose_claims.FORCED_DEBT_RULE.get(row.get("type"), "风险")
+            out.append(f"{label}：{rule}，日期与次数已含在整行中，只复制令牌独占一行 {snapshot}")
+            continue
+        date = refs.token(base + "/review_at")
+        count = refs.token(base + "/recurrence_count")
+        detail = f"复查日期 {date}" if date else "复查日期无可用引用"
+        if count:
+            detail += f"，累计 {count}"
+        out.append(f"{label}：{detail}")
     if not out:
         out.append("- 本档风险账本为空。")
     return out

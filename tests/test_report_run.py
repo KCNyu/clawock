@@ -266,6 +266,9 @@ def test_pipeline_binds_placeholders_and_revises_once(tmp_path, monkeypatch):
     submits = [line for line in lines if line["event"] == "submit"]
     assert [line["status"] for line in submits] == ["revise", "warn"]
     assert submits[-1]["after_revise"] is True
+    assert submits[0]["issue_count"] == 1
+    assert submits[0]["validation_sample"] == [{"code": None, "severity": "error", "message": "漏引"}]
+    assert "validation_sample" not in submits[-1]
     assert [row["status"] for row in lines if row["event"] == "author"] == ["authored"]
     assert all("elapsed_s" in row for row in submits)
     assert any(
@@ -674,3 +677,20 @@ def test_mcode_writer_retries_in_standard_mode_on_minimax_1026(tmp_path, monkeyp
     write_row = next(r for r in rows if r["event"] == "write")
     assert write_row["sensitive_retry"] is True
     assert final.read_text(encoding="utf-8").strip() == "▎情绪面\n正文恢复成功。"
+
+
+def test_intraday_submit_ledger_bounds_diagnostics_without_changing_receipt(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    args = SimpleNamespace(job="intraday", ledger=tmp_path / "runs.jsonl")
+    issue = dict(code="postflight_validation", severity="advisory",
+                 message="x" * 200, excerpt="do not copy this")
+    receipt = dict(status="warn", issues=[issue] * 12, omitted_advisories=3)
+    monkeypatch.setattr(run, "_clawock", lambda *_: (0, receipt, ""))
+    _, result, _ = run._run_phase(args, "tag", "submit", ["intraday", "submit"], 10)
+    assert result == receipt
+    entry = json.loads(args.ledger.read_text())
+    assert entry["issue_count"] == 15
+    assert entry["validation_sample"] == [
+        dict(code="postflight_validation", severity="advisory", message="x" * 160)
+    ] * 2
