@@ -18,27 +18,27 @@
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.422,
-    "prev": 106.064,
-    "change_pct": 0.34,
+    "price": 106.456,
+    "prev": 106.4,
+    "change_pct": 0.05,
     "source": "yahoo",
-    "as_of": 1798499097
+    "as_of": 1798516250
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 22383.55,
-    "prev": 22697.41,
-    "change_pct": -1.38,
+    "price": 22602.24,
+    "prev": 22383.55,
+    "change_pct": 0.98,
     "source": "tencent",
-    "as_of": "2026-12-28"
+    "as_of": "2026-12-29"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3495.72,
-    "prev": 3621.78,
-    "change_pct": -3.48,
+    "price": 3550.71,
+    "prev": 3495.72,
+    "change_pct": 1.57,
     "source": "tencent",
-    "as_of": "2026-12-28"
+    "as_of": "2026-12-29"
   },
   "spx": {
     "symbol": "^GSPC",
@@ -61,7 +61,7 @@
     "rating": "neutral",
     "prev_close": 54.3,
     "prev_1_week": 43.3,
-    "as_of": "2026-12-28T23:02:37+00:00"
+    "as_of": "2026-12-28T23:59:42+00:00"
   },
   "fed_press": [],
   "treasury_curve": {
@@ -93,7 +93,17 @@
     "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
   },
   "volatility": {
-    "vix": null,
+    "vix": {
+      "symbol": "VIX",
+      "price": 15.43,
+      "prev": 14.82,
+      "change_pct": 4.12,
+      "source": "cboe",
+      "as_of": "2026-12-28",
+      "previous_as_of": "2026-12-24",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+    },
     "vix9d": {
       "symbol": "VIX9D",
       "price": 13.37,
@@ -116,9 +126,24 @@
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
-    "skew": null
+    "skew": {
+      "symbol": "SKEW",
+      "price": 153.73,
+      "prev": 152.37,
+      "change_pct": 0.89,
+      "source": "cboe",
+      "as_of": "2026-12-28",
+      "previous_as_of": "2026-12-24",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"
+    }
   },
-  "volatility_term_structure": null,
+  "volatility_term_structure": {
+    "vix_to_vix3m": 0.8455,
+    "as_of": "2026-12-28",
+    "source": "cboe",
+    "frequency": "daily_close"
+  },
   "coverage": {
     "vix": "ok",
     "treasury_10y": "ok",
@@ -129,8 +154,8 @@
     "nasdaq": "ok",
     "vix9d": "ok",
     "vix3m": "ok",
-    "skew": "unavailable",
+    "skew": "ok",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-28T23:20:44.682248+00:00"
+  "generated_at": "2026-12-29T04:00:52.654595+00:00"
 }
