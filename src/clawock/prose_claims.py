@@ -10,9 +10,9 @@ from functools import lru_cache
 from itertools import islice
 from math import isfinite
 from urllib.parse import urlsplit, urlunsplit
-from zoneinfo import ZoneInfo
 
 from clawock import report_metrics, research_records
+from clawock.sessions import ET, HKT
 from clawock.report_metrics import snapshot_value
 from clawock.portfolio.breakeven_claims import DRAG_FIELD, DRAG_SUM_FIELD, priced_drag_total, validate_drag
 from clawock.prose_validation import Advisory, CITATION, MEASUREMENT, check_storytelling
@@ -299,8 +299,8 @@ _NEWS_SOURCE_LABELS = {
 }
 
 
-_US_TZ = ZoneInfo('America/New_York')
-_HK_TZ = ZoneInfo('Asia/Hong_Kong')
+_US_TZ = ET
+_HK_TZ = HKT
 _DEEPSEEK_DAY_ONLY_RE = re.compile(r'(?:T16:00:00(?:\.0+)?(?:Z|\+00:00)|T00:00:00(?:\.0+)?\+08:00)$')
 _ANOMALY_UP_RE = re.compile(
     r'(?<![不未非没沒止反])(?:大[涨漲]|暴[涨漲]|[飙飆]升|大升|急[涨漲升]|拉升|上[涨漲升]|走高|收[涨漲]|反[弹彈])'

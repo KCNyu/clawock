@@ -194,7 +194,8 @@ def test_a_provider_that_raises_does_not_sink_the_other():
     assert answers['tavily']['items'] == [{'title': 't', 'url': 'u', 'provider': 'tavily'}]
 
 
-def test_deepseek_day_only_cst_and_us_session_window_and_self_archive_filter(monkeypatch):
+def test_deepseek_day_only_cst_and_us_session_window_and_self_archive_filter(tmp_path, monkeypatch):
+    import json
     from clawock.market_data import deepseek_search
 
     assert deepseek_search._date_fields('2026-12-28T00:00:00+08:00') == {'filed_date': '2026-12-28'}
@@ -204,10 +205,14 @@ def test_deepseek_day_only_cst_and_us_session_window_and_self_archive_filter(mon
     assert search._since('us:2026-12-29') == '2026-12-29'
     assert search._since('hk:2026-12-29') == '2026-12-28'
 
+    (tmp_path / 'config').mkdir(parents=True)
+    (tmp_path / 'config' / 'pages-public.json').write_text(
+        json.dumps({'site_url': 'https://desk.example/clawock/'}), encoding='utf-8',
+    )
     monkeypatch.setattr(
         deepseek_search, 'search',
         lambda *_a, **_k: [
-            {'title': '盘前深度简报｜2026-12-28', 'url': 'https://kcnyu.github.io/clawock/memory/2026-12-28-pre-open.html#3',
+            {'title': '盘前深度简报｜2026-12-28', 'url': 'https://desk.example/clawock/memory/2026-12-28-pre-open.html#3',
              'snippet': 'self archive', 'filed_date': '2026-12-28'},
             {'title': 'Epoch Times market article', 'url': 'https://www.epochtimes.com/gb/26/12/29/a.htm',
              'publisher': 'Epoch Times', 'snippet': 'blocked'},
@@ -215,6 +220,6 @@ def test_deepseek_day_only_cst_and_us_session_window_and_self_archive_filter(mon
              'publisher': 'Reuters', 'published_at': '2026-12-29T15:10:00+00:00', 'snippet': 'launch milestone'},
         ],
     )
-    status, reason, items = web_search.run_deepseek('SPCX move today')
+    status, reason, items = web_search.run_deepseek('SPCX move today', workspace=tmp_path)
     assert status == 'ok' and reason is None
     assert [item['url'] for item in items] == ['https://www.reuters.com/markets/spacex-2026-12-29/']

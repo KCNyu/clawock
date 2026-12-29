@@ -85,11 +85,12 @@ def _tavily_run(workspace):
     return run
 
 
-def _deepseek_run(session):
+def _deepseek_run(session, workspace=None):
     def run(query, question=None):
         # The operator goes last and must survive DeepSeek's 128-character cap.
         return web_search.run_deepseek(f'{query[:100]} after:{_since(session)}', count=MAX_ITEMS + 2,
-                                       ori_question=question, timeout=DEEPSEEK_TIMEOUT_S)
+                                       ori_question=question, timeout=DEEPSEEK_TIMEOUT_S,
+                                       workspace=workspace)
     return run
 
 
@@ -144,7 +145,7 @@ def search_anomalies(workspace, market, session, anomalies, *, names=None, targe
     grade first), `providers[p]` that provider's own `{status, reason?, query,
     as_of, items, cached}`. `runners[p]` replaces a provider (tests)."""
     now = now or datetime.now(timezone.utc)
-    runners = {'deepseek': _deepseek_run(session), 'tavily': _tavily_run(workspace),
+    runners = {'deepseek': _deepseek_run(session, workspace), 'tavily': _tavily_run(workspace),
                **(runners or {})}
     cache_path = Path(cache_path or (Path(workspace) / 'memory' / '.tmp'
                                      / f'intraday-anomaly-search-{market}.json'))
