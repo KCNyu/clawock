@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:54:36.975195+00:00",
+  "generated_at": "2026-12-29T04:03:09.182469+00:00",
   "sources": [
     "google-news-rss"
   ],
@@ -306,17 +306,6 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
-          "title": "MiniMax Group Inc. (0100.HK) Stock Price, News, Quote & History",
-          "source": "Yahoo! Finance Canada",
-          "published": "Thu, 24 Dec 2026 04:08:48 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE94XzU4eU8zOFVLSjBWdHltdTB6ZHkwMXRHMjk2Z3otSFctTlhXcFRlRlI1YXlHTFpqcmRrWHAxYWFxb1hjVFpYaHJjUElfQzN5eXNIeHFR?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
           "title": "BNP Paribas Raises MINIMAX-W (00100.HK) TP to HKD190, Maintains Neutral Rating",
           "source": "AASTOCKS.com",
           "published": "Mon, 28 Dec 2026 03:04:00 GMT",
@@ -343,6 +332,17 @@
           "source": "Moomoo",
           "published": "Mon, 07 Dec 2026 04:11:30 GMT",
           "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPS0Itek1uRG9JZ2FZVTRSNGpTZnFrUXdCdUhmcldsVGxCdVRTR0VMYTQxRmtlVVR4dUdCUi1pbGZEb1U1RU1QZ29rYjNUUENuTzM0c1lpeFhPbzVEaDliUlJYU2s3alJPd0R2QlQzdTRqTU1GdEhYZEJiazZDaENEMThtRzhlSGh3VE50TkZqLWRuS0RaVFZzQWFIWDVrNU5zT2c?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "Can MiniMax still reach new heights?",
+          "source": "36Kr",
+          "published": "Tue, 14 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE5yNnZiX2FOb1NHaUZiYV9BeHdHT2xzSEZiNjQ1Tk1XbWlKTEtXMG01cGxfS1lGd2gza3M0dUxoaTgtc2QxWjVWWGZwcVNtVHFaNzJj?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -663,17 +663,6 @@
       "region": "hk_stocks",
       "google_news_en": [
         {
-          "title": "The Hang Seng Index rebounded by 437 points, but a trend reversal is not yet confirmed: Lenovo and Baidu are starting to strengthen, while selling pressure on Hua Hong Semiconductor and Zhipu AI remains. Is it worth chasing Xiaomi and Meituan? How sho",
-          "source": "Moomoo",
-          "published": "Sun, 06 Sep 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPT2Z2SE41V242OU9tVlloUEwxRmYxb0lKREw1bEgwdTFUZ09za1pLSzN5QndEVUxLZ2RBbFlnRjR5QUNpLWtwaW1rdDBkNlR1djdhV042bms5Z3VKN3B5TUdJN1V5NjY0dngydjdvVjVTeExBNERHY1Bjd19vZThIaTBONlVYWThDYkRiWDA5TXNQUGhFVXRaRms0YTlMdVp2bThuaVNuQl94dw?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
           "title": "CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK) stock price, news, quote and history",
           "source": "Yahoo Finance Singapore",
           "published": "Sun, 14 Feb 2021 04:07:13 GMT",
@@ -685,10 +674,10 @@
           }
         },
         {
-          "title": "How significant is the impact? The Hang Seng Tech Index has undergone a major revision to its constituent‑stock rules, expanding the number of constituents from 30 to 50.",
-          "source": "富途牛牛",
-          "published": "Wed, 07 Oct 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPRDRuNTJub3R6dFVJR2JzTkEzQVI0QlVwOEV4eFk5b212bmc4UV91eFJtak1xUHFVUDF2N2ZJcjhwU1EyZjEyRC1EX29IOVY1RGt2OG95Z3UwNm9XWlhEODRlWEdLX082SkFQZ1BVNzd6OVBwUC1jQmptQkpMT2hnVWRIcDJLWVpUUmRMbm1uYmo0MGRMTTZFZGJncWVHZw?oc=5",
+          "title": "CICC: How have Hong Kong stocks changed two years after the September 24 policy announcements?",
+          "source": "Moomoo",
+          "published": "Mon, 12 Oct 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOUnRvckhKdUk1RjdyZ0JaSDdfbGFFekM2bU1aNkVxcmlMVUtkdW9hVGhWeDcwRUJ5Rm1TRHBTRThBdlQ5VXc0YmVHb2lQLTloVUF1MG9nUVc3SW04MXNNakVpLXhwN1hfbFV4alVGYm5ONk5sT21xa1RpYzhyeWdPRmVsd2FmSlp4UnhScGxpb3ctekpMN2JnbGZxLTF1QVk?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -696,10 +685,21 @@
           }
         },
         {
-          "title": "In less than 3 years, cumulative losses have nearly doubled the principal.",
-          "source": "Longbridge",
-          "published": "Mon, 23 Nov 2026 08:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9qRGhaTUM0enM1N0dPNldPeFVfYTdGUUVXdGo5MmRCcEZJTXM5QmRqcUVUM1dCTlRNZVhHYUhXbldjYlVJaWd4WWw0bWZLTGJNT0VZ?oc=5",
+          "title": "CSOP Leveraged and Inverse Series - CSOP Hang Seng TECH Index Daily (2x) Leveraged Product (7226.HK)",
+          "source": "Yahoo! Finance Canada",
+          "published": "Tue, 26 Jan 2021 22:26:50 GMT",
+          "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFAzekMtVUFKTzVvaFJQbkVEczdIdXQyQXBRa1lYMWM5d2tfTmtrUE01Ymp4VDhsR1hqSExMSnZqUWIwT0tib1NlYkpKYktaS2stdEFxR1F3?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "Top 5 Gainers among ETFs; XL2CSOPHSTECH (07226.HK) Surges 7.2% Topping Chart",
+          "source": "AASTOCKS.com",
+          "published": "Wed, 09 Feb 2022 08:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNNEtfcTBaMEJxa3NETkVMMWVkYkFkNHN6RTJoS2E2aUpKSmFnNTRSZ1pOMjItS25nVmR2SXNlenI4cWNhNU00WTZLR2hEVmVpYUp1Mjk5RjB4TlNVOEw4ZG9YZXpaT0M0WHpaajFvam9RaC1sYU5kQUE4Z25mWVdhQnAyOEZGODZURVdGWW9rWkNwOW9yYWVsRnQ0TQ?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -720,32 +720,10 @@
           }
         },
         {
-          "title": "槓桿及反向產品的交易資料",
-          "source": "信報網站",
-          "published": "Mon, 28 Dec 2026 20:51:51 GMT",
-          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPWmF0dTI5VXJQWXBmYjlfM0pqVEptU0NCbWtGWW9qQjRkUDMxa3JjblJRYVNTbHFKZkQ0MkRLTjVoWkNPSC1DeTFzbXlwa0JfT3B3TmpiOFhRRzkzc3pmMDFGWjFraFVzdldFd3JqRldKRjhWaDVWZE84N19RUE40aDJZXzBHcUNuWHViVTU2WUYwdDNFOFdaaDFLQkZVUmowaHNnQXpONFdyQ0g3bmEwVWJlTE5zaVZFX1FfMmM0eFZ1QmRRTHd0WGV2QUpLRThVaTdFOVA4d2pHa3RvNko5NkVrWklRRmVJbU1aUFp3WWZCU1Ff?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
           "title": "恒指科指ETF 2027年策略|香港經濟日報",
           "source": "香港經濟日報HKET",
           "published": "Mon, 28 Dec 2026 16:14:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPU195RFZ6TUlfMUtUNF9NRHRmcWF4bDNFYjNDcXUtVlY0Zmg5YVMzYjYwVzk2cWJER3FSU2NIcHlOUEc2anFIY1pjRTRvbU4taUI4WWxmM2VSXzVlaEcwTnpnWl9sdFZnRlhnQjJvaElLeHBlbjQ2MHpXZmdJRVg3dlJxZVg1ZkVIdW8waVRCWDhUM3lhZWtzRWt1OTdKNnJHRFlNeEJma1VIa0d5dG1rRXR0Zw?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
-          "source": "Yahoo 財經",
-          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
@@ -764,10 +742,32 @@
           }
         },
         {
+          "title": "盤中速報 - 恆生科技指數上漲155.99點至4663.03點，漲幅3.46%",
+          "source": "Yahoo 財經",
+          "published": "Tue, 07 Jul 2026 07:00:00 GMT",
+          "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxOeTQ4NHk1YXJNNGJnWkNWVlhINVpteU40NHZiYmxJTWZ6dnk2bFdxZkY2Um9WWUFzVlJMaEVZRC1FYmxnb0NWeVJGTlhPaHRLblozU1lkckJyTkJzTEtqRmJXbzJvbU14c040alBXSUpHQTZhWXhTakhzblY3WmNwNGxXWWVHdDY2aGQzX2cyZEVJakdkSko2aHJ2UHZHb3VDalkwSDJJMDR5ZzN5U084dHFPbUFNMEQ4VlBFV3Y3S0Jqc3BqLVFtdk9kVkk2aUZSUUVydkJ1WkNxNldFODFqanZ1bTdtcXBva3dtZXZuYlBrOUZGam0zaGEtTTdmRTVJb3RkOXA4REtGU3IyTWVJaF9JRXJ4RHI0dWhYSEVvbmFXOG41eENhSUpkdElUOWlGV3J6UEdFanFfNGx1YWRR?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "ＸＬ二南方恆科(07226)出現大手賣出300萬股，成交價$1.834，涉資550.2萬",
           "source": "AASTOCKS.com",
           "published": "Tue, 22 Dec 2026 08:08:00 GMT",
           "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQVC1NSkxZVE1yVWJhc1VCeGlTUXRqb0QySm1PUW5VWWhIRTZLem1GN2RjVXBlM2VtbGVNVlpqd3hMYnJGWTVsb1prSXplSkdENnh6ck5oM0JZamNxelVwSjBzNWp0eVdJSzNQSVJxRGx6VVVQS3NOelliZWhLdlNQWXJZbXdUUQ?oc=5",
+          "news_facts": {
+            "source_type": "google_news_rss",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "槓桿及反向產品的交易資料",
+          "source": "信報網站",
+          "published": "Tue, 22 Dec 2026 15:02:22 GMT",
+          "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQc293d1RST3pWSjhyakV2N1pURV9ScG5YdFh6U0Q4dWV3bWNHckNpZUZkS2lZZ0FVNUY4Q2hLdmVGZFFJRDJBRm5uSlZfSUdjc2xsY1dRS1RZRDZxbFVYYndjMEtQdGxKV3BLZ3Z6dWFNcHVvZzhsUzZaMW9LSm1uU2NZRUpXX3NDN2RMazAzZWhadGljM3RwSEZMZnVaa2JjNUJiaGl3WFdteGV5RWZ6dkJGTDZsX0RhTGtWZFFEQm9QdHNZNVV5NUM5Q1ZFNEZIWG9iTVBlODR3c0EzUVQ0WjRMajdrYmxwUGJ0SWlRMV9YVVFR?oc=5",
           "news_facts": {
             "source_type": "google_news_rss",
             "event_type": "other",
