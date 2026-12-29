@@ -101,12 +101,16 @@ PYASK
       later-invalid) at=$(date -d '-5 sec' --iso-8601=seconds) ;;
       *) at=$(date -d '+30 sec' --iso-8601=seconds) ;;
     esac
-    python3 - "$sid" "$at" <<'PYLATER'
+    python3 - "$sid" "$at" "$mode" "${!#}" <<'PYLATER'
 import json, sys
 sid, at = sys.argv[1], sys.argv[2]
 text = ("结论：等 CI 后再看\nSTATUS: DONE\n\n```agent-dispatch\n"
         + json.dumps({"later": {"at": at, "about": "查 CI 是否绿，绿了就合并", "key": "ci-check"}},
                      ensure_ascii=False) + "\n```")
+if sys.argv[3] == "later-ok":
+    template = sys.argv[4].split("```agent-dispatch\n")[-1].split("\n```")[0]
+    receipt = template.replace("YYYY-MM-DDTHH:MM:SS+08:00", at).replace("复查目标与通过条件", "查 CI 是否绿")
+    text = f"进度\n```agent-dispatch\n{receipt}\n```\nNEEDS: none\nSTATUS: DONE"
 print(json.dumps({"type": "result", "subtype": "success", "is_error": False,
                   "result": text, "session_id": sid}, ensure_ascii=False))
 PYLATER

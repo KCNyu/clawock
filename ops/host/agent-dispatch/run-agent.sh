@@ -156,7 +156,7 @@ case "$AGENT" in
 esac
 STALL_FIRST="${STALL_FIRST_SEC:-$STALL_FIRST}" STALL_IDLE="${STALL_IDLE_SEC:-$STALL_IDLE}" STALL_TOOL="${STALL_TOOL_SEC:-$STALL_TOOL}"
 STALL_CHECK_SEC="${STALL_CHECK_SEC:-30}"
-STALLS=0
+STALLS=0 STALL_NOTE=""
 
 exec >>"$DIR/run.log" 2>&1
 
@@ -1411,10 +1411,10 @@ rate_limited_log() {
 
 # Wait for the running attempt. Learns the session id as soon as the CLI prints it, stops the
 # attempt when an instruction was appended with -now and the session can be resumed, stops it
-# when it stalls (STALLED, STALL_QUIET), and stops an opencode attempt as soon as its model
+# when it stalls (STALLED, STALL_NOTE), and stops an opencode attempt as soon as its model
 # call is rate-limited (RATE_LIMITED).
 wait_attempt() {  # <attempt output>; sets ARC, INTERRUPTED, STALLED and RATE_LIMITED
-  INTERRUPTED="" STALLED="" STALL_QUIET=0 RATE_LIMITED=""
+  INTERRUPTED="" STALLED="" RATE_LIMITED=""
   local timer finished status
   local i mark last_mark act last_act="" over started quiet limit why wrote="" next_check=0 last_output last_alive
   started=$(now); last_output=$started; last_alive=$started; last_mark=$(progress_mark "$1")
@@ -1454,7 +1454,8 @@ wait_attempt() {  # <attempt output>; sets ARC, INTERRUPTED, STALLED and RATE_LI
       limit=$STALL_IDLE; [ -z "$wrote" ] && limit=$STALL_FIRST
       quiet=$(( $(now) - last_alive ))
       if [ "$limit" -gt 0 ] && [ "$quiet" -ge "$limit" ]; then
-        STALLED=1 STALL_QUIET=$quiet STALLS=$((STALLS + 1))
+        STALLED=1 STALLS=$((STALLS + 1))
+        STALL_NOTE="上一轮因 stall 中止：${quiet}s 无有效进展${over:+，检测到工具运行超过 ${STALL_TOOL}s}。先核实结果，不要重放长等待。"
         if [ -n "$wrote" ]; then why="no new output since $(date -d "@$last_output" '+%T') and no tool at work"; else why="no output at all"; fi
         [ -n "$over" ] && why="$why; a tool has run for over ${STALL_TOOL}s"
         echo "---- $(ts) no progress for ${quiet}s ($why; limit ${limit}s): stopping the attempt as stalled"
@@ -1549,6 +1550,17 @@ $block"
     prompt+=$(cat "$DIR/worker-memory.md")
   fi
   [ -n "$prompt" ] || prompt=$CONTINUE_PROMPT
+  # Every launch, including appends and retries that only receive a continuation.
+  prompt+="
+
+${STALL_NOTE:+$STALL_NOTE
+}【等待约定】禁止长时间前台 sleep、静默 watch 或循环保活。无进展上限 ${STALL_IDLE}s，工具活动最多计 ${STALL_TOOL}s（0 表示相应限制关闭）。短等用有超时的短轮询。
+等未来时点或外部回执时，先完成可做的事。剩余 $((LATER_MAX - LATER_USED)) 次 later，最晚 $(date -d "@$((DEADLINE_EPOCH - MIN_RUN_SEC))" --iso-8601=seconds)。若仍需等待却超范围或次数用尽，如实报告缺口，不要报 DONE。
+可预约时，报告当前进度，在末两行 NEEDS: none 和 STATUS: DONE 之前单独放以下唯一代码块，替换为带时区的未来时间、复查内容与通过条件，然后结束本轮。runner 自动写 WAITING=later，释放槽和 agent 锁，到点重新排队。不要自己写状态或与 ask 混用。
+\`\`\`agent-dispatch
+{\"later\":{\"at\":\"YYYY-MM-DDTHH:MM:SS+08:00\",\"about\":\"复查目标与通过条件\",\"key\":\"recheck\"}}
+\`\`\`"
+  STALL_NOTE=""
   # Serialize the final launch decision with the cancellation marker. The cancel
   # writer releases this lock before signalling; children close it before exec.
   exec 5>"$DIR/.launch.lock"
@@ -1991,7 +2003,7 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
     # and goes down the ordinary error path - next pool model, same session when there is one.
     [ "$AKIND" = ok ] && AKIND=error
     ATEXT="${ATEXT:+$ATEXT
-}runner：本次 attempt ${STALL_QUIET}s 没有任何进展（无新输出，也没有在干活的工具进程），判定卡死并中止。"
+}runner：$STALL_NOTE"
   fi
   RC=$ARC; FINAL_TEXT=$ATEXT
   echo "---- $(ts) attempt $ATTEMPTS ($kind) rc=$ARC kind=$AKIND session=${SESSION:--}${INTERRUPTED:+ interrupted}${STALLED:+ stalled}"
