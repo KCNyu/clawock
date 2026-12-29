@@ -890,7 +890,8 @@ class ClaimRenderer:
             return citation(
                 _resolve(roots, path), market=roots['ctx'].get('market'), structured=typed(roots['ctx']),
                 advise=lambda issue: self.advisories.append(Advisory(f'{pointer}：{issue}')),
-                session_date=roots['ctx'].get('date') if path[0] == 'ctx' and len(path) >= 2 and path[1] == 'research' else None,
+                session_date=(research_records.session_day(roots['ctx'])
+                              if path[:2] == ['ctx', 'research'] else None),
             ), False
         value = _resolve(roots, path)
         kind = mode.partition('.')[0]

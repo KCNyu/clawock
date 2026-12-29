@@ -141,3 +141,32 @@ def test_direct_brief_render_verifies_both_drafts(tmp_path, generation):
     issues, body = render_from_workspace(tmp_path, ctx['date'], context=ctx, plan=plan, judgment=judgment)
     expected = '跨代' if generation == 'old' else '未绑定'
     assert body is None and any(expected in issue for issue in issues)
+
+
+def test_us_close_research_uses_exchange_date_through_publication():
+    from clawock.reporting.run import _research_digest
+
+    day = '2026-12-17'
+    ctx = dict(packet(), phase='close', session_date=day, holdings={
+        'XYZ': dict(ticker='XYZ', today_change_pct=-3.4),
+        'OLD': dict(ticker='OLD', today_change_pct=1, quote_fresh=False),
+    })
+    field = 'holdings/XYZ/today_change_pct'
+    digest = _research_digest(ctx)
+    assert day in digest and ctx['date'] not in digest
+    assert field in digest and 'holdings/OLD' not in digest
+    reading = dict(field=field, session=day, value_pct=-3.4)
+    row = dict(title='市场观察', publisher='Reuters', published_at=day,
+               url='https://example.org/item', readings=[reading])
+    assert research_records.record_disclosures(row, ctx) == ['发布时刻未知']
+    ctx['research'] = research_records.normalise({'demo': row})
+    entry = evidence.build_catalog(ctx)['research.demo']
+    renderer = claims.ClaimRenderer(ctx)
+    text = renderer.render(entry['token'], 'research')
+    assert not renderer.blocking_issues and '非当日' not in text
+    assert '非当日' not in entry['value']
+    for bad in (dict(row, published_at=ctx['date']), dict(row, published_at='2026-12-16'),
+                dict(row, readings=[dict(reading, session=ctx['date'])])):
+        assert research_records.record_conflicts('demo', bad, ctx)
+    del ctx['session_date']
+    assert research_records.record_conflicts('demo', row, ctx)

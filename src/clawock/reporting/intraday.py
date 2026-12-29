@@ -70,7 +70,7 @@ def prompt(code, receipt, ctx):
         + rules
         + '\n只返回 JSON {"prose":"▎我的看法\\n…","new_signal_claim":false,'
         '"sidecar":{"status_banner":"…","movers":{}}}。'
-        "软候选无需通知只返回 SILENT。语义未变也可照常写判断（点名在动的票、理由、不追/等什么），"
+        "软候选无需通知只返回 SILENT。语义未变也可照常写判断（先用独占一行的 snapshot 点名受保护标的，再另起一行写不点名的理由和观察条件），"
         "或如实写「本档无实质变化」；但不得宣称新异动/新触发/本档新。"
         "new_signal_claim 按正文自报：只有语义未变且正文确实宣称"
         "新异动/新触发/本档新时为 true（程序会替换成最小稿），其余为 false。"

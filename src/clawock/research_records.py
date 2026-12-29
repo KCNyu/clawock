@@ -279,6 +279,11 @@ def _target_tickers(key: str, title: str, holdings: dict[str, dict]) -> list[str
     return hits
 
 
+def session_day(ctx: dict) -> str:
+    """Use the frozen exchange date. Older packets only recorded the host date."""
+    return ctx.get("session_date", ctx.get("date")) or ""
+
+
 def record_disclosures(record: dict, ctx: dict) -> list[str]:
     """Return reader/writer disclosure notes for freshness gaps rules cannot resolve.
 
@@ -289,7 +294,7 @@ def record_disclosures(record: dict, ctx: dict) -> list[str]:
     """
     if not isinstance(record, dict):
         return []
-    session_date = _parse_date((ctx or {}).get("date") or "")
+    session_date = _parse_date(session_day(ctx or {}))
     raw_pub = str(record.get("published_at") or "").strip()
     pub_date = _parse_date(raw_pub)
     u_date = _url_date(record.get("url") or "")
@@ -313,11 +318,8 @@ _INDEX_CHECKS = (
 )
 
 
-def reading_conflicts(record, ctx):
-    """Reported session changes, keyed by audited field, never inferred from a headline."""
-    readings = record.get("readings")
-    if not isinstance(readings, list):
-        return ["missing_readings: research.readings must be an array"]
+def reading_tape(ctx):
+    """Share eligible field paths between the researcher and the verifier."""
     tape = {}
     for pointer, measurement in report_metrics.catalog(ctx).items():
         if not measurement.metric.reading:
@@ -329,6 +331,16 @@ def reading_conflicts(record, ctx):
             row = row[part]
         if row.get("ticker", measurement.subject) == measurement.subject and row.get("quote_fresh") is not False:
             tape[field] = row[leaf]
+    return tape
+
+
+def reading_conflicts(record, ctx):
+    """Reported session changes, keyed by audited field, never inferred from a headline."""
+    readings = record.get("readings")
+    if not isinstance(readings, list):
+        return ["missing_readings: research.readings must be an array"]
+    tape = reading_tape(ctx)
+    day = session_day(ctx)
     seen = set()
     for reading in readings:
         if not isinstance(reading, dict) or set(reading) != {"field", "session", "value_pct"}:
@@ -338,7 +350,7 @@ def reading_conflicts(record, ctx):
             return ["invalid_reading: unknown or duplicate tape field"]
         seen.add(field)
         actual, value = tape[field], reading["value_pct"]
-        if (not ctx.get("date") or reading["session"] != ctx["date"]
+        if (not day or reading["session"] != day
                 or any(type(x) not in (float, int) or abs(x) > 1e12 or not math.isfinite(x)
                        for x in (actual, value))
                 or abs(actual - value) > 0.005 or actual * value < 0):
@@ -359,7 +371,7 @@ def record_conflicts(key: str, record: dict, ctx: dict) -> list[str]:
     )
     if blocked:
         reasons.append(blocked)
-    session_date = _parse_date(ctx.get("date") or "")
+    session_date = _parse_date(session_day(ctx))
     pub_date = _parse_date(record.get("published_at") or "")
     u_date = _url_date(record.get("url") or "")
 
