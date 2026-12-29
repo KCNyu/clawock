@@ -441,7 +441,8 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
     review = context.get("session_review") or {}
     if not plan and isinstance(review, dict) and review.get("plan_status") == "unavailable":
         ack = refs.token("/ctx/plan_context|ack")
-        return [f"- 当日盘前计划不可用，无法对账。仅据本档行情和风险记录分析，勿假定没有挂单或沿用旧计划。句末用 {ack}"]
+        from clawock.decision.session_review import plan_notice
+        return [f"- {plan_notice(review)}，无法对账。仅据本档行情和风险记录分析，勿假定没有挂单或沿用旧计划。句末用 {ack}"]
     out = []
     rows = plan.get("open") or []
     if not isinstance(rows, list) or not rows:

@@ -68,7 +68,7 @@ def test_missing_wrong_session_future_and_stale_are_unknown(tmp_path):
     assert out['rows'] == [] and out['intraday_status'] == 'unavailable'
     out = R.build(tmp_path, 'us', now=datetime.fromisoformat('2026-11-02T22:00:00+08:00'))
     assert out['plan_status'] == 'unavailable' and out['intraday_status'] == 'unavailable'
-    assert '本交易日盘前计划未读到' in '\n'.join(chat_card.review_sections(out))
+    assert '当日盘前计划文件缺失' in '\n'.join(chat_card.review_sections(out))
 
 
 def test_passive_not_counted_as_executed_and_bounded_rows(tmp_path):
@@ -94,3 +94,30 @@ def test_report_watchdog_fallback_preserves_first_line_and_review():
     text = fallback_block(ctx)
     assert text.startswith('original first line\n') and '**风险待复查**' in text
     assert fallback_block({'raw_wechat_block': 'old'}) == 'old'
+
+
+def test_data_only_and_first_run_are_independent(tmp_path):
+    memory, _, _ = fixture(tmp_path)
+    ledger = tmp_path / 'logs/cron-runs/daily-deep-brief.jsonl'
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text('broken\n' + '\n'.join(json.dumps(dict(event='submit', ts=ts, status=status))
+        for ts, status in [('2026-12-29T01:07:43Z', 'data_only'), ('2026-12-29T16:00:00Z', 'pass')]))
+
+    def review(clock):
+        return R.build(tmp_path, 'us', now=datetime.fromisoformat(clock + '+08:00'))
+
+    opening = review('2026-12-29T22:33')
+    assert opening['plan_reason'] == 'data_only'
+    assert opening['intraday_reason'] == 'not_due'
+    card = '\n'.join(chat_card.review_sections(opening))
+    assert '降级为数据卡' in card and '首档盘中盯盘' in card
+    assert review('2026-12-29T23:03')['intraday_reason'] == 'prior_session'
+    assert review('2026-12-30T02:00')['intraday_reason'] == 'prior_session'
+    state = memory / '.tmp/intraday-delivered-state-us.json'
+    state.unlink()
+    assert review('2026-07-07T21:33')['intraday_reason'] == 'not_due'
+    assert review('2026-07-07T22:03')['intraday_reason'] == 'missing'
+    state.write_text('{')
+    assert review('2026-07-07T21:33')['intraday_reason'] == 'invalid'
+    (memory / '2026-12-29-plan.json').write_text('{}')
+    assert review('2026-12-29T22:33')['plan_reason'] == 'invalid'
