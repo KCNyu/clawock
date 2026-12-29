@@ -1521,3 +1521,38 @@ if [ "$2" = yes ]; then test -f "$LOCKDIR/yielded" || exit 1; fi
    $(wc -l <"$LOCKDIR/checks") -ge 2 && "$LOCK_HELD" == 1 ]]
 """
     subprocess.run(["bash", "-c", lock + script, "probe", str(tmp_path), bumped], check=True, timeout=6)
+
+
+@pytest.mark.parametrize("action", ["history", "summary", "reap"])
+def test_scan_skips_unneeded_env_files(q, monkeypatch, action):
+    ops = _load_ops()
+    monkeypatch.setattr(ops, "TASKS_DIR", q.tasks)
+    for tid, agent, day in [("old", "mcode", "01"), ("other", "claude", "02"), ("hit", "mcode", "02")]:
+        d = q.task(tid, agent=agent, result="STATE=ok\n", active=False)
+        with (d / "meta.env").open("a") as f:
+            f.write(f"CREATED=2026-10-{day} 10:00:00\n")
+    reads = []
+    original = ops.read_env
+
+    def record(path):
+        reads.append(path.relative_to(q.tasks).as_posix() if path.is_relative_to(q.tasks) else "")
+        return original(path)
+
+    monkeypatch.setattr(ops, "read_env", record)
+    flags = ["--dry-run"] if action == "reap" else ["--since", "2026-10-02", "--agent", "mcode"]
+    args = ops.parser().parse_args([action, *flags])
+    args.fn(args)
+    if action == "reap":
+        assert not any(path.endswith("/meta.env") for path in reads)
+        assert "hit/result.env" in reads
+    else:
+        assert [path for path in reads if path.endswith("/result.env")] == ["hit/result.env"]
+
+
+def test_env_plain_and_escaped_values():
+    unquote = _load_ops().unquote
+    assert unquote("plain-123") == "plain-123"
+    assert unquote("''") == ""
+    assert unquote("'two words'") == "two words"
+    assert unquote(r"two\ words") == "two words"
+    assert unquote(r"$'two\nlines'") == "two\nlines"
