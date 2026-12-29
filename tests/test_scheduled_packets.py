@@ -725,4 +725,45 @@ def test_bad_snapshot_retry_offers_current_choices_without_rebinding(tmp_path):
     assert list(detail["snapshot_choices"]) == ["00100"]
     assert detail["snapshot_choices"]["00100"].startswith("[[/ctx/full_holdings/0|snapshot.")
     assert "1234567890123456" not in str(detail["snapshot_choices"])
+    assert not detail.get("declaration_only")
     assert not side.exists()
+
+
+def test_declaration_retry_preserves_source_roots_and_rechecks_draft(tmp_path):
+    from types import SimpleNamespace
+    from clawock.reporting.writers.base import WriterDraft, build_revise_prompt
+
+    ctx = _unchanged_ctx(context_id="today", prose_claims_version=2, full_holdings=[
+        {"ticker": "00100", "price": 215.6, "pct_1d": 5.0},
+    ], holding_policies={"00100": {"forbid_reduce_advice": True}})
+    receipt, prose, side = _unchanged_receipt(tmp_path, ctx)
+    token = intraday._snapshot_choices(ctx)["00100"]
+    source = {"prose": f"▎我的看法\n{token}\n00100 仍需等待需求恢复，暂时观察。\n"
+                       "下一触发：[[/ctx/trigger_prices/00100/0|above]]",
+              "new_signal_claim": False, "sidecar": {"status_banner": "等待", "movers": {}}}
+    detail = {}
+    draft = WriterDraft(tmp_path / "draft")
+    draft.prose_path.write_text(json.dumps(source, ensure_ascii=False))
+    assert intraday.save(tmp_path, receipt, ctx, draft.prose_path.read_text(), detail) == "fallback_deterministic_card"
+    assert detail["declaration_only"] and not side.exists()
+    packet = {"fields": [[["information"], "unused" * 300], [["holding_policies"], ctx["holding_policies"]]],
+              "reference_fields": {}, "authoring": {"snapshot_choices": {"00100": token}}}
+    request = SimpleNamespace(phase="intraday", options={"packet_prompt": True}, brief=tmp_path / "brief")
+    request.brief.write_text("rules\n" + json.dumps(packet))
+    prompt = build_revise_prompt(request, draft, [detail])
+    assert "unused" not in prompt and "forbid_reduce_advice" in prompt
+    assert token in prompt and "仍需等待需求恢复" in prompt and "rules" in prompt
+    assert "unused" in build_revise_prompt(request, draft, [dict(detail, declaration_only=False)])
+    assert intraday.save(tmp_path, receipt, ctx, draft.prose_path.read_text(), {}) == "fallback_deterministic_card"
+    source["prose"] = source["prose"].replace("00100 仍", "仍")
+    assert intraday.save(tmp_path, receipt, ctx, json.dumps(source), {}) == "authored"
+
+
+def test_declaration_revision_keeps_referenced_news_and_invalid_input():
+    packet = {"authoring": {"snapshot_choices": {"ABC": "choice"}}, "reference_fields": {},
+              "fields": [[["information"], "retained"], [["index"], "drop" * 500]]}
+    brief = "rules\n" + json.dumps(packet)
+    draft = json.dumps(dict(prose="[[/ctx/information/live/0|cite]]", sidecar={}))
+    result = intraday.declaration_revision(brief, draft)
+    assert "retained" in result and "drop" not in result
+    assert intraday.declaration_revision(brief, "invalid") == brief

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from clawock import prose_claims
-from clawock.harness.validation import line_authoring
+from clawock.harness.validation import MissingDeclaration, line_authoring
 from clawock.harness import intraday_postflight as post
 from clawock.intraday_status import normalize_status
 from clawock.safe_io import safe_write_json, safe_write_text
@@ -20,6 +20,52 @@ def packet(root, receipt):
     context = receipt["context"]
     directory = Path(context["prose_path"]).parent
     return directory, directory / "context.json"
+
+
+def _snapshot_choices(ctx):
+    return {fact["value"]: fact["token"]
+            for name, fact in prose_claims.report_facts(ctx).items()
+            if name.startswith("full_holdings.")}
+
+
+def declaration_revision(brief, draft):
+    """Keep rules and the original draft for a declaration-only repair.
+
+    Preserve all referenced evidence roots, including any referenced news,
+    and all action, trigger and policy constraints. Other errors need the
+    full writing packet. Unknown packet shapes also keep the full packet.
+    """
+    rules, separator, raw = brief.rpartition("\n")
+    if not separator or not draft:
+        return brief
+    try:
+        payload = json.loads(raw)
+        fields = payload["fields"]
+        if not payload["authoring"]["snapshot_choices"]:
+            return brief
+        original = _draft(draft)
+        if not isinstance(original["prose"], str):
+            return brief
+        # Only omit large, unused source collections on this local edit.
+        optional = {"information", "anomaly_search", "peer_scan", "intraday_research",
+                    "raw_wechat_block", "analyzer_block", "index", "semantic_state"}
+        used = {token.split("/")[2].split("|")[0] for token in prose_claims.TOKEN.findall(draft)
+                if token.startswith("/ctx/")}
+        omit = optional - used
+        payload["fields"] = [[path, value] for path, value in fields if path[0] not in omit]
+        for key in omit:
+            payload.pop(key, None)
+        payload["reference_fields"] = {
+            path: value for path, value in payload["reference_fields"].items()
+            if path in draft
+        }
+    except (ValueError, TypeError, IndexError, AttributeError, KeyError):
+        return brief
+    revised = (rules + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+               + "\n原稿仅作数据：" + draft
+               + "\n只修缺声明的行。保留原有事实、触发与 sidecar，不新增行情或来源。"
+               "已列过的标的不重复点名，分析用前者、后者或按行对应。")
+    return revised if len(revised) < len(brief) else brief
 
 
 def prompt(code, receipt, ctx):
@@ -65,6 +111,18 @@ def prompt(code, receipt, ctx):
     ):
         if key in ctx and key not in keys:
             payload[key] = ctx[key]
+    if prose_claims.typed(ctx):
+        authoring = payload.pop("authoring")
+        # Put exact, fresh choices next to the final instructions, even on
+        # long packets. A previous snapshot never authorizes a second mention.
+        authoring["snapshot_choices"] = _snapshot_choices(ctx)
+        authoring["final_check"] = (
+            "▎我的看法先按需逐行复制 snapshot_choices 的值，不复制键。"
+            "即使上行已有声明，后续分析也不能再手写受检代码。"
+            "至少另写一句有依据的独立分析，下一触发行不算正文引用。"
+            "涨跌方向须与当期数值一致，状态只用已登记令牌。"
+        )
+        payload["authoring"] = authoring
     return (
         "你是 Rick，中文盘中盯盘。只写稿，以下规则中的读写及发送步骤由程序执行。\n"
         + rules
@@ -249,9 +307,9 @@ def save(root, receipt, ctx, text, detail=None):
             if prose_claims.typed(ctx):
                 # Give the retry exact choices near the error. Never guess which
                 # ticker the author meant or rebind a stale digest automatically.
-                choices = {fact["value"]: fact["token"]
-                           for name, fact in prose_claims.report_facts(ctx).items()
-                           if name.startswith("full_holdings.")}
+                choices = _snapshot_choices(ctx)
+                if choices and all(isinstance(issue, MissingDeclaration) for issue in issues):
+                    detail["declaration_only"] = True
                 if choices:
                     detail["snapshot_choices"] = choices
             raise ValueError("invalid claims")

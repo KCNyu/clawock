@@ -132,3 +132,12 @@ outcomes. `matches_frozen_artifacts` separately checks exact output bytes.
 
 Exercise these boundaries with `python -m pytest -q tests/test_news_contract.py`
 and the archive cases in the report, intraday and brief postflight tests.
+
+### Intraday declaration retries
+
+A typed packet puts fresh holding snapshots beside the final writing checks.
+When every finding is a missing declaration, the writer may receive a smaller
+repair prompt with the original draft, rules, policies, action choices and
+referenced evidence roots. Other failures use the full packet. Replay the
+result against the original context. A reduced prompt never authorizes a
+claim or changes the validation or delivery path.
