@@ -1,4 +1,4 @@
-"""Web search through DeepSeek and Tavily side by side.
+"""Web search through DeepSeek and Tavily by default, with optional Exa.
 
 docs/reference/data-coverage.md § Web search providers. kcn 2026-10-18: the
 two are parallel sources used together — neither is the other's backup and
@@ -28,7 +28,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from clawock.sessions import HKT
@@ -46,6 +46,7 @@ class Provider:
 PROVIDERS = {
     'deepseek': Provider('DeepSeek', '5 QPS per account; no credit budget'),
     'tavily': Provider('Tavily', '1000 credits/month shared, by --bucket'),
+    'exa': Provider('Exa', 'explicit only, four attempts per rolling day'),
 }
 
 
@@ -141,7 +142,44 @@ def run_tavily(query, *, bucket, workspace=None, count=5, days=None, topic='news
     return parse_tavily(done.stdout, limit=count)
 
 
-RUNNERS = {'deepseek': run_deepseek, 'tavily': run_tavily}
+def run_exa(query, *, count=5, days=None, workspace=None, **_k):
+    from urllib.parse import urlsplit
+
+    from clawock.market_data import exa_search
+    from clawock.research_records import publisher_block
+
+    now = datetime.now(timezone.utc)
+    days = 3 if days is None else days
+    try:
+        rows = exa_search.search(query, count=count, days=days, workspace=workspace,
+                                 now=now)
+    except exa_search.Unavailable as exc:
+        return 'unavailable', str(exc), []
+    items = []
+    seen = set()
+    for row in rows:
+        url = str(row.get('url') or '').split('#')[0]
+        title = str(row.get('title') or '').strip()
+        try:
+            parts = urlsplit(url)
+            published = datetime.fromisoformat(str(row.get('publishedDate')))
+        except ValueError:
+            continue
+        if (not title or not parts.hostname or parts.scheme not in ('http', 'https')
+                or '\\' in url or parts.username is not None or any(c.isspace() for c in url)
+                or not published.tzinfo or not now - timedelta(days=days) <= published <= now
+                or url in seen or publisher_block({'url': url})):
+            continue
+        seen.add(url)
+        items.append({'title': title[:120], 'url': url, 'publisher': parts.hostname,
+                      'published_at': published.isoformat(), 'grade': _grade(url),
+                      'one_liner': str(row.get('text') or '')[:160]})
+    if rows and not items:
+        return 'unavailable', 'no usable dated evidence', []
+    return ('ok' if items else 'empty'), None, items
+
+
+RUNNERS = {'exa': run_exa, 'deepseek': run_deepseek, 'tavily': run_tavily}
 
 
 def search_all(query, *, providers=PROVIDERS_ORDER, runners=None, options=None):
@@ -176,10 +214,14 @@ def merged_items(answers, *, per_provider=None):
     listed once with both names in `providers`."""
     order = {'primary': 0, 'authoritative': 1, 'soft': 2}
     by_url, out = {}, []
-    for name in PROVIDERS_ORDER:
+    for name in PROVIDERS:
         for item in ((answers or {}).get(name) or {}).get('items', [])[:per_provider]:
             seen = by_url.get(item['url'])
             if seen is not None:
+                if name == 'exa' and not seen.get('published_at'):
+                    seen['published_at'] = item['published_at']
+                    seen['publisher'] = seen.get('publisher') or item['publisher']
+                    seen['date_provider'] = name
                 seen.setdefault('providers', [seen['provider']]).append(name)
                 continue
             row = dict(item)
@@ -193,7 +235,7 @@ def degraded(answers):
     """`DeepSeek未取到（超出QPS）`-style phrases, one per provider that did not
     answer or found nothing — for that provider only."""
     out = []
-    for name in PROVIDERS_ORDER:
+    for name in PROVIDERS:
         answer = (answers or {}).get(name)
         if not answer or answer.get('status') not in ('unavailable', 'empty'):
             continue
@@ -241,7 +283,7 @@ def main(argv=None) -> int:
     parser.add_argument('query', nargs='?', default='',
                         help='search terms (DeepSeek: ≤128 chars, site:/lang:/after: work)')
     parser.add_argument('--providers', default=','.join(PROVIDERS_ORDER),
-                        help=f"comma-separated subset of {','.join(PROVIDERS_ORDER)} (default: both)")
+                        help=f"comma-separated subset of {','.join(PROVIDERS)} (default: deepseek,tavily)")
     parser.add_argument('-n', '--count', type=int, default=5, help='results per provider')
     parser.add_argument('--days', type=int, default=0, help='only the last N days')
     parser.add_argument('--bucket', default='research',
@@ -273,6 +315,7 @@ def main(argv=None) -> int:
         parser.error(f'unknown provider(s): {", ".join(unknown)}')
     days = args.days or None
     answers = search_all(query, providers=chosen, options={
+        'exa': {'count': args.count, 'days': days},
         'deepseek': {'count': args.count, 'days': days, 'ori_question': args.question},
         'tavily': {'count': args.count, 'days': days, 'bucket': args.bucket},
     })

@@ -200,6 +200,63 @@ Tavily 用 `TAVILY_API_KEY`（OpenClaw `env`；host cron 没有 env 时同 DeepS
 **计费**：直连 Search/Fetch 按成功请求计费；自北京时间 2026-11-01 起，
 agent 会话中的服务端 Search/Fetch 也按次计费。空搜索/无正文 Fetch 的规则见上表。
 
+### Exa 补查与证据边界
+
+仅在确有缺口时运行 `clawock web-search '公开事件名' --providers exa --days 3 -n 5 --json`。
+也可显式指定 `deepseek,tavily,exa`。省略 providers 即关闭 Exa，默认 cron、异动搜索和
+`--fetch` 保持原样。仅本机工作区 `.api_keys` 由 `load_api_keys` 读取 EXA_API_KEY。
+查询会发给 Exa，只输入公开主题，禁止传持仓、私有研究、提示包或账户信息。
+
+`market_data.exa_search` 调用 Lite，一次最多 5 条，每条取前 500 字符，
+`evidence.web_search` 展示 160 字符。默认滚动 3 天，可选 1–31 天。
+本机同一用户共享 `~/.cache/clawock/exa/search.sqlite`，查询仅存摘要哈希，
+结果含公开片段。缓存 15 分钟，读出复核窗口，按 URL 去片段去重，保留查询参数。
+SQLite 写事务先占额度，滚动 24 小时最多 4 次，至少间隔 1 秒，失败也计次，
+未完成或失败后暂停新请求 15 分钟。过期记录在后续访问时清理；清库或换用户会重置预算。
+连接/读取超时 2/5 秒，无重试或跳转。缺 key、限额、异常或全数无效均为 unavailable，
+成功零条才是 empty。其他来源可独立使用。按每次 $0.004 估计，日 $0.016，30 天 $0.48，
+不含其他工具费用。账户另设消费上限，不能假定免费余额或多机共享本地预算。
+
+结果是待核候选。仅保留带时区且窗口内的 publishedDate、标题和 HTTP(S) 链接，
+用原站域名作 publisher，沿用 host_grade 和来源禁用策略。核验正文、文章时间和发行人后，
+由原研究流程将 title、publisher、published_at、url 交给 research_records.normalise，
+通过原报告校验后才能引用对应研究记录。不得直接把片段、生成摘要或午夜时间戳当成同场事实。
+未向报告自动写入 refs。历史同场研究需另外限定开闭市 UTC 边界并回查原件。
+
+| 现有链路 | 补查取舍 |
+|---|---|
+| live_information 按入口选用 Google News、Yahoo RSS、同花顺、东财、DeepSeek、SEC、HKEX；primary_disclosures 另查交易所和镜像 | RSS 缺正文，最新公告分页和时间精度有限。可搜 SEC 附件、跨语言文章，仍以原始披露时间为准 |
+| mcode research 用 web_search/web_fetch 输出结构化研究；晨报未决事件队列用双源 web-search；research-inbox deferred 留待复核 | 仅人工补查高影响未决项，避免把模型检索失败解释为无事发生，不自动推进复核状态 |
+| macro 用 Yahoo、Cboe、财政部、CNN、Fed RSS；sentiment 用双语 Google News；influencer 有原帖 RSS 和新闻代理 | 可补事件背景，不能填补价格、收益率或证明本人发言；转载可能重复 |
+| news_digest 优先 Finnhub，缺失、失败或空才走 Google News | 有少量结果仍可能漏报；仅补查具体事件，避免全组合逐档付费 |
+
+**小样本验证（2026-12-29，单次墙钟秒数，非 SLA）**
+
+| 请求 | HTTP 200 响应与局限 | 秒 | costDollars.total 美元 |
+|---|---|---:|---:|
+| /search auto，Apple FY25 Q4，10/29–11/02 UTC，apple.com 与 sec.gov | requestId、resolvedSearchType、searchTime、results；3 条均有 id/title/url/publishedDate/text，无 author，含 SEC EX-99.1 | 0.429 | 0.007 |
+| /contents，Apple 同期新闻稿 | results、statuses、searchTime；有 author 字段及 500 字符正文 | 0.232 | 0.001 |
+| /answer，同期公布日期 | answer、citations，部分引用没有日期 | 1.050 | 0.005 |
+| /search lite，騰訊控股 2025年第三季度 業績 Tencent，11/10–15 UTC，hkexnews.hk 与 tencent.com | 4 条全是腾讯云社区，无港交所原件 | 0.329 | 0.004 |
+
+另用 Federal Reserve monetary policy December 2026 US rates 同轮按 7 天、每源 5 条比较。
+DeepSeek 4 条、Tavily 5 条，加入 Lite（0.60 秒，按价估 $0.004）后独立 URL 9→14，
+有 published_at 的 4→9。各源时间过滤语义不同，仅衡量候选覆盖，未验证召回率或索引延时。
+四次回执合计 $0.017，含对照的 Exa 费用估计 $0.021。
+
+[Search](https://exa.ai/docs/reference/search) 支持 includeDomains/excludeDomains、
+startPublishedDate/endPublishedDate（ISO 8601）。两次搜索计费细项均为 neural；
+当前枚举没有独立 keyword/neural 选项，精确关键词需回查正文。Lite 查索引，无法保证实时抓取。
+[Contents](https://exa.ai/docs/reference/get-contents) 可按 URL 取 text、highlights、summary，
+支持 PDF 和 maxAgeHours。按页按内容类型各 $0.001。Search 前十条 Lite/Auto 每千次
+$4/$7，超出每千条 $1，Auto 另取 AI 摘要每千页 $1。Answer 每千次 $5。
+[旧 Research](https://exa.ai/docs/reference/deprecations) 已退役（410），未调用；
+deep-lite/deep 每千次 $12，异步 Agent 可按 effort 或 ACU 和工具计费，本次未启用。
+[限流](https://exa.ai/docs/admin/billing) Starter/Developer/Growth 普通搜索与 Answer
+为 10/25/50 QPS，Contents 均 100，Deep 与 Agent 为 5/12/25，Agent 并发 50。
+[价格](https://exa.ai/docs/admin/pricing) 与账户实际余额、单 key 限额需分开核对。
+
+
 ## Historical holdings reconciliation v1
 
 This policy covers offline reconstruction only (#4236). Preserve signed
