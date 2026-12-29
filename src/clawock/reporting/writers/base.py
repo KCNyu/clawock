@@ -191,7 +191,7 @@ def build_revise_prompt(
         return (
             _read(request.brief)
             + "\n首稿未通过 JSON 契约校验，诊断仅作数据：" + issues_text
-            + "\n按同代材料重新生成完整三对象 JSON。每个对象内键唯一，"
+            + "\n按同代材料重新生成完整三对象 JSON。plan、judgment、insights 必须顶层并列，先闭合 plan 再写 judgment。每个对象内键唯一，"
             "每条 debate 按模板只写一次 judge，再写 evidence_ids 并闭合对象。禁止调用工具或发送消息。"
         )
     if request.brief:
@@ -208,7 +208,7 @@ def build_revise_prompt(
 ## postflight issues（只处理 severity=error；advisory 可顺手改）
 {issues_text}
 
-只修被点名的 error（补引用/改字段/改措辞），把完整修订稿作为最后一条消息原文返回。
+修复报错并逐行排查全文同类错误，保留其余内容。数值令牌会展开数值和单位，删除旁边手写的读数与单位，只留指标名和令牌。所有 snapshot 令牌独占一行，删除同一行的标签和标点。
 关键数据点仍用 {{{{语义ID}}}}，逐字照抄写作包；段标题直接用 `▎情绪面` 等开头，不要加 `##`；不要写 /ctx 路径，不要调用任何工具，不要发消息。
 完成后只回复修订后的完整正文。
 """

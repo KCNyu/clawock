@@ -667,3 +667,13 @@ def test_intraday_postflight_suppresses_plan_risk_echoes_and_keeps_us_hk_parity(
         ),
     )
     assert '- 本交易日首档\n\n雷达均为机会·接近，同价见持仓\n\n| 代码 |' in first_slot_card
+
+
+def test_missing_plan_recaps_observations_on_compact_data_only_report():
+    review = dict(plan_status='unavailable', intraday_status='ok',
+                  observed_signals=[dict(ticker='AAA', level='STOP')])
+    card = chat_card.render_report('快报', HK, '', session_review=review)
+    assert '仅提供数据' in card.splitlines()[1]
+    assert '盘中已报信号：**AAA**' in card and '不代表当前仍触发或已成交' in card
+    assert '盘中已报信号' not in chat_card.render_report(
+        '快报', HK, '', session_review=dict(review, intraday_status='unavailable'))

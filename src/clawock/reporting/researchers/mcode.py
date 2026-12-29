@@ -71,6 +71,8 @@ def _prompt(request: ResearchRequest) -> str:
         f"1. 重点异动标的（{focus}）今天的异动原因（当日公告/新闻/大行评级），排除下方「已有资讯」重复条目。\n"
         f"2. 影响本档判断的外部宏观/流动性事实：{macro_items}\n"
         f"3. 最多输出 {request.max_records} 条，按信号价值排序；严格核对 published_at 与来源页一致。\n\n"
+        f"总预算 {request.max_steps} 步，最后一步只交 JSON。首轮并行查异动与宏观，"
+        "可选线索与搜索共用预算，同一新闻不反复换网址抓取。无需凑满条数，无法核实就舍弃，必要时返回 []。\n"
         f"## 本档摘要（数据由代码固定，不要重算）\n{request.brief}"
     )
 

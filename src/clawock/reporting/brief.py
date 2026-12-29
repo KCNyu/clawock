@@ -110,12 +110,6 @@ class _Refs:
         ident = self.ident(pointer)
         return "{{" + ident + "}}" if ident else ""
 
-    def fact(self, pointer: str, value) -> str:
-        """`value {{id}}` when the catalog owns the field, else just `value`."""
-        token = self.token(pointer)
-        return f"{_scalar(value)} {token}" if token else _scalar(value)
-
-
 def _first_id(refs: _Refs, catalog: dict, root: str) -> str:
     """One representative reader-facing ID under `root`, or ack token when leaf-less."""
     prefix = root + "/"
@@ -163,9 +157,9 @@ def _holdings(context: dict, refs: _Refs) -> list[str]:
             continue
         base = f"/ctx/holdings/{ticker}"
         tag = f"{ticker}（异动）" if ticker in mover_tickers else ticker
-        price = refs.fact(base + "/current_price", row.get("current_price", "—"))
+        price = _preview(_scalar(row.get("current_price", "—")), refs.token(base + "/current_price"))
         change = (
-            f"{_pct(row['today_change_pct'])} {refs.token(base + '/today_change_pct')}"
+            _preview(_pct(row["today_change_pct"]), refs.token(base + "/today_change_pct"))
             if row.get("today_change_pct") is not None
             else "—"
         )
@@ -181,10 +175,24 @@ def _holdings(context: dict, refs: _Refs) -> list[str]:
     return out
 
 
+def _preview(value, token):
+    return f"{value} → {token}" if token else value
+
+
+def _metric_lines(pairs):
+    """Keep the copyable sentence free of the readings supplied by its tokens."""
+    if not pairs:
+        return []
+    return [
+        "预览（勿抄）：" + _join([f"{label} {value}" for label, value, _ in pairs]),
+        "正文写法：" + _join([f"{label} {token}" for label, _, token in pairs]),
+    ]
+
+
 def _count_facts(parent, rows, refs):
     fields = report_metrics.fields_for(parent)
-    return _join([
-        f"{fields[key].name} {fields[key].format(value)} {token}"
+    return _metric_lines([
+        (fields[key].name, fields[key].format(value), token)
         for key, value in rows.items() if key in fields
         if (token := refs.token(f"/ctx/{parent}/{key}"))
     ])
@@ -194,23 +202,15 @@ def _market(context: dict, refs: _Refs) -> list[str]:
     out = []
     index = context.get("index_direction") or {}
     if isinstance(index, dict):
-        parts = []
-        if index.get("hsi_pct") is not None:
-            parts.append(
-                f"恒指 {_pct(index['hsi_pct'])} "
-                f"{refs.token('/ctx/index_direction/hsi_pct')}"
-            )
-        if index.get("hstech_pct") is not None:
-            parts.append(
-                f"恒科 {_pct(index['hstech_pct'])} "
-                f"{refs.token('/ctx/index_direction/hstech_pct')}"
-            )
-        if parts:
-            out.append("- " + _join(parts))
+        out.extend(_metric_lines([
+            (label, _pct(index[key]), token)
+            for key, label in (("hsi_pct", "恒指"), ("hstech_pct", "恒科"))
+            if index.get(key) is not None and (token := refs.token(f"/ctx/index_direction/{key}"))
+        ]))
     for parent, title in (("signal_count", "信号"), ("quote_coverage", "行情覆盖")):
         rows = context.get(parent)
         if isinstance(rows, dict) and (facts := _count_facts(parent, rows, refs)):
-            out.append(f"- {title}：{facts}")
+            out.extend([f"- {title}", *facts])
     return out
 
 
@@ -330,7 +330,7 @@ def _anomalies(
         )
         head = (
             f"- {subject}｜今日变动 "
-            f"{_pct(row.get('move_pct'))} {refs.token(f'/ctx/anomalies/{index}/move_pct')}"
+            f"{_preview(_pct(row.get('move_pct')), refs.token(f'/ctx/anomalies/{index}/move_pct'))}"
             f"（{_scalar(row.get('reason') or '异动')}）"
         )
         notes = []
@@ -436,6 +436,10 @@ def _plans(context: dict, refs: _Refs) -> list[str]:
     plan = context.get("plan_context")
     if not isinstance(plan, dict):
         return ["- 本代没有计划上下文，正文须说明未对账。"]
+    review = context.get("session_review") or {}
+    if not plan and isinstance(review, dict) and review.get("plan_status") == "unavailable":
+        ack = refs.token("/ctx/plan_context|ack")
+        return [f"- 当日盘前计划不可用，无法对账。仅据本档行情和风险记录分析，勿假定没有挂单或沿用旧计划。句末用 {ack}"]
     out = []
     rows = plan.get("open") or []
     if not isinstance(rows, list) or not rows:
@@ -558,7 +562,7 @@ def _review(context: dict, refs: _Refs) -> list[str]:
     if not isinstance(counts, dict) or not counts:
         return []
     facts = _count_facts("session_review/counts", counts, refs)
-    return [f"- {facts}"] if facts else []
+    return facts
 
 
 def _research(
@@ -784,7 +788,7 @@ def build_brief(
         checklist_title,
         *_checklist(context, catalog, refs, narrative=narrative),
         "",
-        "## 本档行情与持仓（数值 → 令牌）",
+        "## 本档行情与持仓（箭头左侧仅供判断，正文只复制右侧令牌，不手写数字或单位）",
         *_market(context, refs),
         *_holdings(context, refs),
         "",

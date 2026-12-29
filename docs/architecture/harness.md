@@ -122,6 +122,13 @@ provides shorthand presets (`fast`, `deep`, `cheap`, `strict`, and
 transport behind `reporting.researchers` (`mcode`, `none`, `fake`), mirroring
 the writer registry, and fails soft: an unusable result records
 `research.error` in the ledger and the run continues from the brief alone.
+For one anomaly the default caps are six steps and four records, subject
+to configured limits. The last step is reserved in the prompt for JSON.
+The writer brief separates metric previews from copyable token sentences.
+Revision covers repeated unbound readings throughout the draft. If judgment
+is unavailable the card flags this directly below its title. With no validated
+plan, recent observed signals provide historical context only. A malformed
+morning envelope can use the existing single bounded retry before submission.
 Researched records travel to submit as `--research-file`, and replay accepts
 the same flag, so an audited generation reproduces its prose with the same
 records. Report packets retain the host `date` for delivery and freeze the

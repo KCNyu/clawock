@@ -246,7 +246,7 @@ def _scaled_research_budget(
             configured_max_records if explicit_records else 0
         )
     if anomaly_count == 1:
-        cap_steps, cap_records = 4, 4
+        cap_steps, cap_records = 6, 4
     elif anomaly_count == 2:
         cap_steps, cap_records = 6, 6
     else:
@@ -1256,7 +1256,9 @@ def _packet_pipeline(args, job, tag):
         text = draft.prose_path.read_text(encoding="utf-8").strip() if draft else ""
         detail = {}
         status = adapter.save(root, receipt, ctx, text, detail=detail)
-        retry_json = workflow == "brief" and detail.get("fallback_reason") in {"duplicate_key", "invalid_json"}
+        retry_json = workflow == "brief" and detail.get("fallback_reason") in {
+            "duplicate_key", "invalid_json", "invalid_draft",
+        }
         retry_view = workflow == "intraday" and status == "fallback_deterministic_card" and detail.get("issue_count")
         if ((retry_json or retry_view) and draft and writer.capabilities.single_shot_revise
                 and not outcome.transitions and policy.max_writer_attempts > 1):

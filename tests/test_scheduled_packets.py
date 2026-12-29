@@ -637,7 +637,7 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario)
     assert calls == ["prepare"] + ["save"] * (2 if scenario == "repair" else 1) + ["submit"] + (["submit"] if scenario == "revise" else [])
 
 
-@pytest.mark.parametrize("retry", [False, True, "timeout"])
+@pytest.mark.parametrize("retry", [False, True, "timeout", "nested"])
 def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter
@@ -670,16 +670,20 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     monkeypatch.setattr(run, "get_writer", lambda name: FakeWriter())
     monkeypatch.setattr(morning, "packet", lambda root, receipt: (tmp_path, source))
     monkeypatch.setattr(morning, "prompt", lambda *a: "fixture")
+    broken = '{"plan":{"judgment":{},"insights":{}}' if retry == "nested" else '{"judge":1,"judge":2}'
     monkeypatch.setattr(
         FakeWriter,
         "generate",
-        lambda self, request: self._draft(request, '{"judge":1,"judge":2}' if retry else payload, "fake-1"),
+        lambda self, request: self._draft(request, broken if retry else payload, "fake-1"),
     )
 
     def revise(self, request, draft, issues):
         from clawock.reporting.writers.base import build_revise_prompt
 
-        assert issues[0]["duplicate_field"] == "judge"
+        if retry == "nested":
+            assert issues[0]["fallback_reason"] == "invalid_draft"
+        else:
+            assert issues[0]["duplicate_field"] == "judge"
         assert "完整三对象 JSON" in build_revise_prompt(request, draft, issues)
         if retry == "timeout":
             from clawock.reporting.writers.mcode import McodeWriter

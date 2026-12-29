@@ -687,10 +687,10 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False, 
                 rows.append(bullet('本档无已验证的盘前价格条件命中，不代表盘中从未触发'))
         if view.get('intraday_status') == 'ok':
             signals = view.get('observed_signals') or []
-            if signals and not compact:
+            if signals and (not compact or view.get('plan_status') != 'ok'):
                 names = sorted({r['ticker'] for r in signals})
                 rows.append(bullet('盘中已报信号：' + '、'.join(ticker(t) for t in names[:3])
-                                   + ('等' if len(names) > 3 else '') + '（历史观察，不代表当前仍触发）'))
+                                   + ('等' if len(names) > 3 else '') + '（历史观察，不代表当前仍触发或已成交）'))
         else:
             rows.append(bullet('本交易日盘中送达记录未取得，无法回顾已报信号'))
         if view.get('omitted') or view.get('trigger_omitted') or view.get('signal_omitted'):
@@ -2203,6 +2203,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
         summary = f'本档有 {len(action)} 项待核对，请先确认订单执行情况。' if action else '本卡未列出新的待处理项。'
         if sig_rows:
             summary += f'另有 {len(sig_rows)} 条观察信号，触发信号不代表成交。'
+        lines.insert(1 if title else 0, '⚠️ 本档仅提供数据，正文判断未发布。')
         lines += ['', '**本档摘要**', summary, '', MISSING_VIEW]
     return health_footer('\n'.join(lines))
 

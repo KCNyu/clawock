@@ -333,3 +333,28 @@ def test_bind_failure_gets_one_writer_repair(tmp_path, monkeypatch):
     assert [line["event"] for line in lines if line["event"] == "bind_revise"] == [
         "bind_revise"
     ]
+
+
+def test_metric_examples_bind_without_duplicate_readings(tmp_path):
+    from clawock import prose_claims
+    from clawock.reporting.writers.base import build_revise_prompt
+
+    ctx = dict(_context(), prose_claims_version=2, plan_context={},
+               session_review={"plan_status": "unavailable"}, signal_count={"alert": 0})
+    catalog = evidence.build_catalog(ctx)
+    brief = build_brief(ctx, catalog, market="hk", phase="pm", budget=3800)
+    assert "无法对账" in brief and "本代无未成交计划" not in brief
+    examples = [line for line in brief.splitlines() if line.startswith("正文写法：")]
+    assert len(examples) == 3
+    bound, used = evidence.render("\n".join(examples), catalog)
+    assert {"index_direction.hsi_pct", "signal_count.alert", "quote_coverage.active"} <= set(used)
+    assert prose_claims.literal_issue(bound) is None
+    bad = "恒指 -0.87% {{index_direction.hsi_pct}}\n预警 0 只 {{signal_count.alert}}"
+    issue = prose_claims.literal_issue(evidence.render(bad, catalog)[0])
+    assert "-0.87%" in issue and "0 只" in issue
+    path = tmp_path / "brief.md"
+    path.write_text(brief)
+    request = _request(tmp_path, brief=path, single_shot=True)
+    draft = FakeWriter()._draft(request, bad, "test")
+    prompt = build_revise_prompt(request, draft, [{"severity": "error", "message": issue}])
+    assert "逐行排查全文同类错误" in prompt and "删除旁边手写的读数与单位" in prompt
