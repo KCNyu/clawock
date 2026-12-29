@@ -202,9 +202,38 @@ agent 会话中的服务端 Search/Fetch 也按次计费。空搜索/无正文 F
 
 ### Exa 补查与证据边界
 
-仅在确有缺口时运行 `clawock web-search '公开事件名' --providers exa --days 3 -n 5 --json`。
-也可显式指定 `deepseek,tavily,exa`。省略 providers 即关闭 Exa，默认 cron、异动搜索和
-`--fetch` 保持原样。仅本机工作区 `.api_keys` 由 `load_api_keys` 读取 EXA_API_KEY。
+港美收盘 `report-run` 默认各预取一次 Exa Lite 公开宏观线索，条件是配置了本机密钥、
+研究器为 mcode、策略允许研究且不是 dry-run。给报告进程设置 **`CLAWOCK_EXA_CLOSE=0`**
+即可停用，下次启动生效。手动补查仍用 `clawock web-search '公开事件名' --providers exa --days 3 -n 5 --json`，
+也可指定 `deepseek,tavily,exa`。CLI 默认仍为 DeepSeek 和 Tavily。异动搜索与 Fetch 不变。
+仅本机工作区 `.api_keys` 由 `load_api_keys` 读取 EXA_API_KEY。
+
+`harness.close_links` 使用固定主题与域名，和 prepare 并行。取数不等待，超过 6 秒的结果丢弃；
+这是采纳期限，不能取消已经计费的请求。预取先于休市、预检失败与无异动判断，均可能消耗一次。
+按交易所时区和 session_date 过滤至当日收盘（含半日市），去掉已有链接，调用原冲突检查。
+仅给实际运行的 mcode 最多两条 HTTPS 链接和时间，不导入网页正文，不扩大研究步骤或条数。
+仍由研究员核验后按原 normalise、filter_for_context、证据绑定和提交校验处理。
+未返回、超时、429、额度用完或缺密钥时沿用原研究输入。研究耗时可能因选取不同材料变化。
+
+**调用估算**（按 22 个排程日，每次 Lite $0.004；反事实列按每市场每档一次、无限额计算，
+各行可以重叠，不应直接相加。串行请求按下表实测约 0.33–0.60 秒估算，未测尾延迟。）
+
+| 入口 | 假设全开时每日请求及月费 | 实际默认增量 |
+|---|---|---|
+| live_information 晨报双市场和六档市场报告 | 2+6，$0.704；逐标的会再放大 | 0 |
+| 六档 mcode 研究 | 0–6，最高 $0.528；模型自带工具不读 CLI 默认值 | 港美收盘各 1，合计约 $0.176/月，无网络等待 |
+| macro、sentiment、influencer、news digest | 主周期分别 1、1、2、1，共 $0.44，另计重试；情绪与摘要若按 N 个标的各需 N 次 | 远端工作流无本机密钥，均 0 |
+| 盘中预检 | 港 8、美冬 8 夏 10，合计 16/18，$1.408/$1.584；异动另按需逐标的 | 0 |
+| 晨报未决事件、deferred 复核 | 每日 Q 个查询约 $0.088 × Q/月 | 0，显式选择另计 |
+
+全开只算 live 和盘中就需 24–26 次/日，远超共享的 4 次；直接扩展 PROVIDERS_ORDER
+还会触及 anomaly_search 独立的双源 runner。收盘预取相隔数小时，远低于基础 QPS，
+账户余额与自定义限制仍未知。扩围前建议观察至少 20 个实际研究档，按市场核对
+cron-runs 的 research.exa（status、elapsed_s、dated、eligible、matched，后者为通过过滤的
+同 URL 数，不能推断因果）。建议按时可用率 ≥90%，至少 20% 档有匹配，逐条核验无错日误引，
+与前期同档比较无新增超时、引用失败或明显耗时回归后再扩至开盘。未产出 research 回执的
+预检另查本机 SQLite 调用数，预算按实际尝试核对。
+
 查询会发给 Exa，只输入公开主题，禁止传持仓、私有研究、提示包或账户信息。
 
 `market_data.exa_search` 调用 Lite，一次最多 5 条，每条取前 500 字符，

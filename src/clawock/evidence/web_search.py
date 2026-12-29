@@ -46,7 +46,7 @@ class Provider:
 PROVIDERS = {
     'deepseek': Provider('DeepSeek', '5 QPS per account; no credit budget'),
     'tavily': Provider('Tavily', '1000 credits/month shared, by --bucket'),
-    'exa': Provider('Exa', 'explicit only, four attempts per rolling day'),
+    'exa': Provider('Exa', 'four attempts per rolling day'),
 }
 
 
@@ -142,7 +142,7 @@ def run_tavily(query, *, bucket, workspace=None, count=5, days=None, topic='news
     return parse_tavily(done.stdout, limit=count)
 
 
-def run_exa(query, *, count=5, days=None, workspace=None, **_k):
+def run_exa(query, *, count=5, days=None, workspace=None, domains=(), **_k):
     from urllib.parse import urlsplit
 
     from clawock.market_data import exa_search
@@ -152,7 +152,7 @@ def run_exa(query, *, count=5, days=None, workspace=None, **_k):
     days = 3 if days is None else days
     try:
         rows = exa_search.search(query, count=count, days=days, workspace=workspace,
-                                 now=now)
+                                 now=now, domains=domains)
     except exa_search.Unavailable as exc:
         return 'unavailable', str(exc), []
     items = []

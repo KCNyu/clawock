@@ -337,17 +337,24 @@ def test_catalog_skips_fields_postflight_cannot_display():
     )
 
 
-def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
+@pytest.mark.parametrize("phase", ["pm", "close"])
+def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch, phase):
     from clawock.reporting.researchers import ResearchResult
 
-    args = _args(tmp_path, research="fake", authoring_mode="narrative")
+    args = _args(tmp_path, research="mcode", authoring_mode="narrative")
+    monkeypatch.delenv("CLAWOCK_EXA_CLOSE", raising=False)
+    lead = "https://www.hkma.gov.hk/news"
+    monkeypatch.setattr(run.close_links.Thread, "start", lambda self: self.run())
+    monkeypatch.setattr(run.close_links.web_search, "run_exa", lambda *a, **kw: ("ok", None, [
+        {"url": lead, "published_at": "2026-12-11T06:05:00Z", "publisher": "www.hkma.gov.hk",
+         "title": "Public news"}]))
     packet = tmp_path / "packet"
     packet.mkdir()
     (packet / "context.json").write_text(
         json.dumps(
             {
                 "market": "hk",
-                "phase": "pm",
+                "phase": phase,
                 "date": "2026-12-11",
                 "context_id": "c1",
                 "holdings": {"00100": {"ticker": "00100", "current_price": 123.4}},
@@ -377,6 +384,7 @@ def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
         name = "fake"
 
         def run(self, request):
+            assert (lead in request.brief) == (phase == "close")
             assert request.focus == ("00100",)
             assert "00100" in request.brief
             return ResearchResult(
@@ -403,7 +411,7 @@ def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
     monkeypatch.setattr(run, "_clawock", fake_clawock)
     monkeypatch.setattr(run, "get_researcher", lambda _name: Research())
     monkeypatch.setattr(run, "get_writer", lambda _name: Writer())
-    assert run._pipeline(args, {"market": "hk", "phase": "pm"}, "t") == 0
+    assert run._pipeline(args, {"market": "hk", "phase": phase}, "t") == 0
 
     assert final.read_text(encoding="utf-8").startswith("现价 [[/ctx/holdings/00100/current_price]]")
     assert "[[/ctx/research/southbound|cite]]" in final.read_text(encoding="utf-8")
@@ -418,6 +426,11 @@ def test_pipeline_carries_research_records_to_the_submit(tmp_path, monkeypatch):
     research_rows = [line for line in lines if line["event"] == "research"]
     assert research_rows and research_rows[0]["records"] == 1
     write_rows = [line for line in lines if line["event"] == "write"]
+    if phase == "close":
+        assert research_rows[0]["exa"]["eligible"] == 1
+        assert research_rows[0]["exa"]["matched"] == 0
+    else:
+        assert "exa" not in research_rows[0]
     assert write_rows[0]["research_records"] == 1
     assert write_rows[0]["research_refs"] == 1
 
