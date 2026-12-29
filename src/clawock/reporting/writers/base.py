@@ -72,6 +72,7 @@ class WriterDraft:
     raw: dict[str, Any] = field(default_factory=dict)
     normalized_usage: NormalizedUsage | None = None
     capabilities: WriterCapabilities | None = None
+    prompt_chars: int | None = None
 
 
 class ReportWriter(Protocol):

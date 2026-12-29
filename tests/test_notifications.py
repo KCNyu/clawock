@@ -308,3 +308,12 @@ def test_slow_first_probe_cannot_exceed_other_leg_budget(monkeypatch):
         finally:
             release.set()
         assert future.result()
+
+
+def test_report_attempts_carry_cron_tag_without_changing_event_identity(monkeypatch, tmp_path):
+    notifier, events = setup_notifier(monkeypatch, tmp_path, lambda cmd: (0, '{"messageId":"1"}'))
+    monkeypatch.setenv("CLAWOCK_REPORT_RUN_TAG", "slot-1")
+    monkeypatch.setenv("CLAWOCK_REPORT_TRANSPORT", "cli")
+    notifier.report_gateway = True
+    notifier.send(notice.Recipient("telegram", "tg"), "text", event_id="event")
+    assert events[0]["cron_tag"] == "slot-1" and events[0]["event_id"] == "event"

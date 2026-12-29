@@ -146,6 +146,8 @@ class Notifier:
                     else wechat_allowance.failure_kind(result.detail))
             if extra:
                 entry.update(extra)
+            if self.report_gateway and (run_tag := os.getenv("CLAWOCK_REPORT_RUN_TAG")):
+                entry["cron_tag"] = run_tag
             self.log(entry)
         except OSError as exc:
             print(f"notify: could not write delivery log: {exc}", file=sys.stderr)

@@ -157,6 +157,7 @@ def test_mcode_writer_reuses_session_on_revision(tmp_path, monkeypatch):
         request, draft, [{"severity": "error", "message": "漏引", "path": "/prose"}]
     )
     assert rewritten.session == "mvs_1"
+    assert rewritten.prompt_chars == len((request.prose_out.parent / "writer-prompt.txt").read_text())
     assert calls[0][-1] == "-"
     assert "--session" not in calls[0]
     assert calls[1][calls[1].index("--session") + 1] == "mvs_1"
@@ -691,6 +692,26 @@ def test_intraday_submit_ledger_bounds_diagnostics_without_changing_receipt(tmp_
     assert result == receipt
     entry = json.loads(args.ledger.read_text())
     assert entry["issue_count"] == 15
+    assert entry["validation_counts"] == {"advisory": 15}
     assert entry["validation_sample"] == [
         dict(code="postflight_validation", severity="advisory", message="x" * 160)
     ] * 2
+
+
+def test_validation_summary_keeps_late_blocker():
+    advisory = dict(severity="advisory", message="style")
+    error = dict(severity="error", code="missing_declaration", message="line")
+    summary = run._validation_summary({"issues": [advisory, advisory, error]})
+    assert summary["validation_counts"] == {"advisory": 2, "error": 1}
+    assert summary["validation_sample"][0] == error
+
+
+def test_pipeline_child_receives_run_tag_without_global_change(tmp_path, monkeypatch):
+    import os
+    monkeypatch.delenv("CLAWOCK_REPORT_RUN_TAG", raising=False)
+    def fake_run(cmd, **kwargs):
+        assert kwargs["env"]["CLAWOCK_REPORT_RUN_TAG"] == "slot-1"
+        return SimpleNamespace(returncode=0, stdout='{"status":"ok"}', stderr="")
+    monkeypatch.setattr(run.subprocess, "run", fake_run)
+    run._clawock(SimpleNamespace(workspace=tmp_path, _run_tag="slot-1"), ["report", "submit"], 10)
+    assert "CLAWOCK_REPORT_RUN_TAG" not in os.environ
