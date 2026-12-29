@@ -100,7 +100,8 @@ def test_researcher_uses_static_system_prompt_and_static_prefix_first(tmp_path, 
 
 def test_dynamic_research_scaling_and_compact_digest():
     assert run._scaled_research_budget(0, configured_steps=8, configured_max_records=8) == (0, 0)
-    assert run._scaled_research_budget(1, configured_steps=8, configured_max_records=8) == (4, 4)
+    assert run._scaled_research_budget(1, configured_steps=8, configured_max_records=8) == (6, 4)
+    assert run._scaled_research_budget(1, configured_steps=4, configured_max_records=3) == (4, 3)
     assert run._scaled_research_budget(2, configured_steps=8, configured_max_records=8) == (6, 6)
     assert run._scaled_research_budget(3, configured_steps=8, configured_max_records=8) == (8, 8)
     assert run._scaled_research_budget(

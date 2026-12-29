@@ -201,9 +201,12 @@ def _literal_pattern(unit_pattern):
 def literal_issue(source):
     if any(report_metrics.bare_scalar_line(line) for line in source.splitlines()):
         return f'{ISSUE} 未绑定数值不能独占一行，请使用本代指标令牌'
-    match = _literal_pattern(report_metrics.unit_pattern()).search(TOKEN.sub(' ', source))
-    if match:
-        return f'{ISSUE} 未绑定数值或外部市场读数「{match[0]}」需要本代字段或计算回执'
+    pattern = _literal_pattern(report_metrics.unit_pattern())
+    # A single revision must address repeated previews across all sections.
+    values = dict.fromkeys(m[0] for m in pattern.finditer(TOKEN.sub(' ', source)))
+    if values:
+        sample = '」「'.join(list(values)[:10])
+        return f'{ISSUE} 未绑定数值或外部市场读数「{sample}」需要本代字段或计算回执，请逐行检查全文'
     return None
 
 
