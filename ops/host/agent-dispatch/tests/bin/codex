@@ -51,6 +51,9 @@ case "$mode" in
   hang-cmd)
     if [ "$n" = 1 ]; then sleep 4; cmd started "sleep 3597"; sleep 3597; fi
     ;;
+  hang-cmd-always)
+    sleep 2; cmd started "sleep 3597"; sleep 3597
+    ;;
   quota-then-ok)
     if [ "$n" = 1 ]; then
       # Real rollout shape (0.154.0): exact resets_at per window; the newest sample can be all null.

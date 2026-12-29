@@ -194,7 +194,9 @@ binding say `taken_legacy`; other states are `pending` and `not_delivered`.
 `dispatch.sh result <id> [--run N]` includes task/run identity, attempt and quota-wait
 budgets, deadline, stop reason (`STOP_REASON`, e.g. `completed` when the model run ended
 cleanly with no append waiting, whatever the model's STATUS; `lock_deadline` when the agent
-lock is not won before the deadline, also after a quota wait), notification result and any
+lock is not won before the deadline, also after a quota wait; `consecutive_stalls` when a
+single-model agent hits `MAX_CONSECUTIVE_STALLS`, default 2, and releases the agent lock
+early), notification result and any
 recorded wake states. The
 runner atomically saves its own terminal explanation in `runner-summary.txt`, so a
 zero-attempt session-lock refusal is queryable without a model report. An incomplete

@@ -53,6 +53,9 @@ The runner adds a bounded wait contract to each launch. For future checks, retur
 a single fenced agent-dispatch later receipt with DONE. The runner releases
 the slot and agent lock, keeps the session lock and requeues at the requested
 time. A stall retry includes the quiet interval and any observed over-age tool.
+For single-model agents, `MAX_CONSECUTIVE_STALLS` (default `2`, `0` disables)
+stops repeated stall loops with `STOP_REASON=consecutive_stalls` and releases
+the agent lock instead of holding it across the full attempt budget.
 
 ## MiniMax Code
 

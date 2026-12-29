@@ -386,7 +386,9 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
         display = refs.catalog.get(refs.ident(pointer), {}).get("display")
         if display:
             # Preserve the verified peer detail without competing scalar examples.
-            parts.append(f"整行预览「{display}」，引用只复制 {refs.token(pointer)}")
+            parts.append(
+                f"整行预览「{display}」，引用只复制 {refs.token(pointer)}（独占一行，同行勿加前缀、标签或标点）"
+            )
         elif row.get("rank") is not None and row.get("rank_size") is not None:
             parts.append(
                 f"排 {refs.token(f'/ctx/peer_scan/{ticker}/rank')}/"
@@ -668,7 +670,9 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         for index in (1, 0):
             token = snapshot or refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
             if token:
-                peers.append(f"{ticker} → {token}")
+                # Never prefix whole-line snapshot tokens with `ticker → `: writers
+                # copy checklist lines verbatim, and any inline prefix fails postflight.
+                peers.append(token if snapshot else f"{ticker} → {token}")
                 break
         if len(peers) >= 4:
             break
@@ -678,7 +682,7 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
             out.extend([
                 "▎情绪面同业引用示例（任选一条，不重复已选行）。仅写排名或只列在 REFS 中不算：",
                 first_snapshot,
-                "另起一行分析相对强弱，不复写受检代码。整行令牌不加项目符号、标题或解释。",
+                "另起一行分析相对强弱，不复写受检代码。整行令牌独占一行，同行不加前缀、项目符号、标题、解释或句末标点（如「。」）。",
             ])
     news = report_contract.live_news_references(context)
     if news:

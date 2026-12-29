@@ -420,9 +420,40 @@ def _execute_turn(args, tag, writer, request, policy):
     return execute_writer_with_policy(writer, request, policy, on_transition=record)
 
 
+def _brief_issue_code(text: str) -> str | None:
+    if not text.endswith("]"):
+        return None
+    open_idx = text.rfind("[")
+    if open_idx < 0:
+        return None
+    tag = text[open_idx + 1:-1]
+    if tag and all(ch.isupper() or ch.isdigit() or ch == "_" for ch in tag):
+        return tag
+    return None
+
+
+def _normalize_issue(item, status):
+    if isinstance(item, dict):
+        return item
+    if isinstance(item, str) and item.strip():
+        text = item.strip()
+        severity = "error" if status in {"revise", "fail"} else "warning"
+        return {
+            "code": _brief_issue_code(text),
+            "severity": severity,
+            "message": text,
+        }
+    return None
+
+
 def _validation_summary(row):
     """Count findings beyond the bounded sample, including compacted advisories."""
-    issues = [item for item in (row.get("issues") or []) if isinstance(item, dict)]
+    status = row.get("status")
+    issues = [
+        normalized
+        for item in (row.get("issues") or [])
+        if (normalized := _normalize_issue(item, status)) is not None
+    ]
     counts = Counter(item.get("severity") or "unknown" for item in issues)
     if omitted := row.get("omitted_advisories"):
         counts["advisory"] += omitted
@@ -450,7 +481,7 @@ def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
                  elapsed_s=round(time.monotonic() - start, 2), **details)
     if "delivery" in row:
         entry["delivery"] = row["delivery"]
-    if (stage == "submit" and argv and argv[0] in {"report", "intraday"}
+    if (stage == "submit" and argv and argv[0] in {"report", "intraday", "brief"}
             and row.get("status") in {"revise", "warn", "fail"}):
         entry.update(_validation_summary(row))
     if row.get("timings_s"):
