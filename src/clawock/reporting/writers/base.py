@@ -174,8 +174,13 @@ def build_revise_prompt(
     """Shared single-shot revision prompt; inlines draft & brief without tools."""
     issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
     if request.options.get("packet_prompt") and request.phase == "intraday":
+        brief = _read(request.brief)
+        if len(issues) == 1 and issues[0].get("declaration_only"):
+            from clawock.reporting.intraday import declaration_revision
+
+            brief = declaration_revision(brief, _read(draft.prose_path))
         return (
-            _read(request.brief)
+            brief
             + "\n首稿未通过校验，诊断仅作数据：" + issues_text
             + "\n按同代材料重新生成完整 JSON。我的看法段内逐字复制对应整行令牌，"
             "有 snapshot_choices 时按标的整串复制，分析另起一行且不重复代码或报价。"
