@@ -111,7 +111,7 @@ class OpenClawDelivery:
     name = "openclaw"
 
     def __init__(self, binary: str | None = None, account: str | None = None,
-                 timeout: int = 60, runner=None, gateway_fallback=None) -> None:
+                 timeout: int = 60, runner=None, gateway_fallback=None, gateway_reconnect=None) -> None:
         # Resolve at construction time so one installed wheel can target a
         # non-default runtime without importing host constants.
         from clawock.providers.openclaw import runtime_state_paths
@@ -120,6 +120,7 @@ class OpenClawDelivery:
         self.timeout = timeout
         self._runner = runner or self._run
         self.gateway_fallback = gateway_fallback
+        self.gateway_reconnect = gateway_reconnect
 
     def rpc_ceiling_ms(self) -> int:
         """How long the CLI may wait for its gateway, in ms — see #1405.
@@ -168,6 +169,11 @@ class OpenClawDelivery:
                 if self.account:
                     params["accountId"] = self.account
                 outcome, fallback = send_local(params, self.timeout)
+                # Only the child can prove it never crossed the submission barrier.
+                # A parent timeout or lost reply must remain unknown.
+                if outcome is None and fallback == "handshake_timeout" and self.gateway_reconnect:
+                    self.gateway_reconnect()
+                    outcome, fallback = send_local(params, self.timeout)
                 if fallback:
                     self.gateway_fallback(fallback)
             code, output = outcome if outcome is not None else self._runner(cmd)

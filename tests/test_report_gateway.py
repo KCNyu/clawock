@@ -201,3 +201,44 @@ def test_cli_retry_stays_on_cli(desk, monkeypatch):
     result = notifier.send(notifications.Recipient("telegram", "42"), "body")
     assert result.status == "failed" and calls == ["gateway", "cli", "cli"]
     assert sum(row.get("count", 0) for row in logs) == 1
+
+
+@pytest.mark.parametrize("second, expected", [
+    ("ok", "confirmed"), ("timeout", "unknown"), ("unavailable", "confirmed"),
+])
+def test_report_reconnect_only_before_submission(desk, monkeypatch, second, expected):
+    calls, logs, _ = desk
+    def gateway(params, timeout):
+        calls.append("rpc")
+        if calls.count("rpc") == 1 or second == "unavailable":
+            return None, "handshake_timeout"
+        if second == "timeout":
+            raise subprocess.TimeoutExpired("gateway", timeout)
+        return (0, '{"messageId": "123"}'), None
+
+    monkeypatch.setattr(gateway_send, "send_local", gateway)
+    notifier = notifications.Notifier(tag="test", log=logs.append, report_gateway=True)
+    result = notifier.send(notifications.Recipient("telegram", "42"), "body")
+    assert result.status == expected
+    assert calls == ["rpc", "rpc"] + ([("cli", "telegram", "body")] if second == "unavailable" else [])
+    assert sum(r["action"] == "report-gateway-reconnect" for r in logs) == 1
+
+
+@pytest.mark.parametrize("reason, delay", [
+    ("OutboundDeliveryError: Network request for 'sendMessage' failed!", 2),
+    ("refused", 5),
+])
+def test_telegram_report_network_retry_only(desk, monkeypatch, reason, delay):
+    calls, logs, _ = desk
+    def gateway(params, timeout):
+        calls.append("rpc")
+        if len(calls) == 1:
+            return (1, reason), None
+        return (0, '{"messageId": "42"}'), None
+
+    waits = []
+    monkeypatch.setattr(gateway_send, "send_local", gateway)
+    monkeypatch.setattr(notifications.time, "sleep", waits.append)
+    notifier = notifications.Notifier(tag="test", log=logs.append, report_gateway=True)
+    assert notifier.send(notifications.Recipient("telegram", "42"), "body").status == "confirmed"
+    assert waits == [delay] and calls == ["rpc", "rpc"]
