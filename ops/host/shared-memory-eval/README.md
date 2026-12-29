@@ -37,3 +37,19 @@ lists nothing. `baseline.tsv` is the score of `memory.py` before this directory 
 [`benefit/`](benefit/README.md) is the complementary, layer-level check: no memory, the
 injected index only, and the note layer. It asks whether the returned recall text actually contains
 the expected fact, which the topic-list score above does not.
+
+## Offline evaluation with a local holdout
+
+Keep extra queries and ranked lists outside the checkout in a private directory.
+Use the same TSV format, with distinct IDs and optional source and rationale.
+Freeze the holdout before comparing engines. Generate lists on an isolated store
+copy and use an explicit empty array for each query that returned nothing.
+
+```bash
+python3 ops/host/shared-memory-eval/run_eval.py --hits "$PRIVATE/ranked.json" --extra-queries "$PRIVATE/local.tsv"
+```
+
+This mode requires complete lists for both sets. It reports only totals and false
+positives for the fixed, extra and combined sets. It disables row output, JSON
+exports and comparisons that would disclose queries or hits. The normal CLI
+search evaluation disables recall logging so replay does not train future ranks.
