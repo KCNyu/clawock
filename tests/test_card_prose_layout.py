@@ -578,3 +578,12 @@ def test_empty_technical_section_after_quote_collapse():
     assert not card._report_points(
         '**技术面**\nquote', table,
         suppressed_claim_lines={'quotes': {'quote': dict(ticker='ABC', price='12', change_pct='1')}})
+
+
+def test_prose_points_keeps_guillemet_citation_intact_on_one_line():
+    citation = (
+        '《道瓊斯工業平均指數、標普500指數和納斯達克綜合指數下跌，因英偉達、安森美、'
+        '美光科技和SPCX股價重挫，市場在美股對古巴採取行動的背景下出現避險拋售。》（Moomoo，2026-12-28）'
+    )
+    assert card.prose_points(citation, bullets=False) == citation
+    assert card.prose_points(citation, bullets=True) == f'- {citation}'

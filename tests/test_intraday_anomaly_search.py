@@ -192,3 +192,29 @@ def test_a_provider_that_raises_does_not_sink_the_other():
         'deepseek': boom, 'tavily': lambda _q, **_k: ('ok', None, [{'title': 't', 'url': 'u'}])})
     assert answers['deepseek']['status'] == 'unavailable'
     assert answers['tavily']['items'] == [{'title': 't', 'url': 'u', 'provider': 'tavily'}]
+
+
+def test_deepseek_day_only_cst_and_us_session_window_and_self_archive_filter(monkeypatch):
+    from clawock.market_data import deepseek_search
+
+    assert deepseek_search._date_fields('2026-12-28T00:00:00+08:00') == {'filed_date': '2026-12-28'}
+    assert deepseek_search._date_fields('2026-12-27T16:00:00Z') == {'filed_date': '2026-12-28'}
+    assert 'published_at' in deepseek_search._date_fields('2026-12-29T23:41:00+08:00')
+
+    assert search._since('us:2026-12-29') == '2026-12-29'
+    assert search._since('hk:2026-12-29') == '2026-12-28'
+
+    monkeypatch.setattr(
+        deepseek_search, 'search',
+        lambda *_a, **_k: [
+            {'title': '盘前深度简报｜2026-12-28', 'url': 'https://kcnyu.github.io/clawock/memory/2026-12-28-pre-open.html#3',
+             'snippet': 'self archive', 'filed_date': '2026-12-28'},
+            {'title': 'Epoch Times market article', 'url': 'https://www.epochtimes.com/gb/26/12/29/a.htm',
+             'publisher': 'Epoch Times', 'snippet': 'blocked'},
+            {'title': 'SpaceX rallies on launch update', 'url': 'https://www.reuters.com/markets/spacex-2026-12-29/',
+             'publisher': 'Reuters', 'published_at': '2026-12-29T15:10:00+00:00', 'snippet': 'launch milestone'},
+        ],
+    )
+    status, reason, items = web_search.run_deepseek('SPCX move today')
+    assert status == 'ok' and reason is None
+    assert [item['url'] for item in items] == ['https://www.reuters.com/markets/spacex-2026-12-29/']

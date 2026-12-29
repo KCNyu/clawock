@@ -61,12 +61,20 @@ def query_for(ticker, market, name=None, target=None):
 
 
 def _since(session):
-    """The day before the session (Beijing days in DeepSeek's index): the
-    evening before an HK open and a US session's own afternoon both count."""
+    """Earliest Beijing day to query DeepSeek for this trading session.
+
+    For HK (`hk:YYYY-MM-DD`), the evening before open falls on `day - 1` HKT.
+    For US (`us:YYYY-MM-DD`), the session opens at 21:30/22:30 HKT on `day` and
+    runs into `day + 1`, so Beijing `day` already spans prior after-hours and
+    the full current US session; asking `day - 1` pulls the prior US session.
+    """
+    text = str(session or '')
     try:
-        day = date.fromisoformat(str(session)[-10:])
+        day = date.fromisoformat(text[-10:])
     except ValueError:
         day = datetime.now(timezone.utc).date()
+    if text.lower().startswith('us:'):
+        return day.isoformat()
     return (day - timedelta(days=1)).isoformat()
 
 

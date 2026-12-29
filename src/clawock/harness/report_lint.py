@@ -175,7 +175,7 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
         WhitelistEntry('syntax', 'Strip leading markdown heading/bold prefix before detecting ▎ marker'),
     ('src/clawock/harness/chat_card.py', 'prose_points', 're.match', "'\\\\d+[.)] '"):
         WhitelistEntry('syntax', 'Preserve existing numbered-list items without adding extra bullet'),
-    ('src/clawock/harness/chat_card.py', 'prose_points.parts', 're.split', "'(?<=[。！？])(?=[^”’」』）】。！？])'"):
+    ('src/clawock/harness/chat_card.py', 'prose_points.parts', 're.split', "'(?<=[。！？])(?=[^”’」』）】》〉。！？])'"):
         WhitelistEntry('typography', 'Split long prose paragraphs at Chinese sentence-ending punctuation'),
     ('src/clawock/harness/chat_card.py', 'render_report.title', 're.sub', "'\\\\b20\\\\d\\\\d-(\\\\d\\\\d)-(\\\\d\\\\d)\\\\b'"):
         WhitelistEntry('typography', 'Shorten ISO date YYYY-MM-DD to MM/DD in card title'),

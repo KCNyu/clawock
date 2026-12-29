@@ -1060,6 +1060,79 @@ def _clip(text, limit):
 EVIDENCE_WAIT_WORD = '观望'
 
 
+def _merge_proxy_wait_rows(rows, gaps):
+    """Fold identical proxy + underlying plain `wait` rows on the card only.
+
+    `add_side_reads['rows']` in context.json keeps every per-ticker row for
+    audit and model consumption; on the card, repeating `SPCH 等待：… → SPCX
+    站上 159.9` immediately followed by `SPCX 等待：… → 站上 159.9` adds noise
+    without adding information. Only plain `wait` rows with identical `why`,
+    matching underlying trigger (`<proxy> <needs>`), and no per-ticker gaps or
+    downgrade flags are merged.
+    """
+    def eligible(row):
+        return (
+            row.get('verdict') == 'wait'
+            and not row.get('kind')
+            and not row.get('discipline_downgraded')
+            and row.get('ticker') not in gaps
+        )
+
+    direct = {}
+    for idx, row in enumerate(rows):
+        proxy = (row.get('evidence') or {}).get('proxy_label')
+        if eligible(row) and not proxy and row.get('ticker'):
+            direct.setdefault(row['ticker'], (idx, row))
+
+    grouped_proxies = {}
+    consumed = set()
+    for idx, row in enumerate(rows):
+        proxy = (row.get('evidence') or {}).get('proxy_label')
+        if not (eligible(row) and proxy and proxy in direct):
+            continue
+        base_idx, base = direct[proxy]
+        base_needs = str(base.get('needs') or '').strip()
+        row_needs = str(row.get('needs') or '').strip()
+        if (base.get('why') == row.get('why') and base_needs
+                and row_needs == f'{proxy} {base_needs}'):
+            grouped_proxies.setdefault(base_idx, []).append((idx, row))
+            consumed.add(idx)
+
+    if not grouped_proxies:
+        return rows
+
+    merged = []
+    emitted_bases = set()
+    for idx, row in enumerate(rows):
+        if idx in consumed:
+            # Emit the merged row at whichever member appeared first.
+            base_idx = next(b for b, items in grouped_proxies.items() if any(i == idx for i, _ in items))
+            if base_idx in emitted_bases:
+                continue
+            emitted_bases.add(base_idx)
+            base = rows[base_idx]
+            proxies = [r.get('ticker') for _, r in grouped_proxies[base_idx] if r.get('ticker')]
+            first_proxy_row = grouped_proxies[base_idx][0][1]
+            merged.append({
+                **first_proxy_row,
+                'ticker': ' / '.join([base['ticker'], *proxies]),
+            })
+            continue
+        if idx in grouped_proxies:
+            if idx in emitted_bases:
+                continue
+            emitted_bases.add(idx)
+            proxies = [r.get('ticker') for _, r in grouped_proxies[idx] if r.get('ticker')]
+            first_proxy_row = grouped_proxies[idx][0][1]
+            merged.append({
+                **first_proxy_row,
+                'ticker': ' / '.join([row['ticker'], *proxies]),
+            })
+            continue
+        merged.append(row)
+    return merged
+
+
 def append_add_side_section(block, reads, gaps=None):
     """Card block 10: the add-side read per ticker, rendered by the harness.
 
@@ -1086,6 +1159,7 @@ def append_add_side_section(block, reads, gaps=None):
             2 if row.get('kind') in dip_kinds else 3
         ))
     gaps = dict(gaps or {})
+    rows = _merge_proxy_wait_rows(rows, gaps)
     if not rows and not gaps:
         return block
     lines = ['', ADD_SIDE_HEADER]

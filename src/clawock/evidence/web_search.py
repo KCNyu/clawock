@@ -58,9 +58,22 @@ def _grade(url):
 
 # ── Providers: each `(query, **options) -> (status, reason, items)` ───────────
 
+def _is_self_archive_url(url):
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    try:
+        parts = urlsplit(str(url or ''))
+    except ValueError:
+        return False
+    host = (parts.hostname or '').lower().rstrip('.')
+    path = parts.path or ''
+    return host == 'kcnyu.github.io' and (path == '/clawock' or path.startswith('/clawock/'))
+
+
 def run_deepseek(query, *, count=5, days=None, ori_question=None, timeout=8, **_k):
     """`ok`/`empty` with rows, or `unavailable` with the reason. Never raises."""
     from clawock.market_data import deepseek_search  # noqa: PLC0415
+    from clawock.research_records import publisher_block  # noqa: PLC0415
 
     if days and 'after:' not in query:
         since = (datetime.now(HKT) - timedelta(days=days)).date()
@@ -73,7 +86,9 @@ def run_deepseek(query, *, count=5, days=None, ori_question=None, timeout=8, **_
         return 'unavailable', exc.reason, []
     items = []
     for row in rows:
-        if deepseek_search.is_quote_page(row):
+        if (deepseek_search.is_quote_page(row)
+                or _is_self_archive_url(row.get('url'))
+                or publisher_block(row)):
             continue
         items.append({'title': row['title'][:120], 'url': row['url'],
                       'one_liner': str(row.get('snippet') or row.get('summary') or '')[:160],

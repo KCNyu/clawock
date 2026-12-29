@@ -105,7 +105,7 @@ def write_packet(tmp, packet, audit_payload):
             'part_bytes_max': PART_BYTES, 'parts_max': MAX_PARTS, 'parts': entries,
             'context_budget': parts_budget(entries),
             'reference_modes': {
-                'next_trigger': 'Use [[/ctx/trigger_prices/TICKER/0|above]] or |below in 下一触发',
+                'next_trigger': 'Use authoring.next_trigger_refs ([[/ctx/trigger_prices/TICKER/i|above]] or |below) in 下一触发',
                 'trigger_price_in_prose': 'Append /price to the row pointer for the number',
                 'ticker': 'Point to /ticker; the row itself is an object',
                 'news': 'Use |cite on the source record',
