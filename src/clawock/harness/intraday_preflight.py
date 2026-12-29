@@ -58,6 +58,7 @@ from clawock.decision import active_information
 from clawock.decision import add_policy, add_side, early_trend, intraday_policy, left_side
 from clawock.evidence import anomaly_search, intraday_information
 from clawock.instruments import is_leveraged_holding
+from clawock.harness import close_links
 from clawock.harness.report_preflight import parse_hk_indices
 
 WS = workspace_root()
@@ -1699,6 +1700,8 @@ def _collect(argv=None):
     # wall-clock budget; a failure is a ⛔ line, never a failed slot.
     preflight_timings = {}
     collect_started = time.monotonic()
+    exa_phase = 'overnight' if (args.cron_job or '').endswith('-overnight') else 'intraday'
+    exa = None if shipped else close_links.start(args, args.market, exa_phase, WS)
 
     def _timed_lane(name, function, *lane_args, **lane_kwargs):
         started = time.monotonic()
@@ -2229,6 +2232,7 @@ def _collect(argv=None):
         'known_catalysts':  known_catalyst_ctx,
         'heartbeat':        {'job': heartbeat['job'], 'slot': heartbeat['slot']},
     }
+    close_links.attach_intraday(exa, result, now, plan_day)
     result['trigger_prices'] = trigger_prices(result)
     # Last field: the id digests everything above it, and the model echoes it to
     # postflight so prose can never be assembled onto a context that was

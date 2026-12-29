@@ -57,10 +57,35 @@ def test_budget_cache_and_circuit(tmp_path, monkeypatch):
         run(2, 'other')
     with pytest.raises(exa_search.Unavailable, match='cooldown'):
         run(3, 'again')
-    run(903, 'q')
-    run(905, 'again')
+    monkeypatch.setattr(exa_search, 'DAILY_LIMIT', 4)
+    run(3603, 'q')
+    run(3605, 'again')
     with pytest.raises(exa_search.Unavailable, match='budget'):
-        run(910, 'new')
+        run(3610, 'new')
     assert len(calls) == 4
     run(86401, 'new')
     assert len(calls) == 5
+
+
+def test_rolling_spend_and_account_pause(tmp_path, monkeypatch):
+    start = datetime.now(timezone.utc)
+    monkeypatch.setattr(exa_search, 'load_api_keys', lambda path: {'EXA_API_KEY': uuid4().hex})
+    monkeypatch.setattr(exa_search.requests, 'post', lambda *a, **kw: SimpleNamespace(
+        status_code=402 if kw['json']['query'] == 'balance' else 200, json=lambda: {'results': []}))
+
+    def run(seconds, query):
+        return exa_search.search(query, count=1, days=1, now=start + timedelta(seconds=seconds),
+                                 workspace=tmp_path, directory=tmp_path)
+
+    for i in range(5):
+        run(i, str(i))
+    with pytest.raises(exa_search.Unavailable, match='20min'):
+        run(6, 'six')
+    with pytest.raises(exa_search.Unavailable, match='402'):
+        run(1201, 'balance')
+    with pytest.raises(exa_search.Unavailable, match='account'):
+        run(86401, 'next')
+    monkeypatch.setattr(exa_search, 'MONTH_LIMIT', 6)
+    with pytest.raises(exa_search.Unavailable, match='31d'):
+        run(90000, 'next')
+    assert run(31 * 86400, 'next') == []
