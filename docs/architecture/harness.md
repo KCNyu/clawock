@@ -113,7 +113,10 @@ the writer registry, and fails soft: an unusable result records
 `research.error` in the ledger and the run continues from the brief alone.
 Researched records travel to submit as `--research-file`, and replay accepts
 the same flag, so an audited generation reproduces its prose with the same
-records.
+records. Report packets retain the host `date` for delivery and freeze the
+exchange `session_date` at preflight for research prompts, readings and source
+freshness. Older packets without that field replay against `date`. The research
+digest lists the same eligible reading paths the verifier accepts.
 
 #### Four-layer writer architecture, boundaries and trade-offs
 

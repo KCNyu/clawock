@@ -583,6 +583,7 @@ def _collect(argv=None):
         'market':             args.market,
         'phase':              args.phase,
         'date':               today,
+        'session_date':       session_day,
         # microseconds so two runs in the same wall-clock second still get distinct
         # context_ids — the id is strictly per-invocation (2026-07-24 review).
         'generated_at':       datetime.now().isoformat(timespec='microseconds'),

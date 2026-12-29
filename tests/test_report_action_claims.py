@@ -50,7 +50,8 @@ def test_both_writers_bind_the_same_open_action(tmp_path, kind):
     receipt = dict(context_id=ctx['context_id'], context=dict(
         slot='open', authoring={}, reference_modes={}, reference_fields={},
         parts=[dict(path=part, sha256=hashlib.sha256(raw).hexdigest())]))
-    assert token in intraday.prompt(Path(__file__).resolve().parents[1], receipt, ctx)
+    prompt = intraday.prompt(Path(__file__).resolve().parents[1], receipt, ctx)
+    assert token in prompt and '独占一行的 snapshot' in prompt
     result, issues = resolve(ctx, token)
     assert not issues and 'XYZ' in result and '减仓12股' in result and '≤10' in result
     assert ('硬止损已触发' in result) == (kind == 'stop')

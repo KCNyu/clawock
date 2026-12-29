@@ -262,8 +262,12 @@ def _research_digest(ctx: dict) -> str:
     """Compact factual digest for the researcher (~500 chars vs 5 KiB writer brief)."""
     market = str(ctx.get("market") or "")
     phase = str(ctx.get("phase") or "")
-    day = str(ctx.get("date") or "")
-    lines = [f"市场：{market} {phase}｜日期：{day}"]
+    day = research_records.session_day(ctx)
+    lines = [f"市场：{market} {phase}｜交易日：{day}"]
+    if ctx.get("prose_claims_version") == 2:
+        fields = sorted(research_records.reading_tape(ctx))
+        lines.append(f"readings 的 session 必须为交易日 {day}，来源发布日期须同日。"
+                     "field 只能从以下路径逐字选取，不可重复：" + ("、".join(fields) or "无可用字段"))
     idx = ctx.get("index_direction") or {}
     if isinstance(idx, dict):
         bits = []
