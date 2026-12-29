@@ -158,3 +158,4 @@
 {"day": "2026-12-23", "fallback_used": false, "fetched_at": "2026-12-23T00:03:26.083381+00:00", "pair": "USDHKD", "rate": 7.8343, "source": "Frankfurter"}
 {"day": "2026-12-24", "fallback_used": false, "fetched_at": "2026-12-24T00:03:11.075869+00:00", "pair": "USDHKD", "rate": 7.8371, "source": "Frankfurter"}
 {"day": "2026-12-28", "fallback_used": false, "fetched_at": "2026-12-28T00:03:16.781105+00:00", "pair": "USDHKD", "rate": 7.8378, "source": "Frankfurter"}
+{"day": "2026-12-29", "fallback_used": false, "fetched_at": "2026-12-29T00:03:16.623192+00:00", "pair": "USDHKD", "rate": 7.8392, "source": "Frankfurter"}

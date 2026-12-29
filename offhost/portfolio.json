@@ -1,6 +1,6 @@
 {
   "owner": "kcn",
-  "last_updated": "2026/12/29 05:03 HKT",
+  "last_updated": "2026/12/29 09:05 HKT",
   "portfolios": {
     "us_stocks": {
       "currency": "USD",
@@ -100,7 +100,7 @@
           "current_price": 46.28,
           "today_change_pct": -3.4022,
           "pnl_percent": -46.8046,
-          "data_source": "Finnhub Dec 28, 2026 16:03 ET",
+          "data_source": "Finnhub Dec 28, 2026 20:05 ET",
           "note": "2026-02-26/03-02 共买入14股(@88.35+@86.45,均价≈87);2026-03-04 卖4股@103.21(+64.84);03-11 卖5股@120(+165);03-23 卖3股@127(+120);剩余2股长期持有(看好稳定币+agent支付赛道)",
           "trades": [
             {
@@ -478,7 +478,7 @@
           "current_price": 7.67,
           "today_change_pct": -7.9232,
           "pnl_percent": -65.1628,
-          "data_source": "Finnhub Dec 28, 2026 16:03 ET",
+          "data_source": "Finnhub Dec 28, 2026 20:05 ET",
           "day_high": 8.07,
           "day_low": 7.495,
           "day_open": 7.835,
@@ -624,7 +624,7 @@
           "pnl_percent": 4.7254,
           "today_change": -0.68,
           "today_change_pct": -0.4383,
-          "data_source": "Finnhub Dec 28, 2026 16:03 ET",
+          "data_source": "Finnhub Dec 28, 2026 20:05 ET",
           "trades": [
             {
               "date": "2026-06-12",
@@ -666,7 +666,7 @@
           "current_value": 2945.6,
           "pnl_abs": -813.98,
           "pnl_percent": -21.6509,
-          "data_source": "Finnhub Dec 28, 2026 16:03 ET",
+          "data_source": "Finnhub Dec 28, 2026 20:05 ET",
           "today_change": -27.2,
           "today_change_pct": -0.915,
           "trades": [
@@ -1013,35 +1013,35 @@
       "today_total_change": -50.94,
       "realized_pnl": 2397.75,
       "realized_note": "NVDA 3.0股@197.5(+29.19) + CRCL 4.0股@103.21(+64.84) + CRCL 5.0股@120(+165) + CRCL 3.0股@127(+120) + NVDA 3.0股@199.41(+34.92) + QQQ 1.0股@631.3(+9.03) + TQQQ 8.0股@54.45(+69.76) + HOOD 5.0股@88.36(+74.3) + OKLO 2.0股@68(+10.34) + TCOM 5.0股@53.86(+5.6) + SOXL 5.0股@112(+100.65) + RKLX 4.0股@75(+113.2) + RKLX 2.0股@91.03(+88.66) + SOXL 3.0股@170.8(+236.79) + SOXL 2.0股@217.17(+250.6) + RKLB 5.0股@100.17(+145.85) + SPCX 5.0股@168(+48.5) + RKLX 10.0股@53.93(+7.3) + SPCH 20.0股@18.42(+34.8) + ROBN 20.0股@35.175(+231.85) + ROBN 10.0股@40(+164.17) + ROBN 10.0股@37(+134.18) + MSFU 5.0股@31.19(+10.3) + MSFU 5.0股@32(+14.35) + PLTU 4.0股@45(+16.17) + PLTU 5.0股@49(+40.2143) + MSFU 10.0股@37.32(+81.9) + PLTU 5.0股@50(+45.2143) + SKHY 1.0股@197.35(+28.165) + ANT 1.0股@110.91(+21.91)",
-      "last_updated": "2026/12/29 05:03 HKT",
+      "last_updated": "2026/12/29 09:05 HKT",
       "last_close_attempted": "May 7, 2026 16:00 ET close",
       "last_open_attempted": "2026-12-28 13:33 EST",
       "indices_snapshot": {
         "SPX": {
           "name": "S&P 500",
-          "price": 7418.96,
+          "price": 7418.97,
           "prev_close": 7430.93,
           "change_pct": -0.161,
-          "source": "Tencent usINX index @ 2026-12-28 16:03 ET"
+          "source": "Tencent usINX index @ 2026-12-28 20:05 ET"
         },
         "NDX": {
           "name": "Nasdaq 100",
           "price": 27924.63,
           "prev_close": 28003.51,
           "change_pct": -0.282,
-          "source": "Tencent usNDX index @ 2026-12-28 16:03 ET"
+          "source": "Tencent usNDX index @ 2026-12-28 20:05 ET"
         },
         "DJI": {
           "name": "Dow Jones",
-          "price": 50482.13,
+          "price": 50481.92,
           "prev_close": 50539.15,
           "change_pct": -0.113,
-          "source": "Tencent usDJI index @ 2026-12-28 16:03 ET"
+          "source": "Tencent usDJI index @ 2026-12-28 20:05 ET"
         }
       },
       "last_trade_update": "2026-12-02",
-      "last_afterhours_attempted": "2026-12-28 16:03 EST",
-      "last_closed_attempted": "2026-12-03 20:05 EST",
+      "last_afterhours_attempted": "2026-12-28 19:03 EST",
+      "last_closed_attempted": "2026-12-28 20:05 EST",
       "last_premarket_attempted": "2026-08-25 05:54 EDT",
       "premarket_fetch_status": {
         "attempted_all_holdings": [
@@ -1121,7 +1121,7 @@
         "source_counts": {
           "Finnhub": 4
         },
-        "updated_at": "2026-12-28 16:03 EST",
+        "updated_at": "2026-12-28 19:03 EST",
         "note": "Multi-provider fetch. Sources: 4x Finnhub"
       },
       "closed_fetch_status": {
@@ -1147,7 +1147,7 @@
         "source_counts": {
           "Finnhub": 4
         },
-        "updated_at": "2026-12-03 20:05 EST",
+        "updated_at": "2026-12-28 20:05 EST",
         "note": "Multi-provider fetch. Sources: 4x Finnhub"
       },
       "cash_usd": 178.37,
@@ -1177,18 +1177,15 @@
           "ticker_finnhub": "0100.HK",
           "shares": 160,
           "cost_basis": 459.5125,
-          "current_price": 230.0,
-          "current_value": 36800.0,
-          "pnl_percent": -49.95,
-          "data_source": "Tencent Dec 28 16:10 HKT",
-          "today_change": -4608.0,
-          "today_change_pct": -11.13,
-          "pnl_abs": -36722.0,
-          "day_open": 259.8,
-          "day_high": 269.6,
-          "day_low": 218.2,
-          "prev_close": 258.8,
-          "volume": 39779516,
+          "current_price": 237.0,
+          "current_value": 37920.0,
+          "pnl_percent": -48.42,
+          "data_source": "Tencent Dec 29 09:05 HKT",
+          "today_change": 1120.0,
+          "today_change_pct": 3.04,
+          "pnl_abs": -35602.0,
+          "prev_close": 230.0,
+          "volume": 8,
           "lot_size": 20,
           "note": "2026-04-16 899.5 买入 20 股，2026-04-24 869 加仓 20 股，2026-04-27 700 加仓 20 股，2026-07-09 360 T+0加仓 20 股(解禁日回踩)，2026-07-10 260 加仓 20 股(解禁二次探底)，2026-08-04 230 加仓 20 股，2026-09-16 240.8 加仓 20 股，2026-11-17 116.8 加仓 20 股（合计 160 股，均价 HK$459.5125）",
           "trades": [
@@ -1250,9 +1247,10 @@
             }
           ],
           "turnover": 28080650.0,
-          "prev_close_date": "2026-12-24",
+          "prev_close_date": "2026-12-28",
           "stock_name": "MINIMAX-W",
-          "day_session_date": "2026-12-28"
+          "day_session_date": "2026-12-29",
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "02208",
@@ -1260,17 +1258,14 @@
           "ticker_finnhub": "2208.HK",
           "shares": 400,
           "cost_basis": 14.084,
-          "current_price": 6.385,
-          "current_value": 2554.0,
-          "pnl_percent": -54.66,
-          "data_source": "Tencent Dec 28 16:10 HKT",
-          "today_change": -64.0,
-          "today_change_pct": -2.44,
-          "pnl_abs": -3079.6,
-          "day_open": 6.545,
-          "day_high": 6.545,
-          "day_low": 6.36,
-          "prev_close": 6.545,
+          "current_price": 6.645,
+          "current_value": 2658.0,
+          "pnl_percent": -52.82,
+          "data_source": "Tencent Dec 29 09:05 HKT",
+          "today_change": 104.0,
+          "today_change_pct": 4.07,
+          "pnl_abs": -2975.6,
+          "prev_close": 6.385,
           "volume": 3914423,
           "trades": [
             {
@@ -1296,10 +1291,11 @@
             }
           ],
           "turnover": 14936588.0,
-          "prev_close_date": "2026-12-24",
+          "prev_close_date": "2026-12-28",
           "stock_name": "金风科技",
           "lot_size": 200,
-          "day_session_date": "2026-12-28"
+          "day_session_date": "2026-12-29",
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "03032",
@@ -1307,23 +1303,20 @@
           "ticker_finnhub": "3032.HK",
           "shares": 200,
           "cost_basis": 5.405,
-          "current_price": 3.488,
-          "current_value": 697.6,
-          "pnl_percent": -35.47,
-          "data_source": "Tencent Dec 28 16:10 HKT",
-          "today_change": -26.4,
-          "today_change_pct": -3.65,
-          "pnl_abs": -383.4,
-          "day_open": 3.62,
-          "day_high": 3.62,
-          "day_low": 3.482,
-          "prev_close": 3.62,
+          "current_price": 3.49,
+          "current_value": 698.0,
+          "pnl_percent": -35.43,
+          "data_source": "Tencent Dec 29 09:05 HKT",
+          "today_change": 0.4,
+          "today_change_pct": 0.06,
+          "pnl_abs": -383.0,
+          "prev_close": 3.488,
           "volume": 33729058,
           "turnover": 13722674.0,
-          "prev_close_date": "2026-12-24",
+          "prev_close_date": "2026-12-28",
           "stock_name": "恒生科技ETF",
           "lot_size": 200,
-          "day_session_date": "2026-12-28",
+          "day_session_date": "2026-12-29",
           "trades": [
             {
               "date": "2025-12-23",
@@ -1337,7 +1330,8 @@
               "corroborated": false,
               "note": "建仓早于本账本(clawock 之前已持有)。股数=当前持仓 200 股，单价取 cost_basis=5.405（无后续卖出可供独立交叉验证，corroborated=false）；日期为排序占位，早于全账本首笔已记成交(2025-12-24)，不进现金对账窗口，也不会被 shadow 种子重建当成模拟期内交易。"
             }
-          ]
+          ],
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "07226",
@@ -1348,7 +1342,7 @@
           "current_price": 1.77,
           "current_value": 14514.0,
           "pnl_percent": -54.38,
-          "data_source": "Tencent Dec 28 16:10 HKT",
+          "data_source": "Tencent Dec 29 09:05 HKT",
           "trades": [
             {
               "date": "2025-12-23",
@@ -1384,19 +1378,17 @@
               "note": "加仓1000股@2.166(kcn 2026-11-16 09:31 HKT 口头确认)"
             }
           ],
-          "today_change": -1131.6,
-          "today_change_pct": -7.23,
+          "today_change": 0.0,
+          "today_change_pct": 0.0,
           "pnl_abs": -17297.9,
-          "day_open": 1.888,
-          "day_high": 1.906,
-          "day_low": 1.762,
-          "prev_close": 1.908,
+          "prev_close": 1.77,
           "volume": 341505106,
           "turnover": 45110333.4,
-          "prev_close_date": "2026-12-24",
+          "prev_close_date": "2026-12-28",
           "stock_name": "南方2倍做多恒科",
           "lot_size": 100,
-          "day_session_date": "2026-12-28"
+          "day_session_date": "2026-12-29",
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "03033",
@@ -1404,23 +1396,20 @@
           "ticker_finnhub": "3033.HK",
           "shares": 1000,
           "cost_basis": 5.14,
-          "current_price": 3.424,
-          "current_value": 3424.0,
-          "pnl_percent": -33.39,
-          "data_source": "Tencent Dec 28 16:10 HKT",
-          "today_change": -122.0,
-          "today_change_pct": -3.44,
-          "pnl_abs": -1716.0,
-          "day_open": 3.522,
-          "day_high": 3.536,
-          "day_low": 3.41,
-          "prev_close": 3.546,
+          "current_price": 3.414,
+          "current_value": 3414.0,
+          "pnl_percent": -33.58,
+          "data_source": "Tencent Dec 29 09:05 HKT",
+          "today_change": -10.0,
+          "today_change_pct": -0.29,
+          "pnl_abs": -1726.0,
+          "prev_close": 3.424,
           "volume": 2430710758,
           "turnover": 126176969.0,
-          "prev_close_date": "2026-12-24",
+          "prev_close_date": "2026-12-28",
           "stock_name": "南方恒生科技",
           "lot_size": 200,
-          "day_session_date": "2026-12-28",
+          "day_session_date": "2026-12-29",
           "trades": [
             {
               "date": "2025-12-23",
@@ -1434,7 +1423,8 @@
               "corroborated": false,
               "note": "建仓早于本账本(clawock 之前已持有)。股数=当前持仓 1000 股，单价取 cost_basis=5.14（无后续卖出可供独立交叉验证，corroborated=false）；日期为排序占位，早于全账本首笔已记成交(2025-12-24)，不进现金对账窗口，也不会被 shadow 种子重建当成模拟期内交易。"
             }
-          ]
+          ],
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "07709",
@@ -1585,22 +1575,20 @@
               "note": "kcn 报单:12.91 买入 100 股(微信 15:24 HKT)"
             }
           ],
-          "current_price": 12.51,
-          "current_value": 2502.0,
-          "pnl_abs": -793.0,
-          "pnl_percent": -24.07,
-          "prev_close": 13.68,
-          "prev_close_date": "2026-12-24",
-          "today_change_pct": -8.55,
-          "today_change": -234.0,
+          "current_price": 13.1,
+          "current_value": 2620.0,
+          "pnl_abs": -675.0,
+          "pnl_percent": -20.49,
+          "prev_close": 12.51,
+          "prev_close_date": "2026-12-28",
+          "today_change_pct": 4.72,
+          "today_change": 118.0,
           "stock_name": "南方每日最多2倍做多海力士",
-          "day_session_date": "2026-12-28",
-          "data_source": "Tencent Dec 28 16:10 HKT",
+          "day_session_date": "2026-12-29",
+          "data_source": "Tencent Dec 29 09:05 HKT",
           "lot_size": 100,
           "volume": 126334053,
-          "day_open": 13.16,
-          "day_high": 13.16,
-          "day_low": 12.39
+          "quote_phase": "opening_auction"
         },
         {
           "ticker": "07747",
@@ -1642,7 +1630,7 @@
         }
       ],
       "total_cost": 120483.5,
-      "total_current_value": 60491.6,
+      "total_current_value": 61824.0,
       "cash_hkd": 2482.02,
       "cash_reconciled": 2482.02,
       "cash_reconciled_date": "2026-12-28",
@@ -1660,27 +1648,27 @@
         }
       ],
       "cash_hkd_note": "港股现金余额(HKD)。权威值改为从 cash_reconciled 基线派生(见 cash_reconciled_note),此字段仅供展示。真实总资产 = total_current_value + cash_hkd。",
-      "total_pnl": -59991.9,
-      "total_pnl_percent": -49.79,
+      "total_pnl": -58659.5,
+      "total_pnl_percent": -48.69,
       "realized_pnl": 7259.16,
       "realized_note": "07709 100.0股@33.14(+144.86) + 07709 100.0股@34.2(+250.86) + 07747 100.0股@85(+315) + 07709 100.0股@33.5(+243.38) + 07709 100.0股@31.76(+226.7) + 07747 100.0股@83.58(+173) + 07709 100.0股@31.5(+196.52) + 07709 100.0股@36(+646.52) + 07709 100.0股@36.02(+648.52) + 07709 100.0股@38.7(+916.52) + 07709 400.0股@36.98(+2978.08) + 02208 200.0股@16.68(+519.2)",
-      "today_total_change": -6186.0,
-      "last_updated": "2026/12/28 16:10 HKT",
+      "today_total_change": 1332.4,
+      "last_updated": "2026/12/29 09:05 HKT",
       "last_close_attempted": "2026/05/11 16:00 HKT",
       "indices_snapshot": {
         "HSI": {
           "name": "恒生指数",
           "price": 22383.55,
-          "prev_close": 22697.41,
-          "chg_pct": -1.38,
-          "source": "Tencent qt.gtimg.cn 2026/12/28 16:10 HKT"
+          "prev_close": 22383.55,
+          "chg_pct": 0.0,
+          "source": "Tencent qt.gtimg.cn 2026/12/29 09:05 HKT"
         },
         "HSTECH": {
           "name": "恒生科技",
           "price": 3495.72,
-          "prev_close": 3621.78,
-          "chg_pct": -3.48,
-          "source": "Tencent qt.gtimg.cn 2026/12/28 16:10 HKT"
+          "prev_close": 3495.72,
+          "chg_pct": 0.0,
+          "source": "Tencent qt.gtimg.cn 2026/12/29 09:05 HKT"
         }
       },
       "last_midday_attempted": "2026-05-07 12:00:00 HKT",

@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-28T00:03:58.038164+00:00",
-  "as_of": "2026-12-24",
+  "generated_at": "2026-12-29T01:05:57.308226+00:00",
+  "as_of": "2026-12-28",
   "index": "HSTECH",
   "source": "tencent",
-  "bars": 1472,
-  "close": 3621.78,
+  "bars": 1473,
+  "close": 3495.72,
   "ma_window": 200,
-  "ma": 4463.14,
-  "dist_ma_pct": -18.9,
+  "ma": 4455.91,
+  "dist_ma_pct": -21.5,
   "vol_window": 20,
-  "vol_annualized": 0.3176,
+  "vol_annualized": 0.2517,
   "vol_cap": 0.5,
   "trend_on": false,
   "vol_ok": true,
   "tier": "amber",
   "lev_cap_mult": 0.5,
   "label": "趋势OFF：杠杆敞口上限砍半",
-  "rationale": "HSTECH 3622 低于 200日线 4463 (-18.9%)；20日波动 32% < 50% 上限。→ HK 杠杆ETF上限 ×0.5（amber）",
+  "rationale": "HSTECH 3496 低于 200日线 4456 (-21.5%)；20日波动 25% < 50% 上限。→ HK 杠杆ETF上限 ×0.5（amber）",
   "hk": {
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-28",
     "tier": "amber",
     "lev_cap_mult": 0.5,
     "label": "趋势OFF：杠杆敞口上限砍半",
-    "close": 3621.78,
-    "ma": 4463.14,
-    "dist_ma_pct": -18.9,
-    "vol_annualized": 0.3176,
+    "close": 3495.72,
+    "ma": 4455.91,
+    "dist_ma_pct": -21.5,
+    "vol_annualized": 0.2517,
     "trend_on": false,
     "vol_ok": true,
     "trend_reclaim_cap_mult": 1.0
@@ -35,12 +35,12 @@
       {
         "etf": "RKLX",
         "underlying": "RKLB",
-        "as_of": "2026-12-24",
-        "close": 56.44,
-        "ma": 75.95,
+        "as_of": "2026-12-28",
+        "close": 54.21,
+        "ma": 75.87,
         "ma_window": 200,
-        "dist_ma_pct": -25.7,
-        "vol_annualized": 0.7397,
+        "dist_ma_pct": -28.6,
+        "vol_annualized": 0.7082,
         "vol_n_returns": 20,
         "vol_hot_cap": 0.7,
         "trend_on": false,
@@ -51,21 +51,21 @@
       {
         "etf": "SPCH",
         "underlying": "SPCX",
-        "as_of": "2026-12-24",
-        "close": 155.15,
-        "ma": 153.24,
+        "as_of": "2026-12-28",
+        "close": 154.47,
+        "ma": 153.33,
         "ma_window": 5,
-        "dist_ma_pct": 1.2,
-        "vol_annualized": 0.4171,
+        "dist_ma_pct": 0.7,
+        "vol_annualized": 0.3947,
         "vol_n_returns": 20,
         "vol_unavailable_reason": null,
         "trend_on": true,
         "state": "ok",
         "regime_basis": "short_ma_5",
-        "note": "SPCX 新上市仅 136 bars，不足 200DMA → 用 5日均线做右侧确认（非完整 regime）。趋势确认(>短均)→可持杠杆"
+        "note": "SPCX 新上市仅 137 bars，不足 200DMA → 用 5日均线做右侧确认（非完整 regime）。趋势确认(>短均)→可持杠杆"
       }
     ],
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-28",
     "tier": "red",
     "label": "1 只触发降杠杆（趋势off+波动过热，或新名左侧逆市）",
     "vol_hot_cap": 0.7,
@@ -74,12 +74,6 @@
   },
   "regime_history": {
     "hk": {
-      "2026-05-22": {
-        "trend_on": false,
-        "dist_ma_pct": -11.7,
-        "mom_pct": -4.6,
-        "regime3": "bear"
-      },
       "2026-05-26": {
         "trend_on": false,
         "dist_ma_pct": -10.3,
@@ -973,15 +967,15 @@
         "dist_ma_pct": -18.9,
         "mom_pct": 2.0,
         "regime3": "chop"
+      },
+      "2026-12-28": {
+        "trend_on": false,
+        "dist_ma_pct": -21.5,
+        "mom_pct": -1.8,
+        "regime3": "chop"
       }
     },
     "us": {
-      "2026-05-22": {
-        "trend_on": null,
-        "dist_ma_pct": null,
-        "mom_pct": 0.9,
-        "regime3": "chop"
-      },
       "2026-05-26": {
         "trend_on": null,
         "dist_ma_pct": null,
@@ -1875,16 +1869,22 @@
         "dist_ma_pct": -1.1,
         "mom_pct": 7.6,
         "regime3": "bull"
+      },
+      "2026-12-28": {
+        "trend_on": false,
+        "dist_ma_pct": -1.5,
+        "mom_pct": 5.9,
+        "regime3": "bull"
       }
     },
     "meta": {
       "hk_index": "HSTECH",
       "us_index": "QQQ",
-      "us_bars": 269,
+      "us_bars": 270,
       "ma_window": 200,
       "mom_window": 10,
       "mom_band_pct": 3.0,
-      "note": "regime3=近10日动量分 牛(>+3%)/熊(<-3%)/震荡；trend_on=200日线；US 用 QQQ，共 269 根（≥200，已可判趋势）"
+      "note": "regime3=近10日动量分 牛(>+3%)/熊(<-3%)/震荡；trend_on=200日线；US 用 QQQ，共 270 根（≥200，已可判趋势）"
     }
   }
 }
