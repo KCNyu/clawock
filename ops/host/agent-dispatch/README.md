@@ -49,6 +49,11 @@ dispatch time and starts the unit on that read-only copy. The task keeps the sam
 runner bytes across quota waits, retries, continues and appends; updating or
 editing the installed runner cannot corrupt an already-running task.
 
+The runner adds a bounded wait contract to each launch. For future checks, return
+a single fenced agent-dispatch later receipt with DONE. The runner releases
+the slot and agent lock, keeps the session lock and requeues at the requested
+time. A stall retry includes the quiet interval and any observed over-age tool.
+
 ## MiniMax Code
 
 Install `@minimax-ai/code` and configure its MiniMax Token Plan/API key first.

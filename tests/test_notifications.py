@@ -168,16 +168,27 @@ def test_dispatch_wechat_failure_is_classified_with_the_detail(monkeypatch, tmp_
 
     notice._dispatch_main()
 
-    assert [channel for channel, _ in sends].count("openclaw-weixin") == 2
+    assert [channel for channel, _ in sends].count("openclaw-weixin") == 1
     events = [json.loads(line) for line in
               (state / "notifications.jsonl").read_text().splitlines()]
     wechat = [event for event in events if event["channel"] == "openclaw-weixin"]
-    assert len(wechat) == 2
+    assert len(wechat) == 1
     assert all(event["sent_ok"] is False for event in wechat)
     assert all(event["wechat_failure_kind"] == "allowance_exhausted"
                for event in wechat)
     assert all("prepare failed" in event["detail"] for event in wechat)
     assert json.loads(ledger.read_text())[-1]["ok"] is False
+
+
+def test_report_allowance_failure_skips_retry_but_recovery_can_send(monkeypatch, tmp_path):
+    replies = iter([(1, "sendMessage ret=-2 errmsg=prepare failed"), (0, '{"messageId":"1"}')])
+    notifier, events = setup_notifier(monkeypatch, tmp_path, lambda cmd: next(replies))
+    monkeypatch.setenv("CLAWOCK_REPORT_TRANSPORT", "cli")
+    notifier.report_gateway = True
+    recipient = notice.Recipient("openclaw-weixin", KCN)
+    assert notifier.send(recipient, "text", event_id="event").status == "failed"
+    assert len(events) == 1 and events[0]["wechat_failure_kind"] == "allowance_exhausted"
+    assert notifier.send(recipient, "text", event_id="event").status != "failed"
 
 
 def test_dispatch_skips_exhausted_wechat_leg_and_explains_on_telegram(

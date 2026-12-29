@@ -291,3 +291,24 @@ def test_morning_static_contract_precedes_verified_generation_data(tmp_path):
     assert payload["decision_bindings"]["catalyst_event_ids"] == {"A": ["e"]}
     assert payload["packet"]["tickers"]["A"]["constraints"] == row["constraints"]
     assert "constraints" not in payload["summary"]["tickers"][0]
+
+
+def test_swap_reference_uses_packet_fx_and_whole_lots():
+    target = {"leg": "US", "facts": {"current_price": 10}, "constraints": {"lot_size": 2}}
+    mandate = {"from_ticker": "A", "to_ticker": "B", "max_value": 390, "currency": "HKD"}
+    facts = {"tickers": {}, "swap_targets": {"B": target}, "swap_mandates": [mandate]}
+
+    def pair():
+        return morning.decision_bindings(facts)["swap_pairs"][0]
+
+    assert "max_shares_at_reference" not in pair()
+    facts["portfolio"] = {"book_totals": {"fx_used": 7.8}}
+    assert pair()["max_shares_at_reference"] == 4
+    mandate["max_value"] = 155
+    assert pair()["max_shares_at_reference"] == 0
+    target["leg"] = "HK"
+    mandate.update(currency="USD", max_value=10)
+    assert pair()["max_shares_at_reference"] == 6
+    facts["tickers"] = facts.pop("swap_targets")
+    mandate.update(currency="HKD", max_value=60)
+    assert pair()["max_shares_at_reference"] == 6

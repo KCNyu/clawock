@@ -577,6 +577,8 @@ STALL_FIRST_SEC=6 STALL_IDLE_SEC=6 STALL_TOOL_SEC=8 STALL_CHECK_SEC=1 RETRY_WAIT
 expect "codex hung command stopped and the session resumed" "$e29/$(field "$d29b" STATE)/$(field "$d29b" ATTEMPTS)/$(field "$d29b" STALLS)/$(grep -c 'call 2 argv:.*\[resume\]' "$FAKE_DIR/codex.argv")" 0/ok/2/1/1
 expect "codex hung command did not wait for its timeout" "$(( $(date +%s) - t29 < 60 ))" 1
 expect_grep "codex hung command log names the tool" "a tool has run for over 8s; limit 6s): stopping the attempt as stalled" "$d29b/run.log"
+expect_grep "retry explains the stall" "上一轮因 stall 中止" "$FAKE_DIR/codex.argv"
+expect_grep "retry names the tool limit" "检测到工具运行超过 8s" "$FAKE_DIR/codex.argv"
 expect "codex hung command leaves nothing behind" "$(pgrep -fxc 'sleep 3597' || true)" 0
 
 echo; echo "=== [26] claude: its transcript is progress; a silent attempt is stopped and resumed ($(date +%T))"
@@ -1375,6 +1377,7 @@ if [ "${DISPATCH_TEST_CASES:-}" = later ]; then
   expect 'the wait is over and its file is history' "$(field "$d" WAITING)/$(test -e "$d/later.json" && echo yes || echo no)/$(test -e "$d/later-1.json" && echo yes || echo no)" /no/yes
   expect_grep 'the agent lock release is logged' 'released the claude lock for the later wait' "$d/run.log"
   expect_grep 'the resumed attempt is kind later' '(later)' "$d/run.log"
+  expect_grep 'the reminder updates the budget' '剩余 2 次 later' "$FAKE_DIR/claude.argv"
   expect_grep 'the about text reaches the resumed session' '查 CI 是否绿' "$FAKE_DIR/claude.argv"
 
   reset_fake claude later-append

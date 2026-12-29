@@ -1,6 +1,7 @@
 """Single-turn authoring for the daily deep brief. Rendering belongs to postflight."""
 
 import json
+from fractions import Fraction
 from pathlib import Path
 
 from clawock import prose_claims
@@ -11,7 +12,7 @@ from clawock.decision.actions import (
     positive_whole_shares,
 )
 from clawock.decision.daily_action import key as daily_key
-from clawock.safe_io import safe_write_json
+from clawock.safe_io import safe_write_json, to_strict_finite_number
 
 
 def flags(job):
@@ -25,12 +26,36 @@ def packet(root, receipt):
     return directory, manifest.parent.with_suffix(".json")
 
 
+def _swap_reference(facts, mandate):
+    """Authoring aid only. Postflight independently checks the actual trigger price."""
+    target = mandate["to_ticker"]
+    row = facts["tickers"].get(target) or (facts.get("swap_targets") or {}).get(target) or {}
+    price = to_strict_finite_number((row.get("facts") or {}).get("current_price"))
+    lot = positive_whole_shares((row.get("constraints") or {}).get("lot_size"))
+    cap = to_strict_finite_number(mandate.get("max_value"))
+    quote = {"HK": "HKD", "US": "USD"}.get(row.get("leg"))
+    currency = mandate.get("currency")
+    if not lot or not price or price <= 0 or cap is None or cap < 0 or not quote:
+        return {}
+    unit = Fraction(str(price))
+    if currency != quote:
+        if currency not in ("USD", "HKD"):
+            return {}
+        totals = (facts.get("portfolio") or {}).get("book_totals") or {}
+        fx = to_strict_finite_number(totals.get("fx_used"))
+        if not fx or fx <= 0:
+            return {}
+        rate = Fraction(str(fx))
+        unit = unit * rate if currency == "HKD" else unit / rate
+    return {"reference_price": price, "max_shares_at_reference": Fraction(str(cap)) // (unit * lot) * lot}
+
+
 def decision_bindings(facts):
     """Expose both ends of each permitted swap and ticker-local evidence."""
     return {
         "swap_pairs": [
             {"sell": row["from_ticker"], "buy": row["to_ticker"],
-             "decision_group_id": f"swap-{index}"}
+             "decision_group_id": f"swap-{index}", **_swap_reference(facts, row)}
             for index, row in enumerate(facts.get("swap_mandates") or [], 1)
             if row.get("from_ticker") and row.get("to_ticker")
         ],
@@ -44,7 +69,9 @@ def decision_bindings(facts):
 
 BINDING_RULE = (
     "剩余股数只写计划实际目标，否定句也勿引入其他目标数字。交稿前逐行复核 decision_bindings。若写换仓买腿，先在对应卖腿顶层写入配对表的 decision_group_id，"
-    "再在买腿顶层重复该值，禁止单边标组。每个市场每票只写一条日动作，换仓两腿已覆盖的标的跳过 core hold。即使持有观察，driven_by=catalyst 也必须同时填写本票"
+    "再在买腿顶层重复该值，禁止单边标组。max_shares_at_reference 仅为该配对按 reference_price 换汇后向下取整手的授权上限，"
+    "不是下单建议。触发价不同必须按实际价格重新换汇、向下取整手，不足一手不得写买腿。"
+    "每个市场每票只写一条日动作，换仓两腿已覆盖的标的跳过 core hold。即使持有观察，driven_by=catalyst 也必须同时填写本票"
     "催化证据 evidence_event_id（仅可从本票 catalyst_event_ids 选相关事件）。无对应事件时按真实依据归因。"
 )
 
