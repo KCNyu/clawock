@@ -34,7 +34,7 @@ import sys
 import time
 
 from clawock import research_records
-from clawock.harness import _harness_common, report_postflight
+from clawock.harness import _harness_common, close_links, report_postflight
 from clawock.providers import openclaw
 from clawock.reporting.brief import build_brief
 from clawock.reporting.evidence import (
@@ -644,6 +644,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
     # standalone default. Pin the same root for both children and the worker.
     report_ws = workspace_root(_workspace(args)) if data_plane_only() else None
     workspace_flags = ("--workspace", str(report_ws)) if report_ws else ()
+    leads = close_links.start(args, market, phase, report_ws or _workspace(args))
     rc, receipt, out = _run_phase(
         args, tag, "prepare",
         ["report", "prepare", "--market", market, "--phase", phase, *workspace_flags, "--json"], 900
@@ -695,6 +696,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
 
     records: dict = {}
     run_research, research_reason = _should_run_research(args, ctx)
+    links, exa_stats = close_links.collect(leads, ctx)
+    if exa_stats:
+        exa_stats["eligible"] = len(links)
     research = getattr(args, "research", "none")
     if not run_research and research != "none":
         _ledger(
@@ -706,6 +710,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 "researcher": research,
                 "status": "skipped",
                 "reason": research_reason,
+                **({"exa": exa_stats} if exa_stats else {}),
                 "records": 0,
             },
         )
@@ -752,7 +757,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                     context_file=context_file,
                     market=market,
                     phase=phase,
-                    brief=_research_digest(ctx),
+                    brief=_research_digest(ctx) + close_links.prompt(links),
                     focus=focus,
                     timeout=getattr(args, "research_timeout", 420),
                     max_steps=eff_steps,
@@ -767,6 +772,9 @@ def _pipeline(args, job: dict, tag: str) -> int:
                 records, rejected_research = research_records.filter_for_context(
                     result.records, ctx
                 )
+            if exa_stats:
+                accepted = {r.get("url") for r in records.values()}
+                exa_stats["matched"] = sum(url in accepted for _, url in links)
             res_norm_usage = NormalizedUsage.from_raw(
                 result.usage, model=str(research_model or "")
             )
@@ -787,6 +795,7 @@ def _pipeline(args, job: dict, tag: str) -> int:
                         )
                     ),
                     "records": len(records),
+                    **({"exa": exa_stats} if exa_stats else {}),
                     "steps_budget": eff_steps,
                     "max_records_budget": eff_max_records,
                     "rejected_records": len(rejected_research),

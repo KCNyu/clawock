@@ -1,4 +1,4 @@
-"""Explicit public-query Exa Lite searches. Never submit desk context or credentials elsewhere."""
+"""Public-query Exa Lite searches. Never submit desk context or credentials elsewhere."""
 from __future__ import annotations
 
 import hashlib
@@ -21,7 +21,7 @@ class Unavailable(RuntimeError):
     """Only fixed, public reasons may reach the provider status."""
 
 
-def search(query, *, count, days, workspace=None, now=None, directory=None):
+def search(query, *, count, days, workspace=None, now=None, directory=None, domains=()):
     key = load_api_keys(Path(workspace or workspace_root()) / '.api_keys').get('EXA_API_KEY')
     if not key:
         raise Unavailable('missing local credential')
@@ -30,7 +30,7 @@ def search(query, *, count, days, workspace=None, now=None, directory=None):
     now = now or datetime.now(timezone.utc)
     stamp = now.timestamp()
     count = min(count, 5)
-    digest = hashlib.sha256(json.dumps([query, count, days]).encode()).hexdigest()
+    digest = hashlib.sha256(json.dumps([query, count, days, *domains]).encode()).hexdigest()
     directory = directory or Path.home() / '.cache' / 'clawock' / 'exa'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     with closing(sqlite3.connect(directory / 'search.sqlite', timeout=0.25)) as db:
@@ -56,6 +56,7 @@ def search(query, *, count, days, workspace=None, now=None, directory=None):
         response = requests.post(
             'https://api.exa.ai/search', headers={'x-api-key': key},
             json={'query': query, 'type': 'lite', 'numResults': count,
+                  **({'includeDomains': list(domains)} if domains else {}),
                   'startPublishedDate': (now - timedelta(days=days)).isoformat(),
                   'endPublishedDate': now.isoformat(), 'contents': {'text': {'maxCharacters': 500}}},
             timeout=(2, 5), allow_redirects=False,
