@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "omitted": [],
-  "generated_at": "2026-12-28T02:38:06+08:00",
+  "generated_at": "2026-12-29T05:03:23+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -50,7 +50,7 @@
       "rows": [
         {
           "label": "`prospective_dates`",
-          "value": "87 / 需要 24 · ✅"
+          "value": "88 / 需要 24 · ✅"
         },
         {
           "label": "`prospective_tickers`",
@@ -70,7 +70,7 @@
         },
         {
           "label": "`clustered_edge`",
-          "value": "[-0.01556, 0.0305] / 需要 CI lower > 0.0 · ⚪ 未达标"
+          "value": "[-0.01653, 0.02688] / 需要 CI lower > 0.0 · ⚪ 未达标"
         },
         {
           "label": "`membership_history`",
@@ -134,7 +134,7 @@
       "verdict": "🟢 通过",
       "verdict_key": "passed",
       "tone": "good",
-      "sample": "留痕 143 天",
+      "sample": "留痕 144 天",
       "source": "`assets/data/quant_signal_review.json`",
       "reading": "解锁规则是 `cluster_ci_entirely_above_or_below_50pct`：先过样本闸（MIN_N，#934），置信区间还必须整体落在 50% 一侧。目前 1/6 个因子达标。CI 跨 50% 是「样本还不够」，不是「因子无效」——两者的处置相同（不入决策），结论不同。",
       "rows": [
@@ -152,7 +152,7 @@
         },
         {
           "label": "`trend_off_avoid`",
-          "value": "命中率 58.7% · CI95 [50.6%, 65.7%] · n=828（135 日 × 11 标的）· ✅ 可入决策"
+          "value": "命中率 58.8% · CI95 [50.4%, 65.9%] · n=835（136 日 × 11 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_on_follow`",
@@ -165,5 +165,5 @@
       ]
     }
   ],
-  "built_at": "2026-12-28T00:04:09.187001+00:00"
+  "built_at": "2026-12-29T00:03:58.469479+00:00"
 }
