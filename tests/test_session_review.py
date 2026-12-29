@@ -104,7 +104,9 @@ def test_data_only_and_first_run_are_independent(tmp_path):
         for ts, status in [('2026-12-29T01:07:43Z', 'data_only'), ('2026-12-29T16:00:00Z', 'pass')]))
 
     def review(clock):
-        return R.build(tmp_path, 'us', now=datetime.fromisoformat(clock + '+08:00'))
+        from clawock.scheduling import before_first_intraday_run
+        now = datetime.fromisoformat(clock + '+08:00')
+        return R.build(tmp_path, 'us', now=now, before_first_run=before_first_intraday_run('us', now))
 
     opening = review('2026-12-29T22:33')
     assert opening['plan_reason'] == 'data_only'

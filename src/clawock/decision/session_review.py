@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime
 from pathlib import Path
 
-from clawock import scheduling, sessions
+from clawock import sessions
 from clawock.decision.actions import ACTIVE_ACTIONS
 from clawock.decision.ledger import load_decisions
 
@@ -54,30 +53,7 @@ def plan_notice(view):
     }.get(view.get("plan_reason"), "当日盘前计划不可用")
 
 
-def _before_first_run(market, now):
-    # Resolve the regular job on the session date even after HKT midnight.
-    try:
-        contract = scheduling.load_contract()
-        name = contract["intraday_execution"]["slots"][f"{market}-intraday"]["job"]
-        job = next(j for j in contract["jobs"] if j["name"] == name and j.get("enabled"))
-        schedule = scheduling.effective_schedule(job, now)
-        zone = ZoneInfo(schedule["tz"])
-        session_zone = sessions.ET if market == "us" else sessions.HKT
-        day = now.astimezone(session_zone).date()
-        anchor = datetime(day.year, day.month, day.day, 12, tzinfo=session_zone)
-        runs = []
-        for offset in (-1, 0, 1):
-            local = anchor.astimezone(zone) + timedelta(days=offset)
-            for clock in scheduling.parse_cron_slots(schedule["expr"], schedule["tz"], local):
-                run = datetime.fromisoformat(f"{local.date()}T{clock}").replace(tzinfo=zone)
-                if run.astimezone(session_zone).date() == day:
-                    runs.append(run)
-        return bool(runs) and now < min(runs)
-    except (OSError, ValueError, TypeError, AttributeError, KeyError, StopIteration):
-        return False
-
-
-def build(workspace, market, *, now, plan_triggers=(), unrefreshed=(), limit=12):
+def build(workspace, market, *, now, plan_triggers=(), unrefreshed=(), limit=12, before_first_run=False):
     """Bounded projection, with independent availability for each source."""
     market = market.lower()
     if market not in {"hk", "us"}:
@@ -166,7 +142,7 @@ def build(workspace, market, *, now, plan_triggers=(), unrefreshed=(), limit=12)
         if state["session"] != f"{market}:{slot_day}" or delivered.get("market", market) != market:
             raise ValueError("inconsistent session")
         if slot_day != day:
-            out["intraday_reason"] = "not_due" if _before_first_run(market, now) else "prior_session"
+            out["intraday_reason"] = "not_due" if before_first_run else "prior_session"
             return out
         seen = state.get("breaches_seen") or state.get("breaches") or []
         signals = sorted({(str(r["ticker"]), str(r["level"])) for r in seen
@@ -175,7 +151,7 @@ def build(workspace, market, *, now, plan_triggers=(), unrefreshed=(), limit=12)
                    observed_signals=[{"ticker": t, "level": level} for t, level in signals[:limit]],
                    signal_omitted=max(0, len(signals) - limit))
     except FileNotFoundError:
-        out["intraday_reason"] = "not_due" if _before_first_run(market, now) else "missing"
+        out["intraday_reason"] = "not_due" if before_first_run else "missing"
     except OSError:
         out["intraday_reason"] = "unreadable"
     except (ValueError, TypeError, KeyError, AttributeError):
