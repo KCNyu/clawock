@@ -93,6 +93,7 @@ including compacted advisories. The two-item sample prioritizes errors.
 Join report notification attempts in the watchdog log by `cron_tag` to
 the runner's `tag`, then by event ID and channel for gateway events.
 A transport retry is separate from a writing retry.
+A scheduled brief shares one writer retry between malformed output and an explicit same-generation pre-publication revision. The runner logs brief_retry and its result before resubmitting through the same validators. A data-only submit explains a missing plan but cannot supply decisions. Session review uses the regular intraday schedule to distinguish a pending first run from missing evidence.
 
 The brief (`clawock.reporting.brief`) is rendered per generation from the same
 catalog the binder expands: every citable fact appears as `value {{id}}`, the

@@ -637,7 +637,7 @@ def test_intraday_publishes_only_through_submit(tmp_path, monkeypatch, scenario)
     assert calls == ["prepare"] + ["save"] * (2 if scenario == "repair" else 1) + ["submit"] + (["submit"] if scenario == "revise" else [])
 
 
-@pytest.mark.parametrize("retry", [False, True, "timeout", "nested"])
+@pytest.mark.parametrize("retry", [False, True, "timeout", "nested", "validation", "twice", "delivered"])
 def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_path, monkeypatch, retry):
     from clawock.reporting import morning
     from clawock.reporting.writers.fake import FakeWriter
@@ -661,7 +661,11 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
             context = dict(complete=True, author_paths=author_paths)
             return 0, dict(context=context, context_id="gen", status="ok"), ""
         submits.append(argv)
-        assert ("--data-only" in argv) == (retry == "timeout")
+        assert ("--data-only" in argv) == (retry == "timeout" or (retry == "twice" and len(submits) == 2))
+        if retry in ("validation", "twice", "delivered") and len(submits) == 1:
+            return 0, dict(status="revise", context_id="gen", issues=["limit exceeded"],
+                           delivery=dict(publication_ready=False, commit_ok=False,
+                                         telegram_sent=retry == "delivered")), ""
         assert argv[1] == "submit"
         assert argv[argv.index("--context-id") + 1] == "gen"
         return 0, dict(status="pass"), ""
@@ -674,13 +678,15 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
     monkeypatch.setattr(
         FakeWriter,
         "generate",
-        lambda self, request: self._draft(request, broken if retry else payload, "fake-1"),
+        lambda self, request: self._draft(request, broken if retry and retry not in ("validation", "delivered") else payload, "fake-1"),
     )
 
     def revise(self, request, draft, issues):
         from clawock.reporting.writers.base import build_revise_prompt
 
-        if retry == "nested":
+        if retry == "validation":
+            assert issues == ["limit exceeded"]
+        elif retry == "nested":
             assert issues[0]["fallback_reason"] == "invalid_draft"
         else:
             assert issues[0]["duplicate_field"] == "judge"
@@ -694,11 +700,14 @@ def test_brief_packet_pipeline_records_author_detail_without_keyword_clash(tmp_p
         return self._draft(request, payload, "fake-2")
 
     monkeypatch.setattr(FakeWriter, "revise", revise)
-    assert run._packet_pipeline(args, job, "test") == 0
+    assert run._packet_pipeline(args, job, "test") == (2 if retry == "delivered" else 0)
     events = [json.loads(line) for line in args.ledger.read_text().splitlines()]
-    assert len(submits) == 1
-    assert sum(e["event"] == "brief_retry" for e in events) == int(bool(retry))
+    assert len(submits) == (2 if retry in ("validation", "twice") else 1)
+    assert sum(e["event"] == "brief_retry" for e in events) == int(bool(retry) and retry != "delivered")
     author = [event for event in events if event["event"] == "author"][-1]
+    if retry == "twice":
+        assert author["status"] == "fallback_deterministic_card"
+        return
     if retry == "timeout":
         assert author["status"] == "fallback_deterministic_card"
         assert not any(path.exists() for path in author_paths.values())

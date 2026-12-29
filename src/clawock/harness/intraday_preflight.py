@@ -2113,8 +2113,10 @@ def _collect(argv=None):
         should_alert = True
         alert_reasons = [*alert_reasons, '风险复查状态变化']
     from clawock.decision import session_review
+    from clawock.scheduling import before_first_intraday_run
     review = session_review.build(
         WS, args.market, now=now, plan_triggers=plan_triggers,
+        before_first_run=before_first_intraday_run(args.market, now),
         unrefreshed=coverage.get('unrefreshed') or [])
     account_summary = (
         analyzer_payload.get('summary')

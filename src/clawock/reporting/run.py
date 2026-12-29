@@ -1291,33 +1291,44 @@ def _packet_pipeline(args, job, tag):
             "duplicate_key", "invalid_json", "invalid_draft",
         }
         retry_view = workflow == "intraday" and status == "fallback_deterministic_card" and detail.get("issue_count")
-        if ((retry_json or retry_view) and draft and writer.capabilities.single_shot_revise
-                and not outcome.transitions and policy.max_writer_attempts > 1):
-            # One writer-only retry inside the original timeout, before any submit.
+        retried = False
+
+        def retry_writer(issues, diagnostics):
+            nonlocal retried, text, status, detail
+            if (retried or not draft or not writer.capabilities.single_shot_revise
+                    or outcome.transitions or policy.max_writer_attempts <= 1):
+                return False
             budget = request.timeout
             if retry_view and policy.total_timeout_s:
                 budget = min(budget, policy.total_timeout_s)
             remaining = budget - int(time.monotonic() - start) - 10
-            if remaining >= policy.min_retry_timeout_s:
-                record(f"{workflow}_retry", **detail)
-                retry_start = time.monotonic()
-                try:
-                    revised = writer.revise(
-                        replace(outcome.request, timeout=min(remaining, 180),
-                                prose_out=directory / "prose.retry.md"),
-                        draft, [detail],
-                    )
-                except WriterError as exc:
-                    record(f"{workflow}_retry_failed", reason=exc.error_class.value,
-                           elapsed_s=round(time.monotonic() - retry_start, 2))
-                else:
-                    text = revised.prose_path.read_text(encoding="utf-8").strip()
-                    detail = {}
-                    status = adapter.save(root, receipt, ctx, text, detail=detail)
-                    record(f"{workflow}_retry_result", status=status, model=revised.model,
-                           prompt_chars=revised.prompt_chars,
-                           elapsed_s=round(time.monotonic() - retry_start, 2),
-                           normalized_usage=revised.normalized_usage.to_dict() if revised.normalized_usage else {})
+            if remaining < policy.min_retry_timeout_s:
+                record(f"{workflow}_retry_skipped", reason="timeout_budget")
+                return False
+            retried = True
+            record(f"{workflow}_retry", **diagnostics)
+            retry_start = time.monotonic()
+            try:
+                revised = writer.revise(
+                    replace(outcome.request, timeout=min(remaining, 180),
+                            prose_out=directory / "prose.retry.md"),
+                    draft, issues,
+                )
+            except WriterError as exc:
+                record(f"{workflow}_retry_failed", reason=exc.error_class.value,
+                       elapsed_s=round(time.monotonic() - retry_start, 2))
+                return False
+            text = revised.prose_path.read_text(encoding="utf-8").strip()
+            detail = {}
+            status = adapter.save(root, receipt, ctx, text, detail=detail)
+            record(f"{workflow}_retry_result", status=status, model=revised.model,
+                   prompt_chars=revised.prompt_chars,
+                   elapsed_s=round(time.monotonic() - retry_start, 2),
+                   normalized_usage=revised.normalized_usage.to_dict() if revised.normalized_usage else {})
+            return True
+
+        if retry_json or retry_view:
+            retry_writer([detail], detail)
         # Adapter details may carry draft_chars (the brief save does); merge so
         # the explicit ledger fields and the adapter's never collide as kwargs.
         record("author", **{**detail, "status": status,
@@ -1328,6 +1339,19 @@ def _packet_pipeline(args, job, tag):
     initial_flags = adapter.submission_flags(status)
     rc, result = phase("submit", submit + initial_flags, 900)
     fallback_flags = adapter.submission_flags(RecoveryAction.FALLBACK_DETERMINISTIC_CARD.value)
+    # Only the pipeline's same-generation pre-publication revision grant.
+    delivery = result.get("delivery") or {}
+    if (workflow == "brief" and not initial_flags and not rc
+            and result.get("status") == "revise" and result.get("context_id") == generation
+            and delivery.get("publication_ready") is False and delivery.get("commit_ok") is False
+            and not any(delivery.get(k) for k in ("wechat_sent", "telegram_sent", "send_claim"))
+            and result.get("issues")
+            and retry_writer(result["issues"], {"reason": "validation", "context_id": generation})):
+        record("author", **{**detail, "status": status, "after_revise": True, "writer_draft": True})
+        initial_flags = adapter.submission_flags(status)
+        rc, result = phase("submit", submit + initial_flags, 900)
+    if workflow == "brief" and initial_flags:
+        return rc or _submission_result(result)
     # A revise receipt precedes transport. A failed intraday submit may
     # already own a channel claim, so never retry an ambiguous delivery.
     retryable = {"revise"} if workflow == "intraday" else {"revise", "fail"}

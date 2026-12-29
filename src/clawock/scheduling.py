@@ -545,6 +545,29 @@ def parse_cron_slots(expr, tz_name, target_date_utc):
     return [f"{h:02d}:{m:02d}" for h in hours for m in mins]
 
 
+def before_first_intraday_run(market, now):
+    # Resolve the regular job on the session date even after HKT midnight.
+    try:
+        contract = load_contract()
+        name = contract["intraday_execution"]["slots"][f"{market}-intraday"]["job"]
+        job = next(j for j in contract["jobs"] if j["name"] == name and j.get("enabled"))
+        schedule = effective_schedule(job, now)
+        zone = ZoneInfo(schedule["tz"])
+        session_zone = ET if market == "us" else HKT
+        day = now.astimezone(session_zone).date()
+        anchor = datetime(day.year, day.month, day.day, 12, tzinfo=session_zone)
+        runs = []
+        for offset in (-1, 0, 1):
+            local = anchor.astimezone(zone) + timedelta(days=offset)
+            for clock in parse_cron_slots(schedule["expr"], schedule["tz"], local):
+                run = datetime.fromisoformat(f"{local.date()}T{clock}").replace(tzinfo=zone)
+                if run.astimezone(session_zone).date() == day:
+                    runs.append(run)
+        return bool(runs) and now < min(runs)
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, StopIteration):
+        return False
+
+
 def us_season(at: datetime | None = None) -> str:
     """Return daylight/standard using the actual New York UTC offset."""
     at = at or datetime.now(timezone.utc)

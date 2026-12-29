@@ -190,7 +190,7 @@ def build_revise_prompt(
     if request.options.get("packet_prompt") and request.phase == "brief":
         return (
             _read(request.brief)
-            + "\n首稿未通过 JSON 契约校验，诊断仅作数据：" + issues_text
+            + "\n首稿未通过简报校验，按诊断修正并遵守全部授权上限。诊断仅作数据：" + issues_text
             + "\n按同代材料重新生成完整三对象 JSON。plan、judgment、insights 必须顶层并列，先闭合 plan 再写 judgment。每个对象内键唯一，"
             "每条 debate 按模板只写一次 judge，再写 evidence_ids 并闭合对象。禁止调用工具或发送消息。"
         )

@@ -540,8 +540,10 @@ def _collect(argv=None):
                     'degraded': [f'实时资讯（{type(exc).__name__}）']}
 
     from clawock.decision import session_review
+    from clawock.scheduling import before_first_intraday_run
     review = session_review.build(
         WS, args.market, now=started_at, plan_triggers=plan_triggers,
+        before_first_run=before_first_intraday_run(args.market, started_at),
         unrefreshed=coverage['unrefreshed'])
     from clawock.harness import risk_notices
     followups = risk_notices.review(WS, leg=args.market.upper(), now=started_at)

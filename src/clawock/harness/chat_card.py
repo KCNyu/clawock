@@ -655,7 +655,8 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False, 
         view = session_review
         rows = []
         if view.get('plan_status') != 'ok':
-            rows.append(bullet('本交易日盘前计划未读到，无法对照；不沿用其他日期计划'))
+            from clawock.decision.session_review import plan_notice
+            rows.append(bullet(plan_notice(view) + '，无法对照；不沿用其他日期计划'))
         else:
             day = view.get('session', '').partition(':')[2]
             if not compact:
@@ -692,7 +693,14 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False, 
                 rows.append(bullet('盘中已报信号：' + '、'.join(ticker(t) for t in names[:3])
                                    + ('等' if len(names) > 3 else '') + '（历史观察，不代表当前仍触发或已成交）'))
         else:
-            rows.append(bullet('本交易日盘中送达记录未取得，无法回顾已报信号'))
+            rows.append(bullet({
+                'not_due': '本交易日首档盘中盯盘尚未到时，暂无已报信号可回顾',
+                'prior_session': '仅有此前交易日的盘中记录，无法核对本交易日已报信号',
+                'future': '盘中记录晚于本档，暂不纳入回顾',
+                'missing': '盘中送达记录文件缺失，无法核对已报信号',
+                'unreadable': '盘中送达记录读取失败，无法核对已报信号',
+                'invalid': '盘中送达记录格式或交易日不一致，无法核对已报信号',
+            }.get(view.get('intraday_reason'), '本交易日盘中送达记录未取得，无法回顾已报信号')))
         if view.get('omitted') or view.get('trigger_omitted') or view.get('signal_omitted'):
             rows.append(bullet('摘要仅列部分，完整记录见当日计划、执行账与盘中记录'))
         lines += section('**盘前至本档**', rows)
