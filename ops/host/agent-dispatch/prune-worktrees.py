@@ -11,13 +11,18 @@ from __future__ import annotations
 import argparse
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
 PROTECTED_BASENAMES = frozenset({"wt-patrol"})
-DEFAULT_REPO = Path("/root/.openclaw/workspace")
+
+
+def _default_repo() -> Path:
+    env_repo = os.environ.get("AGENT_DISPATCH_REPO")
+    return Path(env_repo).expanduser() if env_repo else Path.cwd()
 
 
 def _run(cmd: list[str], *, cwd: Path | None = None, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -269,7 +274,7 @@ def apply_prune(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo", type=Path, default=DEFAULT_REPO, help="Primary git checkout path")
+    parser.add_argument("--repo", type=Path, default=_default_repo(), help="Primary git checkout path")
     parser.add_argument("--base", default=None, help="Base branch (default: master or main)")
     parser.add_argument("--apply", action="store_true", help="Actually remove eligible worktrees and branches")
     parser.add_argument("--bundle-dir", type=Path, default=None,
