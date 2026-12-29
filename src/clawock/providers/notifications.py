@@ -107,6 +107,12 @@ def run_notification_legs(legs):
         return {label: future.result() for label, future in futures.items()}
 
 
+def _wechat_failure_kind(result):
+    if result.failure_reason == "allowance_exhausted":
+        return result.failure_reason
+    return wechat_allowance.failure_kind(result.detail)
+
+
 class Notifier:
     def __init__(self, *, tag, log, state=None, priority="normal", timeout=None,
                  health_wait=None, retry_delay=5, report_gateway=False, dispatch_gateway=False,
@@ -140,10 +146,7 @@ class Notifier:
                     "<redacted>", str(result.detail or ""))[-400:]
             if recipient.channel == "openclaw-weixin" and (
                     result.status == "failed" or result.failure_reason is not None):
-                entry["wechat_failure_kind"] = (
-                    "allowance_exhausted"
-                    if result.failure_reason == "allowance_exhausted"
-                    else wechat_allowance.failure_kind(result.detail))
+                entry["wechat_failure_kind"] = _wechat_failure_kind(result)
             if extra:
                 entry.update(extra)
             if self.report_gateway and (run_tag := os.getenv("CLAWOCK_REPORT_RUN_TAG")):
@@ -284,6 +287,10 @@ class Notifier:
             self._record(recipient, event, result, start, attempt=attempt, waited=waited,
                          extra=meta)
             if self.single_attempt or result.status != "failed" or not target or not channel:
+                return result
+            # Renewal needs an inbound message. Keep the failure retryable
+            # by a later recovery run without immediately spending another send.
+            if channel == "openclaw-weixin" and _wechat_failure_kind(result) == "allowance_exhausted":
                 return result
             if attempt == 1:
                 if urgent_deadline is not None and time.monotonic() + self.retry_delay >= urgent_deadline:
