@@ -82,6 +82,10 @@ for writer cost, and track research separately. A successful submission needs
 zero exit, an accepted status and a positive channel flag. A flag may describe
 an earlier send. Consult the delivery marker before considering a retry.
 Market closure and dry runs do not attest delivery.
+For report and intraday submit results with findings, the local cron ledger
+keeps a count and up to two short diagnostics on revise, warn or fail.
+Compare these with the delivery receipt. The input size `brief_chars` and
+the rendered prose allowance `budget` measure different texts.
 
 The brief (`clawock.reporting.brief`) is rendered per generation from the same
 catalog the binder expands: every citable fact appears as `value {{id}}`, the

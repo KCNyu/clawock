@@ -230,3 +230,33 @@ def test_revision_points_to_remaining_lines_and_preserves_declaration():
     assert '未取到' not in enriched[0]['fix']
     assert chat_card.prose_markdown('▎情绪面\n\n- - **市场**：分化。\n• - 观察。') == (
         '**情绪面**\n- **市场**：分化。\n- 观察。')
+
+
+def test_followup_outside_action_scope_still_offers_the_whole_line():
+    ctx = context()
+    ctx['risk_followups'] = {'rows': [
+        dict(ticker='ABC', type=kind, review_at='2027-01-14', recurrence_count=count,
+             days_open=10, breach_id=f'risk-{count}')
+        for kind, count in [('hard_stop', 1), ('regime_delever', 6)]
+    ]}
+    assert 'ABC' not in validation.action_scope(ctx)
+    catalog = evidence.build_catalog(ctx)
+    material = brief.build_brief(ctx, catalog, market='us', phase='close', budget=3200)
+    for index, count in enumerate([1, 6]):
+        name = f'risk_followups.rows.{index}.snapshot'
+        assert '{{' + name + '}}' in material and f'累计 {count} 次' not in material
+        token, _ = evidence.render('{{' + name + '}}', catalog)
+        display, issues = resolve(ctx, token)
+        assert not issues and f'累计 {count} 次' in display
+    assert '硬止损' in material and '降杠杆' in material
+
+
+def test_incomplete_followup_only_offers_available_fields():
+    ctx = context()
+    ctx['risk_followups'] = {'rows': [
+        dict(ticker='ABC', type='hard_stop', review_at='2027-01-14', recurrence_count=6)
+    ]}
+    material = '\n'.join(brief._risks(ctx, brief._Refs(evidence.build_catalog(ctx))))
+    assert '{{risk_followups.rows.0.review_at}}' in material
+    assert 'snapshot' not in material and '累计 6 次' not in material
+    assert ('{{risk_followups.rows.0.recurrence_count}}' in material) == (not prose_claims.typed(ctx))
