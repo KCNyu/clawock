@@ -96,6 +96,7 @@ class _Refs:
     """Map context pointers to the semantic IDs the binder will expand."""
 
     def __init__(self, catalog: dict):
+        self.catalog = catalog
         self.by_pointer = {
             str(item.get("pointer") or ""): ident
             for ident, item in catalog.items()
@@ -381,14 +382,19 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
         parts = [f"- {ticker}"]
         if row.get("theme"):
             parts.append(f"主题「{_trim(row['theme'], 24)}」")
-        if row.get("rank") is not None and row.get("rank_size") is not None:
+        pointer = f"/ctx/peer_scan/{ticker}/top_3|snapshot"
+        display = refs.catalog.get(refs.ident(pointer), {}).get("display")
+        if display:
+            # Preserve the verified peer detail without competing scalar examples.
+            parts.append(f"整行预览「{display}」，引用只复制 {refs.token(pointer)}")
+        elif row.get("rank") is not None and row.get("rank_size") is not None:
             parts.append(
                 f"排 {refs.token(f'/ctx/peer_scan/{ticker}/rank')}/"
                 f"{refs.token(f'/ctx/peer_scan/{ticker}/rank_size')}"
                 f"（{_num(row['rank'])}/{_num(row['rank_size'])}）"
             )
         top = row.get("top_3") or []
-        if isinstance(top, list) and top:
+        if not display and isinstance(top, list) and top:
             sig = tuple(
                 (item.get("ticker"), item.get("pct_1d"))
                 for item in top[:3]
@@ -646,6 +652,7 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         )
         out.append(mover_label + "；".join(movers))
     peers = []
+    first_snapshot = ""
     ordered = [*(row.get("ticker") for row in context.get("anomalies") or []
                   if isinstance(row, dict)), *(context.get("peer_scan") or {})]
     for ticker in dict.fromkeys(ordered):
@@ -653,6 +660,7 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
         if not row.get("top_3"):
             continue
         snapshot = refs.token(f"/ctx/peer_scan/{ticker}/top_3|snapshot")
+        first_snapshot = first_snapshot or snapshot
         for index in (1, 0):
             token = snapshot or refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
             if token:
@@ -662,6 +670,12 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
             break
     if peers:
         out.append("  - 板块全景（top_3）至少一条：" + "；".join(peers))
+        if first_snapshot and not narrative:
+            out.extend([
+                "▎情绪面同业引用示例（任选一条，不重复已选行）。仅写排名或只列在 REFS 中不算：",
+                first_snapshot,
+                "另起一行分析相对强弱，不复写受检代码。整行令牌不加项目符号、标题或解释。",
+            ])
     news = report_contract.live_news_references(context)
     if news:
         grouped: dict[str, tuple[list[str], str]] = {}

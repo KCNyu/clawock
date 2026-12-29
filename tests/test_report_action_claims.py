@@ -260,3 +260,26 @@ def test_incomplete_followup_only_offers_available_fields():
     assert '{{risk_followups.rows.0.review_at}}' in material
     assert 'snapshot' not in material and '累计 6 次' not in material
     assert ('{{risk_followups.rows.0.recurrence_count}}' in material) == (not prose_claims.typed(ctx))
+
+
+def test_report_peer_example_binds_outside_action_scope_and_preserves_context():
+    ctx = context()
+    ctx['peer_scan'] = {'ABC': dict(rank=2, rank_size=3, top_3=[
+        dict(ticker='DEF', pct_1d=1.1), dict(ticker='ABC', pct_1d=-1)],
+        divergence_signal='核对锚定场次', anchor_session='2026-12-17', anchor_pct_1d=-2)}
+    cat = evidence.build_catalog(ctx)
+    refs = brief._Refs(cat)
+    example = '{{peer_scan.ABC.snapshot}}'
+    assert example in brief._checklist(ctx, cat, refs)
+    assert example not in brief._checklist(ctx, cat, refs, narrative=True)
+    lines = '\n'.join(brief._peers(ctx, refs))
+    assert example in lines and 'DEF +1.1%' in lines and '2026-12-17' in lines
+    assert '{{peer_scan.ABC.rank}}' not in lines
+    draft, _ = evidence.render(example, cat)
+    display, issues = resolve(ctx, draft)
+    assert not issues and '同业排名 2/3' in display
+    del ctx['peer_scan']['ABC']['rank']
+    cat = evidence.build_catalog(ctx)
+    refs = brief._Refs(cat)
+    assert example not in brief._checklist(ctx, cat, refs)
+    assert '{{peer_scan.ABC.top_3.0.pct_1d}}' in '\n'.join(brief._peers(ctx, refs))
