@@ -129,7 +129,12 @@ def tokens(text: str) -> set[str]:
 def jaccard(a: set[str], b: set[str]) -> float:
     if not a or not b:
         return 0.0
-    return len(a & b) / len(a | b)
+    if len(a) > len(b):
+        a, b = b, a
+    inter = len(a & b)
+    if not inter:
+        return 0.0
+    return inter / (len(a) + len(b) - inter)
 
 
 def coverage(wanted: set[str], have: set[str]) -> float:
@@ -340,6 +345,9 @@ def pair_candidate_signal(
     right_tokens: set[str] | None = None,
     left_body_norm: str | None = None,
     right_body_norm: str | None = None,
+    left_body_tokens: set[str] | None = None,
+    right_body_tokens: set[str] | None = None,
+    precomputed_cosine: float | None = None,
 ) -> dict | None:
     """Return Pass-1 duplicate/near-duplicate recall signal or None."""
     lmeta = left.get("meta") or {}
@@ -373,17 +381,35 @@ def pair_candidate_signal(
             "reason": f"identical normalized body ({len(lb)} chars)",
         }
 
+    if precomputed_cosine is not None:
+        cos_score = float(precomputed_cosine)
+    else:
+        emb_map = embeddings or {}
+        lvec = emb_map.get(left.get("slug", ""))
+        rvec = emb_map.get(right.get("slug", ""))
+        cos_score = cosine(lvec, rvec) if lvec and rvec else 0.0
+
     lt = left_tokens if left_tokens is not None else topic_combined_tokens(left)
     rt = right_tokens if right_tokens is not None else topic_combined_tokens(right)
-    lex_jac = jaccard(lt, rt)
-    body_jac = jaccard(tokens(lb), tokens(rb))
+    lbt = left_body_tokens if left_body_tokens is not None else tokens(lb)
+    rbt = right_body_tokens if right_body_tokens is not None else tokens(rb)
 
-    emb_map = embeddings or {}
-    lvec = emb_map.get(left.get("slug", ""))
-    rvec = emb_map.get(right.get("slug", ""))
-    cos_score = cosine(lvec, rvec) if lvec and rvec else 0.0
+    # Exact mathematical Jaccard upper bound: |A∩B|/|A∪B| <= min(|A|,|B|)/max(|A|,|B|).
+    # Skip set intersections whenever neither threshold can possibly be met.
+    len_lt, len_rt = len(lt), len(rt)
+    lex_ub = (min(len_lt, len_rt) / max(len_lt, len_rt)) if (len_lt and len_rt) else 0.0
+    len_lbt, len_rbt = len(lbt), len(rbt)
+    body_ub = (min(len_lbt, len_rbt) / max(len_lbt, len_rbt)) if (len_lbt and len_rbt) else 0.0
 
+    emb_possible = cos_score >= EMBED_COSINE_RECALL and lex_ub >= EMBED_LEXICAL_FLOOR
+    lex_possible = lex_ub >= LEXICAL_FALLBACK_JACCARD
+    body_possible = body_ub >= LEXICAL_FALLBACK_JACCARD
+    if not (emb_possible or lex_possible or body_possible):
+        return None
+
+    lex_jac = jaccard(lt, rt) if (emb_possible or lex_possible) else 0.0
     if cos_score >= EMBED_COSINE_RECALL and lex_jac >= EMBED_LEXICAL_FLOOR:
+        body_jac = jaccard(lbt, rbt) if (len_lbt and len_rbt) else 0.0
         return {
             "signal": "embedding+lexical",
             "similarity": round(cos_score, 3),
@@ -392,7 +418,10 @@ def pair_candidate_signal(
             "body_jaccard": round(body_jac, 3),
             "reason": f"near-duplicate candidate (cosine {cos_score:.3f}, lexical Jaccard {lex_jac:.3f})",
         }
+    body_jac = jaccard(lbt, rbt) if body_possible else 0.0
     if lex_jac >= LEXICAL_FALLBACK_JACCARD or body_jac >= LEXICAL_FALLBACK_JACCARD:
+        if not (emb_possible or lex_possible) and len_lt and len_rt:
+            lex_jac = jaccard(lt, rt)
         best_lex = max(lex_jac, body_jac)
         return {
             "signal": "lexical_fallback",
