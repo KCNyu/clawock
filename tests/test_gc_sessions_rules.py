@@ -204,3 +204,67 @@ def test_tmp_gc_refuses_a_future_clock(monkeypatch, tmp_path):
     else:
         raise AssertionError('future clock must be refused')
     assert fresh.exists()
+
+
+def test_tmp_gc_prunes_bounded_runtime_subdirs_safely(monkeypatch, tmp_path):
+    import os
+    import time
+
+    _point_dirs(monkeypatch, tmp_path)
+    now = time.time()
+    old_15d = now - (gc.KEEP_TMP_DAYS + 1) * 86400
+    old_35d = now - (gc.KEEP_POLYGON_CACHE_DAYS + 5) * 86400
+
+    # polygon-prev-close: >30d dated json/lock pruned; 15d dated & non-dated kept; dir kept
+    poly = gc.WORKSPACE_TMP / "polygon-prev-close"
+    poly.mkdir()
+    poly_old_json = poly / "2026-08-21.json"
+    poly_old_lock = poly / "2026-08-21.lock"
+    poly_mid_json = poly / "2026-12-10.json"
+    poly_other = poly / "index.json"
+    for p, ts in ((poly_old_json, old_35d), (poly_old_lock, old_35d),
+                  (poly_mid_json, old_15d), (poly_other, old_35d)):
+        p.write_text("{}")
+        os.utime(p, (ts, ts))
+
+    # compute-receipts: >14d cr-*.json pruned; recent kept; dir kept
+    cr = gc.WORKSPACE_TMP / "compute-receipts"
+    cr.mkdir()
+    cr_old = cr / "cr-002e3bda3b46c49a.json"
+    cr_new = cr / "cr-ff5d8663a7b918d0.json"
+    cr_old.write_text("{}")
+    cr_new.write_text("{}")
+    os.utime(cr_old, (old_15d, old_15d))
+
+    # intraday-packets & report-packets: fully old child dir pruned; dir with fresh child kept
+    ip = gc.WORKSPACE_TMP / "intraday-packets"
+    ip_old_dir = ip / "us-old123"
+    ip_mixed_dir = ip / "us-mixed456"
+    ip_old_dir.mkdir(parents=True)
+    ip_mixed_dir.mkdir(parents=True)
+    (ip_old_dir / "packet.json").write_text("{}")
+    os.utime(ip_old_dir / "packet.json", (old_15d, old_15d))
+    os.utime(ip_old_dir, (old_15d, old_15d))
+    (ip_mixed_dir / "old.json").write_text("{}")
+    os.utime(ip_mixed_dir / "old.json", (old_15d, old_15d))
+    (ip_mixed_dir / "fresh.json").write_text("{}")
+
+    rp = gc.WORKSPACE_TMP / "report-packets"
+    rp.mkdir()
+    rp_old_file = rp / "hk-old.md"
+    rp_old_file.write_text("hi")
+    os.utime(rp_old_file, (old_15d, old_15d))
+
+    # Dry run deletes nothing
+    n_dry, _ = gc.gc_workspace_tmp(now, True)
+    assert n_dry == 5
+    assert poly_old_json.exists() and cr_old.exists() and ip_old_dir.exists() and rp_old_file.exists()
+
+    # Apply deletes only eligible entries
+    n_real, _ = gc.gc_workspace_tmp(now, False)
+    assert n_real == 5
+    assert not poly_old_json.exists() and not poly_old_lock.exists()
+    assert poly.is_dir() and poly_mid_json.exists() and poly_other.exists()
+    assert not cr_old.exists() and cr.is_dir() and cr_new.exists()
+    assert not ip_old_dir.exists() and ip.is_dir() and ip_mixed_dir.is_dir()
+    assert not rp_old_file.exists() and rp.is_dir()

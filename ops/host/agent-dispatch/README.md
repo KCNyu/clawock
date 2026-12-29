@@ -102,6 +102,7 @@ dispatch.sh status task-id
 dispatch.sh result task-id
 dispatch.sh append task-id < more.md            # default --queue (no interrupt); --now only for urgent corrections
 dispatch.sh agy --name continuation --resume conversation-uuid < more.md
+dispatch.sh prune-worktrees [--apply] [--bundle-dir DIR]   # audit/remove clean merged worktrees (dry-run default)
 ```
 
 Model discovery is dynamic from `agy models` across three families (cached on disk with

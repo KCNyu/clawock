@@ -20,6 +20,8 @@
 #   dispatch.sh answer <id> <n> [--text "..."] [--resolve] [--by <session>] [--force]
 #                                    # answer a question and continue that task in its session
 #   dispatch.sh queue [--json]       # each agent's lock holder and queue in real order (task_queue_ops.py)
+#   dispatch.sh prune-worktrees [--repo PATH] [--apply] [--bundle-dir DIR] [--json]
+#                                    # audit (dry-run default) or safely remove clean merged worktrees
 #   dispatch.sh adopt <bg-id|session-id> [--dry-run] [options] [< more.md]
 #                                    # resume a claude session dispatch did not start (a `claude --bg`
 #                                    # session, a terminal one that died) as a task; stops the bg copy
@@ -130,6 +132,8 @@ case "$cmd" in
     # queue's (priority, QUEUED_AT, fairness), decided by the versioned ops entry.
     if [ "${1:-}" = --json ]; then exec python3 /root/tools/agent-dispatch/task_queue_ops.py --json list; fi
     exec python3 /root/tools/agent-dispatch/task_queue_ops.py list ;;
+  prune-worktrees)
+    exec python3 "$HELPER_DIR/prune-worktrees.py" "$@" ;;
   status)
     ALL=""; if [ "${1:-}" = --all ]; then ALL=1; shift; fi
     if [ -n "${1:-}" ]; then

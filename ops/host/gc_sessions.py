@@ -45,25 +45,29 @@ from clawock.providers.openclaw import runtime_paths  # noqa: E402
 _OPENCLAW_PATHS = runtime_paths()
 SESSIONS_DIR = _OPENCLAW_PATHS.sessions_dir
 HANDOFF_FILE = _OPENCLAW_PATHS.supervisor_handoff
-WORKSPACE_TMP = _OPENCLAW_PATHS.workspace_memory_tmp
+_WORKSPACE_OVERRIDE = os.environ.get('CLAWOCK_WORKSPACE')
+WORKSPACE_TMP = (Path(_WORKSPACE_OVERRIDE).expanduser() / 'memory' / '.tmp'
+                 if _WORKSPACE_OVERRIDE else _OPENCLAW_PATHS.workspace_memory_tmp)
 LOGS_DIR = _OPENCLAW_PATHS.workspace / 'logs'
 
-KEEP_TRAJECTORY_DAYS = int(os.environ.get('GC_KEEP_TRAJECTORY_DAYS', '7'))
-KEEP_SESSION_DAYS    = int(os.environ.get('GC_KEEP_SESSION_DAYS',    '14'))
-KEEP_BAK_DAYS        = int(os.environ.get('GC_KEEP_BAK_DAYS',        '3'))
-KEEP_TMP_DAYS        = int(os.environ.get('GC_KEEP_TMP_DAYS',        '14'))
-KEEP_LOG_MB          = float(os.environ.get('GC_KEEP_LOG_MB',        '2'))
-KEEP_LOG_LINES       = int(os.environ.get('GC_KEEP_LOG_LINES',       '2000'))
-LOG_QUIET_SECONDS    = int(os.environ.get('GC_LOG_QUIET_SECONDS',    '60'))
+KEEP_TRAJECTORY_DAYS    = int(os.environ.get('GC_KEEP_TRAJECTORY_DAYS', '7'))
+KEEP_SESSION_DAYS       = int(os.environ.get('GC_KEEP_SESSION_DAYS',    '14'))
+KEEP_BAK_DAYS           = int(os.environ.get('GC_KEEP_BAK_DAYS',        '3'))
+KEEP_TMP_DAYS           = int(os.environ.get('GC_KEEP_TMP_DAYS',        '14'))
+KEEP_POLYGON_CACHE_DAYS = int(os.environ.get('GC_KEEP_POLYGON_CACHE_DAYS', '30'))
+KEEP_LOG_MB             = float(os.environ.get('GC_KEEP_LOG_MB',        '2'))
+KEEP_LOG_LINES          = int(os.environ.get('GC_KEEP_LOG_LINES',       '2000'))
+LOG_QUIET_SECONDS       = int(os.environ.get('GC_LOG_QUIET_SECONDS',    '60'))
 # Hysteresis: trim at five times the tail we keep, so a given log is rewritten
 # about once a year instead of every night.
-TRIM_AT_MULTIPLE     = int(os.environ.get('GC_TRIM_AT_MULTIPLE',     '5'))
-READ_FLOOR_BYTES     = int(os.environ.get('GC_LOG_READ_FLOOR_BYTES', str(128 * 1024)))
+TRIM_AT_MULTIPLE        = int(os.environ.get('GC_TRIM_AT_MULTIPLE',     '5'))
+READ_FLOOR_BYTES        = int(os.environ.get('GC_LOG_READ_FLOOR_BYTES', str(128 * 1024)))
 
 for _name, _days in (('GC_KEEP_TRAJECTORY_DAYS', KEEP_TRAJECTORY_DAYS),
                      ('GC_KEEP_SESSION_DAYS', KEEP_SESSION_DAYS),
                      ('GC_KEEP_BAK_DAYS', KEEP_BAK_DAYS),
-                     ('GC_KEEP_TMP_DAYS', KEEP_TMP_DAYS)):
+                     ('GC_KEEP_TMP_DAYS', KEEP_TMP_DAYS),
+                     ('GC_KEEP_POLYGON_CACHE_DAYS', KEEP_POLYGON_CACHE_DAYS)):
     if _days < 0:
         # A negative retention makes "older than cutoff" true for files that
         # do not exist yet — i.e. delete everything, then keep deleting.
@@ -144,15 +148,50 @@ def gc_files(pattern_predicate, cutoff_ts, label, dry_run, dirpath=None):
 
 
 
+def _gc_packet_subdir(subdir, cutoff, label, dry_run):
+    """Expire old files and fully-stale child dirs inside a packet subdir."""
+    if subdir.is_symlink() or not subdir.is_dir():
+        return 0, 0
+    n_files, n_bytes = 0, 0
+    for child in subdir.iterdir():
+        if child.is_symlink():
+            continue
+        try:
+            if child.is_file():
+                st = child.stat()
+                if st.st_mtime >= cutoff:
+                    continue
+                if not dry_run:
+                    child.unlink()
+                n_files += 1
+                n_bytes += st.st_size
+            elif child.is_dir():
+                entries = [child, *child.rglob('*')]
+                if any(p.is_symlink() or p.stat().st_mtime >= cutoff for p in entries):
+                    continue
+                files = [p for p in entries if p.is_file()]
+                size = sum(p.stat().st_size for p in files)
+                if not dry_run:
+                    shutil.rmtree(child)
+                n_files += len(files)
+                n_bytes += size
+        except OSError as exc:
+            print(f'  skip {subdir.name}/{child.name}: {exc}', file=sys.stderr)
+    if n_files:
+        print(f'  {label}: {n_files} files, {humansize(n_bytes)}')
+    return n_files, n_bytes
+
+
 def gc_workspace_tmp(now_ts, dry_run):
-    """Expire scratch files and dated brief bundles; keep shared cache directories.
+    """Expire scratch files, dated brief bundles, and bounded runtime .tmp caches.
 
     A bundle is eligible only when every entry is old. Never follow symlinks
-    or remove an unknown directory (e.g. polygon-prev-close is a shared cache).
+    or remove shared cache directories themselves or unknown directories.
     """
     if now_ts > time.time() + 60:
         raise ValueError('gc_workspace_tmp refuses a future clock')
     cutoff = now_ts - KEEP_TMP_DAYS * 86400
+    polygon_cutoff = now_ts - KEEP_POLYGON_CACHE_DAYS * 86400
     total_files, total_bytes = gc_files(
         lambda n: True, cutoff, f'workspace .tmp (> {KEEP_TMP_DAYS}d)',
         dry_run, dirpath=WORKSPACE_TMP)
@@ -176,6 +215,34 @@ def gc_workspace_tmp(now_ts, dry_run):
         total_files += len(files)
         total_bytes += size
         print(f'  brief bundle {bundle.name}: {len(files)} files, {humansize(size)}')
+
+    # Bounded subdirs inside runtime memory/.tmp (keep directories themselves).
+    polygon_dir = WORKSPACE_TMP / 'polygon-prev-close'
+    if not polygon_dir.is_symlink() and polygon_dir.is_dir():
+        f, b = gc_files(
+            lambda n: bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}\.(json|lock)', n)),
+            polygon_cutoff,
+            f'polygon-prev-close (> {KEEP_POLYGON_CACHE_DAYS}d)',
+            dry_run, dirpath=polygon_dir)
+        total_files += f
+        total_bytes += b
+
+    receipts_dir = WORKSPACE_TMP / 'compute-receipts'
+    if not receipts_dir.is_symlink() and receipts_dir.is_dir():
+        f, b = gc_files(
+            lambda n: bool(re.fullmatch(r'cr-[a-f0-9]+\.json', n)),
+            cutoff,
+            f'compute-receipts (> {KEEP_TMP_DAYS}d)',
+            dry_run, dirpath=receipts_dir)
+        total_files += f
+        total_bytes += b
+
+    for name in ('intraday-packets', 'report-packets'):
+        f, b = _gc_packet_subdir(
+            WORKSPACE_TMP / name, cutoff, f'{name} (> {KEEP_TMP_DAYS}d)', dry_run)
+        total_files += f
+        total_bytes += b
+
     return total_files, total_bytes
 
 
