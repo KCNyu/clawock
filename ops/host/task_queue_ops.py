@@ -152,6 +152,8 @@ def unquote(raw: str) -> str:
         return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), raw[2:-1])
     if len(raw) >= 2 and raw[0] == raw[-1] == "'":
         return raw[1:-1]
+    if "\\" not in raw:
+        return raw
     return re.sub(r"\\(.)", r"\1", raw)
 
 
@@ -404,15 +406,16 @@ def cmd_history(args) -> dict:
         d = meta_file.parent
         if not ID_RE.fullmatch(d.name) or (d.name.startswith("patrol-") and not args.all):
             continue
-        meta, result = read_env(meta_file), read_env(d / "result.env")
+        meta = read_env(meta_file)
         created = meta.get("CREATED", "")
         if before is not None and (created, d.name) >= before:
             continue
         if args.since and created[:10] < args.since:
             continue
-        state = result.get("STATE") or "pending"
         if args.agent and meta.get("AGENT") != args.agent:
             continue
+        result = read_env(d / "result.env")
+        state = result.get("STATE") or "pending"
         if args.state and state != args.state:
             continue
         if args.attention and (result.get("ATTENTION") or "unknown") != args.attention:
@@ -641,7 +644,7 @@ def cmd_reap(args) -> dict:
         if (d / ".reaped").exists():
             skip("already_reaped", d)
             continue
-        meta, result = read_env(meta_file), read_env(d / "result.env")
+        result = read_env(d / "result.env")
         state = result.get("STATE") or "pending"
         if state in TERMINAL:
             continue
@@ -655,6 +658,7 @@ def cmd_reap(args) -> dict:
         if log_quiet < REAP_LOG_QUIET_SEC:
             skip("log_recent", d)
             continue
+        meta = read_env(meta_file)
         updated = stamp_epoch(result.get("UPDATED", "")) or stamp_epoch(meta.get("CREATED", "")) or int(_stamp(d))
         age = int(now - updated)
         if age < REAP_UPDATED_AGE_SEC:
@@ -1969,7 +1973,11 @@ def _frozen_cost_from_result(agent: str, meta: dict, result: dict, pool: set[str
 
 
 def task_usage(d: Path) -> dict:
-    meta, result = read_env(d / "meta.env"), read_env(d / "result.env")
+    return _usage_from_env(d, read_env(d / "meta.env"), read_env(d / "result.env"))
+
+
+def _usage_from_env(d: Path, meta: dict, result: dict) -> dict:
+    """Use the caller's snapshot so classification and usage share one task boundary."""
     agent = meta.get("AGENT", "")
     session = task_session(d, result)
     if agent == "mcode" and not session:
@@ -2164,7 +2172,7 @@ def equal_cost_subagent_multiplier(subagent_count: int = EQUAL_COST_SUBAGENT_COU
 def cmd_harness_tax(args) -> dict:
     d = task_dir(args.id)
     meta, result = read_env(d / "meta.env"), read_env(d / "result.env")
-    task = task_usage(d)
+    task = _usage_from_env(d, meta, result)
     tokens = task["tokens"] or {}
     session_id = task["session"]
     since = stamp_epoch(meta.get("CREATED", "")) or 0
@@ -2240,11 +2248,12 @@ def cmd_summary(args) -> dict:
         d = meta_file.parent
         if d.name.startswith("patrol-") and not args.all:
             continue
-        meta, result = read_env(meta_file), read_env(d / "result.env")
+        meta = read_env(meta_file)
         agent = meta.get("AGENT", "")
         g = out.get(agent)
         if g is None or (args.since and meta.get("CREATED", "")[:10] < args.since):
             continue
+        result = read_env(d / "result.env")
         state = result.get("STATE") or "pending"
         g["tasks"] += 1
         g["states"][state] = g["states"].get(state, 0) + 1
@@ -2265,7 +2274,7 @@ def cmd_summary(args) -> dict:
             g["needs_person"] += 1
         # Older mcode runners froze no tokens. Read only task-local ExecResults.
         if agent == "mcode" and not result.get("TOKENS_TOTAL"):
-            usage = task_usage(d)
+            usage = _usage_from_env(d, meta, result)
             if usage["tokens"]:
                 tok = usage["tokens"]
                 result = {
