@@ -1587,6 +1587,64 @@ def test_retention_freshness_missing_or_stale(kit):
         assert result.returncode and re.search(r"FAIL\s+retention.fresh", result.stdout)
 
 
+def test_retention_preflight_failure_preserves_last_finished_report(kit):
+    """A failed retention preflight must not clobber the previous finished retention report."""
+    target = retention_store(kit, "historical")
+    (kit.state / "retention.enabled").touch()
+    prior = {
+        "started": "2026-12-28T03:47:00+08:00",
+        "finished": "2026-12-28T03:47:05+08:00",
+        "head": "deadbeef",
+        "rows": [],
+        "deleted": [],
+    }
+    (kit.state / "retention.json").write_text(json.dumps(prior))
+    # Introduce an unreceipted direct edit committed via snapshot so verify --since 30 fails.
+    peer = target.with_name("feedback-unreceipted.md")
+    peer.write_text(TOPIC.format(slug=peer.stem, desc="unreceipted", body="direct write"))
+    kit.ok("snapshot", "--op", "update")
+    result = kit.run("retention", "--scheduled")
+    assert result.returncode != 0 and "preflight failed" in result.stderr
+    assert target.exists()
+    preserved = json.loads((kit.state / "retention.json").read_text())
+    assert preserved["finished"] == prior["finished"]
+
+
+def test_recall_stats_cache_incremental_append_and_rewrite_safety(tmp_path):
+    """Incremental recall cache matches full build_stats across appends, rewrites, and truncation."""
+    sys.path.insert(0, str(KIT / "scripts"))
+    import importlib
+    recall_mod = importlib.import_module("recall")
+    log = tmp_path / "recall.jsonl"
+    cache = tmp_path / "recall-v1-test.json"
+    ev1 = {"ts": "2026-11-01T10:00:00+08:00", "source": "python-search", "topics": ["feedback-a", "feedback-b"]}
+    ev2 = {"ts": "2026-12-05T12:00:00+08:00", "source": "openclaw-supplement", "topics": ["feedback-a"]}
+    ev3 = {"ts": "2026-12-06T12:00:00+08:00", "source": "python-read", "topics": ["feedback-c"]}
+    log.write_text(json.dumps(ev1) + "\n", encoding="utf-8")
+
+    # Cold build
+    s1 = recall_mod.load_stats_cached(log, cache_path=cache)
+    expected1 = recall_mod.build_stats(recall_mod.events(log))
+    assert {k: s1[k] for k in ("coverage", "sources", "topics")} == {k: expected1[k] for k in ("coverage", "sources", "topics")}
+
+    # Append 2 events in fresh process (clear in-memory cache)
+    with log.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(ev2) + "\n" + json.dumps(ev3) + "\n")
+    recall_mod._STATS_MEM_CACHE.clear()
+    s2 = recall_mod.load_stats_cached(log, cache_path=cache)
+    expected2 = recall_mod.build_stats(recall_mod.events(log))
+    assert {k: s2[k] for k in ("coverage", "sources", "topics")} == {k: expected2[k] for k in ("coverage", "sources", "topics")}
+
+    # In-place rewrite with larger content (same inode, different tail anchor) must trigger full rebuild
+    ev4 = {"ts": "2026-12-07T08:00:00+08:00", "source": "python-search", "topics": ["feedback-z", "feedback-y", "feedback-x"]}
+    log.write_text(json.dumps(ev4) + "\n" + json.dumps(ev4) + "\n" + json.dumps(ev4) + "\n" + json.dumps(ev4) + "\n", encoding="utf-8")
+    recall_mod._STATS_MEM_CACHE.clear()
+    s3 = recall_mod.load_stats_cached(log, cache_path=cache)
+    expected3 = recall_mod.build_stats(recall_mod.events(log))
+    assert {k: s3[k] for k in ("coverage", "sources", "topics")} == {k: expected3[k] for k in ("coverage", "sources", "topics")}
+    assert "feedback-a" not in s3["topics"] and s3["topics"]["feedback-z"]["count"] == 4
+
+
 def test_retention_follows_chained_superseded_successors(kit):
     """Chained merges (alpha -> beta -> gamma) must not deadlock private retention."""
     alpha = retention_store(kit, "superseded")

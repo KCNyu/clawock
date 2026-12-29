@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -76,12 +77,11 @@ def record(source: str, topics, *, when: dt.datetime | None = None) -> bool:
         return False
 
 
-def events(path: Path | None = None):
-    path = path or log_path()
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
+_STATS_MEM_CACHE: dict[str, dict] = {}
+_TAIL_ANCHOR_BYTES = 256
+
+
+def _parse_lines(lines) -> list[dict]:
     out = []
     for line in lines:
         try:
@@ -99,6 +99,190 @@ def events(path: Path | None = None):
         if topics:
             out.append({"ts": stamp, "source": source, "topics": topics})
     return out
+
+
+def events(path: Path | None = None):
+    path = path or log_path()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    return _parse_lines(lines)
+
+
+def _merge_stats_incremental(stats: dict, rows: list[dict], *, now: dt.datetime | None = None) -> dict:
+    now = now or dt.datetime.now(dt.timezone.utc).astimezone()
+    cov = stats.get("coverage") or {}
+    first = _parse(cov["first"]) if cov.get("first") else None
+    last = _parse(cov["last"]) if cov.get("last") else None
+    total_events = int(cov.get("events") or 0)
+    sources = {k: {"events": int(v.get("events", 0)), "topics": int(v.get("topics", 0))}
+               for k, v in (stats.get("sources") or {}).items()}
+    topics = {
+        slug: {
+            "count": int(item.get("count", 0)),
+            "last_recalled": item.get("last_recalled"),
+            "sources": dict(item.get("sources") or {}),
+        }
+        for slug, item in (stats.get("topics") or {}).items()
+    }
+    last_dt_cache: dict[str, dt.datetime] = {}
+    for row in rows:
+        stamp = _parse(row["ts"])
+        if stamp is None:
+            continue
+        total_events += 1
+        if first is None or stamp < first:
+            first = stamp
+        if last is None or stamp > last:
+            last = stamp
+        source = row["source"]
+        bucket = sources.setdefault(source, {"events": 0, "topics": 0})
+        bucket["events"] += 1
+        for slug in row["topics"]:
+            item = topics.get(slug)
+            if item is None:
+                item = {"count": 0, "last_recalled": stamp.isoformat(timespec="seconds"), "sources": {}}
+                topics[slug] = item
+                last_dt_cache[slug] = stamp
+            else:
+                prev_dt = last_dt_cache.get(slug)
+                if prev_dt is None and item.get("last_recalled"):
+                    prev_dt = _parse(item["last_recalled"])
+                    if prev_dt is not None:
+                        last_dt_cache[slug] = prev_dt
+                if prev_dt is None or stamp > prev_dt:
+                    last_dt_cache[slug] = stamp
+                    item["last_recalled"] = stamp.isoformat(timespec="seconds")
+            item["count"] += 1
+            if source not in item["sources"]:
+                bucket["topics"] += 1
+            item["sources"][source] = item["sources"].get(source, 0) + 1
+    coverage_days = round((last - first).total_seconds() / 86400, 2) if (first and last) else 0.0
+    return {
+        "generated_at": now.isoformat(timespec="seconds"),
+        "coverage": {
+            "first": first.isoformat(timespec="seconds") if first else None,
+            "last": last.isoformat(timespec="seconds") if last else None,
+            "days": coverage_days,
+            "events": total_events,
+        },
+        "sources": dict(sorted(sources.items())),
+        "topics": dict(sorted(topics.items())),
+    }
+
+
+def _tail_digest(fh, size: int) -> str:
+    start = max(0, size - _TAIL_ANCHOR_BYTES)
+    fh.seek(start)
+    return hashlib.sha256(fh.read(size - start)).hexdigest()
+
+
+def load_stats_cached(path: Path | None = None, *, cache_path: Path | None = None,
+                      now: dt.datetime | None = None) -> dict:
+    """Return recall stats, incrementally parsing only newly appended log bytes when safe.
+
+    Uses a SHA-256 tail anchor over the last 256 bytes before the cached offset so an
+    in-place rewrite or truncation on the same inode triggers a clean full rebuild.
+    """
+    log_file = path or log_path()
+    try:
+        st = log_file.stat()
+    except OSError:
+        return build_stats([], now=now)
+
+    key = str(log_file)
+    sig = [key, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns]
+
+    def _try_entry(entry: dict | None) -> dict | None:
+        if not isinstance(entry, dict) or entry.get("v") != 1:
+            return None
+        if entry.get("sig") == sig and isinstance(entry.get("stats"), dict):
+            return entry["stats"]
+        if (entry.get("path") == key
+                and entry.get("ino") == st.st_ino
+                and isinstance(entry.get("size"), int)
+                and 0 < entry["size"] <= st.st_size
+                and isinstance(entry.get("tail_sha256"), str)
+                and isinstance(entry.get("stats"), dict)):
+            old_size = entry["size"]
+            try:
+                with log_file.open("rb") as fh:
+                    if _tail_digest(fh, old_size) != entry["tail_sha256"]:
+                        return None
+                    fh.seek(old_size)
+                    tail_bytes = fh.read(st.st_size - old_size)
+                    new_digest = _tail_digest(fh, st.st_size)
+            except OSError:
+                return None
+            # Only trust incremental read when appended bytes end on a complete line.
+            if tail_bytes and not tail_bytes.endswith(b"\n"):
+                return None
+            new_rows = _parse_lines(tail_bytes.decode("utf-8", errors="replace").splitlines()) if tail_bytes else []
+            merged = _merge_stats_incremental(entry["stats"], new_rows, now=now) if new_rows else entry["stats"]
+            updated = {
+                "v": 1,
+                "path": key,
+                "ino": st.st_ino,
+                "size": st.st_size,
+                "sig": sig,
+                "tail_sha256": new_digest,
+                "stats": merged,
+            }
+            _STATS_MEM_CACHE[key] = updated
+            if cache_path is not None:
+                _save_stats_cache(cache_path, updated)
+            return merged
+        return None
+
+    def _save_stats_cache(dest: Path, payload: dict) -> None:
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, dest)
+        except OSError:
+            pass
+
+    mem_hit = _try_entry(_STATS_MEM_CACHE.get(key))
+    if mem_hit is not None:
+        return mem_hit
+
+    if cache_path is not None:
+        try:
+            disk_entry = json.loads(cache_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            disk_entry = None
+        disk_hit = _try_entry(disk_entry)
+        if disk_hit is not None:
+            return disk_hit
+
+    # Full rebuild fallback.
+    try:
+        with log_file.open("rb") as fh:
+            raw_bytes = fh.read()
+        actual_size = len(raw_bytes)
+        tail_sha = hashlib.sha256(raw_bytes[max(0, actual_size - _TAIL_ANCHOR_BYTES):]).hexdigest()
+        stats = build_stats(_parse_lines(raw_bytes.decode("utf-8", errors="replace").splitlines()), now=now)
+        # Re-stat in case size changed during read; only cache when size matches.
+        st_after = log_file.stat()
+        if st_after.st_size == actual_size and st_after.st_ino == st.st_ino:
+            entry = {
+                "v": 1,
+                "path": key,
+                "ino": st_after.st_ino,
+                "size": actual_size,
+                "sig": [key, st_after.st_ino, actual_size, st_after.st_mtime_ns, st_after.st_ctime_ns],
+                "tail_sha256": tail_sha,
+                "stats": stats,
+            }
+            _STATS_MEM_CACHE[key] = entry
+            if cache_path is not None:
+                _save_stats_cache(cache_path, entry)
+        return stats
+    except OSError:
+        return build_stats([], now=now)
 
 
 def _parse(ts: str) -> dt.datetime | None:

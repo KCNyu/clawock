@@ -306,3 +306,36 @@ def test_top_n_caps_the_pairs_by_cosine(tmp_path):
     report2, _ = run(world, env_extra={"SHARED_MEMORY_RECALL_TOP_N": "1"})
     assert report2["recall"]["top_n"] == 1
     assert sum(1 for row in report2["candidates"] if row["kind"] == "duplicate-merge") == 1
+
+
+def test_kept_pairs_do_not_starve_top_n_near_duplicates(tmp_path):
+    """Previously kept pairs must be filtered before applying top_n so unreviewed pairs stay visible."""
+    bodies = {
+        "feedback-agi-a": "部署脚本必须在发布前运行 dry run 并核对 bundle 字节一致后写入真实输出。",
+        "feedback-agi-b": "发布流程要求每次部署前先跑 dry run，核对 bundle 字节完全一致后才能写真实输出。",
+        "feedback-agi-c": "数据库迁移脚本必须同时提供可验证的 downgrade 回滚路径。",
+        "feedback-agi-d": "每次新增 schema 迁移都必须包含可验证的 downgrade 回滚脚本。",
+        "feedback-agi-e": "配额面板必须同时展示周额度与 5 小时额度的各自用量和重置时间。",
+        "feedback-agi-f": "额度面板要同时呈现周桶和 5 小时桶的用量以及各自的重置时间。",
+    }
+    vectors = {
+        "feedback-agi-a": [1.0, 0.0, 0.0],
+        "feedback-agi-b": [0.95, 0.3122, 0.0],
+        "feedback-agi-c": [0.0, 1.0, 0.0],
+        "feedback-agi-d": [0.3122, 0.95, 0.0],
+        "feedback-agi-e": [0.0, 0.0, 1.0],
+        "feedback-agi-f": [0.0, 0.5, 0.8660],
+    }
+    world = _embed_world(tmp_path, bodies, vectors)
+    store, _workspace, state, _tasks, _env = world
+
+    # Mark both cosine=0.95 pairs as previously kept. With top_n=1, the unreviewed
+    # cosine=0.866 pair must surface instead of being starved behind the 2 kept pairs.
+    _write_decision_receipt(state, store, "duplicate-merge", ["feedback-agi-a", "feedback-agi-b"], status="kept")
+    _write_decision_receipt(state, store, "duplicate-merge", ["feedback-agi-c", "feedback-agi-d"], status="kept")
+    report, _ = run(world, "--top-n", "1")
+    pairs = _dup_pairs(report)
+    assert pairs == {frozenset(("feedback-agi-e", "feedback-agi-f"))}
+    assert report["suppressed_kept"]["duplicate-merge"] == 2
+    assert report["counts"]["duplicate-merge"] == 1
+    assert report["recall"]["near_duplicate_pairs_seen"] == 3

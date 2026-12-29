@@ -41,11 +41,18 @@ import tempfile
 # importable when an older install has not copied recall.py yet: counting is best-effort.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from recall import build_stats, events, log_path as recall_log_path, record as record_recall  # noqa: E402
+    from recall import (  # noqa: E402
+        build_stats,
+        events,
+        load_stats_cached,
+        log_path as recall_log_path,
+        record as record_recall,
+    )
 except ImportError:  # pragma: no cover - only a partially installed skill
     def record_recall(source: str, topics) -> bool:
         return False
     recall_log_path = None
+    load_stats_cached = None
 
 
 DEFAULT_ROOT = Path(os.environ.get("SHARED_MEMORY_DIR", "~/.shared-memory")).expanduser()
@@ -953,18 +960,35 @@ def _attach_haystacks(records: list[dict]) -> None:
             rec["haystack"] = f"{rec['text'].lower()}\0{rec['rel'].lower()}"
 
 
+def _recall_cache_path(cache_path: Path | None, log_file: Path | None) -> Path | None:
+    if cache_path is None or log_file is None:
+        return None
+    digest = hashlib.sha256(str(log_file).encode("utf-8")).hexdigest()[:16]
+    return cache_path.parent / f"recall-v1-{digest}.json"
+
+
+def _load_recall_rows(cache_path: Path | None) -> dict:
+    if callable(load_stats_cached) and callable(recall_log_path):
+        log_file = recall_log_path()
+        return load_stats_cached(log_file, cache_path=_recall_cache_path(cache_path, log_file))
+    if "build_stats" in globals() and "events" in globals():
+        return build_stats(events())
+    return {}
+
+
 def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], dict[str, str], dict]:
     entries = _scan_search_entries(root, is_structured)
     manifest = [[rel, *signature] for rel, _fp, *signature in entries]
     recall_sig = _file_sig(recall_log_path() if callable(recall_log_path) else None)
     redir_sig = [0, 0] if is_structured else _file_sig(root / REDIRECTS)
     cache_key = str(root.resolve())
+    cache_path = _search_cache_path(root)
 
-    # A successful search appends a recall event. Refresh ranking data without
-    # reparsing topics or rewriting the disk cache on every subsequent search.
+    # A successful search appends a recall event. Refresh ranking data incrementally
+    # via the sidecar recall cache without reparsing topics or rewriting search-v1.
     def from_cache(payload: dict) -> tuple[list[dict], dict[str, str], dict]:
         if payload.get("recall_sig") != recall_sig:
-            payload["recall_rows"] = build_stats(events()) if "build_stats" in globals() else {}
+            payload["recall_rows"] = _load_recall_rows(cache_path)
             payload["recall_sig"] = recall_sig
         return payload["records"], payload["moved"], payload["recall_rows"]
 
@@ -975,7 +999,6 @@ def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], di
             and mem_hit["redir_sig"] == redir_sig):
         return from_cache(mem_hit)
 
-    cache_path = _search_cache_path(root)
     if cache_path is not None:
         try:
             raw = json.loads(cache_path.read_text(encoding="utf-8"))
@@ -984,7 +1007,6 @@ def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], di
                     and raw.get("structured") == is_structured
                     and raw.get("manifest") == manifest
                     and raw.get("redir_sig") == redir_sig):
-                _attach_haystacks(raw["records"])
                 result = from_cache(raw)
                 _SEARCH_MEM_CACHE[cache_key] = raw
                 return result
@@ -992,7 +1014,7 @@ def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], di
             pass
 
     moved = {} if is_structured else redirects(root)
-    recall_rows = build_stats(events()) if "build_stats" in globals() else {}
+    recall_rows = _load_recall_rows(cache_path)
     records: list[dict] = []
     for rel, filepath, *_ in entries:
         with open(filepath, encoding="utf-8") as fh:
@@ -1036,7 +1058,6 @@ def _load_search_corpus(root: Path, is_structured: bool) -> tuple[list[dict], di
             os.replace(tmp, cache_path)
         except OSError:
             pass
-    _attach_haystacks(records)
     _SEARCH_MEM_CACHE[cache_key] = payload
     return records, moved, recall_rows
 
@@ -1076,7 +1097,11 @@ def cmd_search(args: argparse.Namespace) -> int:
         if (meta.get("status") == "superseded"
                 and args.status != "superseded" and args.lifecycle != "superseded"):
             continue
-        docs.append((rel, text, description, rec.get("haystack") or f"{text.lower()}\0{rel.lower()}", meta))
+        haystack = rec.get("haystack")
+        if haystack is None:
+            haystack = f"{text.lower()}\0{rel.lower()}"
+            rec["haystack"] = haystack
+        docs.append((rel, text, description, haystack, meta))
 
     try:
         tag_filter = parse_tags(args.tag) if args.tag else []
@@ -1157,8 +1182,10 @@ def cmd_search(args: argparse.Namespace) -> int:
 
     # A topic lacking a Han word as written still earns part of its weight from the shorter
     # words inside it, but only once it contains some other word as written.
+    # Pass 1 computes coverage on the pre-lowercased haystack only; line splitting and
+    # snippet scoring run in Pass 2 solely for topics surviving the coverage cut.
     fallbacks = {word: fallback_pieces(word, frequency) for word in weights}
-    results = []
+    candidates = []
     for rel, text, description, haystack, meta in docs:
         present = [word for word in weights if has(haystack, word)]
         if not present:
@@ -1167,6 +1194,10 @@ def cmd_search(args: argparse.Namespace) -> int:
                    if (credit := word_credit(haystack, word, fallbacks[word]))}
         coverage = (sum(weights[word] for word in present)
                     + sum(weights[word] * credit for word, credit in partial.items())) / total
+        candidates.append((coverage, rel, text, description, haystack, meta, present, partial))
+
+    def _score_candidate(cand):
+        coverage, rel, text, description, haystack, meta, present, partial = cand
         lines = []
         header_end = text.find("\n---\n", 3) if text.startswith("---\n") else -1
         header_lines = text[:header_end].count("\n") + 2 if header_end >= 0 else 0
@@ -1189,11 +1220,14 @@ def cmd_search(args: argparse.Namespace) -> int:
                    for word in weights if word not in present]
         marker = (f" [missing {' '.join(lacking)}]" if len(lacking) <= len(present)
                   else f" [only {' '.join('+'.join(word) for word in present)}]") if lacking else ""
-        results.append((score, rel, description, lines, coverage, marker))
-    scored = {result[1]: result for result in results}
+        return (score, rel, description, lines, coverage, marker)
+
     # Keep the topics covering most of what the best one covers.
-    best = max((result[4] for result in results), default=0)
-    results = [result for result in results if result[4] >= SEARCH_COVERAGE * best - 1e-9]
+    best = max((cand[0] for cand in candidates), default=0)
+    cand_by_rel = {cand[1]: cand for cand in candidates}
+    surviving = [cand for cand in candidates if cand[0] >= SEARCH_COVERAGE * best - 1e-9]
+    results = [_score_candidate(cand) for cand in surviving]
+    scored = {result[1]: result for result in results}
     if results and best < SEARCH_COVERAGE:
         print("# no topic contains most of the query; showing topics matching some terms", file=sys.stderr)
     elif any(result[4] < 1 - 1e-9 for result in results):
@@ -1206,8 +1240,14 @@ def cmd_search(args: argparse.Namespace) -> int:
     for score, rel, description, lines, coverage, marker in results:
         target = moved.get(Path(rel).stem) if rel.startswith("archive/") else None
         if target and f"{target}.md" in descriptions:
-            own = scored.get(f"{target}.md", (score, f"{target}.md", descriptions[f"{target}.md"], [], coverage, f" [via {rel}]"))
-            digest = by_rel.setdefault(f"{target}.md", list(own))
+            target_rel = f"{target}.md"
+            own = scored.get(target_rel)
+            if own is None and target_rel in cand_by_rel:
+                own = _score_candidate(cand_by_rel[target_rel])
+                scored[target_rel] = own
+            if own is None:
+                own = (score, target_rel, descriptions[target_rel], [], coverage, f" [via {rel}]")
+            digest = by_rel.setdefault(target_rel, list(own))
             digest[0] = max(digest[0], score + 1)
             digest[4] = max(digest[4], coverage)
             by_rel[rel][2] = f"(full text behind {target}.md) {description}"

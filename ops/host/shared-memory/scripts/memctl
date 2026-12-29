@@ -772,6 +772,9 @@ def cmd_retention(args):
     if not args:
         print(json.dumps(rows, ensure_ascii=False))
         return 0
+    if ready:
+        if memory_py(["doctor"]).returncode or cmd_verify(["--since", "30"]):
+            die("retention preflight failed")
     report = dict(started=now(), head=head, rows=rows, deleted=[])
 
     def save():
@@ -779,8 +782,6 @@ def cmd_retention(args):
 
     save()
     if ready:
-        if memory_py(["doctor"]).returncode or cmd_verify(["--since", "30"]):
-            die("retention preflight failed")
         cmd_bundle([])
         for row in ready[:5 if scheduled else 20]:
             result = memory_py(["forget", row["path"], "--confirm", "--reason",
