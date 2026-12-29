@@ -46,7 +46,7 @@ class Provider:
 PROVIDERS = {
     'deepseek': Provider('DeepSeek', '5 QPS per account; no credit budget'),
     'tavily': Provider('Tavily', '1000 credits/month shared, by --bucket'),
-    'exa': Provider('Exa', 'four attempts per rolling day'),
+    'exa': Provider('Exa', '5/20 min, 112/day, 2475/31 days (rolling)'),
 }
 
 
