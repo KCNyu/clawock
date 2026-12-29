@@ -263,6 +263,7 @@ class McodeWriter:
             model=model_str,
             elapsed_s=elapsed,
             raw=result,
+            prompt_chars=len(prompt),
             normalized_usage=norm_usage,
             capabilities=self.capabilities,
         )

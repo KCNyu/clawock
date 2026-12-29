@@ -19,6 +19,7 @@ the evidence catalog gives it business-shaped IDs and the binder resolves them.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
@@ -195,6 +196,7 @@ def _clawock(args, argv: list[str], timeout: int) -> tuple[int, dict, str]:
     try:
         done = subprocess.run(
             _clawock_argv(*argv),
+            env={**os.environ, "CLAWOCK_REPORT_RUN_TAG": getattr(args, "_run_tag", "")},
             cwd=str(_workspace(args)),
             capture_output=True,
             text=True,
@@ -418,6 +420,27 @@ def _execute_turn(args, tag, writer, request, policy):
     return execute_writer_with_policy(writer, request, policy, on_transition=record)
 
 
+def _validation_summary(row):
+    """Count findings beyond the bounded sample, including compacted advisories."""
+    issues = [item for item in (row.get("issues") or []) if isinstance(item, dict)]
+    counts = Counter(item.get("severity") or "unknown" for item in issues)
+    if omitted := row.get("omitted_advisories"):
+        counts["advisory"] += omitted
+    if not counts:
+        return {}
+    # Prioritize actionable errors when earlier advisories fill both slots.
+    issues.sort(key=lambda item: item.get("severity") != "error")
+    return {
+        "issue_count": sum(counts.values()),
+        "validation_counts": dict(counts),
+        "validation_sample": [
+            {"code": item.get("code"), "severity": item.get("severity"),
+             "message": str(item.get("message") or "")[:160]}
+            for item in issues[:2]
+        ],
+    }
+
+
 def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
     """One receipt and timer per invocation, including retries."""
     start = time.monotonic()
@@ -429,16 +452,7 @@ def _run_phase(args, tag, stage, argv, timeout, *, context_id=None, **details):
         entry["delivery"] = row["delivery"]
     if (stage == "submit" and argv and argv[0] in {"report", "intraday"}
             and row.get("status") in {"revise", "warn", "fail"}):
-        # Packets rotate before the cron ledger. Keep bounded diagnostics only,
-        # never the full revision payload (draft excerpts, patches or locations).
-        issues = [item for item in (row.get("issues") or []) if isinstance(item, dict)]
-        if issues:
-            entry["issue_count"] = len(issues) + (row.get("omitted_advisories") or 0)
-            entry["validation_sample"] = [
-                {"code": item.get("code"), "severity": item.get("severity"),
-                 "message": str(item.get("message") or "")[:160]}
-                for item in issues[:2]
-            ]
+        entry.update(_validation_summary(row))
     if row.get("timings_s"):
         entry["timings_s"] = row["timings_s"]
     _ledger(args, entry)
@@ -495,6 +509,7 @@ def _deliver_deterministic_fallback(
             "reason": reason[:300],
             "elapsed_s": round(time.monotonic() - started, 2),
             "timings_s": submitted.get("timings_s", {}),
+            **_validation_summary(submitted),
         },
     )
     return rc, submitted
@@ -525,6 +540,7 @@ def _write_ledger_row(
         "model": draft.model,
         "elapsed_s": draft.elapsed_s,
         "brief_chars": brief_chars,
+        "prompt_chars": draft.prompt_chars,
         "budget": budget,
         "single_shot": request.single_shot,
         "research_records": len(records),
@@ -1221,6 +1237,7 @@ def _packet_pipeline(args, job, tag):
         outcome = _execute_turn(args, tag, writer, request, policy)
         draft = outcome.draft
         record("write", writer=args.writer, model=draft.model if draft else args.model,
+               prompt_chars=draft.prompt_chars if draft else None,
                normalized_usage=draft.normalized_usage.to_dict() if draft and draft.normalized_usage else {},
                elapsed_s=round(time.monotonic() - start, 2), fallback_policy=policy.name,
                policy_transitions=len(outcome.transitions), single_shot=True,
@@ -1249,12 +1266,14 @@ def _packet_pipeline(args, job, tag):
                         draft, [detail],
                     )
                 except WriterError as exc:
-                    record(f"{workflow}_retry_failed", reason=exc.error_class.value)
+                    record(f"{workflow}_retry_failed", reason=exc.error_class.value,
+                           elapsed_s=round(time.monotonic() - retry_start, 2))
                 else:
                     text = revised.prose_path.read_text(encoding="utf-8").strip()
                     detail = {}
                     status = adapter.save(root, receipt, ctx, text, detail=detail)
                     record(f"{workflow}_retry_result", status=status, model=revised.model,
+                           prompt_chars=revised.prompt_chars,
                            elapsed_s=round(time.monotonic() - retry_start, 2),
                            normalized_usage=revised.normalized_usage.to_dict() if revised.normalized_usage else {})
         # Adapter details may carry draft_chars (the brief save does); merge so
@@ -1295,6 +1314,7 @@ def _run(args, *, explicit: set[str] | None = None) -> int:
     load_writers()
     load_researchers()
     tag = args.tag or f"{_safe(args.job)}-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}"
+    args._run_tag = tag
     lock = _workspace(args) / "logs" / "cron-runs" / "locks" / f"{_safe(args.job)}.lock"
     with _lock(lock) as (acquired, lock_path):
         _ledger(

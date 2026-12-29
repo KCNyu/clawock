@@ -86,6 +86,13 @@ For report and intraday submit results with findings, the local cron ledger
 keeps a count and up to two short diagnostics on revise, warn or fail.
 Compare these with the delivery receipt. The input size `brief_chars` and
 the rendered prose allowance `budget` measure different texts.
+`prompt_chars` measures the actual user prompt supplied to mcode, including
+the revision prompt on retry, excluding the system persona. Use normalized
+usage for token cost. `validation_counts` groups all reported severities
+including compacted advisories. The two-item sample prioritizes errors.
+Join report notification attempts in the watchdog log by `cron_tag` to
+the runner's `tag`, then by event ID and channel for gateway events.
+A transport retry is separate from a writing retry.
 
 The brief (`clawock.reporting.brief`) is rendered per generation from the same
 catalog the binder expands: every citable fact appears as `value {{id}}`, the
