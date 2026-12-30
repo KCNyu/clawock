@@ -94,8 +94,8 @@ def _early_candidate_section(packet):
     allowed_count = sum(bool(row.get('allowed')) for row in candidates)
     lines = [
         _EARLY_SECTION_HEADER,
-        f'早期趋势信号 {idea_count} 个底层 · 其中可试探 {exploration_count}',
-        f'登记策略允许条件买腿 {allowed_count} 票（含换仓买腿，实际动作见计划）',
+        f'- 出现早期趋势信号的标的 {idea_count} 只，其中可试探 {exploration_count} 只',
+        f'- 登记策略允许有条件买入 {allowed_count} 只（含换仓买入，实际动作见计划）',
     ]
     ranked = sorted(
         by_source.items(),
@@ -107,7 +107,7 @@ def _early_candidate_section(packet):
     for source, row in ranked:
         early = row.get('early_trend') or {}
         state = _EARLY_STATE_LABELS.get(
-            early.get('state'), early.get('state') or row.get('state') or '候选'
+            early.get('state') or row.get('state'), '候选'
         )
         proxies = sorted({
             str(candidate.get('ticker')) for candidate in observed
@@ -121,14 +121,14 @@ def _early_candidate_section(packet):
             if blocker in _EARLY_BLOCKER_LABELS
         ][:2]
         suffix = f"；{'、'.join(blockers)}" if blockers else ''
-        lines.append(f'- {name}: {state}{suffix}')
+        lines.append(f'- {name}：{state}{suffix}')
     sizes = [
         f"{ticker} {limits['max_add_shares']} 股"
         for ticker, limits in preposition_limits(packet).items()
     ]
     if sizes:
         suffix = f' 等 {len(sizes)} 票' if len(sizes) > 6 else ''
-        lines.append('其中预埋试验单票上限（各自单独计算）：' + '、'.join(sizes[:6]) + suffix)
+        lines.append('- 预埋试验单上限（逐只计算）：' + '、'.join(sizes[:6]) + suffix)
     from clawock.market_data.stock_discovery import candidate_lines
     discovery_lines = candidate_lines(packet.get('stock_discovery'))
     if discovery_lines:

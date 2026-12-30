@@ -48,8 +48,9 @@ def record(workspace, view, body):
 
     if not view or not view.get('notices'):
         return
-    lines = set(body.splitlines())
-    sent = [row for row in view['notices'] if risk_notice(row) in lines]
+    # A partial or truncated multi-line notice must not advance the receipt.
+    framed = '\n' + '\n'.join(body.splitlines()) + '\n'
+    sent = [row for row in view['notices'] if f"\n{risk_notice(row)}\n" in framed]
     if not sent:
         return
     path = _path(workspace)

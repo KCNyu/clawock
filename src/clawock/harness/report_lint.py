@@ -1168,6 +1168,7 @@ def _lint_orphans_and_duplicates(text: str, tables: list[MarkdownTable], *, kind
         if heading == chat_card.JUDGMENT:
             in_judgment = True
         seen_in_section: dict[str, int] = {}
+        risk_parent = ""
         for lineno, line in sec_lines:
             stripped = line.strip()
             if not stripped or stripped == '>' or stripped == '---':
@@ -1198,14 +1199,21 @@ def _lint_orphans_and_duplicates(text: str, tables: list[MarkdownTable], *, kind
                 ))
 
             # 2. No exact duplicate lines within the same section.
-            if stripped in seen_in_section:
+            # Separate notices may legitimately share a reason or deadline.
+            key = stripped
+            if heading == '**风险待复查**':
+                if stripped.startswith('- '):
+                    risk_parent = stripped
+                elif line.startswith('　'):
+                    key = risk_parent + '\n' + stripped
+            if key in seen_in_section:
                 findings.append(LintFinding(
                     rule='no-orphan-numbers-or-duplicates',
                     location=f'L{lineno}',
-                    message=f'Duplicate line inside `{heading}` (first seen at L{seen_in_section[stripped]}): {stripped!r}',
+                    message=f'Duplicate line inside `{heading}` (first seen at L{seen_in_section[key]}): {stripped!r}',
                 ))
             else:
-                seen_in_section[stripped] = lineno
+                seen_in_section[key] = lineno
 
             # 3. Same-info table vs prose duplication: holding quote echoed verbatim in **技术面**.
             if heading == '**技术面**':
