@@ -1,10 +1,22 @@
 {
-  "generated_at": "2026-12-29T09:05:31+08:00",
+  "generated_at": "2026-12-30T08:03:31+08:00",
   "source": "eastmoney (Chinese-language info layer)",
   "holdings_news": {
     "00100": {
       "name": "MINIMAX-W",
       "items": [
+        {
+          "title": "MINIMAX-W(00100)早盘涨超5%",
+          "digest": "12月29日，MINIMAX-W早盘涨超5%，截至发稿，涨1.91%，报234.40港元，成交额35.25亿港元。",
+          "date": "2026-12-29",
+          "url": "https://finance.eastmoney.com/a/202612293966641470.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
         {
           "title": "MINIMAX-W一周获南向资金净买入金额13.11亿港元",
           "digest": "从本周上榜成交活跃股名单来看，本周共有23只个股上榜，MINIMAX-W本周港股通合计买卖总额最高，达到258.54亿港元；智谱紧随其后，为243.02亿港元；其他还有腾讯控股、中芯国际本周港股通买卖总额超过100亿港元。",
@@ -22,18 +34,6 @@
           "digest": "12月23日上榜的成交活跃股中，MINIMAX-W通过港股通渠道成交金额为77.75亿港元，净买入金额为3.85亿港元，不仅如此，该股已连续15日出现成交净买入，累计净买入金额为49.53亿港元，其间股价上涨116.53%。",
           "date": "2026-12-23",
           "url": "https://finance.eastmoney.com/a/202612233962577778.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "港股收盘｜恒指涨1.63% MINIMAX-W涨超6%",
-          "digest": "大模型走势分化，MINIMAX-W涨超6%，智谱跌约7%。南向资金净卖出超19亿港元。",
-          "date": "2026-12-23",
-          "url": "https://finance.eastmoney.com/a/202612233962312767.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -88,34 +88,34 @@
       "name": "恒生科技ETF",
       "items": [
         {
+          "title": "恒科收跌3.48%，南方基金旗下恒生科技ETF南方(520570)关注年末解禁与芯片政策",
+          "digest": "相关产品包括恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。",
+          "date": "2026-12-29",
+          "url": "https://finance.eastmoney.com/a/202612293966580016.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
+          "title": "美国芯片出口管制法案料将成法，恒生科技ETF南方（520570）关注算力采购与设备维保",
+          "digest": "恒生科技ETF南方（520570）报0.557元，跌2.45%。 　　港股科技节后低开，午后跌幅扩大，芯片设计、晶圆代工和互联网平台股普遍承压。美国总统特朗普表示，将让《2026年出口管制现代化法案》在未经其签署的情况下成为法律。",
+          "date": "2026-12-29",
+          "url": "https://finance.eastmoney.com/a/202612293966680621.html",
+          "origin": "eastmoney-search",
+          "news_facts": {
+            "source_type": "eastmoney_company",
+            "event_type": "other",
+            "impact_direction": "unknown"
+          }
+        },
+        {
           "title": "海外芯片出口管制法案推进，南方基金旗下恒生科技ETF南方(520570)关注算力采购与设备维保",
           "digest": "恒生科技ETF南方（520570）报0.557元，跌2.45%。 　　港股科技节后低开，午后跌幅扩大，芯片设计、晶圆代工和互联网平台股普遍承压。特朗普表示，将让《2026年出口管制现代化法案》在未经其签署的情况下成为法律。",
           "date": "2026-12-28",
           "url": "https://finance.eastmoney.com/a/202612283965533227.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "“关税休战”进一步延期，南方基金旗下恒生科技ETF南方(520570)低开翻红",
-          "digest": "相关产品包括恒生科技ETF南方（520570），场外联接基金为A类020988、C类020989。港股通互联网ETF南方（520650），场外联接基金为A类026554、C类026555。香港科技ETF南方（159747）。",
-          "date": "2026-12-24",
-          "url": "https://finance.eastmoney.com/a/202612243963280847.html",
-          "origin": "eastmoney-search",
-          "news_facts": {
-            "source_type": "eastmoney_company",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "关税休战延长至2027年7月10日，南方基金旗下恒生科技ETF南方(520570)昨日低开翻红",
-          "digest": "恒生科技ETF南方（520570）报0.572元，涨0.53%。 　　恒科低开后翻红，港股大模型和部分硬件股走强，头部互联网平台涨跌互现。关税休战延长至2027年7月10日，短期贸易摩擦担忧有所缓和。",
-          "date": "2026-12-25",
-          "url": "https://finance.eastmoney.com/a/202612253964189587.html",
           "origin": "eastmoney-search",
           "news_facts": {
             "source_type": "eastmoney_company",
@@ -169,10 +169,10 @@
   },
   "market_724": [
     {
-      "title": "酒店业竞速“下半场”：从规模扩张转向效率比拼",
-      "digest": "【酒店业竞速“下半场”：从规模扩张转向效率比拼】酒店业正在经历一轮从规模扩张到质量提升的深层调整。全球酒店业数据研究机构STR与TourismEconomics的最新预测显示，2027年至2030年，北京、上海、广州、成都、杭州、三亚这六个主要市场的每间可售房收入（RevPAR）年均复合增长率预计约为0.5%-3.2%",
-      "date": "2026-12-29 09:03",
-      "url": "https://finance.eastmoney.com/a/202612293966434226.html",
+      "title": "多位美国议员对美国打击古巴感到“似曾相识”：抓捕马杜罗也是这个时间",
+      "digest": "【多位美国议员对美国打击古巴感到“似曾相识”：抓捕马杜罗也是这个时间】多位美国国会议员表示，12月28日美国对古巴的军事打击让他们感到似曾相识。大约一年前，特朗普政府下令美军抓捕委内瑞拉总统马杜罗。虽然对古巴的精确打击远不及抓捕马杜罗的行动那样咄咄逼人，但这两次行动都发生在国会休会期间，当时大多数议员都不在华盛顿，无法",
+      "date": "2026-12-30 07:59",
+      "url": "https://finance.eastmoney.com/a/202612303967488757.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -181,10 +181,10 @@
       }
     },
     {
-      "title": "富时中国A50指数期货开盘涨0.58%",
-      "digest": "富时中国A50指数期货在上一交易日夜盘收涨0.48%的基础上高开，现涨0.58%。",
-      "date": "2026-12-29 09:00",
-      "url": "https://finance.eastmoney.com/a/202612293966437359.html",
+      "title": "Anthropic：吃百家饭 砸百家锅 | 新京报快评",
+      "digest": "【Anthropic：吃百家饭 砸百家锅 | 新京报快评】如果说蒸汽机是物化的热力学知识，那么今天的智能体，则可被视为人类一般智力的机器化。但Anthropic却正逆历史潮流而动，试图把人类共有的“一般智力”打包进自己的黑箱中，搞一场新的“圈地运动”。人类用了几百年时间告别君权神授，不能在AI时代，又迎来一个“君权技授",
+      "date": "2026-12-30 07:59",
+      "url": "https://finance.eastmoney.com/a/202612293967223691.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -193,10 +193,10 @@
       }
     },
     {
-      "title": "立讯精密子公司获摩托车生产资质 拟为品牌客户代工电动摩托车",
-      "digest": "【立讯精密子公司获摩托车生产资质 拟为品牌客户代工电动摩托车】12月28日晚，立讯精密披露，公司全资子公司湖州立讯精密工业有限公司（简称“湖州立讯”）已取得摩托车生产企业准入资质。公司拟为品牌客户提供电动摩托车研发配套、零部件供应、模组集成及整车制造服务。",
-      "date": "2026-12-29 09:00",
-      "url": "https://finance.eastmoney.com/a/202612293966407624.html",
+      "title": "永兴银楼拍卖后仍在正常开放 后续或将翻新改造",
+      "digest": "【永兴银楼拍卖后仍在正常开放 后续或将翻新改造】12月28日下午，永兴银楼景区里没有排队检票的人群，只有附近几名游客零星走进景区。当地居民告诉记者，旅游旺季会有大巴车停在门口，很多旅游团来景区，但是最近天冷人比较少。附近商户也表示，夏季5-6月来银楼的游客较多，商店生意也比较好，冬季游客相对较少，生意也一般。",
+      "date": "2026-12-30 07:58",
+      "url": "https://finance.eastmoney.com/a/202612293967221528.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -205,10 +205,10 @@
       }
     },
     {
-      "title": "国内商品期货早盘开盘 主力合约多数下跌",
-      "digest": "国内商品期货早盘开盘，主力合约多数下跌。跌幅方面，沪锡跌超5%，瓦楞原纸、聚乙烯、焦煤、聚丙烯、聚乙烯月均等跌超2%，焦炭、乙二醇、豆一、烧碱、铁矿石等跌超1%；涨幅方面，欧线集运、沥青涨超1%，低硫燃油、沪镍、棉纱、菜油、白糖等小幅上涨。",
-      "date": "2026-12-29 09:00",
-      "url": "https://futures.eastmoney.com/a/202612293966418321.html",
+      "title": "鸿茅药酒官方店铺下架商品？",
+      "digest": "【鸿茅药酒官方店铺下架商品？】12月29日，“鸿茅药酒事件”当事人谭秦东医生妻子刘璇发文称，谭秦东因病去世，不举行追悼会，丧事从简。有媒体报道，当日下午鸿茅多个线上官方店铺紧急下架了商品链接，其中抖音平台的鸿茅官方旗舰店突然清空。12月29日晚9点，新京报记者看到，淘宝、京东平台上的鸿茅官方旗舰店中，鸿茅药酒产品均显示",
+      "date": "2026-12-30 07:57",
+      "url": "https://finance.eastmoney.com/a/202612293967150533.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -217,10 +217,10 @@
       }
     },
     {
-      "title": "防御预算“无上限”！全球银行业眼下头号任务：不惜代价防止AI网攻",
-      "digest": "【防御预算“无上限”！全球银行业眼下头号任务：不惜代价防止AI网攻】“美国企业界最艰难的工作，可能就是担任一家全球投资银行或全球货币中心银行的首席信息安全官，”提供反攻击保护系统的Quantum XChange公司的首席执行官Eddy Zervigon表示。“你处于风险暴露的中心。一次安全泄露，尤其是一次大规模的泄露，",
-      "date": "2026-12-29 08:59",
-      "url": "https://bank.eastmoney.com/a/202612293966367754.html",
+      "title": "民航2026年旅客量仅增0.2% 航司砍班保价应对油价冲击",
+      "digest": "【民航2026年旅客量仅增0.2% 航司砍班保价应对油价冲击】2026年我国民航预计完成旅客运输7.72亿人次，同比仅增长0.2%，增速较2025年的5.5%回落5.3个百分点，为疫情三年之外的多年最低年度增速。年初市场普遍预期的8.05亿人次未能实现，全年缺口约3300万人次，且几乎全部产生在4月以后。航班管家DAS",
+      "date": "2026-12-30 07:55",
+      "url": "https://finance.eastmoney.com/a/202612303967299819.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",
@@ -229,10 +229,10 @@
       }
     },
     {
-      "title": "主动ETF减持亚钾国际、兆驰股份、良信股份",
-      "digest": "【主动ETF减持亚钾国际、兆驰股份、良信股份】今日共18只主动ETF披露申购赎回清单（PCF）。根据上述ETF申赎清单整理，12月28日，本期遭主动ETF减持的个股共572只，包括亚钾国际、兆驰股份、良信股份、中国东航、浙商银行、爱尔眼科、中国石化、工业富联、石化油服、光大银行等。减仓力度居首的是亚钾国际。",
-      "date": "2026-12-29 08:59",
-      "url": "https://finance.eastmoney.com/a/202612293966439660.html",
+      "title": "中金社服板块2027年度展望：看好成长与价值兼备的龙头经营兑现与估值重估",
+      "digest": "【中金社服板块2027年度展望：看好成长与价值兼备的龙头经营兑现与估值重估】中金公司发布社会服务板块2027年度展望称，展望2027年，供给出清或供给创新驱动的份额提升，或将成为社服板块的核心投资机会。中国酒店业或将迎来一轮由供给增速收窄驱动的上行周期，中国现制茶饮则会开启份额提升、盈利优化的下半场，餐饮业更多来自龙头",
+      "date": "2026-12-30 07:55",
+      "url": "https://finance.eastmoney.com/a/202612303967476486.html",
       "origin": "eastmoney-724",
       "news_facts": {
         "source_type": "market_fast_news",

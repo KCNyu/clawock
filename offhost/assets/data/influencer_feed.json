@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T20:30:29.032581+00:00",
+  "generated_at": "2026-12-29T23:25:39.095430+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,12 +25,48 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 14,
+    "total": 15,
     "held_hits": 0,
-    "new_ideas": 6,
+    "new_ideas": 9,
     "sector_hits": 3
   },
   "items": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry Warns on Nvidia as Its Guarantees Reach $118 Billion",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQY0xnVlB1YlljOGRSOEhFOVgtSTZPSjhxNUpHekY5ZkdBdml4bFljVzNiZWdOMzlKS01hbGNhWHAyWTFMdzRBNFVteW5EQXR3TWs5M0xxckg3SUE1cTdIaTRsZFcxOU1JWlpBQTdMdUZ5YTdFeWVEb1UxSzc5dFRTMzQ0MmRhcWZjdEpZY0xfMGR1UnlBbUx3cUVrb1I3bGhGdElWSWR0MHllcnJpVEFhNFowNXBiRUUyT1NKZWFQQWRvakE?oc=5",
+      "published": "2026-12-29T21:33:04+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "AI基础设施",
+        "信用风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 91,
+      "summary_cn": "据报道迈克尔·伯里在英伟达担保规模升至1180亿美元之际发出警告，担忧其AI业务相关信用与扩张风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
     {
       "author": "Burry",
       "text": "Michael Burry says AI bubble is busted, questions Nvidia's reliance on Jensen Huang (NVDA)",
@@ -47,12 +83,19 @@
       ],
       "sectors": [
         "AI",
-        "半导体"
+        "半导体",
+        "AI泡沫"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 89,
-      "summary_cn": "据报道迈克尔·伯里认为AI泡沫已经破裂，并质疑英伟达对黄仁勋个人及单一AI领袖的依赖。",
+      "relevance": 90,
+      "summary_cn": "据报道迈克尔·伯里认为AI泡沫已经破裂，并质疑英伟达对黄仁勋个人能力的依赖，释放看空英伟达的信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -62,10 +105,10 @@
     {
       "author": "Burry",
       "text": "Michael Burry Just Shorted Palantir at $208. JPMorgan Sees $262. I’m Still Buying",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQMW1pWWdhcEg5T1JKWXVjajlESEZPUWlUU0k1ZVdpbm5mRlpnSWVPeFRSVXgxcVZicnhZNk8xUDJQVnhGX0dlODIteUlRU3p0WWMxQTlYNVR5ZEswb0EzSWdwQU9aQlZkeFlqWE1XQzNMZ2RXNzk0b29fcjZEMnRpMWYxVFhGOWxuY3NfbU9Gc2JSeGZleDRMdlpMMlczbXd1Z1E?oc=5",
-      "published": "2026-12-29T15:57:33+00:00",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQTjBSOVc2Qmc4X2lHcDlhSGl6V2FXandnbURQWkVzQVhxeTZDc1hLVjFmclhnd0NxYVFXeGdoaWROd0l6S25ZOGxweFJSR194REdfaHF5eE5TT0duSHdhMnZKNnV1SlQyRlhZU0xzTVFYWGhzUDYtZTdxd3BMTTVla1VkOXhKdjVWX3dCSEo0cEtnS28yMmJBNFNwVFZPUGEzYld1OWJJRzhTVG0wWnNMQVFYZmtEMXl3ZVBPNQ?oc=5",
+      "published": "2026-12-29T15:57:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "24/7 Wall St.",
       "tickers": [
         "PLTR"
       ],
@@ -75,13 +118,81 @@
       ],
       "sectors": [
         "AI",
-        "软件",
-        "政府IT"
+        "数据分析",
+        "软件"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 86,
+      "summary_cn": "据报道迈克尔·伯里在208美元附近做空Palantir，而摩根大通目标价为262美元，呈现对PLTR的明确看空立场。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Boeing Stock Sinks 30% in 2026",
+      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNQll5bi04d0VLUEJYejNqRnhSNHJPUTZ1dWpyQ01zcU5VdzcwYi0yMC1JRl9GNF9kdXB0Uk1VbmtQaWZRT2pZeVZCOU0tekk0LWlFZGU4LTBNLTlLUnZ0V0ZzazlGNmotaS0zc0V3SkhyUWxUcFB0RHo2SlNRMkxSOEREZURuRUtSNkM2WExMYw?oc=5",
+      "published": "2026-12-28T18:36:30+00:00",
+      "origin": "gnews-rss",
+      "source": "NewsBreak: Local News & Alerts",
+      "tickers": [
+        "BA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BA"
+      ],
+      "sectors": [
+        "航空航天",
+        "国防",
+        "工业"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，伯里在Palantir股价约208美元时建立空头押注，与摩根大通262美元目标价形成明显分歧。",
+      "relevance": 83,
+      "summary_cn": "报道显示波音股价在2026年累计下跌30%，反映市场对其经营及航空航天板块前景明显悲观。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry’s New Broadcom (AVGO) Bet Could Be Timely",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOc29DZjdfZXZPM1lDSC1GYnU2dHFFWHc1aktWYWUtTjNZVk5YNmwxUFlORUdadnVYQ1hYeklZWXAzYnBiejRaLUVBdUZNOWNFdkU3VlNiZnF5ZHptRjdNbXVXdXYtd01iOHhaelhNQXIwbVNtNEI3VzVQVUpQMWR6dzFZMU1HXzkyRUZuOTdQUG9Sak9oVWpYLUV6Yw?oc=5",
+      "published": "2026-12-29T19:47:25+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "AVGO"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AVGO"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "定制芯片"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道迈克尔·伯里新建了博通AVGO仓位，看好其AI相关半导体业务可能迎及时上涨。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -105,42 +216,20 @@
       "sectors": [
         "AI",
         "半导体",
-        "算力模型"
+        "基础模型"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "endorse",
-      "relevance": 76,
-      "summary_cn": "据报道，黄仁勋称英伟达将把自己定位为前沿AI模型公司，强化其从芯片供应商向完整AI模型平台扩张的战略。",
+      "relevance": 79,
+      "summary_cn": "Serenity转述黄仁勋称英伟达将转型为前沿AI模型公司，强化市场对其由芯片供应商向基础模型厂商扩张的预期。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "US judge closes Musk, Tesla fund created through SEC settlement",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 23:34:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "监管"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道，美国法官关闭了由马斯克参与、通过SEC和解设立的特斯拉基金，反映相关监管及合规风险。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -163,10 +252,16 @@
         "AI",
         "半导体"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "endorse",
-      "relevance": 57,
-      "summary_cn": "媒体称马斯克认为SpaceX的一项进展将为英伟达股东带来利好，但标题未披露具体业务内容，信号强度有限。",
+      "relevance": 78,
+      "summary_cn": "报道称马斯克表示SpaceX为英伟达股东带来利好消息，间接释放对英伟达AI业务前景的积极信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -175,56 +270,56 @@
     },
     {
       "author": "Musk",
-      "text": "Dow Jones Tech Titan Apple Stock, Elon Musk-Led SpaceX Approach New Buy Points",
+      "text": "US judge closes Musk, Tesla fund created through SEC settlement",
       "url": "",
-      "published": "Tue, 29 Dec 2026 19:00:00 GMT",
+      "published": "Mon, 28 Dec 2026 23:34:34 GMT",
       "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
+      "source": "Reuters",
       "tickers": [
-        "AAPL"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL"
+        "TSLA"
       ],
       "sectors": [
-        "科技股",
-        "消费电子",
-        "航天"
+        "电动车",
+        "监管",
+        "基金"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 53,
-      "summary_cn": "媒体将苹果与SpaceX列为接近买入位的科技资产，但SpaceX未上市且报道未提供明确基本面依据，信号偏弱。",
+      "stance": "attack",
+      "relevance": 67,
+      "summary_cn": "据报道，美国法官关闭了马斯克与特斯拉通过SEC和解设立的投资基金，反映相关监管安排出现退场进展。",
       "news_facts": {
-        "source_type": "google_news_rss",
+        "source_type": "reuters_bloomberg_wire",
         "event_type": "other",
         "impact_direction": "unknown"
       }
     },
     {
-      "author": "洪灏",
-      "text": "新股今季遇冷鋒集資288億跌七成洪灝：首3季籌3884億透支市場最快明年次季末始回暖- 20261228 - 報章內容",
-      "url": "https://news.google.com/rss/articles/CBMiigRBVV95cUxOV3hoU2dqRVFVN0pydVJvLVBUTV9rd2xsWjJoczdyRnVwWnVEdmdDWVdXVW5xcnJEREE1T0lIVm9ibVVnS0txSFNqc3FDMEowOG5ZQ1FXX3pRbnNTTTBlZWlWSlpRTmxoZVpFcktoRzdLU1UwcFNZUVRiT0RzMGl0V0hBWkNoYmpGekZld3NwQ3l3TDZNNFNyek1XRk9xZ1AwMmRmQXV0NVI5a0M5YjR6MF80N1hiWk9JN2V3OE9sd1lqREJlYjJfaTk4b2x3WkIyOHk3Mmk4Qi1ndU5peHk3VlQ3bXdaSGN4ek9BTXJXOXRVN2QzR25xQ2NoWDRTejBrOW1HUkZUQ2RtdE9SaVJuRWtYQ2N5b0dlOFZuRTBLRHJFdmV4UE5LZzJrUmlNdE1OMDNrS3A4dUxBY3c0VnhUVnZ3TDUzTVdDRkQwNmtmUWVyQ3pDTlUtUW52ek9LVWFpZjdmQVFVTVVIdWt4bW1FazRtLWxYMmlHeXo0ekxNcUh2RVItdDR5Q3l5MGFOdUF3bllCczd5U0s2UmhadldtYTJfNFRHMGJ0YlNjZW1Wd3VKbXhVUk5CQVgtbXlfOVFzZG9zZzBnNGk5TUtxb2d0eGV6d1o1RkhUVk11YS1SNnJZLVVHNVRDWmxaY0R3M2F0Z19QM0FVZDBMY1FIWHU0cmFsWE1Bd1pQMHc?oc=5",
-      "published": "2026-12-27T20:31:42+00:00",
+      "author": "Musk",
+      "text": "Elon Musk’s 2025, 2026 Tesla Predictions Come With 25% Success Rate and Even Lower When it Comes to Self",
+      "url": "",
+      "published": "Tue, 29 Dec 2026 21:16:52 GMT",
       "origin": "gnews-rss",
-      "source": "明報財經網",
-      "tickers": [],
+      "source": "Benzinga",
+      "tickers": [
+        "TSLA"
+      ],
       "held": [],
-      "new_ideas": [],
+      "new_ideas": [
+        "TSLA"
+      ],
       "sectors": [
-        "港股IPO",
-        "资本市场",
-        "科技股"
+        "电动车",
+        "自动驾驶",
+        "AI"
       ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据报道，洪灏称新股首三季度融资额同比跌七成、整体筹资规模透支市场，预计最快到明年次季末才回暖。",
+      "relevance": 58,
+      "summary_cn": "报道统计马斯克对特斯拉在2025至2026年的预测准确率仅约25%，显示其相关商业判断的可信度受到质疑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -242,9 +337,10 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "云计算",
-        "AI",
-        "港股科技"
+        "港股",
+        "云服务",
+        "债务风险",
+        "中国科技"
       ],
       "sector_holdings": [
         "00100",
@@ -252,9 +348,40 @@
         "03033",
         "07226"
       ],
-      "stance": "attack",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "报道讨论港股明年能否守住两万点，并指出云服务商债务风险将是影响恒生科技板块的重要变量。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "本港上月出口貨值按年升逾四成",
+      "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQd21CbHVaeFdWM0tIZzdJRThRdHhGX2NMaGUyeXZqcU5saEVEQ0NmcGtNeU5lZmVBdjZfWmptV0xyQU5RR1p2SHRiWkgwSVBLUEJ5dU1hbm0yM0F4NWNTUTk3OHFiZEdYdmJfZHJIY0t2cmEtMnVNQU1yTHdCQTQ0cUlZY3dUUk1HZVlia1lvdEppNXRWR3NEU25wMzVrejR3WUF4RVhRb1BGVWVWLXMxZTk5N2hueHhSTWdvRVoxSUd1UXZiUTJGcURsUnN6aEhBbVNHbGl1NnAybmxQdGpFMjh5MGNLZFBvSjF5SjFnbw?oc=5",
+      "published": "2026-12-28T09:03:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国出口",
+        "香港经济",
+        "外贸"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
       "relevance": 65,
-      "summary_cn": "据报道，洪灏将港股守住两万点的关键条件与新云商债务风险挂钩，提示云计算及科技板块存在资产负债表担忧。",
+      "summary_cn": "香港上月出口货值按年增长逾四成，显示外贸需求改善，为港股及出口产业链提供温和基本面支撑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -284,7 +411,7 @@
       ],
       "stance": "neutral",
       "relevance": 61,
-      "summary_cn": "洪灏讨论国产大模型的核心优势，焦点落在中国AI生态与本土模型竞争力。",
+      "summary_cn": "文章讨论国产大模型的核心优势，聚焦中国AI产业的竞争力及其对本土科技资产的影响。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -302,13 +429,13 @@
       "new_ideas": [],
       "sectors": [
         "伊朗局势",
-        "原油与能源",
+        "原油",
         "地缘政治"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 78,
-      "summary_cn": "特朗普称伊朗在谈判中仍持强硬态度，并强调其军事、经济和石油实力受损，暗示协议前景及油价影响仍高度不确定。",
+      "relevance": 68,
+      "summary_cn": "特朗普称伊朗因美国国内政治压力而不愿达成协议，并强调其军事、经济和石油实力已严重受损，短期增加原油市场及全球风险资产的波动预期。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
@@ -316,48 +443,24 @@
       }
     },
     {
-      "author": "Trump",
-      "text": "The attack on Cuba was very popular within the United States, especially among the Hispanic Community. Emmanuel Macron, soon to be the former President of France, which has absolutely nothing to do with Cuba, and never will, was against the strike. Why would France care about something we're doing with respect to important United States Interests, in this case, 90 miles from our Border? Emmanuel should focus on the French Revolution, which seems to be taking place as we speak, not Cuba, where Cuban Americans, and Hispanics of all kinds, are dancing with joy in the streets of Miami — as they sh",
-      "url": "https://www.trumpstruth.org/statuses/44111",
-      "published": "2026-12-28T18:23:45+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "古巴局势",
-        "地缘政治",
-        "原油与能源"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 70,
-      "summary_cn": "特朗普为美国针对古巴的军事打击辩护，称行动涉及美国边境安全，事件可能继续影响能源价格与全球风险偏好。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Pelosi",
-      "text": "World shares are mixed and US futures slip after US launches strikes on Cuba",
-      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOTmxia2x1enBQNWkxc19XR0w5LVJLN3ZKX0k3WnNHLUhheWE2MHdUdllWWXcxdXNKd2NCV05fd3pSSzgzX1B4eWNiVXZTSXplQ3lGcDJjZkFMQlQ1V0V1V0JpMVM3N2QxZ3dPR3JFUUhZeE5hVFg4YTB5NjlSTmZtT2VMcFBSUTg3VkdXOXZRaDFHb2NiS3BSb2tJc0p5WDFMUW9GdDVObE9naDVwYmxwVzZ3WHBMNmIzY2VDWFhtYWN6ampqMmhyRQ?oc=5",
-      "published": "2026-12-29T04:00:00+00:00",
+      "author": "洪灏",
+      "text": "【金價走勢】花旗料金價3個月僅3700美元 邊間大行維持金價明年底重返5000美元關？",
+      "url": "https://news.google.com/rss/articles/CBMi-gNBVV95cUxNQXlLa19RMEduR2hoWUxENm5sMzE1Wm02V1JQNHhVMFJpSURoSzh5Nno5QnYyR1J5ZGhBbmhFdTR3VlJNb1hPaTB2RlExOWdMT0c0eDI4WjRIOXNSWTY1VGRLQjZCcFVmVlVKcGhkcEszVklnWjFjZ1hJa3lVMF9temhtSzBJSjdKWjV1OUpJX0lWNFJwcFFoVjFQSndKRmFxUHdfSTc1YjJDRlduS2RRWW9ZWnNzTW0tR2V5QVkzRnlyaWxQMU1reExWaDdkbk9HR1Bvb3VTS2pSRmhoZFloRUFNX1dFbjNhakJJUlBpZWJDbG4yclBvd2F3em5vT1ZLOFpDaVFmZkdjWkxFcktYZmp1R3doWUxSaF91ZWVnQ2FiakV1eVBXYm9XWDRyb210emdFVGhjUDR3bF9qc2IzRjdPQ0FQZnVOZTZJYjZ5VHhSbmh1MVViRXdYaWtFTExocUZwSjFPVUlkYzBtWUtBYkhlbGxZSzhBMnM0WlhybWc1YTA4RXZETXVLRVYtbkYwVF92MUs1Szh6WUh0amVISDJ0OVVRNTRMbVgzWGc4UXRvNU11T1dlaWZBLUcwamNsZVVaRzZOaUZLbExYS2RWUmtmU2tJdzJBNlVaYzRjSV9ib2pHUDBIN1JvRkFtOTR4aUdjSHl0RjJQZw?oc=5",
+      "published": "2026-12-28T09:07:53+00:00",
       "origin": "gnews-rss",
-      "source": "NewsBreak: Local News & Alerts",
+      "source": "香港經濟日報HKET",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "全球股市",
-        "地缘政治",
-        "能源"
+        "黄金",
+        "贵金属",
+        "美元"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 69,
-      "summary_cn": "据报道，美国对古巴发动打击后全球股市表现分化、美股期货走弱，显示地缘冲突正在压制风险偏好。",
+      "relevance": 68,
+      "summary_cn": "报道援引花旗预测金价三个月后仅约3700美元，同时其他大型银行预计明年底重返5000美元，反映机构对黄金路径存在明显分歧。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -376,37 +479,12 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "私募股权"
+        "政府儿童账户"
       ],
       "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，马斯克旗下SpaceX将向另外400万个特朗普账户赠送股份，但SpaceX未上市，不构成可直接交易的股票代码。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "洪灏",
-      "text": "本港上月出口貨值按年升逾四成",
-      "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQd21CbHVaeFdWM0tIZzdJRThRdHhGX2NMaGUyeXZqcU5saEVEQ0NmcGtNeU5lZmVBdjZfWmptV0xyQU5RR1p2SHRiWkgwSVBLUEJ5dU1hbm0yM0F4NWNTUTk3OHFiZEdYdmJfZHJIY0t2cmEtMnVNQU1yTHdCQTQ0cUlZY3dUUk1HZVlia1lvdEppNXRWR3NEU25wMzVrejR3WUF4RVhRb1BGVWVWLXMxZTk5N2hueHhSTWdvRVoxSUd1UXZiUTJGcURsUnN6aEhBbVNHbGl1NnAybmxQdGpFMjh5MGNLZFBvSjF5SjFnbw?oc=5",
-      "published": "2026-12-28T09:03:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TVB",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "中国贸易",
-        "宏观经济",
-        "出口"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据报道，香港上月出口货值同比增长逾四成，显示中国外贸需求阶段性仍有韧性。",
+      "stance": "endorse",
+      "relevance": 62,
+      "summary_cn": "据报道，美国财长贝森特表示另外400万个特朗普政府儿童账户将于周三获得SpaceX股份，属于扩大SpaceX股权分发的最新进展。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -416,6 +494,42 @@
   ],
   "held_hits": [],
   "new_ideas": [
+    {
+      "author": "Burry",
+      "text": "Michael Burry Warns on Nvidia as Its Guarantees Reach $118 Billion",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQY0xnVlB1YlljOGRSOEhFOVgtSTZPSjhxNUpHekY5ZkdBdml4bFljVzNiZWdOMzlKS01hbGNhWHAyWTFMdzRBNFVteW5EQXR3TWs5M0xxckg3SUE1cTdIaTRsZFcxOU1JWlpBQTdMdUZ5YTdFeWVEb1UxSzc5dFRTMzQ0MmRhcWZjdEpZY0xfMGR1UnlBbUx3cUVrb1I3bGhGdElWSWR0MHllcnJpVEFhNFowNXBiRUUyT1NKZWFQQWRvakE?oc=5",
+      "published": "2026-12-29T21:33:04+00:00",
+      "origin": "gnews-rss",
+      "source": "TradingView",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "AI",
+        "半导体",
+        "AI基础设施",
+        "信用风险"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "attack",
+      "relevance": 91,
+      "summary_cn": "据报道迈克尔·伯里在英伟达担保规模升至1180亿美元之际发出警告，担忧其AI业务相关信用与扩张风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
     {
       "author": "Burry",
       "text": "Michael Burry says AI bubble is busted, questions Nvidia's reliance on Jensen Huang (NVDA)",
@@ -432,12 +546,19 @@
       ],
       "sectors": [
         "AI",
-        "半导体"
+        "半导体",
+        "AI泡沫"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "attack",
-      "relevance": 89,
-      "summary_cn": "据报道迈克尔·伯里认为AI泡沫已经破裂，并质疑英伟达对黄仁勋个人及单一AI领袖的依赖。",
+      "relevance": 90,
+      "summary_cn": "据报道迈克尔·伯里认为AI泡沫已经破裂，并质疑英伟达对黄仁勋个人能力的依赖，释放看空英伟达的信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -447,10 +568,10 @@
     {
       "author": "Burry",
       "text": "Michael Burry Just Shorted Palantir at $208. JPMorgan Sees $262. I’m Still Buying",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQMW1pWWdhcEg5T1JKWXVjajlESEZPUWlUU0k1ZVdpbm5mRlpnSWVPeFRSVXgxcVZicnhZNk8xUDJQVnhGX0dlODIteUlRU3p0WWMxQTlYNVR5ZEswb0EzSWdwQU9aQlZkeFlqWE1XQzNMZ2RXNzk0b29fcjZEMnRpMWYxVFhGOWxuY3NfbU9Gc2JSeGZleDRMdlpMMlczbXd1Z1E?oc=5",
-      "published": "2026-12-29T15:57:33+00:00",
+      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQTjBSOVc2Qmc4X2lHcDlhSGl6V2FXandnbURQWkVzQVhxeTZDc1hLVjFmclhnd0NxYVFXeGdoaWROd0l6S25ZOGxweFJSR194REdfaHF5eE5TT0duSHdhMnZKNnV1SlQyRlhZU0xzTVFYWGhzUDYtZTdxd3BMTTVla1VkOXhKdjVWX3dCSEo0cEtnS28yMmJBNFNwVFZPUGEzYld1OWJJRzhTVG0wWnNMQVFYZmtEMXl3ZVBPNQ?oc=5",
+      "published": "2026-12-29T15:57:00+00:00",
       "origin": "gnews-rss",
-      "source": "Yahoo Finance",
+      "source": "24/7 Wall St.",
       "tickers": [
         "PLTR"
       ],
@@ -460,13 +581,81 @@
       ],
       "sectors": [
         "AI",
-        "软件",
-        "政府IT"
+        "数据分析",
+        "软件"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 86,
+      "summary_cn": "据报道迈克尔·伯里在208美元附近做空Palantir，而摩根大通目标价为262美元，呈现对PLTR的明确看空立场。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Pelosi",
+      "text": "Boeing Stock Sinks 30% in 2026",
+      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNQll5bi04d0VLUEJYejNqRnhSNHJPUTZ1dWpyQ01zcU5VdzcwYi0yMC1JRl9GNF9kdXB0Uk1VbmtQaWZRT2pZeVZCOU0tekk0LWlFZGU4LTBNLTlLUnZ0V0ZzazlGNmotaS0zc0V3SkhyUWxUcFB0RHo2SlNRMkxSOEREZURuRUtSNkM2WExMYw?oc=5",
+      "published": "2026-12-28T18:36:30+00:00",
+      "origin": "gnews-rss",
+      "source": "NewsBreak: Local News & Alerts",
+      "tickers": [
+        "BA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "BA"
+      ],
+      "sectors": [
+        "航空航天",
+        "国防",
+        "工业"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 86,
-      "summary_cn": "据报道，伯里在Palantir股价约208美元时建立空头押注，与摩根大通262美元目标价形成明显分歧。",
+      "relevance": 83,
+      "summary_cn": "报道显示波音股价在2026年累计下跌30%，反映市场对其经营及航空航天板块前景明显悲观。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry’s New Broadcom (AVGO) Bet Could Be Timely",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOc29DZjdfZXZPM1lDSC1GYnU2dHFFWHc1aktWYWUtTjNZVk5YNmwxUFlORUdadnVYQ1hYeklZWXAzYnBiejRaLUVBdUZNOWNFdkU3VlNiZnF5ZHptRjdNbXVXdXYtd01iOHhaelhNQXIwbVNtNEI3VzVQVUpQMWR6dzFZMU1HXzkyRUZuOTdQUG9Sak9oVWpYLUV6Yw?oc=5",
+      "published": "2026-12-29T19:47:25+00:00",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "AVGO"
+      ],
+      "held": [],
+      "new_ideas": [
+        "AVGO"
+      ],
+      "sectors": [
+        "半导体",
+        "AI",
+        "定制芯片"
+      ],
+      "sector_holdings": [
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
+      "stance": "buy",
+      "relevance": 82,
+      "summary_cn": "据报道迈克尔·伯里新建了博通AVGO仓位，看好其AI相关半导体业务可能迎及时上涨。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -490,42 +679,20 @@
       "sectors": [
         "AI",
         "半导体",
-        "算力模型"
+        "基础模型"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "endorse",
-      "relevance": 76,
-      "summary_cn": "据报道，黄仁勋称英伟达将把自己定位为前沿AI模型公司，强化其从芯片供应商向完整AI模型平台扩张的战略。",
+      "relevance": 79,
+      "summary_cn": "Serenity转述黄仁勋称英伟达将转型为前沿AI模型公司，强化市场对其由芯片供应商向基础模型厂商扩张的预期。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "US judge closes Musk, Tesla fund created through SEC settlement",
-      "url": "",
-      "published": "Mon, 28 Dec 2026 23:34:34 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "监管"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道，美国法官关闭了由马斯克参与、通过SEC和解设立的特斯拉基金，反映相关监管及合规风险。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -548,10 +715,16 @@
         "AI",
         "半导体"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "07709"
+      ],
       "stance": "endorse",
-      "relevance": 57,
-      "summary_cn": "媒体称马斯克认为SpaceX的一项进展将为英伟达股东带来利好，但标题未披露具体业务内容，信号强度有限。",
+      "relevance": 78,
+      "summary_cn": "报道称马斯克表示SpaceX为英伟达股东带来利好消息，间接释放对英伟达AI业务前景的积极信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -560,27 +733,56 @@
     },
     {
       "author": "Musk",
-      "text": "Dow Jones Tech Titan Apple Stock, Elon Musk-Led SpaceX Approach New Buy Points",
+      "text": "US judge closes Musk, Tesla fund created through SEC settlement",
       "url": "",
-      "published": "Tue, 29 Dec 2026 19:00:00 GMT",
+      "published": "Mon, 28 Dec 2026 23:34:34 GMT",
       "origin": "gnews-rss",
-      "source": "Investor's Business Daily",
+      "source": "Reuters",
       "tickers": [
-        "AAPL"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AAPL"
+        "TSLA"
       ],
       "sectors": [
-        "科技股",
-        "消费电子",
-        "航天"
+        "电动车",
+        "监管",
+        "基金"
       ],
       "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 53,
-      "summary_cn": "媒体将苹果与SpaceX列为接近买入位的科技资产，但SpaceX未上市且报道未提供明确基本面依据，信号偏弱。",
+      "stance": "attack",
+      "relevance": 67,
+      "summary_cn": "据报道，美国法官关闭了马斯克与特斯拉通过SEC和解设立的投资基金，反映相关监管安排出现退场进展。",
+      "news_facts": {
+        "source_type": "reuters_bloomberg_wire",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk’s 2025, 2026 Tesla Predictions Come With 25% Success Rate and Even Lower When it Comes to Self",
+      "url": "",
+      "published": "Tue, 29 Dec 2026 21:16:52 GMT",
+      "origin": "gnews-rss",
+      "source": "Benzinga",
+      "tickers": [
+        "TSLA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "TSLA"
+      ],
+      "sectors": [
+        "电动车",
+        "自动驾驶",
+        "AI"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 58,
+      "summary_cn": "报道统计马斯克对特斯拉在2025至2026年的预测准确率仅约25%，显示其相关商业判断的可信度受到质疑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -589,35 +791,6 @@
     }
   ],
   "sector_hits": [
-    {
-      "author": "洪灏",
-      "text": "新股今季遇冷鋒集資288億跌七成洪灝：首3季籌3884億透支市場最快明年次季末始回暖- 20261228 - 報章內容",
-      "url": "https://news.google.com/rss/articles/CBMiigRBVV95cUxOV3hoU2dqRVFVN0pydVJvLVBUTV9rd2xsWjJoczdyRnVwWnVEdmdDWVdXVW5xcnJEREE1T0lIVm9ibVVnS0txSFNqc3FDMEowOG5ZQ1FXX3pRbnNTTTBlZWlWSlpRTmxoZVpFcktoRzdLU1UwcFNZUVRiT0RzMGl0V0hBWkNoYmpGekZld3NwQ3l3TDZNNFNyek1XRk9xZ1AwMmRmQXV0NVI5a0M5YjR6MF80N1hiWk9JN2V3OE9sd1lqREJlYjJfaTk4b2x3WkIyOHk3Mmk4Qi1ndU5peHk3VlQ3bXdaSGN4ek9BTXJXOXRVN2QzR25xQ2NoWDRTejBrOW1HUkZUQ2RtdE9SaVJuRWtYQ2N5b0dlOFZuRTBLRHJFdmV4UE5LZzJrUmlNdE1OMDNrS3A4dUxBY3c0VnhUVnZ3TDUzTVdDRkQwNmtmUWVyQ3pDTlUtUW52ek9LVWFpZjdmQVFVTVVIdWt4bW1FazRtLWxYMmlHeXo0ekxNcUh2RVItdDR5Q3l5MGFOdUF3bllCczd5U0s2UmhadldtYTJfNFRHMGJ0YlNjZW1Wd3VKbXhVUk5CQVgtbXlfOVFzZG9zZzBnNGk5TUtxb2d0eGV6d1o1RkhUVk11YS1SNnJZLVVHNVRDWmxaY0R3M2F0Z19QM0FVZDBMY1FIWHU0cmFsWE1Bd1pQMHc?oc=5",
-      "published": "2026-12-27T20:31:42+00:00",
-      "origin": "gnews-rss",
-      "source": "明報財經網",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "港股IPO",
-        "资本市场",
-        "科技股"
-      ],
-      "sector_holdings": [
-        "03032",
-        "03033",
-        "07226"
-      ],
-      "stance": "attack",
-      "relevance": 67,
-      "summary_cn": "据报道，洪灏称新股首三季度融资额同比跌七成、整体筹资规模透支市场，预计最快到明年次季末才回暖。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
     {
       "author": "洪灏",
       "text": "財金戰報｜港股明年守住兩萬點？ 溫鋼城：除非新雲商債務爆煲",
@@ -629,9 +802,10 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "云计算",
-        "AI",
-        "港股科技"
+        "港股",
+        "云服务",
+        "债务风险",
+        "中国科技"
       ],
       "sector_holdings": [
         "00100",
@@ -639,9 +813,40 @@
         "03033",
         "07226"
       ],
-      "stance": "attack",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "报道讨论港股明年能否守住两万点，并指出云服务商债务风险将是影响恒生科技板块的重要变量。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "洪灏",
+      "text": "本港上月出口貨值按年升逾四成",
+      "url": "https://news.google.com/rss/articles/CBMi7wFBVV95cUxQd21CbHVaeFdWM0tIZzdJRThRdHhGX2NMaGUyeXZqcU5saEVEQ0NmcGtNeU5lZmVBdjZfWmptV0xyQU5RR1p2SHRiWkgwSVBLUEJ5dU1hbm0yM0F4NWNTUTk3OHFiZEdYdmJfZHJIY0t2cmEtMnVNQU1yTHdCQTQ0cUlZY3dUUk1HZVlia1lvdEppNXRWR3NEU25wMzVrejR3WUF4RVhRb1BGVWVWLXMxZTk5N2hueHhSTWdvRVoxSUd1UXZiUTJGcURsUnN6aEhBbVNHbGl1NnAybmxQdGpFMjh5MGNLZFBvSjF5SjFnbw?oc=5",
+      "published": "2026-12-28T09:03:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TVB",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "中国出口",
+        "香港经济",
+        "外贸"
+      ],
+      "sector_holdings": [
+        "00100",
+        "02208",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
       "relevance": 65,
-      "summary_cn": "据报道，洪灏将港股守住两万点的关键条件与新云商债务风险挂钩，提示云计算及科技板块存在资产负债表担忧。",
+      "summary_cn": "香港上月出口货值按年增长逾四成，显示外贸需求改善，为港股及出口产业链提供温和基本面支撑。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -671,7 +876,7 @@
       ],
       "stance": "neutral",
       "relevance": 61,
-      "summary_cn": "洪灏讨论国产大模型的核心优势，焦点落在中国AI生态与本土模型竞争力。",
+      "summary_cn": "文章讨论国产大模型的核心优势，聚焦中国AI产业的竞争力及其对本土科技资产的影响。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
