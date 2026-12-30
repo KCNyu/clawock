@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T20:34:26.130377+00:00",
+  "generated_at": "2026-12-30T20:00:01.081753+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,10 +14,10 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n\n- **SPCX** · SpaceX 首次回收完整的 Starship；Musk 称没有竞争者在为火星目标开发，并指 SpaceX 2025 年收入约为 RKLB 的 31 倍、预计进一步扩大领先（[Yahoo/Finnhub](https://finnhub.io/api/news?id=51bf7aa30bb4589e80a80bb082b6167a1e822627c0f7f3edbabd12ab8e4e0b54)）。\n  - 持仓影响：SPCH 是 2x SPCX 杠杆 ETF，回收里程碑偏利好，但 2x 会放大消息后的涨跌；尚无订单或收入增量可量化。对 RKLB/RKLX 则同时构成赛道验证和竞争压力。\n- **CRCL** · 比特币一度跌破 $48K，Circle、Coinbase、Robinhood 等加密关联股隔夜回撤，报道称该组股票最多跌约 5%（[Yahoo/Finnhub](https://finnhub.io/api/news?id=d51d56909b66b3be2ad8c110c283d1dc5e7a7379d0a6cdceb242f1ff51b6cff6)）。\n  - 持仓影响：短线偏空，主要是比特币与加密风险偏好传导；未见 Circle 公司层面的新经营变化，不能据此推断稳定币业务或盈利恶化。\n- **RKLB** · 2026 年完成 26 次 Electron 任务且全部成功，但股价约 $54、较 5 月峰值低约 64%；报道认为下跌主要来自估值倍数压缩，而非业务收缩（[Yahoo/Finnhub](https://finnhub.io/api/news?id=c246a46a7ebc36cb0a3ba92d4c5463629effd21fb7175514902a67bd57340cc1)）。\n  - 持仓影响：任务记录降低运营风险，但估值与竞争压力仍高；RKLX 是 2x RKLB 杠杆 ETF，会同步放大估值继续压缩或反弹的幅度。\n- **SPCX** · Musk 反驳 SpaceX 可获 NVIDIA 特别折扣的说法，并称 NVIDIA 对一致定价很严格（[Yahoo/Finnhub](https://finnhub.io/api/news?id=c7a5666354ca58c49ba8afaa08bc6e19afdd60ae0672693fd0b0ed46552b67c8)）。\n  - 持仓影响：SPCH 是 2x SPCX 杠杆 ETF；没有明确折扣会削弱 SpaceX 的硬件成本优势叙事，但实际采购成本及利润影响尚未披露，2x 也会放大相关情绪波动。\n\n### Per-ticker 简报 (有新闻才列)\n\n- **CRCL** · 加密股随 BTC 跌破 $50K 回撤，2026 年稳定币供给却收缩 · 短期偏空、长期信号分化，主要风险仍是 crypto beta。\n- **RKLB** · 26 次 Electron 任务全成功，但 Starship 里程碑和 SpaceX 规模差距抬高竞争门槛 · 运营偏正面、估值偏负面，RKLX 2x 放大双向波动。\n- **SPCX** · 首次回收完整 Starship，但 NVIDIA 定价未显示 SpaceX 折扣 · 技术里程碑偏利好，SPCH 2x 放大上行与成本波动。\n\n### 风险 watch (若有)\n\n- **CRCL** · GENIUS Act 大部分规则已完成、银行业进入发币，但稳定币供给在 2026 年仍收缩；合规推进与实际供给背离，可能削弱发行量增长预期，且报道未提供 Circle 专属数据（[Yahoo/Finnhub](https://finnhub.io/api/news?id=19e2c95aa59617af460e4fafdd1f476619eb429e7697a6f7fb573787e8ead243)）。\n- **SPCX** · Tesla–SpaceX 已于 12 月 7 日终止并购讨论；Gene Munster 所称 2027 年重启谈判仅属意见，并非公司指引，潜在协同仍不确定（[Yahoo/Finnhub](https://finnhub.io/api/news?id=ddec5dc29c6a6555b9e9dcfc4b02871757709a11a4ada958da8109146df893d7)）。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX** · [报道称，SpaceX 工程师使用 Claude 训练 Grok 后遭 Anthropic 投诉，SpaceX 随后切断员工访问权限](https://finnhub.io/api/news?id=bacc8aa6b338108444e330d936405f97d8cba0451bbb9cac33c14cc8b824a104)（Yahoo/Finnhub）\n  - 持仓影响：涉及训练来源、IP、内部治理及声誉风险，但尚未量化收入、罚款或合同损失，短期偏负。持仓通过 **SPCH（2x）** 持有，2x 将放大初始利空及后续澄清反弹。\n- **RKLB** · [报道将 Neutron 延至 2027、80 亿美元 Iridium 交易及板块抛售列为股价较 5 月 27 日高点回撤 65% 的背景](https://finnhub.io/api/news?id=3bc1cd2cb256de3312a9abbac740aa244dd1d69e76715a87ae3694eb3c470fd6)（Yahoo/Finnhub）\n  - 持仓影响：Neutron 收入兑现时间后移是明确负面；大额 Iridium 交易提高执行敏感度，但协同及回报尚未量化。持仓通过 **RKLX（2x）** 持有，2x 将放大延迟重估和后续里程碑反弹。\n- **CRCL** · [USDC 流通量约 740 亿美元、同比持平，链上交易额增长 49% 至 13.9 万亿美元](https://finnhub.io/api/news?id=0993c1d798c818f512d8baa8d451c38fb51c994d6daf1eddd0e5af01873d7869)（Yahoo/Finnhub）\n  - 持仓影响：使用强度偏正面，但供应规模停滞，报道未披露交易增长转化为收入或利润的幅度，信号为温和利好而非收入加速确认。\n- **SPCX** · [Musk 称已有逾 120 万颗 Blackwell 投入运营，其中 100 万颗为 GB300](https://finnhub.io/api/news?id=ac96c2c46defb59443adcfa64ed78a1dbd0272ddd3a015c13cc3bbf7248ac627)（Yahoo/Finnhub）\n  - 持仓影响：强化 AI 算力规模叙事，但报道未明确该集群的成本、收入归属及利润贡献，不能直接外推 SPCX 业绩。**SPCH（2x）** 将放大 AI 叙事的上涨与回撤。\n- **CRCL** · [Circle 启动 USDC 铸造及托管的抗量子密码计划，目标 2027 年完成，并推出开放密钥注册表](https://finnhub.io/api/news?id=61f7aa8ca0b82f8bf06a58c78f582a0ec8bb907d6d3d9199a510b4b23d9639a7)（Yahoo/Finnhub）\n  - 持仓影响：长期提升安全可信度及审计能力，但目标周期较远、实施成本和监管认可度未量化，短期业绩影响有限。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL** · USDC 活动量强于供应增长，叠加 2027 抗量子升级目标 · 基本面偏正，但供应停滞及长期执行仍是约束。\n- **RKLB** · Neutron 延至 2027，80 亿美元 Iridium 交易成为新增执行变量 · 时间表风险偏负；RKLX 的 2x 放大回撤与反弹。\n- **SPCX** · Anthropic 训练访问争议压制情绪，Blackwell 集群扩张支撑 AI 叙事 · 尚无量化财务兑现；SPCH 的 2x 放大波动。\n\n### 风险 watch (若有)\n- **RKLB** · Neutron 明确延期至 2027；80 亿美元 Iridium 交易的执行、估值及协同不及预期可能继续压制估值。\n- **SPCX** · Anthropic 投诉及访问权限切断构成合同、IP 与治理风险，尚无量化损失披露。\n- **SPCX** · [报道称估值约为 34 倍 2028 年盈利预期，股价较 6 月 16 日高点回撤 32%](https://finnhub.io/api/news?id=056b9bdaee05f6598458da74e2a4f53a58fa23fa7b8a458afb5764262d2db549)（Yahoo/Finnhub）；盈利预期下修可能触发进一步压缩，SPCH 的 2x 放大冲击。\n- **CRCL** · USDC 流通量同比持平而交易额高增，费用及储备收入转化仍不确定；2027 抗量子升级存在成本与执行风险。",
   "digest_mode": "llm",
   "raw_news_counts": {
-    "CRCL": 5,
+    "CRCL": 4,
     "RKLB": 5,
     "SPCX": 5
   },
@@ -25,11 +25,11 @@
   "raw_news_evidence": {
     "CRCL": [
       {
-        "headline": "Strategy Falls 4% as Bitcoin Slides Below $50K: Schiff Says Saylor “Forced Shareholders to Sell Their Bitcoin”",
-        "datetime": 1798479219,
+        "headline": "Should Circle Internet Group (CRCL) Change The Case With Its 2027 Security Plan?",
+        "datetime": 1798596620,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0b9faeaccdc7b334b64ba2ade948e0e289e393147e41197fe961961219912392",
+        "url": "https://finnhub.io/api/news?id=61f7aa8ca0b82f8bf06a58c78f582a0ec8bb907d6d3d9199a510b4b23d9639a7",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -37,11 +37,11 @@
         }
       },
       {
-        "headline": "3 Fintech Stocks for 2027 as Stablecoins Create Payment Opportunities",
-        "datetime": 1798467900,
+        "headline": "The Investor's Guide to Circle's Earnings: 3 Points",
+        "datetime": 1798560301,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=290fcd0d6edca6d8e3d7d12b121a95ea1da746a6dcfc664a03e9a56803a356fe",
+        "url": "https://finnhub.io/api/news?id=0993c1d798c818f512d8baa8d451c38fb51c994d6daf1eddd0e5af01873d7869",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -49,11 +49,11 @@
         }
       },
       {
-        "headline": "Crypto stocks slide premarket as Bitcoin drops on chip-curb jitters",
-        "datetime": 1798463520,
+        "headline": "3 Crypto Stocks to Watch as Investors Seek Sustainable Revenues in 2027",
+        "datetime": 1798553940,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=fcf841600ef766146ed31d53fa40a296084bf6cd60188a8f4aae9a888d7e6779",
+        "url": "https://finnhub.io/api/news?id=75c6545c12389bb53f8e3ad48be43aec01884c62f6d801155c85e4d22619d0ee",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -61,23 +61,11 @@
         }
       },
       {
-        "headline": "The Year in Stablecoins 2026: Wall Street Moves In as Supply Shrinks",
-        "datetime": 1798459263,
+        "headline": "Quantum Means “a Weakening of Elliptic Curve Cryptography,” Not a Break. Coinbase Still Has Time to Upgrade",
+        "datetime": 1798548416,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=19e2c95aa59617af460e4fafdd1f476619eb429e7697a6f7fb573787e8ead243",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Coinbase, Robinhood And Circle Stocks Give Back Christmas Gains As Bitcoin Slides Below $50K Amid US Strikes On Cuba",
-        "datetime": 1798450913,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=d51d56909b66b3be2ad8c110c283d1dc5e7a7379d0a6cdceb242f1ff51b6cff6",
+        "url": "https://finnhub.io/api/news?id=34956cee0e462a342bc930a6701e24de4d1e6133649585e7a0e5177c52906e30",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -87,11 +75,11 @@
     ],
     "RKLB": [
       {
-        "headline": "Musk: No Rival Is Building for Mars, So “Their Goals Are Simply Too Low.” Is Rocket Lab Aiming Too Small?",
-        "datetime": 1798573588,
+        "headline": "Elon Musk Called AI ‘Labs’ ‘Extremely Pretentious’ This Morning. Now SpaceX Is Sliding 3% on a Report It Used Anthropic’s AI to Train Grok",
+        "datetime": 1798649848,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=51bf7aa30bb4589e80a80bb082b6167a1e822627c0f7f3edbabd12ab8e4e0b54",
+        "url": "https://finnhub.io/api/news?id=9b22a0a2ed95633c0caf558c0da8ca9b0f0b02b669e9108dfac865e73aef8163",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -99,11 +87,11 @@
         }
       },
       {
-        "headline": "Rocket Lab's Real Risk Is The Price You Pay",
-        "datetime": 1798557605,
+        "headline": "AST SpaceMobile Is Down 7% Today and 66% This Year as Its Carrier-Deal Rally Fades. What Will It Take to Get ASTS Stock Back to $30?",
+        "datetime": 1798649662,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c246a46a7ebc36cb0a3ba92d4c5463629effd21fb7175514902a67bd57340cc1",
+        "url": "https://finnhub.io/api/news?id=3f41e93ad7d318e6c8c3f252e8000cfc5d0bc1bc4fb642b8c2d506aae2b97826",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -111,11 +99,11 @@
         }
       },
       {
-        "headline": "Jim Cramer’s Trust Bought SpaceX This Week, Calling It ‘Small but to Build.’ The Stock Has Gained 15% in a Month After Starship’s First Full Catch",
-        "datetime": 1798555896,
+        "headline": "Rocket Lab Is Down 65% From Its May High. What Will It Take to Get Back to $150?",
+        "datetime": 1798647811,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=78472ca4394d8bb6964fb69551ed81df43e898bf5026ed10304a7373c256c9d1",
+        "url": "https://finnhub.io/api/news?id=3bc1cd2cb256de3312a9abbac740aa244dd1d69e76715a87ae3694eb3c470fd6",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -123,11 +111,11 @@
         }
       },
       {
-        "headline": "US Stock Market Today: S&P 500 Futures Edge Lower As Higher Rates Tighten Screws",
-        "datetime": 1798549646,
+        "headline": "Rocket Lab Flew 26 Flawless Missions and Still Sank—The Quiet Reason I’m Still Buying",
+        "datetime": 1798645130,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c1eee308d7b4fa77a53b53e69168bca2b900c42d594f681ee432222f55c82ecd",
+        "url": "https://finnhub.io/api/news?id=489d1b89da16712485524b425aef34f774a8f00161301016611377e27b59625f",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -135,11 +123,11 @@
         }
       },
       {
-        "headline": "If Wall Street Is Right, This Is Where Rocket Lab Stock Will Be at the End of 2027",
-        "datetime": 1798547461,
+        "headline": "3 Space Stocks Retail Investors Are Watching As Launch Demand Builds",
+        "datetime": 1798643480,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=f81833e2791a493cab32d9d9fa6063a657339fc2e574bdad54f2ead926a03054",
+        "url": "https://finnhub.io/api/news?id=51818c94cc35e742e33ec34d8977c4ef62ae68a4cc75917cfdcfa7cc7b768496",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -149,11 +137,11 @@
     ],
     "SPCX": [
       {
-        "headline": "‘NVIDIA Is Rigorous About Consistent Pricing,’ Says Elon Musk, Pushing Back on Talk of a SpaceX Discount. NVDA Stock Has Lost 25% This Year",
-        "datetime": 1798574144,
+        "headline": "‘We Now Have Over 1.2M Blackwells, of Which 1M Are GB300s, Operational,’ Says Elon Musk. NVIDIA Is Down 26% This Year. Here’s What It Means for a 62-Year-Old With $200,000 in NVIDIA",
+        "datetime": 1798653152,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=c7a5666354ca58c49ba8afaa08bc6e19afdd60ae0672693fd0b0ed46552b67c8",
+        "url": "https://finnhub.io/api/news?id=ac96c2c46defb59443adcfa64ed78a1dbd0272ddd3a015c13cc3bbf7248ac627",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -161,11 +149,11 @@
         }
       },
       {
-        "headline": "Musk: No Rival Is Building for Mars, So “Their Goals Are Simply Too Low.” Is Rocket Lab Aiming Too Small?",
-        "datetime": 1798573588,
+        "headline": "SpaceX Stock Sinks After Musk’s Engineers Get Caught Secretly Using Claude to Train Grok",
+        "datetime": 1798652792,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=51bf7aa30bb4589e80a80bb082b6167a1e822627c0f7f3edbabd12ab8e4e0b54",
+        "url": "https://finnhub.io/api/news?id=bacc8aa6b338108444e330d936405f97d8cba0451bbb9cac33c14cc8b824a104",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -173,11 +161,11 @@
         }
       },
       {
-        "headline": "Opinion: A Tesla-SpaceX Combination Would Be “the Best Positioned AI Company, Period,” per Gene Munster. Time to Buy Tesla?",
-        "datetime": 1798573483,
+        "headline": "AT&T Stock Needs 43 Cents by New Year’s Eve to Avoid a Losing Year",
+        "datetime": 1798651688,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ddec5dc29c6a6555b9e9dcfc4b02871757709a11a4ada958da8109146df893d7",
+        "url": "https://finnhub.io/api/news?id=36ade314ec1e009315a00890f01959235726b985437e3034407d4a4e53cb6047",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -185,11 +173,11 @@
         }
       },
       {
-        "headline": "The AI trade has swallowed the stock market. Investors are barely noticing — yet.",
-        "datetime": 1798570800,
+        "headline": "SpaceX Reportedly Cut Off From Anthropic AI Models After Using Claude To Train Grok",
+        "datetime": 1798651242,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=6868d28a3875077b65a359f7e187dbf6e7c8c39ca22420e3f86281f95f330cc4",
+        "url": "https://finnhub.io/api/news?id=25e6c367ac2618887ce49be0855e9d0c0e8a81e29256dd5a5da6b5e1384c504d",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -197,11 +185,11 @@
         }
       },
       {
-        "headline": "SpaceX CEO Elon Musk Just Delivered Fantastic News for Nvidia Shareholders for 2027",
-        "datetime": 1798570611,
+        "headline": "SpaceX Is Down 32% From Its June High. What Will It Take to Get Back to $220?",
+        "datetime": 1798650592,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=134325625f72492374e50713da9c894e3ec77f76e761728b33a74035b804a681",
+        "url": "https://finnhub.io/api/news?id=056b9bdaee05f6598458da74e2a4f53a58fa23fa7b8a458afb5764262d2db549",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
