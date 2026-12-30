@@ -1,0 +1,147 @@
+{
+  "vix": {
+    "symbol": "^VIX",
+    "price": 16.82,
+    "prev": 15.55,
+    "change_pct": 8.17,
+    "source": "yahoo",
+    "as_of": 1798665301
+  },
+  "treasury_10y": {
+    "symbol": "^TNX",
+    "price": 5.056,
+    "prev": 5.064,
+    "change_pct": -0.16,
+    "source": "yahoo",
+    "as_of": 1798660794,
+    "yield_pct": 5.056
+  },
+  "dxy": {
+    "symbol": "DX-Y.NYB",
+    "price": 106.981,
+    "prev": 106.806,
+    "change_pct": 0.16,
+    "source": "yahoo",
+    "as_of": 1798671896
+  },
+  "hsi": {
+    "symbol": "^HSI",
+    "price": 22723.81,
+    "prev": 22496.09,
+    "change_pct": 1.01,
+    "source": "tencent",
+    "as_of": "2026-12-30"
+  },
+  "hstech": {
+    "symbol": "^HSTECH",
+    "price": 3525.4,
+    "prev": 3512.56,
+    "change_pct": 0.37,
+    "source": "tencent",
+    "as_of": "2026-12-30"
+  },
+  "spx": {
+    "symbol": "^GSPC",
+    "price": 7331.44,
+    "prev": 7393.4,
+    "change_pct": -0.84,
+    "source": "tencent",
+    "as_of": "2026-12-30"
+  },
+  "nasdaq": {
+    "symbol": "^IXIC",
+    "price": 24729.82,
+    "prev": 24936.33,
+    "change_pct": -0.83,
+    "source": "tencent",
+    "as_of": "2026-12-30"
+  },
+  "fear_greed": {
+    "score": 44.4,
+    "rating": "fear",
+    "prev_close": 49.2,
+    "prev_1_week": 51.7,
+    "as_of": "2026-12-30T23:01:28+00:00"
+  },
+  "fed_press": [
+    {
+      "date": "2026-12-30",
+      "title": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm"
+    },
+    {
+      "date": "2026-12-29",
+      "title": "Agencies release annual asset-size thresholds under Community Reinvestment Act regulations",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261229a.htm"
+    }
+  ],
+  "treasury_curve": {
+    "source": "us_treasury",
+    "as_of": "2026-12-30",
+    "status": "ok",
+    "age_days": 0,
+    "unit": "percent",
+    "frequency": "daily_par_yield",
+    "yields": {
+      "1m": 4.33,
+      "1.5m": 4.43,
+      "2m": 4.44,
+      "3m": 4.46,
+      "4m": 4.55,
+      "6m": 4.62,
+      "1y": 4.74,
+      "2y": 4.83,
+      "3y": 4.84,
+      "5y": 4.87,
+      "7y": 4.95,
+      "10y": 5.06,
+      "20y": 5.5,
+      "30y": 5.47
+    },
+    "missing_maturities": [],
+    "spread_10y_2y_bps": 23.0,
+    "spread_10y_3m_bps": 60.0,
+    "url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=2026"
+  },
+  "volatility": {
+    "vix": null,
+    "vix9d": {
+      "symbol": "VIX9D",
+      "price": 14.8,
+      "prev": 13.08,
+      "change_pct": 13.15,
+      "source": "cboe",
+      "as_of": "2026-12-30",
+      "previous_as_of": "2026-12-29",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX9D_History.csv"
+    },
+    "vix3m": {
+      "symbol": "VIX3M",
+      "price": 19.12,
+      "prev": 18.45,
+      "change_pct": 3.63,
+      "source": "cboe",
+      "as_of": "2026-12-30",
+      "previous_as_of": "2026-12-29",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
+    },
+    "skew": null
+  },
+  "volatility_term_structure": null,
+  "coverage": {
+    "vix": "ok",
+    "treasury_10y": "ok",
+    "dxy": "ok",
+    "hsi": "ok",
+    "hstech": "ok",
+    "spx": "ok",
+    "nasdaq": "ok",
+    "vix9d": "ok",
+    "vix3m": "ok",
+    "skew": "unavailable",
+    "treasury_curve": "ok"
+  },
+  "generated_at": "2026-12-30T23:20:33.553955+00:00"
+}
