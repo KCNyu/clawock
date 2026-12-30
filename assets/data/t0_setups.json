@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-30T11:03:13+08:00",
+  "as_of": "2026-12-30T11:33:12+08:00",
   "market_closed": {
     "us": true,
     "hk": false
@@ -100,20 +100,20 @@
       "quant_as_of": "2026-12-29",
       "quant_status": "fresh",
       "name": "MINIMAX-W",
-      "current": 205.8,
-      "today_change_pct": -9.5,
-      "session_change_pct": -9.5,
-      "position_day_pct": -9.5,
+      "current": 198.2,
+      "today_change_pct": -12.84,
+      "session_change_pct": -12.84,
+      "position_day_pct": -12.84,
       "gap_pct": -1.58,
-      "range_pos": 14.3,
-      "day_range_pct": 11.7,
-      "range_used_atr": 1.0,
+      "range_pos": 2.3,
+      "day_range_pct": 13.68,
+      "range_used_atr": 1.17,
       "rsi14": 58.5,
       "zscore20": 0.73,
       "atr14_pct": 11.74,
       "grade": "🟡",
       "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 14% 低位；均值回归候选，但有接刀风险"
+      "grade_reason": "区间 2% 低位；均值回归候选，但有接刀风险"
     },
     "02208": {
       "market": "hk",
@@ -202,12 +202,12 @@
       "quant_as_of": "2026-12-29",
       "quant_status": "fresh",
       "name": "XL二南方海力士",
-      "current": 12.1,
-      "today_change_pct": -7.98,
-      "session_change_pct": -7.98,
-      "position_day_pct": -7.98,
+      "current": 12.13,
+      "today_change_pct": -7.76,
+      "session_change_pct": -7.76,
+      "position_day_pct": -7.76,
       "gap_pct": -7.91,
-      "range_pos": 12.0,
+      "range_pos": 24.0,
       "day_range_pct": 1.9,
       "range_used_atr": 0.27,
       "rsi14": 42.9,
@@ -216,8 +216,8 @@
       "leveraged": "2x SKHY",
       "decay_note": "2x 每日杠杆，多日持有有衰减；做 T 当日无碍，别拿来等多日故事",
       "grade": "🟡",
-      "grade_label": "低位/超卖（观察）",
-      "grade_reason": "区间 12% 低位；均值回归候选，但有接刀风险"
+      "grade_label": "中性",
+      "grade_reason": "区间 24% 中段，无明显边缘"
     }
   }
 }
