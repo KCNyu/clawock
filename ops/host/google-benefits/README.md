@@ -100,3 +100,24 @@ cron.log and spend-ledger.jsonl on failure. Disable the cron line to pause.
 ```
 
 Vertex AI is purely pay-per-request with zero standing resources.
+
+### MiniMax with Vertex fallback for public content
+
+From a checkout with clawock installed, run a dry run with
+
+```sh
+printf '%s\n' 'Public release notes' | python3 ops/host/google-benefits/vertex_public_batch.py --minimax-first summarize
+```
+
+Add `--execute` before `summarize` to send approved public text. This option
+also works with `classify` and `translate-en`. Never pipe private data, holdings,
+sessions or memory here. Path and token checks cannot identify all sensitive text.
+Each item uses the configured clawock-llm primary with MINIMAX_API_KEY
+(15s per attempt, 30s retry budget). Provider failure including a missing key
+or empty reply triggers one ADC Vertex request (45s timeout) after billing
+verification. An incomplete fallback fails the run. The next item or invocation
+starts with MiniMax. Omit the flag for the original Vertex-only behavior.
+The fallback model comes from public_batch in config/models.toml.
+Top-level model, estimates, limits and token totals cover Vertex only.
+Check results[].provider and vertex_count for actual routing. Billing linkage
+does not guarantee remaining credit. Existing scheduled jobs are unchanged.
