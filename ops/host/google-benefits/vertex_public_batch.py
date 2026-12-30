@@ -26,6 +26,7 @@ from pathlib import Path
 import re
 import sys
 
+_CHECKOUT = Path(__file__).resolve().parents[3]
 DEFAULT_PROJECT = "gen-lang-client-0373464573"
 DEFAULT_BILLING_ACCOUNT = "016A15-562508-EC0FC6"
 DEFAULT_QUOTA_PROJECT = "clawock"
@@ -38,11 +39,12 @@ DEFAULT_MAX_USD = 0.50
 MAX_USD_HARD_CEILING = 2.00
 HKD_PER_USD_APPROX = 7.84
 
+# https://cloud.google.com/vertex-ai/generative-ai/pricing (global standard, 2026-12-30)
 # Conservative list rates (USD per 1M tokens: input, output).
 MODEL_RATES_USD_PER_1M: dict[str, tuple[float, float]] = {
-    "gemini-3.5-flash-lite": (0.25, 1.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "gemini-3.1-flash-lite": (0.25, 1.50),
-    "gemini-3.5-flash": (0.75, 3.75),
+    "gemini-3.5-flash": (1.50, 9.00),
     "gemini-3.8-flash": (1.50, 7.50),
     "gemini-4-hydrogen": (1.50, 7.50),
     "gemini-3.1-pro": (2.00, 12.00),
@@ -282,7 +284,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expected-billing-account", default=DEFAULT_BILLING_ACCOUNT)
     parser.add_argument("--quota-project", default=DEFAULT_QUOTA_PROJECT)
     parser.add_argument("--location", default=DEFAULT_LOCATION)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model")
+    parser.add_argument("--minimax-first", action="store_true",
+                        help="Try clawock MiniMax first per public item. Cost estimates cover Vertex only.")
     parser.add_argument("--task-kind", default="public-content", help="Caller label; 'patrol' is refused")
     parser.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help=f"Hard worst-case USD cap (<= {MAX_USD_HARD_CEILING})")
     parser.add_argument("--max-output-tokens", type=int, default=1024, help=f"Per-item output token cap (<= {MAX_OUTPUT_TOKENS_HARD_CAP})")
@@ -310,6 +314,15 @@ def main(argv: list[str] | None = None) -> int:
     p_cls.add_argument("--max-items", type=int, default=20)
 
     args = parser.parse_args(argv)
+    if args.minimax_first:
+        if args.cmd == "probe" or args.model is not None:
+            parser.error("--minimax-first requires a content task and uses the registry fallback")
+        import tomllib
+
+        with (_CHECKOUT / "config/models.toml").open("rb") as fh:
+            args.model = tomllib.load(fh)["public_batch"]["vertex_fallback"]
+    else:
+        args.model = args.model or DEFAULT_MODEL
     if args.task_kind.strip().lower() in ("patrol", "clawock-patrol"):
         parser.error("clawock-patrol must stay on the opencode free pool and must not call Vertex AI")
     if args.max_usd <= 0 or args.max_usd > MAX_USD_HARD_CEILING:
@@ -344,10 +357,12 @@ def main(argv: list[str] | None = None) -> int:
             f"refusing run: worst-case cost ${est['worst_case_usd']:.6f} exceeds --max-usd ${args.max_usd:.4f}"
         )
 
+    routing = {"primary": "clawock-llm", "cost_scope": "vertex_only"} if args.minimax_first else {}
     if not args.execute:
         print(
             json.dumps(
                 {
+                    **routing,
                     "dry_run": True,
                     "cmd": args.cmd,
                     "project": args.project,
@@ -365,19 +380,52 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    token = _REST.refresh_access_token()
-    verify_credit_project_billing(
-        args.project,
-        expected_billing_account=args.expected_billing_account,
-        quota_project=args.quota_project,
-        token=token,
-    )
+    token = None
+    if args.minimax_first:
+        sys.path.insert(0, str(_CHECKOUT))
+        sys.path.insert(0, str(_CHECKOUT / "src"))
+        from clawock.automation.llm import chat, MINIMAX_MODEL
+        from clawock.automation.output_validate import validate_sections
+
+        def check_reply(text):
+            validate_sections(text, label=args.cmd, required=(), min_chars=2)
+            if args.cmd == "classify":
+                obj = json.loads(text)
+                if not isinstance(obj, dict) or obj.get("label") not in labels:
+                    raise ValueError("invalid classification label")
+                if not isinstance(obj.get("reason"), str) or not obj["reason"].strip():
+                    raise ValueError("missing classification reason")
 
     total_in = 0
     total_out = 0
     total_usd = 0.0
     results = []
     for item_id, prompt in prompts:
+        if args.minimax_first:
+            sanitize_public_text(prompt)
+            try:
+                text = chat(user=prompt, max_tokens=max_out, temperature=0.2,
+                            thinking_disabled=True, timeout=15, deadline_seconds=30)
+            except RuntimeError as exc:
+                if not str(exc).startswith("all LLM providers failed:"):
+                    raise
+            else:
+                try:
+                    check_reply(text)
+                except ValueError:
+                    pass  # Invalid primary output also qualifies for fallback.
+                else:
+                    results.append({"id": item_id, "provider": "minimax",
+                                    "model": MINIMAX_MODEL, "text": text})
+                    continue
+        if token is None:
+            token = _REST.refresh_access_token()
+            verify_credit_project_billing(
+                args.project,
+                expected_billing_account=args.expected_billing_account,
+                quota_project=args.quota_project,
+                token=token,
+            )
         res = vertex_generate_text(
             prompt,
             project=args.project,
@@ -387,13 +435,24 @@ def main(argv: list[str] | None = None) -> int:
             thinking_budget=args.thinking_budget,
             token=token,
         )
+        if args.minimax_first:
+            if res["finish_reason"] != "STOP" or not res["text"]:
+                raise RuntimeError("Vertex fallback returned incomplete content")
+            try:
+                check_reply(res["text"])
+            except ValueError as exc:
+                raise RuntimeError("Vertex fallback failed output validation") from exc
+            res["provider"] = "google-vertex"
         usage = res["usage"]
         total_in += int(usage.get("promptTokenCount") or 0)
         total_out += int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0)
         total_usd += float(res["est_usd"])
         results.append({"id": item_id, **res})
 
+    if args.minimax_first:
+        routing["vertex_count"] = sum(r["provider"] == "google-vertex" for r in results)
     summary = {
+        **routing,
         "dry_run": False,
         "cmd": args.cmd,
         "project": args.project,
@@ -410,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
         append_ledger(
             args.ledger_out,
             {
+                **routing,
                 "timestamp_utc": datetime.now(timezone.utc).isoformat(),
                 "project": args.project,
                 "billing_account": args.expected_billing_account,

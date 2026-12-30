@@ -860,3 +860,51 @@ def test_billing_summary_rejects_incomplete_query(monkeypatch, response):
     monkeypatch.setattr(gcp_guard._REST, "rest_json", lambda *a, **kw: response)
     with pytest.raises(RuntimeError, match="incomplete"):
         gcp_guard.run_credits_query(dry_run=False, backend="rest")
+
+
+def test_public_minimax_first(tmp_path, monkeypatch, capsys):
+    from clawock.automation import llm
+
+    path = tmp_path / "public.txt"
+    path.write_text("Public text\n")
+    args = ["--minimax-first", "--execute", "summarize", "--input", str(path)]
+    calls = []
+
+    def primary(**kwargs):
+        calls.append("primary")
+        if "Second" in kwargs["user"]:
+            raise RuntimeError("all LLM providers failed: minimax[timeout]")
+        return "OK"
+
+    def fallback(prompt, **kwargs):
+        calls.append(kwargs["model"])
+        return {"usage": {}, "est_usd": 0, "finish_reason": "STOP", "text": "OK"}
+
+    monkeypatch.setattr(llm, "chat", primary)
+    monkeypatch.setattr(vertex_batch._REST, "refresh_access_token", lambda: calls.append("adc") or "fake")
+    monkeypatch.setattr(vertex_batch, "verify_credit_project_billing", lambda *a, **kw: calls.append("billing"))
+    monkeypatch.setattr(vertex_batch, "vertex_generate_text", fallback)
+    vertex_batch.main(args[:1] + args[2:])
+    assert json.loads(capsys.readouterr().out)["dry_run"]
+    assert not calls
+    vertex_batch.main(args)
+    assert json.loads(capsys.readouterr().out)["vertex_count"] == 0
+    assert calls == ["primary"]
+    calls.clear()
+    path.write_text("Public text\nSecond item\n")
+    vertex_batch.main(args)
+    result = json.loads(capsys.readouterr().out)
+    assert calls == ["primary", "primary", "adc", "billing", "gemini-3.1-flash-lite"]
+    assert [r["provider"] for r in result["results"]] == ["minimax", "google-vertex"]
+    assert result["vertex_count"] == 1
+    with pytest.raises(ValueError, match="private"):
+        vertex_batch.main(args[:-1] + [str(tmp_path / "portfolio.json")])
+    with pytest.raises(RuntimeError, match="output validation"):
+        vertex_batch.main(["--minimax-first", "--execute", "classify", "--labels", "a,b",
+                           "--input", str(path)])
+    assert calls[-3:] == ["adc", "billing", "gemini-3.1-flash-lite"]
+
+
+def test_public_vertex_standard_text_costs():
+    assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.1-flash-lite") == 1.75
+    assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.5-flash-lite") == 2.80

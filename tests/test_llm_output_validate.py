@@ -115,6 +115,7 @@ def test_real_committed_artifacts_pass_their_own_anchors():
 # call site now fails this test until it is either gated or listed.
 SOURCE_ROOTS = ('src/clawock', 'ops')
 GATED_CALL_SITES = {
+    ('ops/host/google-benefits/vertex_public_batch.py', 'main'): 'check_reply',
     # The reply is JSON now (#2817): the plan schema is the gate, and the
     # judgment is checked against the packet before either file is written.
     ('src/clawock/automation/brief_fallback.py', 'main'): 'checked_reply',
