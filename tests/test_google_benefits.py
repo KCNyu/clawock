@@ -894,8 +894,17 @@ def test_public_minimax_first(tmp_path, monkeypatch, capsys):
     path.write_text("Public text\nSecond item\n")
     vertex_batch.main(args)
     result = json.loads(capsys.readouterr().out)
-    assert calls == ["primary", "primary", "adc", "billing", "gemini-3.5-flash-lite"]
+    assert calls == ["primary", "primary", "adc", "billing", "gemini-3.1-flash-lite"]
     assert [r["provider"] for r in result["results"]] == ["minimax", "google-vertex"]
     assert result["vertex_count"] == 1
     with pytest.raises(ValueError, match="private"):
         vertex_batch.main(args[:-1] + [str(tmp_path / "portfolio.json")])
+    with pytest.raises(RuntimeError, match="output validation"):
+        vertex_batch.main(["--minimax-first", "--execute", "classify", "--labels", "a,b",
+                           "--input", str(path)])
+    assert calls[-3:] == ["adc", "billing", "gemini-3.1-flash-lite"]
+
+
+def test_public_vertex_standard_text_costs():
+    assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.1-flash-lite") == 1.75
+    assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.5-flash-lite") == 2.80

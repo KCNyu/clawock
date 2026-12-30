@@ -26,6 +26,7 @@ from pathlib import Path
 import re
 import sys
 
+_CHECKOUT = Path(__file__).resolve().parents[3]
 DEFAULT_PROJECT = "gen-lang-client-0373464573"
 DEFAULT_BILLING_ACCOUNT = "016A15-562508-EC0FC6"
 DEFAULT_QUOTA_PROJECT = "clawock"
@@ -38,11 +39,12 @@ DEFAULT_MAX_USD = 0.50
 MAX_USD_HARD_CEILING = 2.00
 HKD_PER_USD_APPROX = 7.84
 
+# https://cloud.google.com/vertex-ai/generative-ai/pricing (global standard, 2026-12-30)
 # Conservative list rates (USD per 1M tokens: input, output).
 MODEL_RATES_USD_PER_1M: dict[str, tuple[float, float]] = {
-    "gemini-3.5-flash-lite": (0.25, 1.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
     "gemini-3.1-flash-lite": (0.25, 1.50),
-    "gemini-3.5-flash": (0.75, 3.75),
+    "gemini-3.5-flash": (1.50, 9.00),
     "gemini-3.8-flash": (1.50, 7.50),
     "gemini-4-hydrogen": (1.50, 7.50),
     "gemini-3.1-pro": (2.00, 12.00),
@@ -317,7 +319,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("--minimax-first requires a content task and uses the registry fallback")
         import tomllib
 
-        with (Path(__file__).resolve().parents[3] / "config/models.toml").open("rb") as fh:
+        with (_CHECKOUT / "config/models.toml").open("rb") as fh:
             args.model = tomllib.load(fh)["public_batch"]["vertex_fallback"]
     else:
         args.model = args.model or DEFAULT_MODEL
@@ -380,7 +382,19 @@ def main(argv: list[str] | None = None) -> int:
 
     token = None
     if args.minimax_first:
-        from clawock.automation import llm
+        sys.path.insert(0, str(_CHECKOUT))
+        sys.path.insert(0, str(_CHECKOUT / "src"))
+        from clawock.automation.llm import chat, MINIMAX_MODEL
+        from clawock.automation.output_validate import validate_sections
+
+        def check_reply(text):
+            validate_sections(text, label=args.cmd, required=(), min_chars=2)
+            if args.cmd == "classify":
+                obj = json.loads(text)
+                if not isinstance(obj, dict) or obj.get("label") not in labels:
+                    raise ValueError("invalid classification label")
+                if not isinstance(obj.get("reason"), str) or not obj["reason"].strip():
+                    raise ValueError("missing classification reason")
 
     total_in = 0
     total_out = 0
@@ -390,15 +404,19 @@ def main(argv: list[str] | None = None) -> int:
         if args.minimax_first:
             sanitize_public_text(prompt)
             try:
-                text = llm.chat(user=prompt, max_tokens=max_out, temperature=0.2,
-                                thinking_disabled=True, timeout=15, deadline_seconds=30)
+                text = chat(user=prompt, max_tokens=max_out, temperature=0.2,
+                            thinking_disabled=True, timeout=15, deadline_seconds=30)
             except RuntimeError as exc:
                 if not str(exc).startswith("all LLM providers failed:"):
                     raise
             else:
-                if text.strip():
+                try:
+                    check_reply(text)
+                except ValueError:
+                    pass  # Invalid primary output also qualifies for fallback.
+                else:
                     results.append({"id": item_id, "provider": "minimax",
-                                    "model": llm.MINIMAX_MODEL, "text": text})
+                                    "model": MINIMAX_MODEL, "text": text})
                     continue
         if token is None:
             token = _REST.refresh_access_token()
@@ -420,6 +438,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.minimax_first:
             if res["finish_reason"] != "STOP" or not res["text"]:
                 raise RuntimeError("Vertex fallback returned incomplete content")
+            try:
+                check_reply(res["text"])
+            except ValueError as exc:
+                raise RuntimeError("Vertex fallback failed output validation") from exc
             res["provider"] = "google-vertex"
         usage = res["usage"]
         total_in += int(usage.get("promptTokenCount") or 0)

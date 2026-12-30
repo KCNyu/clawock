@@ -114,7 +114,7 @@ also works with `classify` and `translate-en`. Never pipe private data, holdings
 sessions or memory here. Path and token checks cannot identify all sensitive text.
 Each item uses the configured clawock-llm primary with MINIMAX_API_KEY
 (15s per attempt, 30s retry budget). Provider failure including a missing key
-or empty reply triggers one ADC Vertex request (45s timeout) after billing
+or invalid reply triggers one ADC Vertex request (45s timeout) after billing
 verification. An incomplete fallback fails the run. The next item or invocation
 starts with MiniMax. Omit the flag for the original Vertex-only behavior.
 The fallback model comes from public_batch in config/models.toml.

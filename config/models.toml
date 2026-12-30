@@ -203,7 +203,7 @@ models = ["flash"]
 
 # Public batch only. Primary follows chains.clawock-llm. Never export to the gateway.
 [public_batch]
-vertex_fallback = "gemini-3.5-flash-lite"
+vertex_fallback = "gemini-3.1-flash-lite"
 
 # ── OpenClaw-wide settings ───────────────────────────────────────────────────
 # Copied into ~/.openclaw/openclaw.json at the same path. Values not listed here
