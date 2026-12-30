@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T08:04:23.091426+08:00",
-  "as_of": "2026-12-28",
-  "context_generation_id": "e6dd156bb858bf74",
+  "generated_at": "2026-12-30T08:04:13.509200+08:00",
+  "as_of": "2026-12-30",
+  "context_generation_id": "54a04e54a695a3f1",
   "judgment_status": "valid",
   "judgment_issues": [],
   "portfolio_judgment": {
-    "assessment": "今天先处理两条杠杆风险，不做新的人工加仓：港股恒科杠杆仓和美股航天杠杆仓都按处方换成同因子现货。其余仓位以持有观察为主，等待趋势或一手证据改善。",
-    "counterargument": "最有力的反对意见是卖出会错过高弹性反弹；但两条杠杆腿已同时触及硬止损或制度减仓闸，继续持有所付的衰减成本高于等待反弹的潜在收益。"
+    "assessment": "今天先处理强制风控，不把集中仓位当成反弹理由。港股一只杠杆仓必须退出，两只可维持的硬止损暂不重提；美股高集中仓位维持观察，但任何加仓都冻结。",
+    "counterargument": "最有力的反方是三条杠杆止损长期存在，若每次反弹前都退出，可能反复失去高弹性并抬高换手成本；但其中一条已被制度要求强制处置，其余可维持状态不能据此忽略衰减风险。"
   },
   "tickers": [
     {
@@ -16,18 +16,18 @@
       "leg": "US",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -62.17
+        "pnl_pct": -65.93
       },
       "technical": {
         "source_ticker": "RKLB",
         "is_proxy": true,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 49.7,
+        "rsi14": 45.5,
         "rsi_state": "neutral",
-        "dist_ma200_pct": -25.7,
-        "pct_52w_range": 10.5,
+        "dist_ma200_pct": -29.2,
+        "pct_52w_range": 7.9,
         "stop_state": "intact",
         "usable": true
       },
@@ -36,20 +36,18 @@
         "peer_usable": false
       },
       "sentiment": {
-        "source_ticker": "RKLB",
-        "reddit_mentions_7d": null,
+        "source_ticker": "RKLX",
         "headline_count": 0,
-        "coverage": "missing"
+        "coverage": "available"
       },
       "risk": {
-        "count": 2,
+        "count": 1,
         "severity": "critical",
         "action": {
           "kind": "stop",
           "label": "止损"
         },
         "breach_ids": [
-          "risk-17fa752f4860",
           "risk-0a0af7ae3b3a"
         ]
       },
@@ -61,21 +59,21 @@
       "judgment": {
         "ticker": "RKLX",
         "verdict": "bearish",
-        "confidence": 0.95,
-        "disposition": "reject",
-        "assessment": "硬止损与制度减仓同时触发，杠杆仓不再有继续等待的理由。",
-        "counterargument": "若航天主题快速反弹，全仓退出会牺牲修复速度。",
-        "rationale": "历史清仓桶表现强，且当前风险证据明确，执行纪律优于押注反弹。",
-        "falsifier": "相关风险处方撤销或目标现货授权失效。",
-        "next_evidence": "核对全仓卖出及指定现货接回的完成状态。",
-        "fundamentals": "产品层面风险来自每日重置和标的弱趋势，不能由题材消息抵消。",
-        "cross_market": "美股风险关闭，航天高波动更不适合保留杠杆。",
-        "sentiment_read": "航天相关消息仅作背景，不改变硬止损。",
-        "peer_read": "跟踪RKLB，但杠杆产品结构要求先换现货。"
+        "confidence": 0.67,
+        "disposition": "wait",
+        "assessment": "硬止损仍在，但当前可维持；不把深套反弹可能性当作继续付衰减的理由。",
+        "counterargument": "标的若出现大幅修复，现货替代后仍可保留上行参与。",
+        "rationale": "历史清仓记录不弱，但本次选择主要受当前可维持状态和缺新增触发约束。",
+        "falsifier": "硬止损重新进入强制处置条件或出现新的制度变化。",
+        "next_evidence": "核验硬止损状态、现货替代金额与相关指数表现。",
+        "fundamentals": "ETF底层基本面与一手披露核验不足。",
+        "cross_market": "美股高波动成长环境会放大杠杆衰减。",
+        "sentiment_read": "没有新硬催化改变处置判断。",
+        "peer_read": "同行证据不足，不以主题热度替代确认。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
-        "effective": "reject",
+        "effective": "wait",
         "departs_from_policy": false,
         "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
       }
@@ -86,18 +84,18 @@
       "leg": "HK",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -50.82
+        "pnl_pct": -53.86
       },
       "technical": {
         "source_ticker": "HSTECH",
         "is_proxy": true,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 49.9,
-        "rsi_state": "neutral",
-        "dist_ma200_pct": -18.9,
-        "pct_52w_range": 9.6,
+        "rsi14": 43.2,
+        "rsi_state": "weak",
+        "dist_ma200_pct": -21.0,
+        "pct_52w_range": 5.3,
         "stop_state": "intact",
         "usable": true
       },
@@ -106,10 +104,9 @@
         "peer_usable": false
       },
       "sentiment": {
-        "source_ticker": "HSTECH",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "source_ticker": "07226",
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 1,
@@ -130,17 +127,85 @@
       "judgment": {
         "ticker": "07226",
         "verdict": "bearish",
-        "confidence": 0.94,
+        "confidence": 0.66,
+        "disposition": "wait",
+        "assessment": "硬止损风险仍在，但当前允许维持，先等新的处置触发或有效变化。",
+        "counterargument": "深套状态下立即退出可能锁定损失并错失同因子反弹。",
+        "rationale": "该票历史上清仓记录表现尚可，本次选择维持主要依据是可维持状态，而非看多加仓。",
+        "falsifier": "硬止损重新进入强制处置条件或出现新的制度变化。",
+        "next_evidence": "核验硬止损状态及同因子杠杆衰减指标。",
+        "fundamentals": "ETF底层基本面与本代催化核验不足。",
+        "cross_market": "港股科技风格仍可能放大杠杆回撤。",
+        "sentiment_read": "没有新硬催化足以支持继续承担衰减。",
+        "peer_read": "同行证据不足，不把同板块关系替代为价格确认。"
+      },
+      "candidate_disposition": {
+        "deterministic_candidate": false,
+        "effective": "wait",
+        "departs_from_policy": false,
+        "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
+      }
+    },
+    {
+      "ticker": "07709",
+      "name": "XL二南方海力士",
+      "leg": "HK",
+      "facts": {
+        "today_change_pct": null,
+        "pnl_pct": -20.18
+      },
+      "technical": {
+        "source_ticker": "SKHY",
+        "is_proxy": true,
+        "as_of": "2026-12-29",
+        "tag": "趋势未知 · 已破吊灯止损",
+        "trend": "unknown",
+        "rsi14": 42.9,
+        "rsi_state": "weak",
+        "dist_ma200_pct": null,
+        "pct_52w_range": 16.0,
+        "stop_state": "breached",
+        "usable": true
+      },
+      "quant": {
+        "factor_usable": false,
+        "peer_usable": false
+      },
+      "sentiment": {
+        "source_ticker": "07709",
+        "headline_count": 3,
+        "coverage": "available"
+      },
+      "risk": {
+        "count": 1,
+        "severity": "critical",
+        "action": {
+          "kind": "stop",
+          "label": "止损"
+        },
+        "breach_ids": [
+          "risk-339bb7fd08b7"
+        ]
+      },
+      "status": {
+        "label": "止损/换1x",
+        "rank": 0,
+        "state": "critical"
+      },
+      "judgment": {
+        "ticker": "07709",
+        "verdict": "bearish",
+        "confidence": 0.93,
         "disposition": "reject",
-        "assessment": "硬止损已触发，当前论点不再是等待反弹，而是停止杠杆损耗。",
-        "counterargument": "若标的立即强势反弹，卖出会放弃高弹性修复，但纪律闸不允许继续等待。",
-        "rationale": "该历史清仓桶表现较好，且两套风险证据方向一致，支持执行。",
-        "falsifier": "风控规则撤销或仓位状态改变。",
-        "next_evidence": "核对卖出与同因子现货买腿是否在授权内完成。",
-        "fundamentals": "杠杆ETF的判断核心是每日重置风险，不是其现货成分的基本面。",
-        "cross_market": "港股中性不足以推翻产品层面的硬止损。",
-        "sentiment_read": "恒科资金流消息不能抵消杠杆硬止损。",
-        "peer_read": "跟踪恒科指数，但产品结构决定必须先执行换仓。"
+        "assessment": "硬止损处置已被制度强制，今天不再等待反弹解释。",
+        "counterargument": "科技主题继续上冲会使卖出显得过早，但这是机会成本，不是违反硬止损的理由。",
+        "rationale": "该动作历史记录偏弱不足以推翻当前强制义务，且处置间隔已经很长。",
+        "falsifier": "卖出前出现明确、有效且未过期的豁免。",
+        "next_evidence": "核对开盘卖出执行和替代腿整手与金额限制。",
+        "fundamentals": "本代缺少底层基本面核验，不能据此延后强制处置。",
+        "cross_market": "美股半导体波动可能放大港股杠杆腿风险。",
+        "sentiment_read": "近期反弹属于价格表现，不能抵消已触发的硬止损。",
+        "peer_read": "同行价格不足以改变硬止损处置。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
@@ -155,18 +220,18 @@
       "leg": "HK",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -53.53
+        "pnl_pct": -54.13
       },
       "technical": {
         "source_ticker": "02208",
         "is_proxy": false,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 44.5,
+        "rsi14": 42.7,
         "rsi_state": "weak",
-        "dist_ma200_pct": -38.4,
-        "pct_52w_range": 4.2,
+        "dist_ma200_pct": -38.8,
+        "pct_52w_range": 3.5,
         "stop_state": "intact",
         "usable": true
       },
@@ -176,9 +241,8 @@
       },
       "sentiment": {
         "source_ticker": "02208",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -194,81 +258,17 @@
       "judgment": {
         "ticker": "02208",
         "verdict": "bearish",
-        "confidence": 0.45,
+        "confidence": 0.46,
         "disposition": "wait",
-        "assessment": "低估值与残差改善不足以抵消弱趋势，当前等待比追加更合理。",
-        "counterargument": "风电板块若出现订单或同业相对强度改善，均值回归可能较快。",
-        "rationale": "该票历史持有胜率偏弱，重复加仓需要更强的新证据。",
-        "falsifier": "相对强度转正并守住登记形态失效位。",
-        "next_evidence": "核对同业订单、招标和公司经营指引。",
-        "fundamentals": "摘要没有提供可核的新基本面改善，绿色能源新闻不足以单独证明盈利拐点。",
-        "cross_market": "当前没有足够证据显示其跟随港股科技修复。",
-        "sentiment_read": "盘前文章属于软情绪，不能升级为硬催化。",
-        "peer_read": "残差观测偏弱，尚无同行领先证据。"
-      },
-      "candidate_disposition": {
-        "deterministic_candidate": true,
-        "effective": "wait",
-        "departs_from_policy": false,
-        "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
-      }
-    },
-    {
-      "ticker": "CRCL",
-      "name": "Circle Internet Group Inc-A",
-      "leg": "US",
-      "facts": {
-        "today_change_pct": null,
-        "pnl_pct": -44.93
-      },
-      "technical": {
-        "source_ticker": "CRCL",
-        "is_proxy": false,
-        "as_of": "2026-12-24",
-        "tag": "趋势OFF",
-        "trend": "off",
-        "rsi14": 45.1,
-        "rsi_state": "neutral",
-        "dist_ma200_pct": -41.6,
-        "pct_52w_range": 7.8,
-        "stop_state": "intact",
-        "usable": true
-      },
-      "quant": {
-        "factor_usable": false,
-        "peer_usable": false
-      },
-      "sentiment": {
-        "source_ticker": "CRCL",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
-      },
-      "risk": {
-        "count": 0,
-        "severity": "none",
-        "action": null,
-        "breach_ids": []
-      },
-      "status": {
-        "label": "趋势off·观望",
-        "rank": 3,
-        "state": "neutral"
-      },
-      "judgment": {
-        "ticker": "CRCL",
-        "verdict": "neutral",
-        "confidence": 0.5,
-        "disposition": "wait",
-        "assessment": "现有消息无法形成可核经营催化，弱趋势下不补仓。",
-        "counterargument": "Circle相关搜索热度可能先于财报反映需求改善。",
-        "rationale": "该票历史胜率接近中性，持仓规模不足以支持用弱证据做高确信主动交易。",
-        "falsifier": "公司披露显示用户、储备或盈利质量实质改善。",
-        "next_evidence": "查找公司公告、监管文件和下一次业绩材料。",
-        "fundamentals": "摘要没有提供新的EDGAR经营数据，基本面结论暂缺。",
-        "cross_market": "美股风险偏弱，不利于高波动加密金融敞口。",
-        "sentiment_read": "搜索摘要不是可靠催化，且内容质量有限。",
-        "peer_read": "缺少同行扫描，无法确认相对强弱。"
+        "assessment": "趋势关闭且该动作历史表现偏弱，暂不把低仓位视为自动值得继续承担。",
+        "counterargument": "行业需求改善或价格形态突然修复时，完全等待可能错过最早的一段回升。",
+        "rationale": "历史持有胜率样本偏弱，主动动作需要比普通等待更强的新证据。",
+        "falsifier": "经营指标与价格结构同步转强。",
+        "next_evidence": "核验公司经营披露及行业同业需求。",
+        "fundamentals": "本代没有已验证的基本面结论，先列为证据缺口。",
+        "cross_market": "跨市场信号不足以确认行业传导，保持谨慎。",
+        "sentiment_read": "未取得能改变动作的高质量硬催化。",
+        "peer_read": "同行相对强弱数据不足，等待结构化比较。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
@@ -283,18 +283,18 @@
       "leg": "HK",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -43.68
+        "pnl_pct": -50.51
       },
       "technical": {
         "source_ticker": "00100",
         "is_proxy": false,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 68.5,
-        "rsi_state": "strong",
-        "dist_ma200_pct": -41.7,
-        "pct_52w_range": 14.9,
+        "rsi14": 58.5,
+        "rsi_state": "neutral",
+        "dist_ma200_pct": -47.7,
+        "pct_52w_range": 12.2,
         "stop_state": "intact",
         "usable": true
       },
@@ -304,9 +304,8 @@
       },
       "sentiment": {
         "source_ticker": "00100",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -322,17 +321,80 @@
       "judgment": {
         "ticker": "00100",
         "verdict": "neutral",
-        "confidence": 0.58,
+        "confidence": 0.55,
         "disposition": "wait",
-        "assessment": "国产工具链采用是值得跟踪的新线索，但当前只能确认关注度，尚不足以改变集中仓位下的风险收益比。",
-        "counterargument": "若公司公告或客户材料证明采用已转化为收入，当前弱趋势可能是错误定价。",
-        "rationale": "该票持有历史接近中性，缺少更强的新证据时不宜因集中风险之外的理由继续加码。",
-        "falsifier": "一手披露确认业务落地并推动价格趋势转强。",
-        "next_evidence": "查找公司公告、客户采用清单及后续收入披露。",
-        "fundamentals": "摘要未提供可核的公司财报变化，当前基本面判断缺口较大。",
-        "cross_market": "港股科技情绪偏暖，但该票未显示确认性相对强势。",
-        "sentiment_read": "国产替代消息属于软催化，且可能已被部分交易，权重应低于公司原文。",
-        "peer_read": "缺少完整同行扫描，无法确认其相对行业是否领先。"
+        "assessment": "集中度复核要求降速，但当前没有强制减仓依据，也没有新增仓位空间。",
+        "counterargument": "若公司催化令高弹性迅速回归，过度防守可能失去最有价值的修复窗口。",
+        "rationale": "该票历史主动记录较分散，不能仅凭大幅浮亏机械重复减仓；集中复核本身也不是卖出命令。",
+        "falsifier": "价格结构继续恶化并出现新的基本面负面证据。",
+        "next_evidence": "核验公司一手披露与价格修复信号。",
+        "fundamentals": "缺少本代已验证的发行人基本面基线，不把缺失资料解释成基本面良好。",
+        "cross_market": "跨市场链路未提供足够方向确认，暂不以美股科技走势替它下结论。",
+        "sentiment_read": "没有足以改变仓位动作的已核硬催化，软情绪不作为新增依据。",
+        "peer_read": "同行结构化证据不足，暂不声称领先或落后。"
+      },
+      "candidate_disposition": {
+        "deterministic_candidate": false,
+        "effective": "wait",
+        "departs_from_policy": false,
+        "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
+      }
+    },
+    {
+      "ticker": "CRCL",
+      "name": "Circle Internet Group Inc-A",
+      "leg": "US",
+      "facts": {
+        "today_change_pct": null,
+        "pnl_pct": -48.24
+      },
+      "technical": {
+        "source_ticker": "CRCL",
+        "is_proxy": false,
+        "as_of": "2026-12-29",
+        "tag": "趋势OFF",
+        "trend": "off",
+        "rsi14": 39.7,
+        "rsi_state": "weak",
+        "dist_ma200_pct": -44.6,
+        "pct_52w_range": 4.7,
+        "stop_state": "intact",
+        "usable": true
+      },
+      "quant": {
+        "factor_usable": false,
+        "peer_usable": false
+      },
+      "sentiment": {
+        "source_ticker": "CRCL",
+        "headline_count": 3,
+        "coverage": "available"
+      },
+      "risk": {
+        "count": 0,
+        "severity": "none",
+        "action": null,
+        "breach_ids": []
+      },
+      "status": {
+        "label": "趋势off·观望",
+        "rank": 3,
+        "state": "neutral"
+      },
+      "judgment": {
+        "ticker": "CRCL",
+        "verdict": "neutral",
+        "confidence": 0.48,
+        "disposition": "wait",
+        "assessment": "预布局只处于观察档，尚不能转成买入。",
+        "counterargument": "若价格触发与经营催化同步出现，等待会牺牲较优的一手入场位置。",
+        "rationale": "历史记录接近五五开，没有足够依据抢跑预布局。",
+        "falsifier": "预布局触发与独立一手信息同时确认。",
+        "next_evidence": "核验公司申报、经营数据和预布局触发条件。",
+        "fundamentals": "缺少本代已验证的公司申报结论。",
+        "cross_market": "加密与科技风险偏好可能放大波动，但不足以授权加仓。",
+        "sentiment_read": "硬催化与独立信息确认仍缺，不以软情绪代替。",
+        "peer_read": "同行证据不足，暂不判断相对强弱。"
       },
       "candidate_disposition": {
         "deterministic_candidate": true,
@@ -347,18 +409,18 @@
       "leg": "HK",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -33.02
+        "pnl_pct": -34.8
       },
       "technical": {
         "source_ticker": "03032",
         "is_proxy": false,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 49.9,
-        "rsi_state": "neutral",
-        "dist_ma200_pct": -18.7,
-        "pct_52w_range": 9.7,
+        "rsi14": 44.2,
+        "rsi_state": "weak",
+        "dist_ma200_pct": -20.6,
+        "pct_52w_range": 5.8,
         "stop_state": "intact",
         "usable": true
       },
@@ -368,9 +430,8 @@
       },
       "sentiment": {
         "source_ticker": "03032",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -388,15 +449,15 @@
         "verdict": "neutral",
         "confidence": 0.5,
         "disposition": "wait",
-        "assessment": "科技成长吸金有助于反弹，但趋势未确认，继续观察。",
-        "counterargument": "若资金持续流入并推动恒科转强，当前等待会错过第一段修复。",
-        "rationale": "该票历史持有表现一般，资金流不足以替代价格确认。",
-        "falsifier": "恒科趋势转强且ETF出现可核的量价确认。",
-        "next_evidence": "检查份额变化、成交与恒科指数趋势是否同步。",
-        "fundamentals": "ETF自身缺少公司基本面，需依赖恒生科技指数成分盈利。",
-        "cross_market": "港股情绪偏暖，但尚非明确风险开启。",
-        "sentiment_read": "ETF资金流入是软情绪，已有一定市场关注，不能视为新增买腿授权。",
-        "peer_read": "缺少同行结构化数据，未确认相对领先。"
+        "assessment": "保留科技敞口但停止扩张，等待板块趋势重新一致。",
+        "counterargument": "科技板块若快速修复，缺少登记形态会错过先手。",
+        "rationale": "历史持有记录没有显示稳定优势，主动加仓又缺少授权。",
+        "falsifier": "板块趋势与ETF价格结构同步修复。",
+        "next_evidence": "核验恒生科技指数与相关同业的同场次表现。",
+        "fundamentals": "ETF底层基本面与指数暴露需要独立核验，本代未提供。",
+        "cross_market": "隔夜美股科技方向不足以单独确认港股开盘表现。",
+        "sentiment_read": "没有新硬催化足以替代价格确认。",
+        "peer_read": "结构化同行证据不足，暂不排名。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
@@ -411,18 +472,18 @@
       "leg": "HK",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -31.01
+        "pnl_pct": -33.04
       },
       "technical": {
         "source_ticker": "03033",
         "is_proxy": false,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势OFF",
         "trend": "off",
-        "rsi14": 49.8,
-        "rsi_state": "neutral",
-        "dist_ma200_pct": -18.9,
-        "pct_52w_range": 9.4,
+        "rsi14": 43.1,
+        "rsi_state": "weak",
+        "dist_ma200_pct": -21.0,
+        "pct_52w_range": 5.2,
         "stop_state": "intact",
         "usable": true
       },
@@ -432,9 +493,8 @@
       },
       "sentiment": {
         "source_ticker": "03033",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -450,22 +510,22 @@
       "judgment": {
         "ticker": "03033",
         "verdict": "neutral",
-        "confidence": 0.72,
-        "disposition": "candidate",
-        "assessment": "今天只作为杠杆换仓的指定现货目标，不代表独立择时推荐。",
-        "counterargument": "若港股开盘明显走弱，买腿滑点和成交条件可能恶化。",
-        "rationale": "换仓由硬止损授权，作用是移除杠杆衰减并保留同因子参与权。",
-        "falsifier": "授权额度、整手或目标资格发生变化。",
-        "next_evidence": "核对开盘成交价、授权余量及换仓完成状态。",
-        "fundamentals": "作为恒生科技ETF，无需独立公司论点，判断依赖指数成分与风险制度。",
-        "cross_market": "港股处于中性状态，现货替代主要改善产品结构而非方向判断。",
-        "sentiment_read": "科技成长资金流入仅作背景，不驱动这笔风险换仓。",
-        "peer_read": "与03032共享指数方向，未获得额外相对强度证据。"
+        "confidence": 0.53,
+        "disposition": "wait",
+        "assessment": "现货同因子方向可以降低衰减，但未完成配对处置前不单独加仓。",
+        "counterargument": "若杠杆腿先反弹，现货替代可能因等待而买得更贵。",
+        "rationale": "风险处方授权的是配对换仓，不是独立择时买入。",
+        "falsifier": "同因子处置完成且趋势确认出现。",
+        "next_evidence": "核对风险账户、配对授权与底层指数表现。",
+        "fundamentals": "本代缺少ETF底层最新成分基本面核验。",
+        "cross_market": "两地科技敞口存在共同因子，等待同场次确认。",
+        "sentiment_read": "本代没有可核硬催化改变动作。",
+        "peer_read": "同业扫描数据不足，不对相对强弱作结论。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
-        "effective": "candidate",
-        "departs_from_policy": true,
+        "effective": "wait",
+        "departs_from_policy": false,
         "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
       }
     },
@@ -475,18 +535,18 @@
       "leg": "US",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": -20.93
+        "pnl_pct": -21.57
       },
       "technical": {
         "source_ticker": "SPCX",
         "is_proxy": true,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势未知",
         "trend": "unknown",
-        "rsi14": 62.2,
+        "rsi14": 61.3,
         "rsi_state": "strong",
         "dist_ma200_pct": null,
-        "pct_52w_range": 50.1,
+        "pct_52w_range": 49.4,
         "stop_state": "intact",
         "usable": true
       },
@@ -496,9 +556,8 @@
       },
       "sentiment": {
         "source_ticker": "SPCX",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -513,85 +572,21 @@
       },
       "judgment": {
         "ticker": "SPCH",
-        "verdict": "bearish",
-        "confidence": 0.56,
+        "verdict": "neutral",
+        "confidence": 0.5,
         "disposition": "wait",
-        "assessment": "集中度是当前首要问题，热门叙事不足以支持继续加仓。",
-        "counterargument": "若SpaceX业务继续加速，保留敞口可能获得很高弹性。",
-        "rationale": "该票历史动作战绩一般，当前既没有新硬催化，也没有足够价格证据支持集中押注。",
-        "falsifier": "集中度下降或公司原文出现足以改变现金流预期的催化。",
-        "next_evidence": "核对SpaceX公司原文和本腿集中度变化。",
-        "fundamentals": "摘要缺少可核的SpaceX公司基本面数据，不能以媒体观点替代。",
-        "cross_market": "美股风险关闭，对高杠杆单一主题不利。",
-        "sentiment_read": "相关消息以媒体和名人代理为主，属于软情绪。",
-        "peer_read": "缺少结构化同行数据；集中度已替代相对强弱成为主要约束。"
+        "assessment": "单一标的集中度危险，但复核线不强制卖出，因此持有并冻结新增。",
+        "counterargument": "主题继续上行时，集中仓位可能贡献最大修复收益。",
+        "rationale": "该票历史各动作结果接近中性，不能仅凭浮亏或主题热度追加。",
+        "falsifier": "价格结构持续恶化或集中度进一步失控。",
+        "next_evidence": "核验主题价格结构与同场次持仓集中度。",
+        "fundamentals": "短历史产品的底层口径与基本面验证不足。",
+        "cross_market": "美股主题风险偏好是主要外部变量。",
+        "sentiment_read": "主题热度属于软情绪，不能推翻集中度约束。",
+        "peer_read": "主题相关仓位高度集中，名义分散并未消除共振风险。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
-        "effective": "wait",
-        "departs_from_policy": false,
-        "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
-      }
-    },
-    {
-      "ticker": "07709",
-      "name": "XL二南方海力士",
-      "leg": "HK",
-      "facts": {
-        "today_change_pct": null,
-        "pnl_pct": -16.97
-      },
-      "technical": {
-        "source_ticker": "SKHY",
-        "is_proxy": true,
-        "as_of": "2026-12-24",
-        "tag": "趋势未知",
-        "trend": "unknown",
-        "rsi14": 47.0,
-        "rsi_state": "neutral",
-        "dist_ma200_pct": null,
-        "pct_52w_range": 23.5,
-        "stop_state": "intact",
-        "usable": true
-      },
-      "quant": {
-        "factor_usable": false,
-        "peer_usable": false
-      },
-      "sentiment": {
-        "source_ticker": "SKHY",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
-      },
-      "risk": {
-        "count": 0,
-        "severity": "none",
-        "action": null,
-        "breach_ids": []
-      },
-      "status": {
-        "label": "趋势未知·短历史",
-        "rank": 3,
-        "state": "neutral"
-      },
-      "judgment": {
-        "ticker": "07709",
-        "verdict": "neutral",
-        "confidence": 0.42,
-        "disposition": "wait",
-        "assessment": "左侧分档仍是未验证试验，当前没有理由消耗仓位额度。",
-        "counterargument": "存储涨价预期若继续发酵，杠杆产品可能快速反弹。",
-        "rationale": "该票历史持有表现偏弱，主动试验需要比普通观察更高的证据门槛。",
-        "falsifier": "价格守住左侧失效位且板块相对强度明显改善。",
-        "next_evidence": "核对存储芯片涨价的一手来源及海力士相对强度。",
-        "fundamentals": "摘要仅显示代理标的价格，缺少独立基本面核验。",
-        "cross_market": "芯片情绪偏强，但本票趋势仍属未知。",
-        "sentiment_read": "涨价报道偏软，且可能已被隔夜交易计入。",
-        "peer_read": "没有足够证据确认其领先存储同业。"
-      },
-      "candidate_disposition": {
-        "deterministic_candidate": true,
         "effective": "wait",
         "departs_from_policy": false,
         "discipline": "the judgment's disposition is shown as written; `deterministic_candidate` is the add policy's own nomination, and neither is an order"
@@ -603,18 +598,18 @@
       "leg": "US",
       "facts": {
         "today_change_pct": null,
-        "pnl_pct": 5.19
+        "pnl_pct": 4.75
       },
       "technical": {
         "source_ticker": "SPCX",
         "is_proxy": false,
-        "as_of": "2026-12-24",
+        "as_of": "2026-12-29",
         "tag": "趋势未知",
         "trend": "unknown",
-        "rsi14": 62.2,
+        "rsi14": 61.3,
         "rsi_state": "strong",
         "dist_ma200_pct": null,
-        "pct_52w_range": 50.1,
+        "pct_52w_range": 49.4,
         "stop_state": "intact",
         "usable": true
       },
@@ -624,9 +619,8 @@
       },
       "sentiment": {
         "source_ticker": "SPCX",
-        "reddit_mentions_7d": null,
-        "headline_count": 0,
-        "coverage": "missing"
+        "headline_count": 3,
+        "coverage": "available"
       },
       "risk": {
         "count": 0,
@@ -641,18 +635,18 @@
       },
       "judgment": {
         "ticker": "SPCX",
-        "verdict": "neutral",
-        "confidence": 0.51,
+        "verdict": "bearish",
+        "confidence": 0.44,
         "disposition": "wait",
-        "assessment": "消息热度存在，但一手业务证据不足，继续观察而不追价。",
-        "counterargument": "若新披露显示业务里程碑兑现，当前等待可能错过重估。",
-        "rationale": "该票历史持有和加仓战绩偏弱，主动行动需要明显更强的证据。",
-        "falsifier": "公司原文确认重大业务进展且价格趋势同步转强。",
-        "next_evidence": "查找公司或监管披露原文。",
-        "fundamentals": "摘要只有趋势与情绪线索，缺少完整基本面验证。",
-        "cross_market": "与SPCH共享主题，风险敞口已经集中，不能重复加码。",
-        "sentiment_read": "名人及媒体信息是软催化，不能直接作为买入理由。",
-        "peer_read": "缺少同行扫描，但主题内部重复敞口已构成集中风险。"
+        "assessment": "仓位虽小，但历史持有表现偏弱且短历史不足以支持扩张。",
+        "counterargument": "主题上行的赔率可能让小仓位继续持有有价值。",
+        "rationale": "小仓位限制了组合损失，却不自动证明主动加仓具有正期望。",
+        "falsifier": "主题价格结构与一手披露同步改善。",
+        "next_evidence": "核验发行人披露和主题相关价格。",
+        "fundamentals": "本代缺少可验证的发行人基本面基线。",
+        "cross_market": "美股科技风险偏好可能影响主题估值。",
+        "sentiment_read": "软情绪只作线索，不支持新增仓位。",
+        "peer_read": "相关主题仓位的共振风险高于名称数量显示的风险。"
       },
       "candidate_disposition": {
         "deterministic_candidate": false,
@@ -664,8 +658,8 @@
   ],
   "add_campaign": {
     "status": "current",
-    "packet_generated_at": "2026-12-28T08:04:23.091426+08:00",
-    "context_generation_id": "e6dd156bb858bf74",
+    "packet_generated_at": "2026-12-30T08:04:13.509200+08:00",
+    "context_generation_id": "54a04e54a695a3f1",
     "policy": {
       "schema_version": 2,
       "registered_at": "2026-08-13",
@@ -681,24 +675,22 @@
       "held_names": 10,
       "tier_counts": {
         "exploration": 0,
-        "exploration_cold_start": 2,
-        "none": 7,
+        "none": 9,
         "user_experiment": 1,
         "validated": 0
       },
       "candidate_count": 10,
       "authority_candidate_count": 0,
-      "allowed_candidate_count": 3,
-      "observed_candidate_count": 3,
-      "observed_candidate_rate": 0.3,
-      "observed_idea_count": 3,
+      "allowed_candidate_count": 2,
+      "observed_candidate_count": 1,
+      "observed_candidate_rate": 0.1,
+      "observed_idea_count": 1,
       "early_exploration_ready_count": 0,
       "early_exploration_ready_idea_count": 0,
       "candidate_rate": 0.0,
       "blocker_counts": {
-        "independent_evidence_families": 8,
-        "leveraged_requires_validated_evidence": 4,
-        "peer_laggard_avoidance": 1
+        "independent_evidence_families": 10,
+        "leveraged_requires_validated_evidence": 4
       },
       "zero_output_visible": true
     },
@@ -708,73 +700,22 @@
         "leg": "HK",
         "source_ticker": "00100",
         "is_proxy": false,
-        "state": "risk_blocked",
-        "tier": "exploration_cold_start",
-        "target_tranche_level": 0.125,
-        "sources": [
-          "technical_breakout"
+        "state": "insufficient_evidence",
+        "tier": "none",
+        "target_tranche_level": 0.0,
+        "sources": [],
+        "evidence_families": [],
+        "authority_blockers": [
+          "independent_evidence_families"
         ],
-        "evidence_families": [
-          "technical_breakout"
-        ],
-        "authority_blockers": [],
         "execution_blockers": [
+          "no_approved_setup",
           "no_cash_or_target_room"
         ],
-        "entry_price": 258.8,
-        "invalidation_price": 205.6,
+        "entry_price": null,
+        "invalidation_price": null,
         "max_add_shares": 0,
         "allowed": false,
-        "early_trend": {
-          "blockers": [
-            "needs_information_confirmation",
-            "needs_primary_evidence",
-            "no_short_peer_leadership"
-          ],
-          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
-          "evidence_families": [],
-          "exploration_ready": false,
-          "information_modes": [],
-          "market": "HK",
-          "metrics": {
-            "attention_acceleration": 0.8116,
-            "attention_rank": 0.9,
-            "close": 258.8,
-            "peer_dispersion_5d": null,
-            "prior_20d_high": 256.4,
-            "residual_5d": null,
-            "residual_dispersion_multiple": null,
-            "zscore20": 1.56
-          },
-          "observed": false,
-          "price_modes": [
-            "20d_breakout"
-          ],
-          "primary_event_ids": [],
-          "schema_version": 1,
-          "state": "not_candidate"
-        }
-      },
-      {
-        "ticker": "02208",
-        "leg": "HK",
-        "source_ticker": "02208",
-        "is_proxy": false,
-        "state": "eligible",
-        "tier": "exploration_cold_start",
-        "target_tranche_level": 0.125,
-        "sources": [
-          "peer_residual"
-        ],
-        "evidence_families": [
-          "price_relative"
-        ],
-        "authority_blockers": [],
-        "execution_blockers": [],
-        "entry_price": 6.75,
-        "invalidation_price": 6.551,
-        "max_add_shares": 200,
-        "allowed": true,
         "early_trend": {
           "blockers": [
             "needs_information_confirmation",
@@ -788,14 +729,63 @@
           "information_modes": [],
           "market": "HK",
           "metrics": {
-            "attention_acceleration": 0.7187,
+            "attention_acceleration": 0.6102,
             "attention_rank": 0.7,
-            "close": 6.545,
-            "peer_dispersion_5d": 0.0075,
+            "close": 227.4,
+            "peer_dispersion_5d": null,
+            "prior_20d_high": 269.6,
+            "residual_5d": null,
+            "residual_dispersion_multiple": null,
+            "zscore20": 0.73
+          },
+          "observed": false,
+          "price_modes": [],
+          "primary_event_ids": [],
+          "schema_version": 1,
+          "state": "not_candidate"
+        }
+      },
+      {
+        "ticker": "02208",
+        "leg": "HK",
+        "source_ticker": "02208",
+        "is_proxy": false,
+        "state": "insufficient_evidence",
+        "tier": "none",
+        "target_tranche_level": 0.0,
+        "sources": [],
+        "evidence_families": [],
+        "authority_blockers": [
+          "independent_evidence_families"
+        ],
+        "execution_blockers": [
+          "no_approved_setup"
+        ],
+        "entry_price": null,
+        "invalidation_price": null,
+        "max_add_shares": 200,
+        "allowed": false,
+        "early_trend": {
+          "blockers": [
+            "needs_information_confirmation",
+            "needs_primary_evidence",
+            "no_20d_breakout",
+            "no_short_peer_leadership"
+          ],
+          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
+          "evidence_families": [],
+          "exploration_ready": false,
+          "information_modes": [],
+          "market": "HK",
+          "metrics": {
+            "attention_acceleration": 1.1207,
+            "attention_rank": 0.9,
+            "close": 6.46,
+            "peer_dispersion_5d": 0.0319,
             "prior_20d_high": 6.76,
-            "residual_5d": -0.0145,
-            "residual_dispersion_multiple": -1.9333,
-            "zscore20": -0.05
+            "residual_5d": -0.0526,
+            "residual_dispersion_multiple": -1.6489,
+            "zscore20": -0.58
           },
           "observed": false,
           "price_modes": [],
@@ -837,14 +827,14 @@
           "information_modes": [],
           "market": "HK",
           "metrics": {
-            "attention_acceleration": 0.4498,
+            "attention_acceleration": 0.6407,
             "attention_rank": 0.5,
-            "close": 3.62,
+            "close": 3.524,
             "peer_dispersion_5d": null,
             "prior_20d_high": 3.684,
             "residual_5d": null,
             "residual_dispersion_multiple": null,
-            "zscore20": 1.0
+            "zscore20": -0.61
           },
           "observed": false,
           "price_modes": [],
@@ -867,8 +857,7 @@
           "independent_evidence_families"
         ],
         "execution_blockers": [
-          "no_approved_setup",
-          "open_add_order"
+          "no_approved_setup"
         ],
         "entry_price": null,
         "invalidation_price": null,
@@ -887,14 +876,14 @@
           "information_modes": [],
           "market": "HK",
           "metrics": {
-            "attention_acceleration": 0.5444,
-            "attention_rank": 0.1,
-            "close": 3.546,
+            "attention_acceleration": 0.4625,
+            "attention_rank": 0.2,
+            "close": 3.442,
             "peer_dispersion_5d": null,
             "prior_20d_high": 3.61,
             "residual_5d": null,
             "residual_dispersion_multiple": null,
-            "zscore20": 1.02
+            "zscore20": -0.86
           },
           "observed": false,
           "price_modes": [],
@@ -941,12 +930,12 @@
           "metrics": {
             "attention_acceleration": null,
             "attention_rank": null,
-            "close": 3621.78,
+            "close": 3512.56,
             "peer_dispersion_5d": null,
             "prior_20d_high": 3686.18,
             "residual_5d": null,
             "residual_dispersion_multiple": null,
-            "zscore20": 1.02
+            "zscore20": -0.94
           },
           "observed": false,
           "price_modes": [],
@@ -959,109 +948,6 @@
         "ticker": "07709",
         "leg": "HK",
         "source_ticker": "SKHY",
-        "is_proxy": true,
-        "state": "eligible",
-        "tier": "user_experiment",
-        "target_tranche_level": 0.25,
-        "sources": [
-          "explicit_user_authorization"
-        ],
-        "evidence_families": [
-          "technical_weakness"
-        ],
-        "authority_blockers": [
-          "independent_evidence_families",
-          "leveraged_requires_validated_evidence",
-          "peer_laggard_avoidance"
-        ],
-        "execution_blockers": [],
-        "entry_price": 13.68,
-        "invalidation_price": 13.5095,
-        "max_add_shares": 100,
-        "allowed": true,
-        "early_trend": {
-          "blockers": [
-            "leveraged_requires_validated_evidence",
-            "needs_information_confirmation",
-            "needs_primary_evidence",
-            "no_20d_breakout",
-            "no_short_peer_leadership"
-          ],
-          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
-          "evidence_families": [],
-          "exploration_ready": false,
-          "information_modes": [],
-          "market": "HK",
-          "metrics": {
-            "attention_acceleration": 0.9157,
-            "attention_rank": 0.3,
-            "close": 124.43,
-            "peer_dispersion_5d": 0.0595,
-            "prior_20d_high": 142.18,
-            "residual_5d": -0.0451,
-            "residual_dispersion_multiple": -0.758,
-            "zscore20": -0.74
-          },
-          "observed": false,
-          "price_modes": [],
-          "primary_event_ids": [],
-          "schema_version": 1,
-          "state": "not_candidate"
-        }
-      },
-      {
-        "ticker": "CRCL",
-        "leg": "US",
-        "source_ticker": "CRCL",
-        "is_proxy": false,
-        "state": "insufficient_evidence",
-        "tier": "none",
-        "target_tranche_level": 0.0,
-        "sources": [],
-        "evidence_families": [],
-        "authority_blockers": [
-          "independent_evidence_families"
-        ],
-        "execution_blockers": [
-          "no_approved_setup"
-        ],
-        "entry_price": null,
-        "invalidation_price": null,
-        "max_add_shares": 1,
-        "allowed": false,
-        "early_trend": {
-          "blockers": [
-            "needs_information_confirmation",
-            "needs_primary_evidence",
-            "no_20d_breakout",
-            "no_short_peer_leadership"
-          ],
-          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
-          "evidence_families": [],
-          "exploration_ready": false,
-          "information_modes": [],
-          "market": "US",
-          "metrics": {
-            "attention_acceleration": 0.4874,
-            "attention_rank": 0.5,
-            "close": 47.91,
-            "peer_dispersion_5d": null,
-            "prior_20d_high": 51.84,
-            "residual_5d": null,
-            "residual_dispersion_multiple": null,
-            "zscore20": 0.72
-          },
-          "observed": false,
-          "price_modes": [],
-          "primary_event_ids": [],
-          "schema_version": 1,
-          "state": "not_candidate"
-        }
-      },
-      {
-        "ticker": "RKLX",
-        "leg": "US",
-        "source_ticker": "RKLB",
         "is_proxy": true,
         "state": "insufficient_evidence",
         "tier": "none",
@@ -1078,7 +964,7 @@
         ],
         "entry_price": null,
         "invalidation_price": null,
-        "max_add_shares": 1,
+        "max_add_shares": 100,
         "allowed": false,
         "early_trend": {
           "blockers": [
@@ -1092,16 +978,126 @@
           "evidence_families": [],
           "exploration_ready": false,
           "information_modes": [],
+          "market": "HK",
+          "metrics": {
+            "attention_acceleration": 0.7503,
+            "attention_rank": 0.2,
+            "close": 117.32,
+            "peer_dispersion_5d": 0.0462,
+            "prior_20d_high": 142.18,
+            "residual_5d": -0.0587,
+            "residual_dispersion_multiple": -1.2706,
+            "zscore20": -1.86
+          },
+          "observed": false,
+          "price_modes": [],
+          "primary_event_ids": [],
+          "schema_version": 1,
+          "state": "not_candidate"
+        }
+      },
+      {
+        "ticker": "CRCL",
+        "leg": "US",
+        "source_ticker": "CRCL",
+        "is_proxy": false,
+        "state": "eligible",
+        "tier": "user_experiment",
+        "target_tranche_level": 0.25,
+        "sources": [
+          "explicit_user_authorization"
+        ],
+        "evidence_families": [
+          "technical_weakness"
+        ],
+        "authority_blockers": [
+          "independent_evidence_families"
+        ],
+        "execution_blockers": [],
+        "entry_price": 45.03,
+        "invalidation_price": 35.4116,
+        "max_add_shares": 1,
+        "allowed": true,
+        "early_trend": {
+          "blockers": [
+            "needs_information_confirmation",
+            "needs_primary_evidence",
+            "no_20d_breakout",
+            "no_short_peer_leadership"
+          ],
+          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
+          "evidence_families": [],
+          "exploration_ready": false,
+          "information_modes": [],
           "market": "US",
           "metrics": {
-            "attention_acceleration": 0.3695,
-            "attention_rank": 0.1667,
-            "close": 56.44,
+            "attention_acceleration": 0.7309,
+            "attention_rank": 0.6429,
+            "close": 45.03,
+            "peer_dispersion_5d": null,
+            "prior_20d_high": 51.84,
+            "residual_5d": null,
+            "residual_dispersion_multiple": null,
+            "zscore20": -0.3
+          },
+          "observed": false,
+          "price_modes": [],
+          "primary_event_ids": [],
+          "schema_version": 1,
+          "state": "not_candidate"
+        }
+      },
+      {
+        "ticker": "RKLX",
+        "leg": "US",
+        "source_ticker": "RKLB",
+        "is_proxy": true,
+        "state": "insufficient_evidence",
+        "tier": "none",
+        "target_tranche_level": 0.0,
+        "sources": [
+          "information"
+        ],
+        "evidence_families": [
+          "point_in_time_information"
+        ],
+        "authority_blockers": [
+          "independent_evidence_families",
+          "leveraged_requires_validated_evidence"
+        ],
+        "execution_blockers": [
+          "leveraged_requires_validated_evidence",
+          "no_approved_setup"
+        ],
+        "entry_price": null,
+        "invalidation_price": null,
+        "max_add_shares": 1,
+        "allowed": false,
+        "early_trend": {
+          "blockers": [
+            "leveraged_requires_validated_evidence",
+            "needs_primary_evidence",
+            "no_20d_breakout",
+            "no_short_peer_leadership"
+          ],
+          "discipline": "short-history candidate; price/peer are one family, primary or attention information is independent, and z>=2 waits for a rebreak",
+          "evidence_families": [
+            "point_in_time_information"
+          ],
+          "exploration_ready": false,
+          "information_modes": [
+            "attention_acceleration"
+          ],
+          "market": "US",
+          "metrics": {
+            "attention_acceleration": 1.5103,
+            "attention_rank": 0.7857,
+            "close": 53.67,
             "peer_dispersion_5d": null,
             "prior_20d_high": 65.17,
             "residual_5d": null,
             "residual_dispersion_multiple": null,
-            "zscore20": -0.15
+            "zscore20": -1.63
           },
           "observed": false,
           "price_modes": [],
@@ -1146,14 +1142,14 @@
           "information_modes": [],
           "market": "US",
           "metrics": {
-            "attention_acceleration": 0.365,
-            "attention_rank": 0.8333,
-            "close": 155.15,
-            "peer_dispersion_5d": 0.0409,
+            "attention_acceleration": 0.9947,
+            "attention_rank": 0.9286,
+            "close": 154.5,
+            "peer_dispersion_5d": 0.1307,
             "prior_20d_high": 159.9,
-            "residual_5d": -0.0614,
-            "residual_dispersion_multiple": -1.5012,
-            "zscore20": 1.45
+            "residual_5d": 0.0599,
+            "residual_dispersion_multiple": 0.4583,
+            "zscore20": 1.12
           },
           "observed": false,
           "price_modes": [],
@@ -1195,14 +1191,14 @@
           "information_modes": [],
           "market": "US",
           "metrics": {
-            "attention_acceleration": 0.365,
-            "attention_rank": 0.8333,
-            "close": 155.15,
-            "peer_dispersion_5d": 0.0409,
+            "attention_acceleration": 0.9947,
+            "attention_rank": 0.9286,
+            "close": 154.5,
+            "peer_dispersion_5d": 0.1307,
             "prior_20d_high": 159.9,
-            "residual_5d": -0.0614,
-            "residual_dispersion_multiple": -1.5012,
-            "zscore20": 1.45
+            "residual_5d": 0.0599,
+            "residual_dispersion_multiple": 0.4583,
+            "zscore20": 1.12
           },
           "observed": false,
           "price_modes": [],
