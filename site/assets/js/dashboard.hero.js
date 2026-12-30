@@ -1405,12 +1405,15 @@
     const cells = [
       ["曝光 · 7 天", numText(sv.impressions), `28 天 ${numText(sv.impressions_28d)}`],
       ["点击 · 7 天", numText(sv.clicks), sv.clicks ? "有人点进来" : "没有点击"],
-      ["被收录的页", numText(sv.pages_with_impressions),
+      ["有曝光的页", numText(sv.pages_with_impressions),
         sv.url_count == null ? "全站 URL 数未量" : `全站 ${numText(sv.url_count)} 条 URL`],
       ["平均排名", sv.position == null ? DASH : numText(sv.position),
         `${numText(sv.queries_reported)} 个搜索词有曝光`],
     ];
-    const sitemap = sv.sitemap_fetched ? "sitemap 已抓取" : "sitemap 未下载";
+    const sitemap = sv.sitemap_fetched ? "sitemap 已下载"
+      : sv.sitemap_status === "pending" ? "sitemap 待处理"
+      : sv.sitemap_status === "not_returned" ? "未返回 sitemap"
+      : "sitemap 无下载时间";
     host.innerHTML = `<div class="sv-grid">`
       + cells.map(([k, v, sub]) =>
         `<div class="sv-cell"><div class="sv-k">${escapeHtml(k)}</div>`

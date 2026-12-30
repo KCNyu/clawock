@@ -235,3 +235,84 @@ def test_cli_json_output_serializes_through_date(monkeypatch, tmp_path, capsys):
     parsed = json.loads(capsys.readouterr().out)
     assert parsed["through"] == "2026-09-08"
     assert parsed["site"] == "https://example.test/"
+
+
+def test_sitemap_selection_uses_property_path_and_preserves_pending():
+    other = {"path": "https://example.test/sitemap.xml", "lastDownloaded": "old"}
+    target = {"path": "https://example.test/project/sitemap.xml", "isPending": True}
+    for entries, status, fetched in [
+        ([], "not_returned", None),
+        ([{}, other], "not_returned", None),
+        ([other, {"path": "sitemap.xml"}], "no_download_time", None),
+        ([other, target], "pending", None),
+        ([target, other], "pending", None),
+        ([other, dict(target, lastDownloaded="2026-12-29T00:00:00Z")],
+         "downloaded", "2026-12-29T00:00:00Z"),
+    ]:
+        report = _report(_daily("2027-01-02", 28), site="https://example.test/project/",
+                         sitemaps=entries)
+        payload, _ = crawl_visibility.snapshot(report)
+        summary = crawl_visibility.summary(payload)
+        assert summary["sitemap_fetched"] == fetched
+        assert summary["sitemap_status"] == status
+        assert f"sitemap.xml: {status}" in crawl_visibility.render(report)
+        if fetched:
+            assert summary["sitemap_pending"] is True
+
+
+def test_final_and_legacy_bounds_and_canonical_guides(monkeypatch):
+    inspected = []
+
+    def call(url, token, payload=None):
+        if url.endswith("/sitemaps"):
+            return {}
+        if url.endswith(":inspect"):
+            inspected.append(payload["inspectionUrl"])
+            return {}
+        if payload.get("dimensions") == ["date"]:
+            assert payload["dataState"] == "final"
+            return {"rows": [dict(row, keys=[row["date"]]) for row in _daily("2027-01-02", 95)]}
+        return {"rows": [{"impressions": 91, "clicks": 1}]}
+
+    monkeypatch.setattr(crawl_visibility, "_call", call)
+    monkeypatch.setattr(crawl_visibility, "_published_urls", lambda: 200)
+    report = crawl_visibility.collect("tok", 90)
+    payload, _ = crawl_visibility.snapshot(report)
+    summary = crawl_visibility.summary(payload)
+    assert len(inspected) == 5
+    for guide in ("claude-code-stock-analysis.html", "ai-decision-audit.html"):
+        assert crawl_visibility.SITE + guide in inspected
+        assert guide in payload["snapshots"][0]["coverage"]
+    assert summary["sitemap_status"] == "not_returned"
+    assert summary["captured_at"].endswith("Z")
+    assert summary["as_of"] == "2027-01-01"
+    assert summary["windows"]["7"]["start"] == "2026-12-26"
+    assert summary["windows"]["28"]["start"] == "2026-12-05"
+    legacy = summary["legacy_window"]
+    assert (dt.date.fromisoformat(legacy["end"]) -
+            dt.date.fromisoformat(legacy["start"])).days == 90
+    assert legacy["inclusive_days"] == 91
+    assert legacy["impressions"] == 91
+    exact = summary["final_window"]
+    assert (exact["start"], exact["end"]) == ("2026-10-05", "2027-01-02")
+    assert exact["complete"] and exact["impressions"] == 90
+    assert summary["impressions"] == 7 and summary["impressions_28d"] == 28
+
+
+def test_fixed_reviews_reject_missing_days_and_compare_adjacent_periods(monkeypatch):
+    import pytest
+
+    monkeypatch.setattr(crawl_visibility, "_call", lambda *_: {})
+    for days, end, before, after in [
+        (7, "2027-01-02", "2026-12-20", "2026-12-27"),
+        (28, "2027-01-23", "2026-11-29", "2026-12-27"),
+    ]:
+        daily = _daily(end, 2 * days)
+        monkeypatch.setattr(crawl_visibility, "_daily_rows", lambda *_: daily)
+        last = dt.date.fromisoformat(end)
+        lines = crawl_visibility.compare_windows("tok", last, days)
+        assert before in lines[0] and after in lines[3] and end in lines[3]
+        daily.pop()
+        with pytest.raises(ValueError, match="Missing final"):
+            crawl_visibility.compare_windows("tok", last, days)
+    assert not crawl_visibility._window_stats([], last, 7)["complete"]
