@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
 """Weekly Search Console pull — turn "are we getting indexed yet" into a number.
 
-Before this existed the honest answer to that question was "we should wait for
-data", which is not an answer: the data was already there, behind a service
-account sitting on this box. One 30-second query replaced a standing guess with
-
-    62 impressions / 1 click in 90 days, 1 of 82 pages ever shown,
-    homepage last crawled 50 days ago, sitemap submitted 7 weeks ago and
-    never once downloaded.
-
-That distinguishes the two explanations that otherwise look identical from the
-outside: on-page quality (Lighthouse 100/100/100, valid sitemap, robots open)
-versus crawl budget. Only the second is the constraint here, and only measuring
-says which.
+Search Analytics measures impressions. URL Inspection samples index status.
+Sitemaps reports processing state and the last download time when available.
 
 Credentials: a Search Console service account with read access to the property.
 `--credentials` or `CLAWOCK_GSC_CREDENTIALS`; nothing is read from the repo.
 Runs read-only — this cannot change anything on the property.
 
 Usage:
-    crawl_visibility.py                      # 90-day summary + coverage probes
+    crawl_visibility.py                      # legacy + final windows and coverage
+    crawl_visibility.py --compare-through 2027-01-02 --compare-days 7
     crawl_visibility.py --days 28
     crawl_visibility.py --json               # machine-readable, for a gate later
     crawl_visibility.py --snapshot PATH      # also merge this run into a history
@@ -29,14 +20,9 @@ number here lives in one run log, and GitHub keeps those 90 days: three months
 later the same question is a fresh pull with nothing to compare it against, and
 "曝光有没有动" gets answered from memory instead of from a series.
 
-What a snapshot stores is fixed-window by construction, and that is a
-correctness rule rather than a layout choice. The `--days` argument above is a
-*reading* window; a history built from it would double-count every week it
-overlapped the previous one and report a rise that is an artifact of the
-cadence. So the snapshot records a 7-day and a 28-day window ending on the last
-*complete* day, plus the per-day series those windows were summed from. The day
-boundary is why they are reproducible: GSC keeps filling in the tail, so a
-window that ends "today" returns a different number every time it is read.
+The legacy request subtracts --days from today and includes both endpoints.
+Keep it for comparison. The exact length window ends at the last returned
+final date. Historical 7/28-day series retain their extra one-day lag.
 """
 from __future__ import annotations
 
@@ -63,16 +49,9 @@ SITE = os.environ.get("CLAWOCK_SITE_URL", "https://kcnyu.github.io/clawock/")
 SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 API = "https://searchconsole.googleapis.com"
 
-# Probed individually because the API exposes no whole-site coverage report.
-# One page per discovery path: the entry point, a page reachable only through
-# an internal link, and one reachable only through the sitemap.
-# Probed individually because the API exposes no whole-site coverage report: the
-# entry point, a page reachable only through an internal link, and one reachable
-# only through the sitemap. `evidence.html` was the second of those until
-# 2026-09-12, when the standalone page was retired into the Reflect tab; asking
-# Google about a URL we no longer publish would report a 404 as a coverage
-# finding forever.
-PROBES = ("", "briefs.html", "faq.html")
+# Inspect canonical Pages URLs. The API has no property-wide coverage report.
+PROBES = ("", "briefs.html", "faq.html", "claude-code-stock-analysis.html",
+          "ai-decision-audit.html")
 
 # Fixed history windows, in days. See the module docstring: these are not
 # preferences, they are what makes two snapshots comparable.
@@ -89,6 +68,21 @@ SNAPSHOT_CAP = 104
 #: so the panel never fetches it — the same reason `cron-heartbeats.json` is
 #: published without a browser reader.
 SUMMARY_NAME = "crawl_visibility_summary.json"
+
+
+def _project_sitemap(report: dict) -> dict:
+    target = urllib.parse.urljoin(report["site"], "sitemap.xml")
+    return next((item for item in report.get("sitemaps") or []
+                 if item.get("path") and
+                 urllib.parse.urljoin(report["site"], item["path"]) == target), {})
+
+
+def _sitemap_status(item: dict) -> str:
+    if not item:
+        return "not_returned"
+    if item.get("lastDownloaded"):
+        return "downloaded"
+    return "pending" if item.get("isPending") else "no_download_time"
 
 
 def summary(payload: dict) -> dict:
@@ -116,8 +110,12 @@ def summary(payload: dict) -> dict:
         "url_count": latest.get("published_urls"),
         "queries_reported": queries.get("reported"),
         "top_query": ((queries.get("top") or [{}])[0].get("query")),
-        # Absent means Google has never fetched the sitemap. Carried into the
-        # summary because it is the single most useful fact in the whole file.
+        "captured_at": latest.get("captured_at"),
+        "windows": latest.get("windows"),
+        "legacy_window": latest.get("legacy_window"),
+        "final_window": latest.get("final_window"),
+        "sitemap_status": _sitemap_status(sitemap),
+        "sitemap_pending": sitemap.get("isPending"),
         "sitemap_fetched": sitemap.get("lastDownloaded"),
         # How many readings are on file, so a reader can tell "flat" from
         # "measured once".
@@ -131,7 +129,7 @@ def _daily_rows(token: str, start: datetime.date, end: datetime.date) -> list[di
     quoted = urllib.parse.quote(SITE, safe="")
     response = _call(f"{API}/webmasters/v3/sites/{quoted}/searchAnalytics/query",
                      token, {"startDate": str(start), "endDate": str(end),
-                             "dimensions": ["date"], "rowLimit": 500})
+                             "dimensions": ["date"], "dataState": "final", "rowLimit": 25000})
     rows = []
     for row in response.get("rows") or []:
         day = (row.get("keys") or [None])[0]
@@ -166,9 +164,7 @@ def _window_stats(daily: list[dict], through: datetime.date, days: int) -> dict:
     start = through - datetime.timedelta(days=days - 1)
     rows = [row for row in daily
             if start <= datetime.date.fromisoformat(row["date"]) <= end]
-    if not rows:
-        return {"start": str(start), "end": str(end), "days": days, "complete": True,
-                "days_with_data": 0, "impressions": 0, "clicks": 0, "position": None}
+    observed = len({row["date"] for row in rows})
     impressions = sum(row["impressions"] for row in rows)
     # Impression-weighted, the same basis the API reports for a whole window.
     # An unweighted mean over days would let a 1-impression day move the average
@@ -181,8 +177,8 @@ def _window_stats(daily: list[dict], through: datetime.date, days: int) -> dict:
         "days": days,
         # False when GSC had not filled in the tail yet. A reading, not a fail —
         # but a caller comparing windows must be able to see it.
-        "complete": len(rows) == days,
-        "days_with_data": len(rows),
+        "complete": len(rows) == observed == days,
+        "days_with_data": observed,
         "impressions": impressions,
         "clicks": sum(row["clicks"] for row in rows),
         "position": round(weighted / impressions, 2) if impressions else None,
@@ -190,12 +186,7 @@ def _window_stats(daily: list[dict], through: datetime.date, days: int) -> dict:
 
 
 def _top_queries(token: str, start: datetime.date, end: datetime.date) -> dict:
-    """The query dimension, which stayed empty for three months.
-
-    Recorded with its own count because "no row" has two causes that read the
-    same in a report: nothing was searched, or everything fell under GSC's
-    anonymisation threshold. The count separates them.
-    """
+    """Only disclosed queries. Empty results do not rule out anonymous impressions."""
     quoted = urllib.parse.quote(SITE, safe="")
     response = _call(f"{API}/webmasters/v3/sites/{quoted}/searchAnalytics/query",
                      token, {"startDate": str(start), "endDate": str(end),
@@ -222,19 +213,22 @@ def snapshot(report: dict, previous: dict | None = None,
     key built from when the run happened would store the same week twice and
     show a flat line as change.
     """
-    now = now or datetime.datetime.now(datetime.timezone.utc)
+    now = now or report.get("captured_at") or datetime.datetime.now(datetime.timezone.utc)
     windows = {str(days): _window_stats(report["daily"], report["through"], days)
                for days in SNAPSHOT_WINDOWS}
+    sitemap = _project_sitemap(report)
     entry = {
         "as_of": str(report["through"]),
         "captured_at": now.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "windows": windows,
         "queries": report.get("queries") or {"reported": 0, "top": []},
-        # How many pages Google has ever shown anyone. One since June; the
-        # number this whole panel is ultimately about.
+        "legacy_window": {**report["window"], "impressions": report["impressions"],
+                          "clicks": report["clicks"], "position": report.get("position")},
+        "final_window": report.get("final_window"),
         "pages_with_impressions": report["pages_with_impressions"],
         "published_urls": report.get("published_urls"),
-        "sitemap": (report["sitemaps"] or [{}])[0],
+        "sitemap": sitemap,
+        "sitemap_status": _sitemap_status(sitemap),
         "coverage": report["coverage"],
         # Fourteen days, not the query window: enough to see the shape of a
         # spike's rise and fall between two weekly readings.
@@ -247,11 +241,8 @@ def snapshot(report: dict, previous: dict | None = None,
     payload = {
         "generated_at": entry["captured_at"],
         "site": report["site"],
-        "note": (
-            "windows are fixed-length and end on the last complete day, so "
-            "consecutive snapshots do not overlap and may be compared directly. "
-            "`days_with_data` below `days` means GSC had not filled the tail."
-        ),
+        "note": ("Search dates are inclusive Pacific dates. Check complete and bounds "
+                 "before comparing overlapping readings. captured_at is UTC."),
         "snapshots": history,
     }
     added = 1 if len(history) != len((previous or {}).get("snapshots") or []) else 0
@@ -308,6 +299,30 @@ def _call(url: str, token: str, payload: dict | None = None) -> dict:
         return json.load(response)
 
 
+def compare_windows(token: str, end: datetime.date, days: int) -> list[str]:
+    """Read two fixed final windows without moving the weekly snapshot cutoff."""
+    start = end - datetime.timedelta(days=2 * days - 1)
+    daily = _daily_rows(token, start, end)
+    periods = [_window_stats(daily, last, days)
+               for last in (end - datetime.timedelta(days=days), end)]
+    if not all(period["complete"] for period in periods):
+        raise ValueError(f"Missing final daily rows for {start} through {end}, retry later")
+    lines = []
+    quoted = urllib.parse.quote(SITE, safe="")
+    for period in periods:
+        lines.append(_window_line("final PT", period))
+        for dimension in ("page", "query"):
+            response = _call(f"{API}/webmasters/v3/sites/{quoted}/searchAnalytics/query",
+                             token, {"startDate": period["start"], "endDate": period["end"],
+                                     "dataState": "final", "dimensions": [dimension],
+                                     "rowLimit": 100})
+            lines.append(f"  {dimension} (up to 100 disclosed rows):")
+            for row in response.get("rows") or []:
+                lines.append(f"    {row['keys'][0]!r}: {row['impressions']} impressions, "
+                             f"{row['clicks']} clicks")
+    return lines
+
+
 def collect(token: str, days: int) -> dict:
     quoted = urllib.parse.quote(SITE, safe="")
     end = datetime.date.today()
@@ -323,20 +338,21 @@ def collect(token: str, days: int) -> dict:
     # Fetched wide enough to fill the widest history window no matter where the
     # server's clock sits inside the UTC day, then bounded below by the lag that
     # makes the last complete day knowable.
-    span = max(SNAPSHOT_WINDOWS)
+    span = max(max(SNAPSHOT_WINDOWS), days)
     probe = _daily_rows(token, end - datetime.timedelta(days=span + 4), end)
     through = _complete_through(probe)
-    day_start = (through - datetime.timedelta(days=span - 1)) if through else end
-    daily = _daily_rows(token, day_start, through or end)
+    if not through:
+        raise ValueError("No final Search Analytics dates available for a snapshot")
+    final_day = datetime.date.fromisoformat(probe[-1]["date"])
+    day_start = through - datetime.timedelta(days=max(SNAPSHOT_WINDOWS) - 1)
+    daily = [row for row in probe if str(day_start) <= row["date"] <= str(through)]
 
     sitemaps = []
     for entry in _call(f"{API}/webmasters/v3/sites/{quoted}/sitemaps",
-                       token).get("sitemap", []):
+                       token).get("sitemap") or []:
         sitemaps.append({
             "path": entry.get("path"),
             "lastSubmitted": entry.get("lastSubmitted"),
-            # Absent means Google has never fetched it. That absence is the
-            # single most informative field this script reports.
             "lastDownloaded": entry.get("lastDownloaded"),
             "isPending": entry.get("isPending"),
             "errors": entry.get("errors"),
@@ -358,12 +374,15 @@ def collect(token: str, days: int) -> dict:
         except urllib.error.HTTPError as error:
             coverage[probe_url or "/"] = {"error": f"{error.code}"}
 
-    return {
+    report = {
         "site": SITE,
-        "window": {"start": str(start), "end": str(end), "days": days},
-        "through": through or end,
+        "window": {"start": str(start), "end": str(end), "days": days,
+                   "inclusive_days": (end - start).days + 1},
+        "captured_at": datetime.datetime.now(datetime.timezone.utc),
+        "final_window": _window_stats(probe, final_day, days),
+        "through": through,
         "daily": daily,
-        "queries": _top_queries(token, day_start, through or end),
+        "queries": _top_queries(token, day_start, through),
         "impressions": rows[0].get("impressions", 0),
         "clicks": rows[0].get("clicks", 0),
         "position": rows[0].get("position"),
@@ -372,6 +391,8 @@ def collect(token: str, days: int) -> dict:
         "sitemaps": sitemaps,
         "coverage": coverage,
     }
+    report["sitemap_status"] = _sitemap_status(_project_sitemap(report))
+    return report
 
 
 def _window_line(label: str, stats: dict) -> str:
@@ -403,9 +424,12 @@ def history_lines(payload: dict, limit: int = 5) -> list[str]:
 
 def render(report: dict, payload: dict | None = None) -> str:
     window = report["window"]
-    lines = [f"Search Console — {report['site']}  ({window['start']} → {window['end']})",
+    lines = [f"Search Console — {report['site']} · captured {report.get('captured_at', '—')}",
+             f"Legacy request (inclusive PT): {window['start']} → {window['end']}",
              f"  impressions {report['impressions']:.0f} · clicks {report['clicks']:.0f}"
              f" · pages with any impression {report['pages_with_impressions']}"]
+    if report.get("final_window"):
+        lines.append(_window_line(f"final {window['days']}d PT", report["final_window"]))
     for days in SNAPSHOT_WINDOWS:
         if report.get("daily"):
             lines.append(_window_line(f"{days}d", _window_stats(
@@ -413,16 +437,16 @@ def render(report: dict, payload: dict | None = None) -> str:
     queries = report.get("queries") or {}
     lines.append(f"  queries reported {queries.get('reported', 0)}"
                  f" (top: {', '.join(repr(q['query']) for q in queries.get('top', [])[:3]) or '—'})")
-    if report["sitemaps"]:
-        lines.append("\nSitemaps")
-    for sitemap in report["sitemaps"]:
-        fetched = sitemap["lastDownloaded"] or "NEVER DOWNLOADED"
-        lines.append(f"  sitemap submitted {sitemap['lastSubmitted']} · fetched {fetched}")
+    sitemap = _project_sitemap(report)
+    lines.append(f"  sitemap.xml: {_sitemap_status(sitemap)} · submitted "
+                 f"{sitemap.get('lastSubmitted') or '—'} · lastDownloaded "
+                 f"{sitemap.get('lastDownloaded') or '—'} · isPending {sitemap.get('isPending')}")
     if report["coverage"]:
         lines.append("\nPage coverage")
     for page, status in report["coverage"].items():
         lines.append(f"  {page:16} {status.get('coverageState') or status.get('error')}"
                      f"  last crawl {status.get('lastCrawlTime') or '—'}")
+    lines.extend(report.get("comparison", []))
     lines.extend(history_lines(payload or {}))
     return "\n".join(lines)
 
@@ -432,6 +456,9 @@ def main(argv=None) -> int:
     parser.add_argument("--days", type=int, default=90)
     parser.add_argument("--credentials", default=os.environ.get(
         "CLAWOCK_GSC_CREDENTIALS") or _default_credentials())
+    parser.add_argument("--compare-through", type=datetime.date.fromisoformat,
+                        help="also compare two adjacent final windows ending on this PT date")
+    parser.add_argument("--compare-days", type=int, choices=SNAPSHOT_WINDOWS, default=7)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--snapshot", type=Path, default=None, metavar="PATH",
                         help="merge this run into a committed history at PATH")
@@ -439,6 +466,8 @@ def main(argv=None) -> int:
                         help="report what --snapshot would write, write nothing")
     args = parser.parse_args(argv)
 
+    if args.days < 1:
+        parser.error("--days must be positive")
     if not os.path.exists(args.credentials):
         # Loud rather than silent: a visibility check that cannot see is not a
         # clean bill of health, and this runs unattended from cron.
@@ -446,7 +475,10 @@ def main(argv=None) -> int:
               file=sys.stderr)
         return 2
     try:
-        report = collect(_token(args.credentials), args.days)
+        token = _token(args.credentials)
+        report = collect(token, args.days)
+        if args.compare_through:
+            report["comparison"] = compare_windows(token, args.compare_through, args.compare_days)
     except Exception as error:  # network, auth, quota
         print(f"ERROR: Search Console query failed: {error}", file=sys.stderr)
         return 2

@@ -16,17 +16,17 @@ on:
   schedule:
     - cron: '30 6 * * 1'
   workflow_dispatch:
+    inputs:
+      review:
+        description: Optional fixed Search Console comparison (Pacific dates)
+        type: choice
+        options: [weekly, P0, P1]
+        default: weekly
 
-# This job commits its reading to `assets/data/crawl_visibility.json`. Before
-# that it wrote nothing, and the numbers lived only in the run log — which GitHub
-# keeps for 90 days, so the series a trend needs was being deleted a quarter at a
-# time. Same writer lane as every other data producer: it commits to master and
-# must queue behind them rather than race them.
-#
-# The file is not published to the pages origin and has no dashboard consumer
-# (the Growth tab was removed 2026-09-12: four figures, one reader, and the data
-# is not flattering enough to be worth a tab). It is an archive that makes the
-# weekly question answerable, and it is read from the checkout.
+# Reuse this workflow manually on Jan 5 and Jan 26 (Asia/Shanghai).
+# gh workflow run seo-visibility.yml -r master -f review=P0
+# gh workflow run seo-visibility.yml -r master -f review=P1
+# Keep the scheduled snapshot and its data-plane writer unchanged.
 concurrency:
   group: data-write
   cancel-in-progress: false
@@ -56,6 +56,7 @@ jobs:
 
       - name: Query Search Console
         env:
+          REVIEW: ${{ inputs.review }}
           # Read-only on one property. Passed as a file path rather than parsed
           # from the environment so the script has one credential interface,
           # whichever host it runs on.
@@ -73,8 +74,19 @@ jobs:
           # `--snapshot` merges this reading into the committed history and the
           # history table it prints is the reason to keep it: one run log says
           # what today is, five of them side by side say whether anything moved.
+          comparison=()
+          case "$REVIEW" in
+            P0)
+              comparison=(--compare-through 2027-01-02 --compare-days 7)
+              echo 'P0: check sitemap download time, homepage recrawl after Dec 26 deployment, then discovery, crawl and indexing of both guides separately.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            P1)
+              comparison=(--compare-through 2027-01-23 --compare-days 28)
+              echo 'P1: look for at least two indexed URLs or a first relevant stock analysis, portfolio risk or decision audit query. Check each guide for impressions and clicks. Five probes are not a census.' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
           CLAWOCK_GSC_CREDENTIALS=/tmp/gsc.json \
-            python3 ops/growth/crawl_visibility.py \
+            python3 ops/growth/crawl_visibility.py "${comparison[@]}" \
               --snapshot assets/data/crawl_visibility.json | tee /tmp/report.txt
           {
             echo '### Search Console'
