@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "omitted": [],
-  "generated_at": "2026-12-29T08:46:05+08:00",
+  "generated_at": "2026-12-30T05:03:19+08:00",
   "note": "every figure here is read from an artifact at generation time; the `reading` strings are regenerated with them, so a stale number cannot hide behind current prose.",
   "sections": [
     {
@@ -134,13 +134,13 @@
       "verdict": "🟢 通过",
       "verdict_key": "passed",
       "tone": "good",
-      "sample": "留痕 144 天",
+      "sample": "留痕 145 天",
       "source": "`assets/data/quant_signal_review.json`",
       "reading": "解锁规则是 `cluster_ci_entirely_above_or_below_50pct`：先过样本闸（MIN_N，#934），置信区间还必须整体落在 50% 一侧。目前 1/6 个因子达标。CI 跨 50% 是「样本还不够」，不是「因子无效」——两者的处置相同（不入决策），结论不同。",
       "rows": [
         {
           "label": "`rsi_overbought_fade`",
-          "value": "命中率 42.9% · CI95 [0.0%, 100.0%] · n=7（7 日 × 4 标的）· ⚪ 样本不足 MIN_N，方向结论不入决策（#934）"
+          "value": "命中率 50.0% · CI95 [0.0%, 100.0%] · n=8（8 日 × 4 标的）· ⚪ 样本不足 MIN_N，方向结论不入决策（#934）"
         },
         {
           "label": "`rsi_oversold_bounce`",
@@ -152,7 +152,7 @@
         },
         {
           "label": "`trend_off_avoid`",
-          "value": "命中率 58.8% · CI95 [50.4%, 65.9%] · n=835（136 日 × 11 标的）· ✅ 可入决策"
+          "value": "命中率 59.1% · CI95 [50.8%, 66.3%] · n=842（137 日 × 11 标的）· ✅ 可入决策"
         },
         {
           "label": "`trend_on_follow`",
@@ -165,5 +165,5 @@
       ]
     }
   ],
-  "built_at": "2026-12-29T01:05:59.852000+00:00"
+  "built_at": "2026-12-30T00:03:59.417168+00:00"
 }
