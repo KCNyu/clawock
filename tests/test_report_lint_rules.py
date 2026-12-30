@@ -444,6 +444,16 @@ def test_rule7_rejects_standalone_number_lines(orphan_line):
                for f in findings)
 
 
+def test_risk_continuations_are_unique_within_each_notice():
+    detail = '　暂缓重提，到期复查\n'
+    card = ('**盘前简报**\n**风险待复查**\n- **AAA** 硬止损\n' + detail
+            + '- **BBB** 硬止损\n' + detail)
+    check = report_lint._lint_orphans_and_duplicates
+    assert not check(card, [], kind='brief_card')
+    assert check(card + detail, [], kind='brief_card')
+    assert check(card + '- **AAA** 硬止损\n', [], kind='brief_card')
+
+
 def test_rule7_rejects_duplicate_lines_and_table_prose_duplication():
     bad_card = (
         '**🌅 美股开盘快报 · 12/21 09:30 ET**\n\n'
@@ -526,10 +536,9 @@ def test_rule8_brief_card_lint_rejects_violations():
                for f in report_lint.lint_rendered_report(no_usd, kind='brief_card'))
 
     # Placing **风险待复查** AFTER the `---` gold notice footer must fail Rule 4.
-    bad_order = primary.replace(
-        '**风险待复查**\n- **07226** 硬止损 · 严重 · 暂缓重提，到期复查 · 130 天未结 · 处置已逾期 · 复查 01/18（UTC 日）\n- 回复「风险待复查」查看编号和处置选项。\n\n---\n\n> 伦敦金定投沿用上次模拟结果（截至 2026-12-18）',
-        '---\n\n> 伦敦金定投沿用上次模拟结果（截至 2026-12-18）\n\n**风险待复查**\n- **07226** 硬止损 · 严重 · 暂缓重提，到期复查 · 130 天未结 · 处置已逾期 · 复查 01/18（UTC 日）',
-    )
+    prefix, risk = primary.split('**风险待复查**')
+    notices, gold = risk.split('\n\n---\n\n')
+    bad_order = prefix + '---\n\n' + gold + '\n\n**风险待复查**' + notices
     assert any(f.rule == 'fixed-section-order'
                for f in report_lint.lint_rendered_report(bad_order, kind='brief_card'))
 

@@ -233,18 +233,73 @@ def compact_coverage(discovery, *, limit=20):
     return result
 
 
+_COVERAGE_REASONS = {
+    "missing_current_session_quote": "缺本交易时段报价",
+    "future_or_nontrading_observation": "报价时间在未来或非交易时段",
+    "stale_intraday_quote": "盘中报价过期",
+    "invalid_quote": "报价无效",
+    "invalid_quote_or_timestamp": "报价或时间无效",
+    "missing_quote": "未返回报价",
+    "duplicate_quote": "报价重复",
+    "request_budget_exhausted": "已达请求时限",
+    "eastmoney_request_failed": "请求失败",
+    "tencent_request_failed": "请求失败",
+    "classification_budget_exhausted": "已达请求时限",
+    "classification_request_failed": "请求失败",
+    "invalid_classification_page": "行业数据页无效",
+}
+
+
+def _coverage_lines(hk):
+    """Render structured coverage, including totals omitted from compact packets."""
+    from clawock.sessions import HKT
+
+    if "sources" not in hk or "requested_count" not in hk:
+        return list(hk.get("degraded", []))
+    lines = []
+    roster = hk.get("roster") or {}
+    if roster.get("source") == "configured_fallback":
+        lines.append("港交所名录读取失败，仅扫描备用股票池，非全市场")
+    elif roster.get("as_of") and hk.get("generated_at"):
+        try:
+            stamp = datetime.fromisoformat(hk["generated_at"])
+        except (TypeError, ValueError):
+            stamp = None
+        if stamp and stamp.tzinfo and str(roster["as_of"]) > stamp.astimezone(HKT).date().isoformat():
+            lines.append(f"港交所名录为预告版本 {roster['as_of']}，新增证券须有有效报价才能入选")
+    missing = (hk.get("classifications") or {}).get("missing")
+    if missing:
+        lines.append("东方财富行业数据不完整：" + "、".join(
+            _COVERAGE_REASONS.get(code, "其他异常") for code in missing))
+    for key, name in (("tencent_hk", "腾讯港股"), ("eastmoney_hk", "东方财富港股")):
+        stats = hk["sources"].get(key) or {}
+        count = stats.get("missing_count")
+        if count:
+            reasons = "、".join(dict.fromkeys(
+                _COVERAGE_REASONS.get(code, "其他异常") for code in stats.get("reasons", {})))
+            lines.append(f"{name}：{count}/{hk['requested_count']} 只缺少有效报价"
+                         + (f"（{reasons}）" if reasons else ""))
+    for field, label in (("discrepancies", "两家报价或口径不一致"),
+                         ("missing", "合并两家数据后仍未完成筛选")):
+        total = len(hk.get(field) or {}) + hk.get(field + "_omitted_count", 0)
+        if total:
+            lines.append(f"{label}：{total} 只")
+    if hk.get("unclassified_count"):
+        lines.append(f"{hk['unclassified_count']} 只行业待核验，归为一组，最多入选一只")
+    return lines
+
+
 def candidate_lines(discovery, *, limit=3):
     """Shared bounded presentation; queue highlights never authorize a trade."""
     if not discovery or discovery.get("status") in {"unconfigured", "disabled"}:
         return []
     lines = ["持仓外新标的（待研究）"]
     if discovery.get("market") == "HK" and discovery.get("status") == "unavailable":
-        return lines + discovery.get("degraded", [])
-    if (discovery.get("markets") or {}).get("US", discovery).get("status") == "unavailable":
-        lines.append("Nasdaq 候选源未取到；本次无法推荐美股新标的")
+        return lines + ["- " + note for note in _coverage_lines(discovery)]
+    us_unavailable = (discovery.get("markets") or {}).get("US", discovery).get("status") == "unavailable"
     inbox = discovery.get("inbox") or {}
     if inbox.get("status") == "ok":
-        lines.append(f"研究收件箱共 {inbox['total']} 项；仅突出新候选与到期复查。")
+        lines.append(f"- 研究收件箱共 {inbox['total']} 项，仅列新候选和到期复查项")
         for row in inbox["rows"][:limit]:
             tag = "到期复查" if row["due"] else "新候选"
             lines.append(f"- {row['market']} {row['ticker']} · {row['sector_label']}：{tag} / {row['status_label']}"
@@ -256,23 +311,28 @@ def candidate_lines(discovery, *, limit=3):
                              + (" · 最近核验通过（仍不授权交易）" if (row.get("gate") or {}).get("cleared")
                                 else " · 尚未通过或已过期"))
         if not inbox["rows"]:
-            lines.append("本次没有新候选或到期复查项。")
+            lines.append("- 本次没有新候选或到期复查项")
         if inbox["matching"] > limit:
-            lines.append("更多条目见 clawock research-inbox list --highlights。")
+            lines.append("- 更多条目见研究收件箱")
     else:
         if inbox:
-            lines.append("研究收件箱不可用；以下为本次发现，未覆盖已有研究状态。")
+            lines.append("- 研究收件箱不可用，以下为本次发现，未覆盖已有研究状态。")
         rows = discovery.get("candidates") or []
         if not rows and discovery.get("status") in {"ok", "no_candidates"}:
-            lines.append("本次快照没有符合筛选条件的持仓外候选")
+            lines.append("- 本次快照没有符合筛选条件的持仓外候选")
         for row in rows[:limit]:
             lines.append(f"- {row['ticker']} · {row['sector_label']}：核验报价、一手披露及入场否决后再深研")
     hk = discovery if discovery.get("market") == "HK" else (discovery.get("markets") or {}).get("HK", {})
-    lines.extend(hk.get("degraded", []))
-    if discovery.get("market") == "HK" or (discovery.get("markets") or {}).get("HK", {}).get("status") in {"ok", "no_candidates", "partial"}:
-        lines.append("港股：按证据中的成交价/收盘口径生成研究候选，不发布原始行情；仍须 entry-gate。")
-    if discovery.get("market") != "HK":
-        lines.append("Nasdaq 公开快照，行情时间未核验；目标价/评级缺失，候选不授权交易")
+    notes = _coverage_lines(hk)
+    if us_unavailable:
+        notes.append("未取到纳斯达克候选数据，本次无法推荐美股新标的")
+    if notes:
+        lines.extend(["", "筛选覆盖情况", *("- " + note for note in notes)])
+    if discovery.get("market") == "HK" or hk.get("status") in {"ok", "no_candidates", "partial"}:
+        lines.append("- 港股按成交价或收盘价筛选，不发布原始行情，仍须入场核验")
+    if discovery.get("market") != "HK" and not us_unavailable:
+        lines.append("- 纳斯达克公开快照的行情时间未核验，缺少目标价和评级")
+    lines.append("- 候选仅供研究，不授权交易")
     return lines
 
 

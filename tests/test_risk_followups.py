@@ -70,7 +70,7 @@ def test_card_keeps_deadline_timezone_and_review_distinct_from_orders(tmp_path):
     path = write(tmp_path, [record('future', status='overridden', override={
         'status': 'active', 'reason': 'wait', 'expires_at': '2026-11-02T08:00:00+00:00'})])
     text = '\n'.join(review_sections(risk_followups=risk.followups(path, now=NOW)))
-    assert '11/02 16:00 港时' in text and '不是新的买卖指令' in text
+    assert '11/02 16:00（港时）' in text and '不是新的买卖指令' in text
     assert '**待你处理**' not in text
 
 
@@ -118,6 +118,9 @@ def test_brief_delivery_suppresses_market_repeat_until_risk_changes(tmp_path, mo
     brief_message = brief_card.build_brief_card('2026-11-01', risk_view=brief, footer='usage')
     assert '9 天未结' in brief_message and brief_message.endswith('usage')
     risk_notices.record(tmp_path, brief, '盘前简报')  # A body without the row proves nothing.
+    assert '9 天未结' in market_card()[1]
+    notice = chat_card.risk_notice(brief['notices'][0])
+    risk_notices.record(tmp_path, brief, notice.splitlines()[0])
     assert '9 天未结' in market_card()[1]
     risk_notices.record(tmp_path, brief, brief_message)
     assert '9 天未结' not in market_card()[1]

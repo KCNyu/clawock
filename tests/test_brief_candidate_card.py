@@ -54,7 +54,7 @@ def test_rich_card_gets_a_deterministic_deduplicated_candidate_section(
 
     # An older card file's ▎ header is replaced by the current section.
     assert result.count("提前布局候选") == 1
-    assert "早期趋势信号 2 个底层 · 其中可试探 0" in result
+    assert "- 出现早期趋势信号的标的 2 只，其中可试探 0" in result
     assert "SPCX（SPCH 映射）" in result
     assert "模型遗漏的旧文字" not in result
     assert "缺一手披露" in result
@@ -69,8 +69,8 @@ def test_plan_fallback_also_reports_zero_candidate_truth(tmp_path, monkeypatch):
 
     result = common.build_brief_card(TODAY, decision_packet=packet)
 
-    assert "早期趋势信号 0 个底层 · 其中可试探 0" in result
-    assert "登记策略允许条件买腿 0 票" in result
+    assert "- 出现早期趋势信号的标的 0 只，其中可试探 0" in result
+    assert "- 登记策略允许有条件买入 0 只" in result
     assert result.index("**提前布局候选**") < result.index("完整报告：")
 
 
@@ -109,8 +109,8 @@ def test_conditional_buy_legs_do_not_create_early_signals():
     for row in rows:
         row["early_trend"] = {"observed": False, "state": "not_candidate"}
     result = common._early_candidate_section({"add_alpha_diagnostics": {"candidates": rows}})
-    assert "早期趋势信号 0 个底层" in result
-    assert "登记策略允许条件买腿 2 票" in result
+    assert "- 出现早期趋势信号的标的 0 只" in result
+    assert "- 登记策略允许有条件买入 2 只" in result
     assert "03033 200 股" in result
     assert "not_candidate" not in result
     assert "SPCX" not in result
@@ -125,3 +125,28 @@ def test_review_precedes_quoted_data_notice(tmp_path, monkeypatch):
     card = common.build_brief_card(TODAY, _packet(), risk_view={'status': 'error'})
     assert card.index('> 观察') < card.index('**风险待复查**')
     assert card.endswith(notice) and card.count(notice) == 1
+
+
+def test_coverage_uses_structured_counts_and_keeps_diagnostics_private():
+    from clawock.market_data.stock_discovery import candidate_lines, compact_coverage
+
+    hk = {
+        "status": "partial", "requested_count": 40,
+        "sources": {
+            "tencent_hk": {"missing_count": 3, "reasons": {
+                "missing_current_session_quote": 2, "invalid_quote": 1}},
+            "eastmoney_hk": {"missing_count": 40, "reasons": {"eastmoney_request_failed": 40}},
+        },
+        "missing": {"A": "invalid_quote", "B": "missing_quote", "C": "invalid_quote"},
+        "classifications": {"missing": ["classification_request_failed"]},
+        "degraded": ["raw_diagnostic"],
+    }
+    packet = compact_coverage({"markets": {"HK": hk, "US": {"status": "unavailable"}}}, limit=1)
+    text = "\n".join(candidate_lines(packet))
+    assert "- 腾讯港股：3/40 只缺少有效报价（缺本交易时段报价、报价无效）" in text
+    assert "- 东方财富港股：40/40 只缺少有效报价（请求失败）" in text
+    assert "- 合并两家数据后仍未完成筛选：3 只" in text
+    assert "行业数据不完整：请求失败" in text
+    assert "未取到" in text and "公开快照" not in text
+    assert "_" not in text and "不授权交易" in text
+    assert packet["markets"]["HK"]["degraded"] == ["raw_diagnostic"]

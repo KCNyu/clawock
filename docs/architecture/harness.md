@@ -533,7 +533,11 @@ cards. They run locally via `python3 -m clawock lint-reports` and
    The linter also rejects
    intra-section duplicate lines, holding quotes repeated verbatim in prose,
    top risk-review ages repeated verbatim in the merged table, and raw
-   plan/risk claims echoed inside intraday judgment blocks.
+   plan/risk claims echoed inside intraday judgment blocks. In risk reviews,
+   indented continuations are checked within their parent bullet because
+   different notices can share a deadline or reason. Delivery records require
+   the entire contiguous notice. Date-only reviews retain their UTC date,
+   while timestamps with offsets display in Hong Kong time.
 8. **Offline golden baseline (`golden-baseline`)**: replays committed offline
    fixtures (`tests/fixtures/report_lint_goldens.json`, derived from real HK
    and US open/intraday/mid/close slots plus pre-open brief primary and

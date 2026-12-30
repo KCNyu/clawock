@@ -614,10 +614,10 @@ def _review_stamp(value):
     try:
         stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
         if len(value) == 10:
-            return stamp.strftime('%m/%d') + '（UTC 日）'
+            return stamp.strftime('%m/%d') + '（UTC 日期，未指定时刻）'
         if stamp.tzinfo is None:
             return '时区未知'
-        return stamp.astimezone(HKT).strftime('%m/%d %H:%M') + ' 港时'
+        return stamp.astimezone(HKT).strftime('%m/%d %H:%M') + '（港时）'
     except (ValueError, TypeError, AttributeError):
         return '未知'
 
@@ -625,16 +625,20 @@ def _review_stamp(value):
 def risk_notice(item):
     subject = ticker(item.get('ticker') or item.get('leg') or '账户')
     due = item.get('review_at')
-    when = f' · 复查 {_review_stamp(due)}' if due else ''
     rule = _DEBT_RULE.get(item.get('type'), '风控')
-    overdue = ' · 处置已逾期' if item.get('decision_overdue') else ''
+    facts = [f'{subject} {rule}']
+    if item.get('severity') == 'critical':
+        facts.append('严重')
     days_open = item.get('days_open')
-    age = f' · {days_open} 天未结' if _is_nonneg_int(days_open) and days_open else ''
-    reason = _safe_str(item.get('reason')) or '待复查'
+    if _is_nonneg_int(days_open) and days_open:
+        facts.append(f'{days_open} 天未结')
     if item.get('acknowledged') and item.get('state') != 'watch':
-        reason += ' · 已确认承担'
-    severity = ' · 严重' if item.get('severity') == 'critical' else ''
-    return bullet(f"{subject} {rule}{severity} · {reason}{age}{overdue}{when}")
+        facts.append('已确认承担')
+    if item.get('decision_overdue'):
+        facts.append('处置已逾期')
+    reason = _safe_str(item.get('reason')) or '待复查'
+    when = f'\n　复查时间：{_review_stamp(due)}' if due else ''
+    return bullet(' · '.join(facts)) + f'\n　{reason}{when}'
 
 
 def risk_review_section(view):
