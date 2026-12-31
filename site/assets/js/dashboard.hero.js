@@ -231,7 +231,7 @@
         const rejectN = counts.reject || 0;
         const pct = closest.pct_from_high;
         const nearText = closest.ticker && pct != null
-          ? `${escapeHtml(closest.ticker)} 距 20 日高 ${fmtPct(Number(pct), 1)}`
+          ? `${escapeHtml(closest.ticker)} 收盘距 20 日高 ${fmtPct(Number(pct), 1)}`
           : (add.why_no_candidate ? escapeHtml(add.why_no_candidate) : "");
         const value = candidateN ? `候选 ${candidateN}` : rejectN ? `挡住 ${rejectN}`
           : add.cold_start && !waitN ? "冷启动" : `等 ${waitN}`;

@@ -252,7 +252,7 @@
     if (rows.length) {
       parts.push(`<div class="sub-block-head">今天的读数 <span class="muted" id="add-rows-count">${rows.length} / ${rows.length}</span></div>`);
       parts.push(`<div class="table-wrap"><table class="holdings-table add-table candidates"><thead><tr>` +
-        `<th class="txt">标的</th><th class="txt">判定</th><th class="txt">依据与条件</th><th class="num">距 20 日高</th>` +
+        `<th class="txt">标的</th><th class="txt">判定</th><th class="txt">依据与条件</th><th class="num">收盘距 20 日高</th>` +
         `</tr></thead><tbody>` + rows.map((row, idx) => {
           const pct = row.pct_from_high;
           const vKey = row.verdict || "wait";
@@ -341,7 +341,7 @@
       const pctText = pct == null ? DASH : `${pct > 0 ? "+" : ""}${fixed(Number(pct), 2)}%`;
       const html = `<div class="drw-meta-grid">` +
         `<div class="drw-stat"><span>判定</span><b>${escapeHtml(vLabel)}</b></div>` +
-        `<div class="drw-stat"><span>距 20 日高</span><b>${escapeHtml(pctText)}</b></div>` +
+        `<div class="drw-stat"><span>收盘距 20 日高</span><b>${escapeHtml(pctText)}</b></div>` +
         `</div>` +
         `<section class="drw-sec"><h4>完整依据</h4><p>${highlightKeywords(escapeHtml(row.why || "待更新"))}</p></section>` +
         `<section class="drw-sec"><h4>触发条件</h4><p>${highlightKeywords(escapeHtml(row.needs || "待更新"))}</p></section>` +
@@ -1893,7 +1893,7 @@
     if (e.add) {
       plan.push(kv("简报日期", escapeHtml(safe(DATA, "add_side", "as_of") || DASH)));
       plan.push(kv("加仓侧", escapeHtml(ADD_VERDICT_LABEL[e.add.verdict] || e.add.verdict || DASH)));
-      plan.push(kv("距 20 日高", fmtPct(e.add.pct_from_high)));
+      plan.push(kv("收盘距 20 日高", fmtPct(e.add.pct_from_high)));
       for (const line of [e.add.why, e.add.needs]) {
         if (line) plan.push(`<div class="bd-note">${escapeHtml(line)}</div>`);
       }
