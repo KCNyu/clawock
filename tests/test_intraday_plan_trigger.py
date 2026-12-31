@@ -69,6 +69,21 @@ def test_the_trigger_is_printed_in_the_block():
     assert '2026-09-04' in block          # how long it has been met-and-unfilled
 
 
+def test_swap_buy_trigger_prints_sell_leg_prerequisite_once():
+    row = {
+        'ticker': '03033', 'action': 'add_only_on_trigger', 'shares': 4200,
+        'condition': 'price_below', 'condition_price': 3.36, 'last': 3.30,
+        'through_pct': -1.79, 'execution_status': 'unknown',
+        'plan_date': '2026-12-31', 'open_since': '2026-12-30',
+        'restated_count': 2,
+        'sell_legs': [{'ticker': '07226', 'status': 'unknown'}],
+    }
+    block = intraday_preflight.append_plan_trigger_section('', [row])
+    needle = '仅在 07226 卖出成交后买入（卖腿执行待核验）'
+    assert block.count(needle) == 1, block
+    assert '自 2026-12-30 起未执行' in block
+
+
 def test_nothing_is_printed_when_nothing_is_triggered():
     assert intraday_preflight.append_plan_trigger_section('原始块', []) == '原始块'
 

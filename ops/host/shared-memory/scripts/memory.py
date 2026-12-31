@@ -954,12 +954,6 @@ def _scan_search_entries(root: Path, is_structured: bool) -> list[tuple[str, str
     return entries
 
 
-def _attach_haystacks(records: list[dict]) -> None:
-    for rec in records:
-        if "haystack" not in rec:
-            rec["haystack"] = f"{rec['text'].lower()}\0{rec['rel'].lower()}"
-
-
 def _recall_cache_path(cache_path: Path | None, log_file: Path | None) -> Path | None:
     if cache_path is None or log_file is None:
         return None

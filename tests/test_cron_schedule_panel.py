@@ -472,3 +472,61 @@ def test_due_slot_count_does_not_speak_for_time_the_ledger_never_saw():
     assert due_without_record(_contract(), full, now=in_grace, hours=36) == []
     after_grace = datetime(2026, 9, 4, 10, 30, tzinfo=HKT)
     assert [m['slot'][:16] for m in due_without_record(_contract(), full, now=after_grace)] == ['2026-09-04T10:03']
+
+
+def test_hk_half_day_close_and_afternoon_slots_without_record_are_closed_not_missed():
+    from clawock.publish.cron_schedule import due_without_record
+    from clawock.scheduling import load_contract
+
+    contract = load_contract()
+    # 2026-12-31 is an HK half-day (morning open, afternoon closed).
+    half_day_now = datetime(2026, 12, 31, 16, 30, tzinfo=HKT)
+    records = [
+        _record('2026-12-31T08:03:00+08:00', 'success', job='盘前深度简报'),
+        _record('2026-12-31T09:33:00+08:00', 'success', job='港股开盘报告'),
+        _record('2026-12-31T10:03:00+08:00', 'no_change', job='盘中盯盘'),
+        _record('2026-12-31T10:33:00+08:00', 'no_change', job='盘中盯盘'),
+        _record('2026-12-31T11:03:00+08:00', 'no_change', job='盘中盯盘'),
+        _record('2026-12-31T11:33:00+08:00', 'no_change', job='盘中盯盘'),
+        _record('2026-12-31T12:03:00+08:00', 'success', job='港股午盘报告'),
+    ]
+    rows = {r['job']: r for r in timetable(contract, records, now=half_day_now)['jobs']}
+    close_cell = rows['港股收盘报告']['slots'][0]
+    assert close_cell['at'] == '16:10'
+    assert close_cell['state'] == 'closed'
+    assert close_cell['note']['disposition'] == 'normal'
+    assert '半日市' in close_cell['note']['text']
+
+    pm_cell = rows['港股午后快报']['slots'][0]
+    assert pm_cell['state'] == 'closed'
+    assert pm_cell['note']['disposition'] == 'normal'
+
+    intraday_by_at = {c['at']: c for c in rows['盘中盯盘']['slots']}
+    for slot in ('14:03', '14:33', '15:03', '15:33'):
+        assert intraday_by_at[slot]['state'] == 'closed'
+
+    missing = due_without_record(contract, records, now=half_day_now, hours=12)
+    assert all(m['job'] not in {'港股收盘报告', '港股午后快报', '盘中盯盘'} for m in missing), missing
+
+    # On a normal trading day, missing HK close report still reports missed / needs_action.
+    normal_now = datetime(2026, 12, 30, 16, 35, tzinfo=HKT)
+    normal_rows = {
+        r['job']: r for r in timetable(
+            contract, [_record('2026-12-30T12:03:00+08:00', 'success', job='港股午盘报告')],
+            now=normal_now,
+        )['jobs']
+    }
+    normal_close = normal_rows['港股收盘报告']['slots'][0]
+    assert normal_close['state'] == 'missed'
+    assert normal_close['note']['disposition'] == 'needs_action'
+
+    # Full-day holiday (2026-12-25: both HK and US closed): brief and reports without records show closed.
+    holiday_now = datetime(2026, 12, 25, 16, 35, tzinfo=HKT)
+    holiday_rows = {
+        r['job']: r for r in timetable(
+            contract, [_record('2026-12-24T12:03:00+08:00', 'success', job='港股午盘报告')],
+            now=holiday_now,
+        )['jobs']
+    }
+    assert holiday_rows['盘前深度简报']['slots'][0]['state'] == 'closed'
+    assert holiday_rows['港股收盘报告']['slots'][0]['state'] == 'closed'

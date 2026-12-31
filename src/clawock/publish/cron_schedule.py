@@ -33,7 +33,9 @@ from clawock.publish.outcomes import (
     displayed_product, report_upgrade_stage_conflict,
 )
 from clawock.scheduling import effective_schedule, parse_cron_slots
-from clawock.sessions import HKT
+from clawock.sessions import (
+    HKT, brief_closed_reasons, closed_reason, intraday_closed_reason, market_tz, phase_session,
+)
 
 #: How far a record may sit from an expected slot and still be that slot's run.
 #: Capped further by half the gap between adjacent slots, so two 30-minute slots
@@ -288,6 +290,27 @@ def _delivered_at(record):
     return None
 
 
+def _calendar_closed_reason(job, fires_at):
+    """Static exchange-calendar closure reason for a monitored slot, if any."""
+    market = str(job.get('market') or '').strip().lower()
+    phase = str(job.get('phase') or '').strip().lower() or None
+    if market in {'hk', 'us'}:
+        if phase:
+            exchange_day = fires_at.astimezone(market_tz(market)).date()
+            return closed_reason(market, exchange_day, session=phase_session(market, phase))
+        if (job.get('payload_profile') == 'intraday'
+                or job.get('mode') == 'Mode 7'
+                or str(job.get('harness') or '').startswith('intraday')):
+            return intraday_closed_reason(market, fires_at)
+        exchange_day = fires_at.astimezone(market_tz(market)).date()
+        return closed_reason(market, exchange_day)
+    if job.get('mode') == 'daily-deep-brief' or job.get('payload_profile') == 'brief':
+        hk_closed, us_closed = brief_closed_reasons(fires_at.astimezone(HKT).date())
+        if hk_closed and us_closed:
+            return hk_closed if hk_closed == us_closed else f'港：{hk_closed}；美：{us_closed}'
+    return None
+
+
 def timetable(contract, records, *, now=None):
     """One row per job, one light per slot, for the day `now` falls in."""
     now = now or datetime.now(HKT)
@@ -340,17 +363,20 @@ def timetable(contract, records, *, now=None):
             fires_at = datetime.combine(day, datetime.min.time(), tzinfo=tz).replace(
                 hour=hour, minute=minute)
             record = found.get(slot)
+            closed = None
             if record:
                 verdict = displayed_product(record, now).get('status')
                 state = STATE_OF_VERDICT.get(verdict, 'unknown')
             elif now.astimezone(tz) < fires_at:
                 state = 'upcoming'
+            elif (closed := _calendar_closed_reason(job, fires_at)):
+                state = 'closed'
             elif now.astimezone(tz) - fires_at < timedelta(minutes=GRACE_MINUTES):
                 state = 'running'
             else:
                 state = 'missed'
             cell = {'at': slot, 'state': state}
-            note = _note_for(state, record)
+            note = _note(NORMAL, f'按交易日历休市（{closed}）') if closed else _note_for(state, record)
             if note:
                 cell['note'] = note
             cells.append(cell)

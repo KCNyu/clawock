@@ -36,6 +36,22 @@ MAX_PAYLOAD_BYTES = 60000
 MAX_ENVELOPE_BYTES = 65000
 
 
+class PreDispatchError(RuntimeError):
+    """Deterministic validation/config failure before any GitHub/workflow request is sent."""
+
+
+_PRE_DISPATCH_MESSAGES = (
+    "unknown PATROL_PUBLISHER",
+    "patrol workflow input too large",
+)
+
+
+def _is_pre_dispatch_error(exc):
+    if isinstance(exc, (PreDispatchError, ValueError)):
+        return True
+    return isinstance(exc, RuntimeError) and str(exc) in _PRE_DISPATCH_MESSAGES
+
+
 def gh(*args, timeout=60):
     return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
 
@@ -94,7 +110,7 @@ def publish(path, *, title=None, labels=(), target=None):
             raise RuntimeError("personal gh publication failed")
         return result.stdout.strip().splitlines()[-1]
     if mode != "actions":
-        raise RuntimeError("unknown PATROL_PUBLISHER")
+        raise PreDispatchError("unknown PATROL_PUBLISHER")
     guard = _pending_guard(target, title, body)
     if guard.exists():
         try:
@@ -115,7 +131,7 @@ def publish(path, *, title=None, labels=(), target=None):
                               receipt=receipt), ensure_ascii=False)
     envelope = json.dumps({"payload": payload}, ensure_ascii=False)
     if len(payload.encode("utf-8")) > MAX_PAYLOAD_BYTES or len(envelope.encode("utf-8")) > MAX_ENVELOPE_BYTES:
-        raise RuntimeError("patrol workflow input too large")
+        raise PreDispatchError("patrol workflow input too large")
     guard.parent.mkdir(parents=True, exist_ok=True)
     try:
         with guard.open("x", encoding="utf-8") as handle:
@@ -215,6 +231,8 @@ def flush_digest(force=False, task="-"):
     try:
         url = publish(out, title=title, labels=labels)
     except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        if _is_pre_dispatch_error(exc):
+            guard.unlink(missing_ok=True)
         print(f"gate: digest filing failed, items stay pending: {exc}", file=sys.stderr)
         return None
     DIGEST_PENDING.rename(DIGEST_PENDING.with_name(f"flushed-{int(time.time())}.jsonl"))

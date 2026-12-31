@@ -773,3 +773,37 @@ def test_digest_does_not_redispatch_after_timeout(tmp_path, monkeypatch):
     filing.flush_digest(force=True)
     filing.flush_digest(force=True)
     assert pending.exists() and len(attempts) == 1
+
+
+def test_digest_clears_guard_on_deterministic_pre_dispatch_failure(tmp_path, monkeypatch):
+    import filing
+
+    pending = tmp_path / "digest/pending.jsonl"
+    pending.parent.mkdir()
+    pending.write_text("{}\n")
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.setattr(filing, "DIGEST_PENDING", pending)
+    monkeypatch.setattr(triage, "render_digest", lambda *_: ("[patrol] digest", "body", []))
+    attempts = []
+
+    def too_large(*args, **kwargs):
+        attempts.append("publish")
+        raise RuntimeError("patrol workflow input too large")
+
+    monkeypatch.setattr(filing, "publish", too_large)
+    assert filing.flush_digest(force=True) is None
+    guard = pending.with_suffix(".publishing")
+    assert not guard.exists()
+    assert filing.flush_digest(force=True) is None
+    assert attempts == ["publish", "publish"]
+    assert pending.exists() and not guard.exists()
+
+    # Real publish() with invalid PATROL_PUBLISHER also clears the guard and stays retryable.
+    monkeypatch.undo()
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.setattr(filing, "DIGEST_PENDING", pending)
+    monkeypatch.setattr(triage, "render_digest", lambda *_: ("[patrol] digest", "body", []))
+    monkeypatch.setenv("PATROL_PUBLISHER", "bogus-mode")
+    assert filing.flush_digest(force=True) is None
+    assert not guard.exists()
+    assert pending.exists()

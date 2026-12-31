@@ -908,3 +908,16 @@ def test_public_minimax_first(tmp_path, monkeypatch, capsys):
 def test_public_vertex_standard_text_costs():
     assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.1-flash-lite") == 1.75
     assert vertex_batch.estimate_cost_usd(1_000_000, 1_000_000, "gemini-3.5-flash-lite") == 2.80
+
+
+def test_google_benefits_scripts_share_gcp_rest_without_duplicate_loader():
+    for name, mod in (
+        ("gcp_cost_guard", gcp_guard),
+        ("gemini_free_batch", gemini_batch),
+        ("offsite_backup", gcs_backup),
+        ("vertex_public_batch", vertex_batch),
+    ):
+        assert not hasattr(mod, "_load_rest_helper"), f"{name} should not copy _load_rest_helper"
+        assert Path(mod._REST.__file__).resolve() == (TOOLS_DIR / "_gcp_rest.py").resolve()
+        assert callable(mod._REST.refresh_access_token)
+        assert callable(mod._REST.rest_json)

@@ -99,12 +99,21 @@ def test_explicit_swap_decline_is_atomic_and_scoped(tmp_path, monkeypatch):
     older = dict(pair[1], decision_id="older", plan_date="2026-01-02")
     args = ["--decline-swap", "d1", "d2"]
     for changed in ({"execution": {"status": "followed"}}, {"decision_group_id": "swap-2"},
-                    {"plan_date": "2026-01-04"}, {"leg": "HK"}):
+                    {"plan_date": "2026-01-04"}):
         decision_v2.write_decisions([pair[0], {**pair[1], **changed}], path)
         before = path.read_bytes()
         with pytest.raises(SystemExit):
             execution.main(args)
         assert path.read_bytes() == before
+    # A third row in the same (plan_date, decision_group_id) must still be rejected.
+    third = dict(pair[1], decision_id="d3", ticker="CCC")
+    decision_v2.write_decisions([*pair, third], path)
+    before = path.read_bytes()
+    with pytest.raises(SystemExit):
+        execution.main(args)
+    assert path.read_bytes() == before
+
+    # Same-market swap decline succeeds atomically.
     decision_v2.write_decisions([*pair, older], path)
     execution.main(args)
     cut, add, untouched = decision_v2.load_decisions(path)
@@ -113,3 +122,17 @@ def test_explicit_swap_decline_is_atomic_and_scoped(tmp_path, monkeypatch):
     assert cut["execution"]["status"] == "not_followed"
     assert cut["execution"]["source"] == "manual"
     assert cut["execution"]["detected_at"]
+
+    # Cross-market swap decline (HK cut -> US add_only_on_trigger) also succeeds atomically.
+    cross_pair = [
+        dict(pair[0], ticker="07709", leg="HK", decision_group_id="swap-3"),
+        dict(pair[1], ticker="SKHY", leg="US", decision_group_id="swap-3"),
+    ]
+    decision_v2.write_decisions([*cross_pair, older], path)
+    execution.main(args)
+    hk_cut, us_add, untouched = decision_v2.load_decisions(path)
+    assert untouched == older
+    assert hk_cut["execution"] == us_add["execution"]
+    assert hk_cut["execution"]["status"] == "not_followed"
+    assert hk_cut["execution"]["source"] == "manual"
+    assert hk_cut["execution"]["detected_at"]
