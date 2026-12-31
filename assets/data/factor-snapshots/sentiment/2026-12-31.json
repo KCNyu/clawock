@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T01:51:18.889218+00:00",
+  "generated_at": "2026-12-31T02:00:33.737224+00:00",
   "sources": [
     "google-news-rss"
   ],
@@ -304,52 +304,7 @@
       "ticker": "00100",
       "name": "MINIMAX-W",
       "region": "hk_stocks",
-      "google_news_en": [
-        {
-          "title": "Zhipu AI and MiniMax HK Stock Slides: Assessing Pure-Play AI Model Equities",
-          "source": "Phemex",
-          "published": "Tue, 29 Dec 2026 06:22:31 GMT",
-          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBtakhyaXp3MGpyYzBIMUNkQXZ5ay1LeHdFM2k3V2xNZ1drMncyVWQ2TE5Qb3dWdVlxWldYQ1RUc3lMUkNfRGh0Uk45d3NKbnVPaFhtQWQ4ZE9rc0hTZXUzVlJGX1VVam5mSTZxX3FPemJ1UQ?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "MINIMAX-W (00100.HK): Simulated Confrontation Shows Automated Attack Penetration Far Faster Than Expected, Launches Cybersecurity Solution",
-          "source": "AASTOCKS.com",
-          "published": "Tue, 29 Dec 2026 03:34:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNWURab2VBa1VqYjRocFdVekRyUTNWamZfcjd0RmZ4Q0FzNTBsLUwwNGVIdjRPYzFwWXIzdk9TaGdtWTlNMGU3eXlUVzhUbXQtZkZlajk2d0pEbkxVU1pjLUJWS3BhZDZFbmQ3QmxQY19fTVpIdkl5WUw1MTVzV1JNWEl2QWZrWi16TzVhLWxvTEctYW8zaVNobHBDNA?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "Hong Kong Stock Market Alert | MINIMAX-W (00100) surges nearly 7% in early trading; M4 returns to the forefront of domestic models, potentially reversing pessimistic expectations for open-source models",
-          "source": "Moomoo",
-          "published": "Wed, 09 Dec 2026 03:09:17 GMT",
-          "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOVkRLYzhWNlI1cVFURE9DUUxGR0loM25YeFBWN3otdnIxQWJvU0JjRlBfbmg1XzZVQVZrZjFLaXNXNVpCcFZPZ0IyYWtFLUlzanF5VTZIZU80TmRUT3BkNFB2NmVFdXNQek5IVUpkUjlfUXlPazhfZVNCVnpkU1VQTXktb2k3OUhMSTF0c0YyUUZvanFROWhhd3BtcHBfQVdpY2xVYQ?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        },
-        {
-          "title": "《大行》法巴升MINIMAX(00100.HK)目標價至190元 維持「中性」評級",
-          "source": "AASTOCKS.com",
-          "published": "Mon, 28 Dec 2026 03:04:00 GMT",
-          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxPN3dqa2oxVjJPNXI1c2RqMXZHUktnRURseVk5cHY5dzRtaGZrUGt6R2RNNE03RmRvWlFSNDI5Y2xPdmRxUjAtLUcwbnphaWpWWTdudjBVNHFsUUxocUVWYWJEWVkxbnFlM1RCa0pTUktJbV9pb3pGUkcwbVhqSUFIeXliT1F0am90Y29kNEJ1QXVRV0tPUzNTU3VwbHN1czN0?oc=5",
-          "news_facts": {
-            "source_type": "google_news_rss",
-            "event_type": "other",
-            "impact_direction": "unknown"
-          }
-        }
-      ],
+      "google_news_en": [],
       "google_news_zh": [
         {
           "title": "MINIMAX-W(00100)出現大手賣出25.76萬股，成交價$195.0，涉資5.023千萬",
