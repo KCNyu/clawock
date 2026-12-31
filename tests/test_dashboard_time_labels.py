@@ -58,10 +58,15 @@ def test_movers_name_their_session_and_stop_saying_today_when_mixed():
 def test_hero_today_kicker_requires_the_leg_session_to_be_today():
     """#3479 comment: both legs carrying a percentage does not make the
     percentage today's; the weekend payload carried Friday's for both."""
-    block = _body(HERO.read_text(encoding="utf-8"), "renderCommandDeck")
-    assert "d.session_date === generatedHktDay" in block
-    assert "legIsToday(legDelta.us) && legIsToday(legDelta.hk)" in block
-    assert "legName" in block and "!legIsToday(d)" in block
+    hero = HERO.read_text(encoding="utf-8")
+    state = _body(hero, "heroSessionState")
+    deck = _body(hero, "renderCommandDeck")
+    review = _body(hero, "renderPortfolioReview")
+    assert "d.session_date === generatedHktDay" in state
+    assert "legIsToday(legDelta.us) && legIsToday(legDelta.hk)" in state
+    assert "heroSessionState()" in deck
+    assert "heroSessionState()" in review
+    assert "legName" in deck and "!legIsToday(d)" in deck
 
 
 def test_hero_spark_keeps_the_last_session_date():

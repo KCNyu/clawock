@@ -714,14 +714,9 @@
     const totalUsd = (has(realUsd) && has(unrealUsd)) ? realUsd + unrealUsd : unrealUsd;
     const bookUsd = eq(us.value_usd, hk.value_hkd);
     const todayUsd = eq(us.today_change_usd, hk.today_change_hkd);
-    const legDelta = { us: safe(DATA, "delta", "us") || {}, hk: safe(DATA, "delta", "hk") || {} };
-    const usTodayPct = has(legDelta.us.today_pct) ? legDelta.us.today_pct : null;
-    const hkTodayPct = has(legDelta.hk.today_pct) ? legDelta.hk.today_pct : null;
-    const generatedAt = new Date(safe(DATA, "generated_at") || "");
-    const generatedHktDay = !isNaN(generatedAt) ? dhHktDay(generatedAt) : "";
-    const legIsToday = d => !generatedHktDay || d.session_date === generatedHktDay;
-    const bothPct = usTodayPct != null && hkTodayPct != null;
-    const bothToday = bothPct && legIsToday(legDelta.us) && legIsToday(legDelta.hk);
+    const {
+      legDelta, usTodayPct, hkTodayPct, legIsToday, bothPct, bothToday,
+    } = heroSessionState();
     const assetsUsd = eq((us.value_usd || 0) + (us.cash_usd || 0), (hk.value_hkd || 0) + (hk.cash_hkd || 0));
     const todayPct = (bothPct && has(assetsUsd) && has(todayUsd) && (assetsUsd - todayUsd) > 0)
       ? todayUsd / (assetsUsd - todayUsd) * 100 : null;
@@ -798,13 +793,10 @@
     };
 
     const ptsAll = heroProfitSeries();
+    const dailyAll = heroDailyPnlSeries(ptsAll);
     const dailyBars = (n) => {
-      const pts = ptsAll;
-      if (pts.length < 3) return `<div class="rc-bars" aria-hidden="true"></div>`;
-      const d = [];
-      for (let i = Math.max(1, pts.length - n); i < pts.length; i++) {
-        d.push({ date: pts[i].date, v: pts[i].v - pts[i - 1].v });
-      }
+      if (dailyAll.length < 2) return `<div class="rc-bars" aria-hidden="true"></div>`;
+      const d = dailyAll.slice(-n);
       const label = x => escapeHtml(`${heroSparkDay(x.date)} · ${heroMoney(x.v, "USD")}`);
       const maxAbs = Math.max(...d.map(x => Math.abs(x.v)), 1);
       const w = 100 / d.length;
@@ -815,10 +807,13 @@
           + `width:${Math.max(1.2, w * 0.58).toFixed(2)}%;--bar-height:${h.toFixed(1)}%"></i>`;
       }).join("");
       const up = d.filter(x => x.v > 0).length;
+      const down = d.filter(x => x.v < 0).length;
+      const flat = d.length - up - down;
+      const summary = flat > 0 ? `${up} 涨 ${down} 跌 ${flat} 平` : `${up} 涨 ${down} 跌`;
       return `<div class="rc-bars" role="slider" tabindex="0" aria-label="每日盈亏 · USD"`
         + ` aria-valuemin="0" aria-valuemax="${d.length - 1}" aria-valuenow="${d.length - 1}"`
         + ` aria-valuetext="${label(d.at(-1))}">`
-        + `${bars}</div><div class="rc-cap">近 ${d.length} 日 · ${up} 涨 ${d.length - up} 跌</div>`;
+        + `${bars}</div><div class="rc-cap">近 ${d.length} 日 · ${summary}</div>`;
     };
     const shareUs = (has(us.value_usd) && has(bookUsd) && bookUsd > 0)
       ? us.value_usd / bookUsd * 100 : null;
@@ -969,6 +964,25 @@
     });
   }
 
+  function heroSessionState() {
+    const legDelta = { us: safe(DATA, "delta", "us") || {}, hk: safe(DATA, "delta", "hk") || {} };
+    const has = v => v != null && isFinite(v);
+    const usTodayPct = has(legDelta.us.today_pct) ? legDelta.us.today_pct : null;
+    const hkTodayPct = has(legDelta.hk.today_pct) ? legDelta.hk.today_pct : null;
+    const generatedAt = new Date(safe(DATA, "generated_at") || "");
+    const generatedHktDay = !isNaN(generatedAt) ? dhHktDay(generatedAt) : "";
+    const legIsToday = d => !generatedHktDay || d.session_date === generatedHktDay;
+    const usSession = legDelta.us.session_date || "";
+    const hkSession = legDelta.hk.session_date || "";
+    const sameSession = !usSession || !hkSession || usSession === hkSession;
+    const bothPct = usTodayPct != null && hkTodayPct != null;
+    const bothToday = bothPct && sameSession && legIsToday(legDelta.us) && legIsToday(legDelta.hk);
+    return {
+      legDelta, usTodayPct, hkTodayPct, generatedHktDay, legIsToday,
+      usSession, hkSession, sameSession, bothPct, bothToday,
+    };
+  }
+
   function renderPortfolioReview() {
     const legs = document.getElementById("portfolio-legs");
     if (!legs) return;
@@ -983,26 +997,39 @@
       ? safe(rv, "combined_usd", "realized")
       : eq(us.realized_usd, hk.realized_hkd);
     const bookUsd = eq(us.value_usd, hk.value_hkd);
-    const todayUsd = eq(us.today_change_usd, hk.today_change_hkd);
+    const {
+      legDelta, legIsToday, usSession, hkSession, sameSession, bothToday,
+    } = heroSessionState();
+    const sessionColLabel = bothToday ? "当日盈亏" : "最近交易日";
+    const sessionUsd = sameSession ? eq(us.today_change_usd, hk.today_change_hkd) : null;
+    const combinedMeta = !sameSession && usSession && hkSession
+      ? { title: `美股 ${String(usSession).slice(5)} 与港股 ${String(hkSession).slice(5)} 分属不同交易日，不跨日合计` }
+      : (!bothToday && sameSession && usSession ? { date: String(usSession).slice(5) } : null);
+    const legMeta = d => ((!sameSession || d.today_pct == null || !legIsToday(d)) && d.session_date)
+      ? { date: String(d.session_date).slice(5) } : null;
     if (legs) {
-      const ledgerRow = (title, currency, amounts) => {
+      const ledgerRow = (title, currency, amounts, sessionMeta = null) => {
         const signedIdx = new Set([2, 3, 4]);
+        const labels = ["持仓市值", "总成本", "浮动盈亏", "已实现", sessionColLabel, "现金"];
         return `<tr><th scope="row">${title}</th>` +
           amounts.map((amount, i) => {
             const cls = signedIdx.has(i) ? ` class="num ${pnlClass(amount)}"` : ` class="num"`;
-            const label = ["持仓市值", "总成本", "浮动盈亏", "已实现", "当日盈亏", "现金"][i];
-            return `<td${cls}><span class="ledger-heading">${label}</span>${fmtMoney(amount, currency)}</td>`;
+            const titleAttr = (i === 4 && sessionMeta && sessionMeta.title)
+              ? ` title="${escapeHtml(sessionMeta.title)}"` : "";
+            const dateBadge = (i === 4 && sessionMeta && sessionMeta.date)
+              ? ` <span class="ht-leg-date">${escapeHtml(sessionMeta.date)}</span>` : "";
+            return `<td${cls}${titleAttr}><span class="ledger-heading">${labels[i]}</span>${fmtMoney(amount, currency)}${dateBadge}</td>`;
           }).join("") + `</tr>`;
       };
       legs.innerHTML = `<div class="table-wrap"><table class="ledger-mini-table">` +
-        `<thead><tr><th>账户</th><th class="num">持仓市值</th><th class="num">总成本</th><th class="num">浮动盈亏</th><th class="num">已实现</th><th class="num">当日盈亏</th><th class="num">现金</th></tr></thead>` +
+        `<thead><tr><th>账户</th><th class="num">持仓市值</th><th class="num">总成本</th><th class="num">浮动盈亏</th><th class="num">已实现</th><th class="num">${sessionColLabel}</th><th class="num">现金</th></tr></thead>` +
         `<tbody>` +
         ledgerRow("合计 · USD", "USD", [bookUsd, eq(us.cost_usd, hk.cost_hkd),
-          unrealUsd, realUsd, todayUsd, eq(us.cash_usd, hk.cash_hkd)]) +
+          unrealUsd, realUsd, sessionUsd, eq(us.cash_usd, hk.cash_hkd)], combinedMeta) +
         ledgerRow("美股 · USD", "USD", [us.value_usd, us.cost_usd, us.pnl_usd, us.realized_usd,
-          us.today_change_usd, us.cash_usd]) +
+          us.today_change_usd, us.cash_usd], legMeta(legDelta.us)) +
         ledgerRow("港股 · HKD", "HKD", [hk.value_hkd, hk.cost_hkd, hk.pnl_hkd, hk.realized_hkd,
-          hk.today_change_hkd, hk.cash_hkd]) +
+          hk.today_change_hkd, hk.cash_hkd], legMeta(legDelta.hk)) +
         `</tbody></table></div>`;
       const group = (name, rows) => rows.length
         ? `<div class="bd-col"><div class="bd-k">${name}</div>${rows.join("")}</div>` : "";
@@ -1066,6 +1093,33 @@
         ? null
         : { date: s.date, v: s.us_profit + s.hk_profit / fx })
       .filter(p => p && isFinite(p.v));
+  }
+
+  function heroDailyPnlSeries(fallbackProfitPts) {
+    const rawFx = safe(DATA, "fx", "usdhkd");
+    const fx = rawFx != null && Number.isFinite(Number(rawFx)) && Number(rawFx) > 0
+      ? Number(rawFx) : null;
+    if (fx != null) {
+      const primary = safe(DATA, "overview_equity") || [];
+      const full = safe(DATA, "snapshots") || [];
+      const hasSessionFlow = rows => Array.isArray(rows)
+        && rows.some(r => r && (r.us_today_change != null || r.hk_today_change != null));
+      const source = hasSessionFlow(primary) ? primary : hasSessionFlow(full) ? full : null;
+      if (source) {
+        return sessionDailyPnl(source, "combined", fx)
+          .filter(d => d.pnl != null && Number.isFinite(d.pnl))
+          .map(d => ({ date: d.date, v: Math.round(d.pnl * 100) / 100 }));
+      }
+    }
+    // Rollout fallback only for pre-migration overview.json generations that
+    // predate per-leg `*_today_change` in `overview_equity`.
+    const pts = fallbackProfitPts || heroProfitSeries();
+    if (pts.length < 3) return [];
+    const d = [];
+    for (let i = 1; i < pts.length; i++) {
+      d.push({ date: pts[i].date, v: pts[i].v - pts[i - 1].v });
+    }
+    return d;
   }
 
   function heroSparkDay(iso) {

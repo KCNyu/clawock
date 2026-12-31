@@ -127,7 +127,8 @@
     const unit = opts && opts.unit ? escapeHtml(opts.unit) : "";
     const flatNote = flat ? escapeHtml((opts && opts.flatNote) || "无变化") : "";
     const ptsAttr = pts.map(v => Number(v).toFixed(3)).join(",");
-    const aria = flat ? `${label}走势（${flatNote}）` : `${label}走势`;
+    const ariaBase = label.endsWith("走势") ? label : `${label}走势`;
+    const aria = flat ? `${ariaBase}（${flatNote}）` : ariaBase;
     const role = opts?.inspect
       ? `role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="${pts.length - 1}" aria-valuenow="${pts.length - 1}" aria-valuetext="${unit}${last}"`
       : 'role="img"';

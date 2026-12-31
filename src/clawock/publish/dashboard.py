@@ -262,7 +262,7 @@ def compile_overview_projection(dashboard):
     leg_keys = [leg.key for leg in _ledger_legs()]
     overview_equity_fields = ('date',) + tuple(
         f'{key}_{metric}'
-        for metric in ('asof', 'total_value', 'cash', 'equity', 'total_cost', 'profit')
+        for metric in ('asof', 'total_value', 'cash', 'equity', 'total_cost', 'profit', 'today_change')
         for key in leg_keys
     )
     watch_holdings = []

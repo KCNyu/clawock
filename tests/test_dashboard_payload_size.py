@@ -102,6 +102,48 @@ def test_overview_projection_keeps_canonical_money_health_and_generation_parity(
     assert len(overview_path.read_bytes()) < 80_000
 
 
+def test_overview_equity_ships_canonical_today_change_for_hero_bars(
+        freshly_built_dashboard, freshly_built_generation):
+    """#4572: overview_equity must carry per-leg `*_today_change` so the Hero
+    daily P&L bars consume the same `sessionDailyPnl` source as Reflect instead
+    of differencing adjacent intraday `profit` snapshots."""
+    full = json.loads(freshly_built_dashboard.read_text())
+    overview = json.loads((freshly_built_generation / "overview.json").read_text())
+    cols = full.get("snapshots_columns")
+    snaps = [dict(zip(cols, row)) for row in full["snapshots"]] if cols else list(full["snapshots"])
+    eq_rows = overview["overview_equity"]
+    assert len(eq_rows) == len(snaps) and eq_rows
+    for expected_row, actual_row in zip(snaps, eq_rows):
+        for key in ("date", "us_asof", "hk_asof", "us_today_change", "hk_today_change"):
+            assert actual_row.get(key) == expected_row.get(key), (
+                f"overview_equity drifted on {key} for {expected_row.get('date')}"
+            )
+
+
+def test_compile_overview_projection_keeps_per_leg_today_change(monkeypatch):
+    from clawock.publish import dashboard
+
+    legs = dashboard.resolve_legs({
+        "portfolios": {
+            "us_stocks": {"currency": "USD"},
+            "hk_stocks": {"currency": "HKD"},
+        }
+    })
+    monkeypatch.setattr(dashboard, "_ledger_legs", lambda: legs)
+    snap = {
+        "date": "2026-12-31",
+        "us_asof": "2026-12-30", "hk_asof": "2026-12-31",
+        "us_total_value": 3266.76, "hk_total_value": 53393.2,
+        "us_cash": 178.37, "hk_cash": 2482.02,
+        "us_equity": 5664.51, "hk_equity": 60652.36,
+        "us_total_cost": 4741.59, "hk_total_cost": 120483.5,
+        "us_profit": 922.92, "hk_profit": -59831.14,
+        "us_today_change": -151.6, "hk_today_change": -1225.2,
+    }
+    projected = dashboard.compile_overview_projection({"snapshots": [snap]})
+    assert projected["overview_equity"] == [snap]
+
+
 def test_the_overview_projection_ships_every_execution_field_the_hero_renders(
         freshly_built_dashboard):
     """The Hero is the first-paint copy of a number the projection trims.
