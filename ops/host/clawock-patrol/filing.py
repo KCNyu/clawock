@@ -179,8 +179,7 @@ def backfill(dry_run=False):
     try:
         for line in (LOGDIR / "filed" / "created.tsv").read_text(encoding="utf-8").splitlines():
             f = line.split("\t")
-            guard.unlink()
-    m = re.search(r"/issues/(\d+)", f[3]) if len(f) > 4 else None
+            m = re.search(r"/issues/(\d+)", f[3]) if len(f) > 4 else None
             if m:
                 tasks[int(m.group(1))] = f[4]
     except OSError:
