@@ -684,3 +684,18 @@ def test_supported_pullback_without_an_anomaly_reaches_the_card_before_other_can
     blocked_card = pre.append_add_side_section('', broken)
     assert '回踩加仓等待：现价触及或跌破前5日低 10.6，等收复' in blocked_card
     assert '本档不给尺寸' in blocked_card and '上限探索档' not in blocked_card
+
+
+@pytest.mark.parametrize("confirmed, price, expected", [
+    (True, 6.47, "收盘距高 -4.29%"),
+    (False, 6.62, "现距高 -2.07%"),
+    (True, 6.90, "收盘高于前高 2.07%"),
+    (False, 6.90, "现高于前高 2.07%"),
+])
+def test_wait_level_names_the_price_basis(confirmed, price, expected):
+    radar = add_side.radar(
+        {"02208": {"close": price, "prior_20d_high": 6.76, "zscore20": 3}},
+        near_pct=5, no_chase_z=2, confirmed_at_close=confirmed)
+    row = _row(add_side.read_rows(radar=radar, close_confirmed=confirmed), "02208")
+    assert row["verdict"] == "wait"
+    assert expected in row["needs"]

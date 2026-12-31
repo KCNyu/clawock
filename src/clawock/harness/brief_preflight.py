@@ -255,7 +255,7 @@ def _opportunity_reads(open_decisions, portfolio):
         near_txt = '、'.join(
             f"{_name_for(k)} {p:+.1f}%" for p, k in nearest
         ) or '无可比价位'
-        why_none = (f'全部持仓收盘未站上前 20 日高，最接近的三只：{near_txt}'
+        why_none = (f'全部持仓收盘未站上前 20 日高，收盘距高最近的三只：{near_txt}'
                     f'（突破是唯一有回测边缘的加仓形态，#819）')
 
     return {

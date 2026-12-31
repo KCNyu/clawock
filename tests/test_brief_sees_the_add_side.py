@@ -139,7 +139,8 @@ def test_the_entries_differ_only_in_how_sure_the_close_is():
             policy=policy)
 
     def verdicts(read):
-        return [(r["ticker"], r["verdict"], r["kind"], r["needs"], r["evidence"])
+        return [(r["ticker"], r["verdict"], r["kind"],
+                 r["needs"].replace("收盘距高", "现距高"), r["evidence"])
                 for r in read["rows"]]
 
     assert verdicts(out["brief"]) == verdicts(out["intraday"])
@@ -190,6 +191,7 @@ def test_the_brief_context_carries_the_add_side_and_explains_an_empty_one(tmp_pa
     assert read["counts"] == {"candidate": 0, "wait": 0, "reject": 0}
     assert read["why_no_candidate"], "a zero add side with no stated reason is the bug"
     assert "前 20 日高" in read["why_no_candidate"]
+    assert "收盘距高最近的三只：SLEEPY -50.0%" in read["why_no_candidate"]
     assert read["levels"], "the level that would settle the question must be quotable"
 
     # #2309: a held proxy is named with the symbol the number belongs to.

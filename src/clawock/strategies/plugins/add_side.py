@@ -259,7 +259,7 @@ def _level(levels, ticker):
     return row if row.get("prior_20d_high") is not None else None
 
 
-def _needs_level(row):
+def _needs_level(row, *, close_confirmed):
     """The one wording for 'what would settle it', used by radar and level alike.
 
     A proxy row names the thing the level belongs to, because the bare sentence
@@ -267,16 +267,17 @@ def _needs_level(row):
     (#761).
     """
     proxy = _proxy_of(row)
+    basis = "收盘" if close_confirmed else "现"
     pct = row.get('pct_from_high')
     if isinstance(pct, (int, float)) and pct > 0:
         # Already above the level (wait_rebreak: overheated breakout). 「站上」
         # a level the price is over reads as a condition not yet met; the open
         # question is whether the pullback holds it (RKLB 2026-09-25 02:33).
         lead = f"{proxy} 回踩守住 " if proxy else "回踩守住 "
-        return f"{lead}{row.get('prior_20d_high')}(现高于前高 {pct}%)"
+        return f"{lead}{row.get('prior_20d_high')}({basis}高于前高 {pct}%)"
     lead = f"{proxy} 站上 " if proxy else "站上 "
     return (f"{lead}{row.get('prior_20d_high')}"
-            f"(现距高 {pct}%)")
+            f"({basis}距高 {pct}%)")
 
 
 def _primary_interrupt(news, ticker):
@@ -482,7 +483,7 @@ def read_rows(*, anomalies=None, radar=None, levels=None, early_trend=None,
             # Only the wording changes — `verdict`, `triggers` and
             # `evidence["state"]` are decided above and stay untouched, so a far
             # level can never read as an approach.
-            needs = (_needs_level(level) if level
+            needs = (_needs_level(level, close_confirmed=close_confirmed) if level
                      else "等一手催化或技术面进入突破区")
             own = (levels or {}).get(ticker) or {}
             if own.get("left_rung") is not None and ticker not in leveraged:
