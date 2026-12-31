@@ -1,0 +1,61 @@
+name: Clawock patrol
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: Public gated finding (JSON), or smoke for a fixed self-closing probe
+        required: true
+        type: string
+
+permissions:
+  issues: write
+
+jobs:
+  publish:
+    if: github.repository == 'KCNyu/clawock' && github.ref == 'refs/heads/master' && github.actor == 'KCNyu' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Publish as github-actions[bot]
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json, os, pathlib, re, subprocess
+
+          def api(path, data=None, method="POST"):
+              args = ["gh", "api", "repos/KCNyu/clawock/issues" + path]
+              if data is not None:
+                  args.extend(["-X", method, "--input", "-"])
+              return json.loads(subprocess.check_output(args, input=json.dumps(data).encode() if data is not None else None))
+
+          raw = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["inputs"]["payload"]
+          run = "https://github.com/KCNyu/clawock/actions/runs/" + os.environ["GITHUB_RUN_ID"]
+          if raw == "smoke":
+              issue = api("", {"title": "Clawock patrol automation check", "body": "Identity verification only. " + run})
+              path = "/" + str(issue["number"])
+              try:
+                  result = api(path + "/comments", {"body": "Clawock patrol comment verification. " + run})
+              finally:
+                  api(path, {"state": "closed"}, "PATCH")
+          else:
+              data = json.loads(raw)
+              body, target = data["body"], data["target"]
+              if "<!-- patrol-gate: passed " not in body or not re.fullmatch("[0-9a-f]{32}", data["receipt"]):
+                  raise ValueError("missing gate marker or receipt")
+              body += f"\n\n[Clawock patrol]({run})\n<!-- patrol-id: {data['receipt']} -->"
+              if target is None:
+                  if not data["title"].startswith("[patrol] "):
+                      raise ValueError("invalid patrol title")
+                  result = api("", {"title": data["title"], "body": body, "labels": data["labels"]})
+              else:
+                  if type(target) is not int or target <= 0:
+                      raise ValueError("invalid issue number")
+                  path = "/" + str(target)
+                  issue = api(path)
+                  if "pull_request" in issue or issue["state"] != "open":
+                      raise ValueError("expected an open issue")
+                  result = api(path + "/comments", {"body": body})
+          if result["user"]["login"] != "github-actions[bot]":
+              raise ValueError("unexpected author")
+          print(result["html_url"])

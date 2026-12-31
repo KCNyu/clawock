@@ -17,6 +17,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,6 +35,51 @@ NOTIFY_ENV = Path(os.environ.get("PATROL_NOTIFY_ENV", "/root/tools/agent-dispatc
 
 def gh(*args, timeout=60):
     return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
+
+
+def publish(path, *, title=None, labels=(), target=None):
+    """Return a verified public URL. Never repeat an ambiguous POST as a person."""
+    body = validate(path.read_text(encoding="utf-8"))
+    if title is not None:
+        validate(title)
+    mode = os.environ.get("PATROL_PUBLISHER", "actions")
+    if mode == "personal":
+        print("gate: explicit personal gh fallback", file=sys.stderr)
+        args = ["issue", "comment", str(target)] if target else ["issue", "create", "--title", title]
+        args += ["-R", REPO, "--body-file", str(path)]
+        for label in labels:
+            args += ["--label", label]
+        result = gh(*args, timeout=120)
+        if result.returncode or not result.stdout.strip():
+            raise RuntimeError("personal gh publication failed")
+        return result.stdout.strip().splitlines()[-1]
+    if mode != "actions":
+        raise RuntimeError("unknown PATROL_PUBLISHER")
+    receipt = uuid.uuid4().hex
+    payload = json.dumps(dict(title=title, labels=labels, target=target, body=body,
+                              receipt=receipt), ensure_ascii=False)
+    if len(payload) > 65000:
+        raise RuntimeError("patrol workflow input too large")
+    dispatch = subprocess.run(
+        ["gh", "workflow", "run", "patrol-publish.yml", "-R", REPO, "--ref", "master", "--json"],
+        input=json.dumps({"payload": payload}, ensure_ascii=False), text=True,
+        capture_output=True, timeout=25)
+    if dispatch.returncode:
+        raise RuntimeError(f"patrol dispatch failed ({dispatch.returncode}), check Actions, receipt {receipt}")
+    marker = f"<!-- patrol-id: {receipt} -->"
+    endpoint = f"/{target}/comments?" if target else "?state=all&"
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        time.sleep(5)
+        result = gh("api", f"repos/{REPO}/issues{endpoint}per_page=100&sort=created&direction=desc",
+                    timeout=15)
+        if result.returncode:
+            continue
+        for row in json.loads(result.stdout):
+            if (row["user"]["login"] == "github-actions[bot]" and "pull_request" not in row
+                    and (row.get("body") or "").rstrip().endswith(marker)):
+                return row["html_url"]
+    raise RuntimeError(f"bot publication unconfirmed, check Actions before retry, receipt {receipt}")
 
 
 def ensure_labels(names):
@@ -98,16 +144,20 @@ def flush_digest(force=False, task="-"):
     out = LOGDIR / "digest" / f"digest-{int(time.time())}.md"
     title = validate(sanitize(title))
     out.write_text(validate(sanitize(body)), encoding="utf-8")
-    ensure_labels(labels)
-    args = ["issue", "create", "-R", REPO, "--title", title, "--body-file", str(out)]
-    for lab in labels:
-        args += ["--label", lab]
-    r = gh(*args, timeout=120)
-    if r.returncode != 0:
-        print(f"gate: digest filing failed, items stay pending: {(r.stdout + r.stderr)[-300:]}", file=sys.stderr)
+    # The supervisor calls this every round. A lost response is not proof of failure.
+    guard = DIGEST_PENDING.with_suffix(".publishing")
+    try:
+        guard.touch(exist_ok=False)
+    except FileExistsError:
+        print(f"gate: verify previous digest publication before clearing {guard}", file=sys.stderr)
         return None
-    url = r.stdout.strip().splitlines()[-1]
+    try:
+        url = publish(out, title=title, labels=labels)
+    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"gate: digest filing failed, items stay pending: {exc}", file=sys.stderr)
+        return None
     DIGEST_PENDING.rename(DIGEST_PENDING.with_name(f"flushed-{int(time.time())}.jsonl"))
+    guard.unlink()
     m = re.search(r"/issues/(\d+)", url)
     triage.append_jsonl(INDEX, {"ts": int(time.time()), "route": "digest-issue", "number": int(m.group(1)) if m else None,
                                 "url": url, "title": title, "items": len(pending), "task": task})
