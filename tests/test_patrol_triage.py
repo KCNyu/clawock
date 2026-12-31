@@ -557,6 +557,61 @@ def test_missing_recent_cursor_surfaces_unreviewed_gap_before_history_lookup(tmp
     assert not patrol_intel.recent_gap("2026-12-31 13:29:11")
 
 
+@pytest.mark.parametrize("target", [None, 42])
+def test_publish_round_trip_through_workflow(tmp_path, monkeypatch, target):
+    """Feed the host envelope to the real non-smoke step and poll its actual post."""
+    import runpy
+
+    import yaml
+
+    import filing
+
+    workflow = yaml.safe_load((ROOT / ".github/workflows/patrol-publish.yml").read_text())
+    step = next(s for s in workflow["jobs"]["publish"]["steps"] if s.get("shell") == "python")
+    script = tmp_path / "publish.py"
+    script.write_text(step["run"])
+    event = tmp_path / "event.json"
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.delenv("PATROL_PUBLISHER", raising=False)
+    monkeypatch.setattr(filing.time, "sleep", lambda _: None)
+    path = tmp_path / "finding"
+    path.write_text('中文 "quoted"\n<!-- patrol-gate: passed test -->')
+    endpoint = "repos/KCNyu/clawock/issues" + ("/42/comments" if target else "")
+    posts = []
+    polls = []
+
+    def api(args, *, input):
+        if input is None:
+            assert target and args == ["gh", "api", "repos/KCNyu/clawock/issues/42"]
+            return b'{"state":"open"}'
+        assert args == ["gh", "api", endpoint, "-X", "POST", "--input", "-"]
+        post = json.loads(input)
+        assert post["body"].startswith(path.read_text() + "\n")
+        if target is None:
+            assert post["title"] == "[patrol] test" and post["labels"] == ["patrol"]
+        posts.append(dict(post, user={"login": "github-actions[bot]"}, html_url="verified"))
+        return json.dumps(posts[-1]).encode()
+
+    def run(args, **kwargs):
+        if args[1] == "workflow":
+            assert args[2:4] == ["run", "patrol-publish.yml"] and "--json" in args
+            event.write_text(json.dumps({"inputs": json.loads(kwargs["input"])}))
+            runpy.run_path(str(script))
+            return subprocess.CompletedProcess(args, 0, "")
+        assert args[1] == "api" and args[2].split("?")[0] == endpoint
+        polls.append(args)
+        assert len(polls) == 1, "workflow output did not satisfy the host receipt check"
+        rows = [posts] if "--slurp" in args else posts
+        return subprocess.CompletedProcess(args, 0, json.dumps(rows))
+
+    monkeypatch.setattr(subprocess, "check_output", api)
+    monkeypatch.setattr(subprocess, "run", run)
+    assert filing.publish(path, title="[patrol] test", labels=("patrol",), target=target) == "verified"
+    assert len(posts) == 1
+
+
 def test_publish_requires_bot_and_matching_receipt(tmp_path, monkeypatch):
     import filing
 
