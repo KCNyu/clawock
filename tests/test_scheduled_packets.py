@@ -765,8 +765,12 @@ def test_declaration_retry_preserves_source_roots_and_rechecks_draft(tmp_path):
     request.brief.write_text("rules\n" + json.dumps(packet))
     prompt = build_revise_prompt(request, draft, [detail])
     assert "unused" not in prompt and "forbid_reduce_advice" in prompt
-    assert token in prompt and "仍需等待需求恢复" in prompt and "rules" in prompt
-    assert "unused" in build_revise_prompt(request, draft, [dict(detail, declaration_only=False)])
+    assert token in prompt and "仍需等待需求恢复" in prompt and "下一触发" not in prompt
+    assert intraday.apply_repair(draft.prose_path.read_text(), "{}", detail["repair_lines"]) == ""
+    fixed = intraday.apply_repair(draft.prose_path.read_text(), json.dumps({"3": "仍需等待需求恢复，暂时观察。"}), detail["repair_lines"])
+    assert json.loads(fixed)["sidecar"] == source["sidecar"]
+    assert intraday.save(tmp_path, receipt, ctx, fixed, {}) == "authored"
+    assert "unused" in build_revise_prompt(request, draft, [dict(detail, declaration_only=False, repair_lines=[])])
     assert intraday.save(tmp_path, receipt, ctx, draft.prose_path.read_text(), {}) == "fallback_deterministic_card"
     source["prose"] = source["prose"].replace("00100 仍", "仍")
     assert intraday.save(tmp_path, receipt, ctx, json.dumps(source), {}) == "authored"
@@ -780,3 +784,18 @@ def test_declaration_revision_keeps_referenced_news_and_invalid_input():
     result = intraday.declaration_revision(brief, draft)
     assert "retained" in result and "drop" not in result
     assert intraday.declaration_revision(brief, "invalid") == brief
+
+
+def test_literal_multiple_uses_targeted_repair_and_strict_recheck(tmp_path):
+    ctx = _unchanged_ctx(context_id="today", prose_claims_version=2, full_holdings=[
+        {"ticker": "00100", "price": 215.6, "pct_1d": 5.0}],
+        leverage_legs=[{"ticker": "00100", "underlying": "XYZ", "multiple": 2}])
+    receipt, _, _ = _unchanged_receipt(tmp_path, ctx)
+    raw = json.dumps({"prose": "▎我的看法\n杠杆为 2 倍。\n仍需等待需求恢复，暂时观察。\n下一触发：[[/ctx/trigger_prices/00100/0|above]]",
+                      "new_signal_claim": False, "sidecar": {"status_banner": "等待", "movers": {}}})
+    detail = {}
+    assert intraday.save(tmp_path, receipt, ctx, raw, detail) == "fallback_deterministic_card"
+    assert detail["repair_lines"] == [2]
+    token = intraday._observations(ctx)["leverage_legs.0.snapshot"]
+    fixed = intraday.apply_repair(raw, json.dumps({"2": token}), [2])
+    assert intraday.save(tmp_path, receipt, ctx, fixed, {}) == "authored"

@@ -141,7 +141,7 @@ def test_a_name_todays_plan_holds_is_not_a_todo_on_the_report_card():
     """The 2026-10-26 close card with that day's plan: the order is the only
     to-do. Red before this change (four 「止损线已破」 rows), green after."""
     lines = _card(HK_CLOSE, HK_PLAN)
-    assert _section(lines, '**待你处理**') == ['- **00100** 反弹减仓 40股 · ≥191.7']
+    assert _section(lines, '**待你处理**') == ['- **00100** 反弹减仓 40股 · ≥191.7 · 执行待核验']
     assert not any('止损线已破' in line for line in lines)
     # The cost-basis signal is not erased: it stays a signal, with the stance.
     signals = lines[lines.index('**信号**') + 1:]
@@ -156,8 +156,8 @@ def test_an_order_and_an_unplanned_stop_are_still_todos():
         row for row in HK_PLAN['open'] if row['ticker'] != '02208']}), '**待你处理**')
     assert '- **02208** 止损线已破 · 金风科技 | 今日-4.9% 浮-50.7%' in hk
     us = _section(_card(US_OPEN, US_PLAN), '**待你处理**')
-    assert us[:2] == ['- **RKLX** 清仓 10股 · 开盘单 · 风控纪律',
-                      '- **RKLB** 触发加仓 1股 · 开盘单 · 风控纪律']
+    assert us[:2] == ['- **RKLX** 清仓 10股 · 开盘 · 风控纪律 · 执行待核验',
+                      '- **RKLB** 触发加仓 1股 · 开盘 · 风控纪律 · 执行待核验']
     # No plan at all (or a plan that did not read) holds nothing.
     assert sum('止损线已破' in row for row in _section(_card(HK_CLOSE, {}), '**待你处理**')) == 4
     assert sum('止损线已破' in row for row in _section(
@@ -208,7 +208,7 @@ def test_the_intraday_card_files_the_same_stop_the_same_way():
         mover_news={}, soft_changes=[], first_slot=False, active_information='',
         setups={}, early='', radar='', add_side_reads={}, health=[],
         debts=risk.open_debts([_ledger_record()], leg='HK'))
-    assert parts['action'] == ['- **00100** 反弹减仓 40股 · ≥191.7']
+    assert parts['action'] == ['- **00100** 反弹减仓 40股 · ≥191.7 · 执行待核验']
     # A newly seen stop on a held name is this slot's news, marked; seen ones are not repeated.
     assert [row for row in parts['changes'] if 'STOP' in row] == [
         '- STOP? 02208 x：今日-1.0% 浮-30.0%（计划持有）']

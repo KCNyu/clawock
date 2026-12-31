@@ -79,7 +79,7 @@ US_SIGNALS = [
     {'kind': 'WATCH', 'level': 'WATCH', 'ticker': 'SPCX', 'name': '', 'today_pct': 1.0, 'pnl_pct': 0.0, 'reasons': []},
 ]
 US_NEWS = [{'ticker': 'SPCX', 'mark': '', 'count': 5, 'titles': ['Top Midday Stories']}]
-HK_ORDERS = ['07226 清仓 7200股 | 开盘 | 风控纪律']
+HK_ORDERS = [dict(ticker='07226', action='cut', shares=7200, condition='open', driven_by='risk_rule')]
 
 
 def _no_dangling_dot(lines):
@@ -231,7 +231,7 @@ def test_hk_reports_put_holdings_between_strip_and_actions(phase):
     # whose ticker already has an order is that order, not a second row.
     assert chat_card.ACTION in lines and '****' not in card
     action = lines[lines.index(chat_card.ACTION) + 1:lines.index(chat_card.ACTION) + 3]
-    assert action == ['- **07226** 清仓 7200股 · 开盘单 · 风控纪律',
+    assert action == ['- **07226** 清仓 7200股 · 开盘 · 风控纪律 · 执行待核验',
                       '- **00100** 止损线已破 · MINIMA | 今日+3.8% 浮-63.3%']
     assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in lines
     assert (lines.index(TABLE_HEAD) < lines.index(chat_card.ACTION) < lines.index(chat_card.SIGNALS)
@@ -245,6 +245,7 @@ def test_us_reports_read_their_signal_glyphs_too(phase):
     lines = chat_card.render_report(
         title, US, PROSE,
         account_summary=US_SUMMARY_DATA,
+        holdings={"SPCX": {"today_change_pct": 1.0, "pnl_percent": 0.0}},
         signals=US_SIGNALS,
         news=US_NEWS,
     ).splitlines()
@@ -338,7 +339,8 @@ def test_observations_keep_divergent_quotes_and_proxy_risk():
     groups = {'AAA': ['+5.0%', ['变档'], ''], 'BBB': ['-3.0%', [], '无公告']}
     radar = {'rows': [dict(label='AAA', close=12, state='近'), dict(label='BBB', close=14, state='近'),
                       dict(label='INDEX', holdings=['AAA'], close=100, state='近'), dict(label='MORE')]}
-    lines = chat_card.observation_table(book, groups, radar, {'AAA'}, 3)
+    lines = chat_card.observation_table(book, groups, radar, {'AAA'}, 3, holdings=[
+        dict(ticker='AAA', price=12, pct_1d=5.01), dict(ticker='BBB', price=13, pct_1d=-2)])
     text = '\n'.join(lines)
     assert text.count('| AAA |') == 1 and '变档' in text and '雷达均为近' in text
     assert '今日+5.0%' not in text and '@12' not in text
@@ -383,12 +385,13 @@ def test_signal_table_only_omits_matching_holding_quotes():
         {'kind': 'WATCH', 'level': 'WATCH', 'ticker': '07709', 'name': '2x SKHY',
          'today_pct': -5.2, 'pnl_pct': -0.8, 'reasons': []},
     ]
-    card = chat_card.render_report('', block, '', held={'00100'}, signals=sigs)
+    holdings = {'00100': {'today_change_pct': 3.75, 'pnl_percent': -63.3}}
+    card = chat_card.render_report('', block, '', held={'00100'}, signals=sigs, holdings=holdings)
     assert '**信号**\n\n| 代码 | 信号 | 状态 / 说明 |' in card
     assert '| 00100 | STOP? | 计划持有 · MINIMA · 原因 ｜ 保留 |' in card
     assert '| 07709 | WATCH | 2x SKHY ｜ 今日-5.2% 浮-0.8% |' in card
     divergent_pnl = [{**sigs[0], 'pnl_pct': -63.4}, sigs[1]]
-    assert 'MINIMA ｜ 今日+3.8%' in chat_card.render_report('', block, '', held={'00100'}, signals=divergent_pnl)
+    assert 'MINIMA ｜ 今日+3.8%' in chat_card.render_report('', block, '', held={'00100'}, signals=divergent_pnl, holdings=holdings)
     assert 'MINIMA ｜ 今日+3.8%' in chat_card.render_report(
         '', block.replace('| 00100 |', '| 00101 |'), '', held={'00100'}, signals=sigs,
     )

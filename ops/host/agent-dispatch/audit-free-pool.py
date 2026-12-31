@@ -5,6 +5,10 @@ The supervisor calls --due; --status reads the saved report without network acce
 Catalog zero is required; models.dev vetoes explicit nonzero prices. Zen supplies membership.
 """
 import argparse
+import base64
+import secrets
+import select
+import re
 import fcntl
 import hashlib
 import importlib.util
@@ -106,12 +110,52 @@ def fetch_json(url):
         return json.load(response)
 
 
+def ready_catalog(read):
+    # v2.6 returns an empty list while providers initialize. Restarting the
+    # standalone CLI for every poll also restarts initialization.
+    for attempt in range(8):
+        text = read()
+        payload = json.loads(text)
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if (not isinstance(data, list) or attempt == 7
+                or any(isinstance(row, dict) and row.get("providerID") == "opencode" for row in data)):
+            return parse_catalog(text)
+        time.sleep(0.4)
+
+
+def local_catalog():
+    password = secrets.token_hex(24)
+    auth = base64.b64encode(("opencode:" + password).encode()).decode()
+    with subprocess.Popen(["opencode", "serve", "--stdio", "--hostname", "127.0.0.1", "--port", "0"],
+                          env={**os.environ, "OPENCODE_SERVER_USERNAME": "opencode",
+                               "OPENCODE_SERVER_PASSWORD": password},
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as server:
+        try:
+            if not select.select([server.stdout], [], [], 5)[0]:
+                raise subprocess.TimeoutExpired("opencode", 5)
+            url = json.loads(server.stdout.readline())["url"]
+            if not re.fullmatch(r"http://127[.]0[.]0[.]1:[0-9]+", url):
+                raise ValueError("unexpected catalog endpoint")
+            request = urllib.request.Request(url + "/api/model", headers={"Authorization": "Basic " + auth})
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+            def read():
+                with opener.open(request, timeout=1.5) as response:
+                    return response.read()
+
+            return ready_catalog(read)
+        finally:
+            server.terminate()
+            try:
+                server.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                server.kill()
+
+
 def collect():
     sources, errors = {}, {}
     readers = {
-        "catalog": lambda: parse_catalog(subprocess.run(
-            ["opencode", "--standalone", "api", "GET", "/api/model"], check=True,
-            capture_output=True, text=True, timeout=30).stdout),
+        "catalog": local_catalog,
         "zen": lambda: fetch_json(ZEN),
         "prices": lambda: fetch_json(PRICES)["opencode"]["models"],
     }
@@ -251,7 +295,7 @@ def main():
         report.update({"checked_at": now, "policy_version": POLICY_VERSION, "source_errors": source_errors, "pool_hashes": hashes,
                        "baseline": not bool(previous),
                        "last_catalog_names": report["catalog_names"] if report["catalog_names"] is not None else previous,
-                       "sources": {"zen": ZEN, "prices": PRICES, "catalog": "opencode --standalone api GET /api/model"}})
+                       "sources": {"zen": ZEN, "prices": PRICES, "catalog": "opencode serve --stdio GET /api/model"}})
         report["selection_ready"] = not errors and not source_errors and report["sources_ready"]
         report["last_eligible_names"] = ([row["model"] for row in report["models"]
                                          if row["free_verified"] and not row["retired"]

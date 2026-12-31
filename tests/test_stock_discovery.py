@@ -141,3 +141,20 @@ def test_preflight_runs_bounded_command_and_keeps_failure_out_of_book_issues(mon
     monkeypatch.setattr(P.subprocess, 'run', lambda *a, **kw: SimpleNamespace(returncode=1))
     result, issues = P.stock_discovery_node()
     assert result['status'] == 'unavailable' and issues == []
+
+
+def test_nasdaq_retry_only_for_timeout_with_attempt_receipts(monkeypatch):
+    import requests
+    calls = []
+
+    def get(*args, **kwargs):
+        calls.append(kwargs["timeout"])
+        raise requests.ReadTimeout("private")
+
+    monkeypatch.setattr(requests, "get", get)
+    events = []
+    with pytest.raises(requests.ReadTimeout):
+        D.fetch_snapshot(events)
+    assert calls == [(4, 12), (4, 18)]
+    assert [e["attempt"] for e in events] == [1, 2]
+    assert "private" not in str(events) and events[-1]["error"] == "ReadTimeout"

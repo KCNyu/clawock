@@ -382,3 +382,15 @@ def test_peer_snapshot_brief_requires_standalone_line_without_punctuation():
     assert "00100 → {{peer_scan.00100.snapshot}}" not in brief
     assert "板块全景（top_3）至少一条：{{peer_scan.00100.snapshot}}" in brief
     assert "整行令牌独占一行，同行不加前缀、项目符号、标题、解释或句末标点" in brief
+
+
+def test_unranked_peer_example_is_whole_line_or_absent():
+    from clawock.reporting import intraday
+    ctx = dict(_context(), prose_claims_version=2, peer_scan={
+        t: {"rank": None, "top_3": [{"ticker": t, "pct_1d": 1.5}]} for t in ("CRCL", "SPCX")
+    }, leverage_legs=[dict(ticker="RKLX", underlying="RKLB", multiple=2)])
+    brief = build_brief(ctx, evidence.build_catalog(ctx), market="us", phase="open", budget=3800)
+    for ticker in ("CRCL", "SPCX"):
+        assert "{{peer_scan." + ticker + ".snapshot}}" in brief
+        assert ticker + " → " not in brief
+    assert "leverage_legs.0.snapshot" in intraday._observations(ctx)

@@ -324,3 +324,16 @@ and rollback follow the operator’s local review runbook. See [memory component
 
 Follow the operator’s fork build runbook
 for approved source, artifact identity, installation and runtime smoke.
+
+### Patrol health and catalog readiness
+
+`patrol.sh status` reports the most recent uninterrupted `ok/DONE` round
+and a consecutive failure count that survives supervisor restarts. Six failures
+or 24 hours without a completed review marks the patrol degraded. Dispatch
+diagnostics include the exit code and an allowlisted category only.
+
+The free-pool audit starts a short-lived, authenticated loopback OpenCode
+server. It waits for the opencode provider in the same process because the
+initial catalog can be empty or contain only other providers. An absent
+provider fails the audit. The catalog, Zen membership and pricing checks
+still apply before model selection.

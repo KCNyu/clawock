@@ -176,8 +176,11 @@ def build_revise_prompt(
     issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
     if request.options.get("packet_prompt") and request.phase == "intraday":
         brief = _read(request.brief)
-        if len(issues) == 1 and issues[0].get("declaration_only"):
-            from clawock.reporting.intraday import declaration_revision
+        if len(issues) == 1 and (issues[0].get("repair_lines") or issues[0].get("declaration_only")):
+            from clawock.reporting.intraday import declaration_revision, repair_prompt
+
+            if prompt := repair_prompt(brief, _read(draft.prose_path), issues[0]):
+                return prompt
 
             brief = declaration_revision(brief, _read(draft.prose_path))
         return (

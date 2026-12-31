@@ -613,3 +613,19 @@ def test_clean_context_reads_one_ledger_and_torn_tail_closes_gate(ledger, call, 
     assert ctx["open_add_tickers"] == []
     assert "line 3" in ctx["open_add_gate_error"]
     assert ctx["open"][0]["ticker"] == "07226"
+
+
+@pytest.mark.parametrize("sell,buy,market", [("07226", "03033", "HK"), ("07709", "SKHY", "US"),
+                                             ("RKLX", "RKLB", "US")])
+def test_swap_dependency_survives_market_filter(ps, ledger, call, sell, buy, market):
+    from clawock.harness import chat_card
+    rows = [decision(ticker=sell, leg="HK" if sell.isdigit() else "US", decision_group_id="pair"),
+            decision(ticker=buy, decision_id="buy", leg=market, decision_group_id="pair",
+                     action="add_only_on_trigger")]
+    for status, label in [("unknown", "执行待核验"), ("submitted", "已委托"), ("filled", "已成交")]:
+        rows[0]["execution"]["status"] = status
+        expected = f"仅在 {sell} 卖出成交后买入（卖腿{label}）"
+        assert expected in ps.condition_words(ps.daily_entry(rows[1], rows))
+        ctx = call(ledger(rows), leg=market)
+        actions = chat_card.action_rows(open_orders=ps.order_rows(ctx))
+        assert any(buy in line and expected in line for line in actions)

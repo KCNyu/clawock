@@ -28,6 +28,50 @@ def _snapshot_choices(ctx):
             if name.startswith("full_holdings.")}
 
 
+def _observations(ctx):
+    return {name: fact["token"] for name, fact in prose_claims.report_facts(ctx).items()
+            if name.startswith(("leverage_legs.", "peer_scan."))}
+
+
+def repair_prompt(brief, draft, issue):
+    """Only send rejected lines and current references. Keep the sidecar locally."""
+    try:
+        packet = json.loads(brief.rsplit("\n", 1)[-1])
+        lines = _draft(draft)["prose"].strip().splitlines()
+        numbers = issue["repair_lines"]
+        if not numbers or any(n < 1 or n > len(lines) for n in numbers):
+            return None
+        choices = packet["authoring"]
+        data = {"lines": {str(n): lines[n-1] for n in numbers},
+                "snapshot_choices": choices["snapshot_choices"],
+                "observations": choices.get("observations", {}),
+                "constraints": [[path, value] for path, value in packet["fields"]
+                                if path[0] == "holding_policies"]}
+        return ("只修以下缺独立声明或未绑定数值的行。倍数、同业只用 observations 整行令牌，无合法引用则删去读数。仅返回 JSON 对象，键为给定行号，值为修订文本。"
+                "受检代码须用对应整行令牌，分析另起一行且不点名。保留原意，不新增事实。"
+                "已声明的标的不重复声明。禁止调用工具或发送消息。\n"
+                + json.dumps(data, ensure_ascii=False))
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        return None
+
+
+def apply_repair(original, response, numbers):
+    try:
+        draft = _draft(original)
+        changes = json.loads(response)
+        lines = draft["prose"].strip().splitlines()
+        if not isinstance(changes, dict) or set(changes) != {str(n) for n in numbers}:
+            return ""
+        for n in numbers:
+            if not 1 <= n <= len(lines) or not isinstance(changes[str(n)], str):
+                return ""
+            lines[n-1] = changes[str(n)]
+        draft["prose"] = "\n".join(lines)
+        return json.dumps(draft, ensure_ascii=False)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
 def declaration_revision(brief, draft):
     """Keep rules and the original draft for a declaration-only repair.
 
@@ -116,8 +160,9 @@ def prompt(code, receipt, ctx):
         # Put exact, fresh choices next to the final instructions, even on
         # long packets. A previous snapshot never authorizes a second mention.
         authoring["snapshot_choices"] = _snapshot_choices(ctx)
+        authoring["observations"] = _observations(ctx)
         authoring["final_check"] = (
-            "▎我的看法先按需逐行复制 snapshot_choices 的值，不复制键。"
+            "倍数和同业只用 observations 中的整行令牌，缺失则省略。▎我的看法先按需逐行复制 snapshot_choices 的值，不复制键。"
             "即使上行已有声明，后续分析也不能再手写受检代码。"
             "至少另写一句有依据的独立分析，下一触发行不算正文引用。"
             "涨跌方向须与当期数值一致，状态只用已登记令牌。"
@@ -308,8 +353,18 @@ def save(root, receipt, ctx, text, detail=None):
                 # Give the retry exact choices near the error. Never guess which
                 # ticker the author meant or rebind a stale digest automatically.
                 choices = _snapshot_choices(ctx)
-                if choices and all(isinstance(issue, MissingDeclaration) for issue in issues):
-                    detail["declaration_only"] = True
+                blocking = post.split_advisory(issues)[0]
+                local = (MissingDeclaration, prose_claims.UnboundLiteral)
+                if choices and blocking and all(isinstance(issue, local) for issue in blocking):
+                    numbers = {loc["line"] for issue in blocking if isinstance(issue, MissingDeclaration)
+                               for loc in issue.locations}
+                    if any(isinstance(issue, prose_claims.UnboundLiteral) for issue in blocking):
+                        numbers.update(n for n, line in enumerate(prose.splitlines(), 1)
+                                       if prose_claims.literal_issue(line))
+                    judgment = post.split_next_trigger(prose)[1]
+                    if numbers and prose.startswith(judgment) and max(numbers) <= len(judgment.splitlines()):
+                        detail["repair_lines"] = sorted(numbers)
+                        detail["declaration_only"] = all(isinstance(i, MissingDeclaration) for i in blocking)
                 if choices:
                     detail["snapshot_choices"] = choices
             raise ValueError("invalid claims")

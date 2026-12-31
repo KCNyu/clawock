@@ -234,7 +234,7 @@ def test_hk_midday_routes_bound_metrics_without_recounting_signal_rows():
     assert '计划未知' not in body
     assert '**信号**\n- 已刷新行情 2 只 · 在场持仓 3 只' in body
     assert '预警 0 只 · 观察 1 只 · 止损 2 只 · 减仓 0 只' in body
-    assert '01234 已有订单' in body and '| 01234 | STOP?' not in body
+    assert '01234 计划已覆盖' in body and '| 01234 | STOP?' not in body
     assert '| 05678 | STOP? | 计划持有' in body
     assert body.count('25.0%') == 1 and '| 01234 | 触发加仓100股 · 计划仓位比例 25.0%' in body
     assert '留意成交量。' in body and '流动性偏低。' in body

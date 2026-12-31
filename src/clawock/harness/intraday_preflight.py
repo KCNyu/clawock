@@ -1373,6 +1373,8 @@ def append_plan_trigger_section(block, triggered):
             carried = f"｜自 {row['open_since']} 起未执行"
         elif (row.get('restated_count') or 1) > 1:
             carried = f"｜已重挂 ×{row['restated_count']}"
+        if dependency := plan_surface.prerequisite(row):
+            carried += '｜' + dependency
         distance = (f"破线 {row['through_pct']:+g}%" if row['through_pct'] is not None
                     else '触发价为 0，超出百分比未知')
         lines.append(
@@ -1603,8 +1605,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
             stance = f'（{chat_card.HELD_BY_PLAN}）' if level == 'STOP' else ''
             new_signals.append(chat_card.bullet(
                 re.sub(r'^\S+\s+', '', row.get('line', '')).replace(' | ', '：', 1) + stance))
-    orders = [line.removeprefix('未成交计划：')
-              for line in open_order_lines(plan_ctx, holding_policies)]
+    orders = plan_surface.order_rows(intraday_policy.without_conflicting_orders(holding_policies, plan_ctx))
     # A fired trigger already prints the exact order. Keep its identity for
     # stop and debt reconciliation while printing its shares only once.
     fired = {row['ticker'] for row in (plan_triggers or [])[:6]}
@@ -1649,7 +1650,7 @@ def card_inputs(*, signals_detail, holding_policies, seen_signals, p0_lines, pla
         'compact': compact, 'plan_note': plan_note, 'observations': observations if compact else None,
         'health': health,
         'action': chat_card.action_rows(
-            p0_lines=p0_lines, open_orders=[line for line in orders if line.partition(' ')[0] not in fired],
+            p0_lines=p0_lines, open_orders=[row for row in orders if row.get('ticker') not in fired],
             plan_trigger_rows=[row[2:] for row in chat_card.section_rows(
                 append_plan_trigger_section('', plan_triggers).strip())],
             new_stops=new_stops, standing_stops=standing_stops, held=held | fired),

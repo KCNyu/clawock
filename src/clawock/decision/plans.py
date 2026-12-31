@@ -138,12 +138,38 @@ def _standing_risk_tickers(ledger_path=None):
     return tickers
 
 
-def daily_entry(row):
+def paired(row, decisions):
+    """Bind the funding leg before market, execution and display filters."""
+    group = row.get("decision_group_id")
+    if not group or row.get("action") not in ADD_ACTIONS or "sell_legs" in row:
+        return row
+    sellers = [{"ticker": other["ticker"],
+                "status": other.get("execution_status") or (other.get("execution") or {}).get("status")}
+               for other in decisions if isinstance(other, dict) and other.get("ticker")
+               and other.get("decision_group_id") == group
+               and other.get("plan_date") == row.get("plan_date")
+               and daily_action.DIRECTIONS.get(other.get("action")) in ("reduce", "exit")]
+    return {**row, "sell_legs": sellers} if sellers else row
+
+
+def execution_label(status):
+    return {"submitted": "已委托", "placed": "已委托", "filled": "已成交",
+            "followed": "已执行", "not_followed": "未执行", "partial": "部分执行",
+            "cancelled": "已取消", "expired": "已过期"}.get(status, "执行待核验")
+
+
+def prerequisite(row):
+    return "；".join(f"仅在 {leg['ticker']} 卖出成交后买入（卖腿{execution_label(leg.get('status'))}）"
+                    for leg in row.get("sell_legs", ()))
+
+
+def daily_entry(row, decisions=()):
     """One normalized plan/ledger row for every consumer."""
     size = row.get("size") or {}
     condition = row.get("condition") or {}
     return {
         **daily_action.lineage(row),
+        **({"sell_legs": legs} if (legs := paired(row, decisions).get("sell_legs")) else {}),
         "decision_id":      row.get("decision_id"),
         "plan_date":        row.get("plan_date"),
         "decision_group_id": row.get("decision_group_id"),
@@ -197,14 +223,18 @@ MAX_ORDER_LINES = 6
 
 
 def condition_words(row):
+    return " · ".join(filter(None, (_timing(row), prerequisite(row))))
+
+
+def _timing(row):
     kind, price = row.get("condition"), row.get("condition_price")
     if kind in PRICE_CONDITIONS and type(price) in (float, int):
         return PRICE_CONDITIONS[kind] + str(price).removesuffix(".0")
     return ORDER_CONDITION_WORDS.get(kind, "条件见简报")
 
 
-def order_lines(plan_context):
-    """One line per open order: ticker, action, shares, condition.
+def order_rows(plan_context):
+    """Structured display rows with a separate overflow count.
 
     An order is an open decision with a positive share count. `hold_and_watch`
     / `watch` rows carry no size and are a stance, not something waiting to
@@ -215,7 +245,6 @@ def order_lines(plan_context):
     if context.get("error") or context.get("open_add_gate_error"):
         return []
     today = context.get("plan_date")
-    lines = []
     orders = [row for row in (context.get("open") if isinstance(context.get("open"), list) else [])
               if isinstance(row, dict)
               and row.get("action") not in PASSIVE_ACTIONS and isinstance(row.get("shares"), (int, float))
@@ -223,17 +252,30 @@ def order_lines(plan_context):
               and row["shares"] == row["shares"] and row["shares"] not in (float("inf"), float("-inf"))
               and row["shares"] > 0]
     limit = len(orders) if context.get("daily_generation") else MAX_ORDER_LINES
-    for row in orders[:limit]:
-        action = ORDER_ACTION_WORDS.get(row.get("action"), row.get("action"))
-        bits = [f"{row.get('ticker')} {action} {int(row['shares'])}股", condition_words(row)]
-        if row.get("driven_by") == "risk_rule":
-            bits.append("风控纪律")
-        if today and row.get("plan_date") and row["plan_date"] != today:
-            bits.append(f"{row['plan_date']} 挂起")
-        lines.append("｜".join(bits))
+    rows = [{**paired(row, orders), "carried": bool(today and row.get("plan_date") and row["plan_date"] != today)}
+            for row in orders[:limit]]
     if len(orders) > limit:
-        lines.append(f"另有 {len(orders) - limit} 条未列出")
-    return lines
+        rows.append({"omitted": len(orders) - limit})
+    return rows
+
+
+def order_text(row, *, card=False):
+    if row.get("omitted"):
+        return f"另有 {row['omitted']} 条未列出"
+    name = row.get("ticker")
+    action = ORDER_ACTION_WORDS.get(row.get("action"), row.get("action"))
+    bits = [f"{action} {int(row['shares'])}股", condition_words(row)]
+    if row.get("driven_by") == "risk_rule":
+        bits.append("风控纪律")
+    if row.get("carried"):
+        bits.append(f"{row['plan_date']} 挂起")
+    if card or row.get("execution_status") not in (None, "unknown"):
+        bits.append(execution_label(row.get("execution_status")))
+    return " · ".join(bits) if card else f"{name} " + "｜".join(bits)
+
+
+def order_lines(plan_context):
+    return [order_text(row) for row in order_rows(plan_context)]
 
 
 def plan_holds(plan_context):
@@ -405,6 +447,7 @@ def triggered_conditions(plan_context, prices):
                 # trigger is blown rather than only that it is.
                 "through_pct": round((last - target) / target * 100, 2) if target else None,
                 "shares": entry.get("shares"),
+                **({"sell_legs": entry["sell_legs"]} if entry.get("sell_legs") else {}),
                 "execution_status": entry.get("execution_status"),
                 "open_since": entry.get("open_since", entry.get("plan_date")),
                 "restated_count": entry.get("restated_count", 1),
@@ -514,6 +557,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
         today = today or _cal.hkt_today().isoformat()
 
         rows, open_add_tickers, open_add_gate_error = _load_ledger(ledger_path)
+        all_markets = rows
         if leg:
             rows = [row for row in rows if str(row.get("leg", "")).upper() == leg.upper()]
         # User-overridden risk discipline is not carried over (#552): the breach
@@ -575,7 +619,7 @@ def open_decisions_context(*, leg=None, today=None, ledger=None, memory_dir=None
 
         context = {
             "plan_date":    today,
-            "open":         [daily_entry(row) for row in selected],
+            "open":         [daily_entry(row, all_markets) for row in selected],
             "carried_over": len(carried),
             # Unlike `open`, this safety projection is never truncated.
             "open_add_tickers": open_add_tickers,

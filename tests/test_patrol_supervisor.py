@@ -606,3 +606,13 @@ def test_a_file_a_round_rewrote_does_not_block_the_next_refresh(tmp_path):
     assert out.returncode == 0, out.stdout + out.stderr
     assert (wt / "portfolio.json").read_text() == '{"v": 1}\n'
     assert "discarding a round's tracked changes: portfolio.json" in out.stdout
+
+
+def test_patrol_health_and_safe_failure_reason(patrol, tmp_path):
+    (tmp_path / "rounds.tsv").write_text("2026-01-01 00:00:00\tR1\tx\ty\tok/DONE\t5s\n"
+                                        "2026-01-02 00:00:00\tR2\tx\ty\tfailed\t3s\n")
+    (tmp_path / "consecutive-failures").write_text("7\n")
+    result = subprocess.run(["bash", "-c", 'source "$1"; patrol_health; dispatch_reason "catalog/price sources secret"',
+                             "test", str(SCRIPT)], env=patrol.env, capture_output=True, text=True, check=True)
+    assert "health=degraded last_success=2026-01-01 00:00:00 R1 consecutive_failures=7" in result.stdout
+    assert "catalog_or_price_unavailable" in result.stdout and "secret" not in result.stdout

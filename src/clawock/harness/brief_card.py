@@ -264,7 +264,7 @@ def build_brief_card(today, decision_packet=None, *, footer='', version=None, ri
         if acts:
             lines += ['', '**今日动作**']
             for a in acts:
-                entry = daily_entry(a)
+                entry = daily_entry(a, plan.get("decisions") or [])
                 when = condition_words(entry)
                 shares = entry['shares']
                 conf = a.get('confidence')

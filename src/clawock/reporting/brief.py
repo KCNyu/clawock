@@ -668,13 +668,8 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
             continue
         snapshot = refs.token(f"/ctx/peer_scan/{ticker}/top_3|snapshot")
         first_snapshot = first_snapshot or snapshot
-        for index in (1, 0):
-            token = snapshot or refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
-            if token:
-                # Never prefix whole-line snapshot tokens with `ticker → `: writers
-                # copy checklist lines verbatim, and any inline prefix fails postflight.
-                peers.append(token if snapshot else f"{ticker} → {token}")
-                break
+        if snapshot:
+            peers.append(snapshot)
         if len(peers) >= 4:
             break
     if peers:
