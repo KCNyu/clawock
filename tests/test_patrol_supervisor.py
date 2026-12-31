@@ -233,7 +233,7 @@ rm -f "$PATROL_STATE_DIR/active"
     assert (tmp_path / "actions").read_text() == f"cancel {OWN_ROUND}\n"
     assert "preempted:cancelled" in (tmp_path / "rounds.tsv").read_text()
     assert (tmp_path / "recent-since").read_text() == "older\n"
-    assert (tmp_path / "rotation-hold").read_text() == "1 render 1\n"
+    assert (tmp_path / "rotation-hold").read_text().splitlines()[0] == "1 render 1"
     assert not (tmp_path / "current-round").exists()
 
 
@@ -296,7 +296,7 @@ def test_a_failed_round_takes_the_same_area_again_until_the_retries_run_out(patr
         assert _axis(patrol, n) == "money"
         assert _end_round(patrol, tmp_path, f"patrol-money-{day}-120000", n, "STATE=failed\n").returncode == 1
     assert _axis(patrol, 6) == "site"
-    assert (tmp_path / "rotation-hold").read_text() == "2 - 0\n"
+    assert (tmp_path / "rotation-hold").read_text().splitlines()[0] == "2 - 0"
     # A finished round uses its slot, and the next area gets its own retries.
     assert _end_round(patrol, tmp_path, "patrol-site-20260924-120000", 6, "STATE=ok\nOUTCOME=DONE\n").returncode == 0
     assert _axis(patrol, 7) == "recent"
@@ -318,7 +318,7 @@ def test_pool_outage_preserves_area_retries_and_cooldown_survives_restart(patrol
         result = _end_round(patrol, tmp_path, f"patrol-money-20261012-12000{n}", n,
                             "STATE=failed\nFAILURE_REASON=pool_no_response\n")
         assert result.returncode == 1
-        assert (tmp_path / "rotation-hold").read_text().endswith("money 1\n")
+        assert (tmp_path / "rotation-hold").read_text().splitlines()[0].endswith("money 1")
     # A new shell stands for a restarted supervisor; no in-memory circuit state.
     until = int((tmp_path / "pool-cooldown-until").read_text())
     def remaining(at):
@@ -739,3 +739,14 @@ def test_missing_batch_receipts_downgrade_done_once(adopted, tmp_path):
         assert json.loads(manifest.read_text())["stalls"] == 1
         rows = (tmp_path / "rounds.tsv").read_text().splitlines()
         assert len(rows) == 1 and "partial/PARTIAL" in rows[0]
+
+
+def test_repeated_timeout_adoption_spends_one_retry(adopted, tmp_path):
+    adopted.start(result="STATE=timeout\n")
+    (tmp_path / "active").unlink()
+    for _ in range(2):
+        (tmp_path / "current-round").write_text(OWN_ROUND)
+        adopted()
+        assert (tmp_path / "rotation-hold").read_text().splitlines() == ["1 render 1", OWN_ROUND]
+        assert len((tmp_path / "rounds.tsv").read_text().splitlines()) == 1
+        assert not (tmp_path / "current-round").exists()

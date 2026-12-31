@@ -183,17 +183,17 @@ a supervisor restart during the grace does not append the instruction twice;
 
 When every model in a fresh patrol's pool returns only errors or no events, the runner stops
 after one lap with `STATE=failed`, `FAILURE_REASON=pool_no_response`. It still
-allows 210 seconds for a first event, except that a model call refused with
+allows 150 seconds for a first event, except that a model call refused with
 `Rate limit exceeded` (opencode's log, written to `attempt<N>.err` by
 `--print-logs`) ends the attempt at once as `kind=rate_limited` and moves to the
 next model without `FALLBACK_WAIT`; a session that has made progress retains
 the normal retry budget. A session ID on a provider error alone is not progress;
-any non-error event (including `step_start`) preserves the normal budget, as
+a non-error event without a free-limit refusal preserves the normal budget, as
 does resuming an existing session. An empty OpenCode exit is an error, never a finished
 review. `MODEL_USED` names the last attempted model, not the next fallback.
 
 The supervisor records the failed round, preserves its area without spending an
-area retry, and uses a 10-minute fallback with ordinary backoff up to 30 minutes.
+area retry, and uses a 10-minute fallback with ordinary backoff up to 15 minutes.
 The earliest future retry hint within 15 minutes takes precedence over that fallback.
 Longer hints have been wrong by more than half a day. Candidate probes wait for
 the cooldown too. `pool-cooldown-until` persists this wait across restarts;

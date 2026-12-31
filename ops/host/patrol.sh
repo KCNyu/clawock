@@ -275,19 +275,24 @@ rotation_axis() {  # <round number>
 }
 
 settle_slot() {  # <axis> finished|unfinished|unavailable
-  local skew held tries
+  local skew held tries next
   read -r skew held tries < <(rotation_hold)
   [ "$held" = "$1" ] || tries=0
   if [ "$2" = unavailable ]; then
-    echo "$((skew + 1)) $1 $tries" >"$STATE/rotation-hold"
+    next="$((skew + 1)) $1 $tries"
     log "$1 never started; preserving its rotation slot without spending an area retry"
   elif [ "$2" = unfinished ] && [ "$tries" -lt "$AXIS_RETRIES" ]; then
-    echo "$((skew + 1)) $1 $((tries + 1))" >"$STATE/rotation-hold"
+    next="$((skew + 1)) $1 $((tries + 1))"
     log "$1 did not finish; it keeps its rotation slot (retry $((tries + 1))/$AXIS_RETRIES)"
   else
     [ "$2" = finished ] || log "$1 did not finish $((tries + 1)) times in a row; the rotation moves on"
-    echo "$skew - 0" >"$STATE/rotation-hold"
+    next="$skew - 0"
   fi
+  # Keep line one readable by older supervisors. Commit the task key and
+  # rotation together before releasing the adoption marker.
+  printf '%s\n%s\n' "$next" "$ROUND_ID" >"$STATE/rotation-hold.tmp" &&
+    mv "$STATE/rotation-hold.tmp" "$STATE/rotation-hold" || return 1
+  ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
 }
 
 # Persist the circuit across supervisor restarts. An adopted round always runs to
@@ -312,6 +317,11 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     axis=${rid#patrol-}; axis=${axis%-????????-??????}
     start=$( . "$TASKS/$rid/meta.env"; date -d "$CREATED" +%s )
     ROUND_ID=$rid
+    if [ "$(sed -n '2p' "$STATE/rotation-hold" 2>/dev/null)" = "$rid" ]; then
+      log "already settled $rid"
+      ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
+      return 0
+    fi
     log "adopting round R$n ($axis): $rid"
   else
     n=$(( $(cat "$STATE/round-no" 2>/dev/null || echo 0) + 1 ))
@@ -429,7 +439,6 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     if [[ $progress == *"stalled_rounds=2 WARNING"* ]]; then notify "巡检历史待核连续两轮未推进 R$n $progress"; fi
     if [ "$code" = 3 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then state=partial/PARTIAL; fi
   fi
-  ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
   # What the round routed through the gate, as a third `/` field of the result
   # (`ok/DONE/P1#2240 +2 digest`): readers that split STATE/OUTCOME ignore it (the dsh panel shows it).
   filed=$(PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" round-yield --task "$rid" 2>/dev/null | tr -d '\t/\n')
@@ -440,7 +449,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   # round as both "just ended" and "earlier" (#2305). The first row is the one
   # stamped when the round really ended, so it is the one kept.
   grep -q $'\t'"$rid"$'\t' "$STATE/rounds.tsv" 2>/dev/null \
-    || printf '%s\tR%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$n" "$axis" "$rid" "${how:+$how:}$result" "$(( $(date +%s) - start ))" >>"$STATE/rounds.tsv"
+    || printf '%s\tR%s\t%s\t%s\t%s\t%ss\n' "$(date '+%F %T')" "$n" "$axis" "$rid" "${how:+$how:}$result" "$(( $(date +%s) - start ))" >>"$STATE/rounds.tsv" || return 1
   log "round R$n ($axis) ended: ${how:+$how, }$result"
   # A digest that is due is filed even on a day no new P3 arrives to trigger it from the gate.
   PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 180 python3 "$TOOL/filing.py" flush-digest >/dev/null 2>&1 || true
@@ -476,11 +485,12 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   rm -f "$STATE/pool-cooldown-until"
   case "$state" in
     ok*|partial*|unverified*)
-      settle_slot "$axis" finished
       # A round cut short never finished its review, whatever its last line claims.
       if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$yield_at" ]; then
-        date -d "@$cursor" '+%F %T' >"$STATE/recent-since"
+        date -d "@$cursor" '+%F %T' >"$STATE/recent-since.tmp" &&
+          mv "$STATE/recent-since.tmp" "$STATE/recent-since" || return 1
       fi
+      settle_slot "$axis" finished || return 1
       return 0 ;;
   esac
   settle_slot "$axis" unfinished
@@ -587,7 +597,7 @@ loop() {
       fails=$((fails + 1))
       wait=$(( 300 * (1 << (fails > 4 ? 4 : fails - 1)) )); [ "$wait" -gt 3600 ] && wait=3600
       # A whole-pool refusal resamples at the short interval, then the ordinary outage backoff
-      # may grow the wait to 30 minutes. A longer accepted provider hint takes precedence.
+      # may grow the wait up to the configured cap. A longer accepted provider hint takes precedence.
       reason=$(pool_cooldown_remaining)
       if [ "$reason" -gt 0 ]; then
         [ "$wait" -gt 1800 ] && wait=1800
