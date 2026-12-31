@@ -7613,6 +7613,92 @@ async function testR5DeepFlagshipInteractionsAndDensity(browser, base) {
   }
 }
 
+async function testHeroBarsLedgerAndSparklineContracts(browser, base) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const fx = 7.8416;
+  const overview_equity = [
+    {
+      date: "2026-12-29", us_asof: "2026-12-29", hk_asof: "2026-12-29",
+      us_total_value: 3400, hk_total_value: 54000, us_cash: 180, hk_cash: 2500,
+      us_equity: 5800, hk_equity: 61200, us_total_cost: 4700, hk_total_cost: 120000,
+      us_profit: 1100, hk_profit: -58800, us_today_change: 40, hk_today_change: 156.832,
+    },
+    {
+      date: "2026-12-30", us_asof: "2026-12-30", hk_asof: "2026-12-30",
+      us_total_value: 3266.76, hk_total_value: 54618.4, us_cash: 178.37, hk_cash: 2482.02,
+      us_equity: 5664.51, hk_equity: 61877.56, us_total_cost: 4741.59, hk_total_cost: 120483.5,
+      // Deliberate profit-diff vs canonical today_change divergence (sign flip)
+      us_profit: 758.17, hk_profit: -56351.92, us_today_change: -151.6, hk_today_change: 2448.08,
+    },
+    {
+      date: "2026-12-31", us_asof: "2026-12-30", hk_asof: "2026-12-31",
+      us_total_value: 3266.76, hk_total_value: 53393.2, us_cash: 178.37, hk_cash: 2482.02,
+      us_equity: 5664.51, hk_equity: 60652.36, us_total_cost: 4741.59, hk_total_cost: 120483.5,
+      us_profit: 736.89, hk_profit: -57577.12, us_today_change: -151.6, hk_today_change: -1225.2,
+    },
+  ];
+  await stubLiveOrigin(page, {
+    patch: (name, payload) => {
+      if (name !== "overview.json" && name !== "dashboard.json") return null;
+      return {
+        ...payload,
+        generated_at: "2026-12-31T03:33:41Z",
+        fx: { ...(payload.fx || {}), usdhkd: fx },
+        totals: {
+          us: { ...(payload.totals?.us || {}), value_usd: 3266.76, cost_usd: 4741.59, pnl_usd: -1474.82, realized_usd: 2397.75, today_change_usd: -151.6, cash_usd: 178.37 },
+          hk: { ...(payload.totals?.hk || {}), value_hkd: 53393.2, cost_hkd: 120483.5, pnl_hkd: -67090.3, realized_hkd: 7259.16, today_change_hkd: -1225.2, cash_hkd: 2482.02 },
+        },
+        delta: {
+          us: { ...(payload.delta?.us || {}), session_date: "2026-12-30", today_pct: null },
+          hk: { ...(payload.delta?.hk || {}), session_date: "2026-12-31", today_pct: -2.15 },
+        },
+        overview_equity,
+        ...(name === "dashboard.json" ? { snapshots: overview_equity, snapshots_columns: null } : {}),
+      };
+    },
+  });
+  await page.goto(base, { waitUntil: "networkidle" });
+  await waitForData(page);
+  await page.locator(".reading-fold:has(#portfolio-legs) > summary").click();
+  const res = await page.evaluate(() => {
+    const bars = [...document.querySelectorAll(".ht-chart .rc-bars > i")].map(el => ({
+      cls: el.className,
+      reading: el.getAttribute("data-reading"),
+    }));
+    const ths = [...document.querySelectorAll("#portfolio-legs thead th")].map(el => el.textContent.trim());
+    const rows = [...document.querySelectorAll("#portfolio-legs tbody tr")].map(tr => ({
+      th: tr.querySelector("th").textContent.trim(),
+      sessionTd: tr.querySelectorAll("td")[4]?.textContent.replace(/^最近交易日|^当日盈亏/, "").trim(),
+      sessionTitle: tr.querySelectorAll("td")[4]?.getAttribute("title") || "",
+    }));
+    const spark = document.querySelector("#portfolio-history svg.spark");
+    return {
+      bars,
+      ths,
+      rows,
+      sparkAria: spark ? spark.getAttribute("aria-label") : null,
+      sparkDataLabel: spark ? spark.getAttribute("data-spark-label") : null,
+    };
+  });
+  // #4572: 12-30 bar is positive (+160.59 USD canonical), 12-31 bar is HK-only (-156.24 USD)
+  assert.equal(res.bars.length, 3);
+  assert.equal(res.bars[1].cls, "up");
+  assert.match(res.bars[1].reading, /^12-30 · \+\$160\.59$/);
+  assert.equal(res.bars[2].cls, "down");
+  assert.match(res.bars[2].reading, /^12-31 · −\$156\.24$/);
+  // #4574: cross-session ledger header is 最近交易日 and combined cell is —
+  assert.equal(res.ths[5], "最近交易日");
+  assert.equal(res.rows[0].sessionTd, "—");
+  assert.match(res.rows[0].sessionTitle, /12-30.*12-31/);
+  assert.match(res.rows[1].sessionTd, /12-30/);
+  assert.match(res.rows[2].sessionTd, /12-31/);
+  // #4573: sparkline aria-label does not duplicate 走势
+  assert.equal(res.sparkAria, "近期走势");
+  assert.equal(res.sparkDataLabel, "近期走势");
+  await context.close();
+}
+
 async function main() {
   const server = serveWorkspace();
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -7720,6 +7806,8 @@ async function main() {
     await run("testNoBlockIsPaintedTheColourOfWhatItSitsOn", () => testNoBlockIsPaintedTheColourOfWhatItSitsOn(browser, base));
     await run("testBookViewMenuAndHeaderSort", () => testBookViewMenuAndHeaderSort(browser, base));
     await run("testHoldingsControlsAndCopyStayCompact", () => testHoldingsControlsAndCopyStayCompact(browser, base));
+    await run("testHeroBarsLedgerAndSparklineContracts", () =>
+      testHeroBarsLedgerAndSparklineContracts(browser, base));
     await run("testR5DeepStateLifecycleAndOverlayContracts", () =>
       testR5DeepStateLifecycleAndOverlayContracts(browser, base));
     await run("testR5DeepFlagshipInteractionsAndDensity", () =>

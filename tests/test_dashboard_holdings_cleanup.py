@@ -270,6 +270,17 @@ assert.match(up, /class="spark-area"/);
 assert.match(up, /L53\.5,16\.5 L2\.5,16\.5 Z/);
 assert.doesNotMatch(up, /L53\.5,17\.0/);
 assert.doesNotMatch(up, /fill="currentColor" fill-opacity="0\.12"/);
+assert.match(up, /aria-label="BBB走势"/);
+const defUp = sparklineSVG([1, 2, 3], 56, 18);
+assert.match(defUp, /aria-label="近期走势"/);
+assert.match(defUp, /data-spark-label="近期走势"/);
+assert.doesNotMatch(defUp, /走势走势/);
+const defFlat = sparklineSVG([2, 2, 2], 56, 18);
+assert.match(defFlat, /aria-label="近期走势（无变化）"/);
+assert.doesNotMatch(defFlat, /走势走势/);
+const customTrend = sparklineSVG([1, 2, 3], 56, 18, { label: "净值走势" });
+assert.match(customTrend, /aria-label="净值走势"/);
+assert.doesNotMatch(customTrend, /走势走势/);
 """
     subprocess.run(["node", "-e", js], check=True)
     assert ".spark-area{fill:var(--fill-inset-2);}" in CSS
