@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T00:05:48+00:00",
+  "updated_at": "2026-12-31T00:05:26+00:00",
   "records": [
     {
       "breach_id": "risk-0a0af7ae3b3a",
@@ -11,16 +11,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-07-15T00:00:00+00:00",
-      "last_seen_at": "2026-12-30T00:04:11+00:00",
-      "last_changed_at": "2026-12-30T00:04:11+00:00",
-      "age_days": 168,
+      "last_seen_at": "2026-12-31T00:04:15+00:00",
+      "last_changed_at": "2026-12-31T00:04:15+00:00",
+      "age_days": 169,
       "recurrence_count": 1,
-      "detail": "RKLX 浮亏 -65.9% ≤ 硬止损线 -18%",
+      "detail": "RKLX 浮亏 -66.3% ≤ 硬止损线 -18%",
       "required_action": "RKLX 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 RKLB（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 30.0,
-        "minimum_value": 225.0,
+        "minimum_value": 222.6,
         "currency": "USD",
         "target_tickers": [
           "RKLX"
@@ -43,10 +43,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "f11a9df92f19ff4b",
+      "fingerprint": "a81e25cc7de03964",
       "resolution": null,
       "standing": {
-        "days_open": 168,
+        "days_open": 169,
         "threshold_days": 10,
         "undecided": false,
         "decision_overdue": false,
@@ -58,7 +58,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -65.9
+        "value": -66.3
       },
       "adaptive": {
         "eligible": true,
@@ -79,19 +79,14 @@
         },
         "anchor": {
           "kind": "pnl_pct",
-          "value": -62.2
+          "value": -66.3
         },
         "anchor_severity": "critical",
-        "last_reissued_on": "2026-12-28",
-        "days_since_reissue": 2,
-        "forced_on": "2027-01-25",
-        "rearm_at": "浮亏 ≤ -72.2%",
+        "last_reissued_on": "2026-12-31",
+        "days_since_reissue": 0,
+        "forced_on": "2027-01-28",
+        "rearm_at": "浮亏 ≤ -76.3%",
         "stances": [
-          {
-            "date": "2026-12-14",
-            "choice": "stand",
-            "why": "维持。这条腿的绝对金额很小，整仓换成现货最多只能买到个位数股数，处置口径不成立；它每月白付的杠杆衰减是 6.92%，在三条杠杆腿里最贵，但摊到绝对金额上仍然是全组合最小的一笔支出。这是取舍不是遗忘：本月下旬的制度处置日要么执行，要么留下例外记录。加仓仍然冻结。"
-          },
           {
             "date": "2026-12-15",
             "choice": "stand",
@@ -136,6 +131,11 @@
             "date": "2026-12-30",
             "choice": "stand",
             "why": "硬止损仍有效，但本轮允许维持且没有新的制度或催化变化；继续加仓和日内交易均被冻结。"
+          },
+          {
+            "date": "2026-12-31",
+            "choice": "reissue",
+            "why": "杠杆ETF硬止损已触发，按处方退出全部仓位并换入同因子1x；不以等待回本替代风险处置。"
           }
         ]
       },
@@ -155,16 +155,16 @@
       "severity": "critical",
       "first_seen_at": "2026-07-15T00:00:00+00:00",
       "current_opened_at": "2026-08-13T00:02:17+00:00",
-      "last_seen_at": "2026-12-30T00:04:11+00:00",
-      "last_changed_at": "2026-12-30T00:04:11+00:00",
-      "age_days": 139,
+      "last_seen_at": "2026-12-31T00:04:15+00:00",
+      "last_changed_at": "2026-12-31T00:04:15+00:00",
+      "age_days": 140,
       "recurrence_count": 3,
-      "detail": "07226 浮亏 -53.9% ≤ 硬止损线 -18%",
+      "detail": "07226 浮亏 -53.4% ≤ 硬止损线 -18%",
       "required_action": "07226 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 03033（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 8200,
-        "minimum_value": 14678.0,
+        "minimum_value": 14809.2,
         "currency": "HKD",
         "target_tickers": [
           "07226"
@@ -187,10 +187,10 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "6f22daf6692ec31d",
+      "fingerprint": "b3937a486a088600",
       "resolution": null,
       "standing": {
-        "days_open": 139,
+        "days_open": 140,
         "threshold_days": 10,
         "undecided": false,
         "decision_overdue": false,
@@ -202,7 +202,7 @@
       },
       "pressure": {
         "kind": "pnl_pct",
-        "value": -53.9
+        "value": -53.4
       },
       "adaptive": {
         "eligible": true,
@@ -223,19 +223,14 @@
         },
         "anchor": {
           "kind": "pnl_pct",
-          "value": -50.8
+          "value": -53.4
         },
         "anchor_severity": "critical",
-        "last_reissued_on": "2026-12-28",
-        "days_since_reissue": 2,
-        "forced_on": "2027-01-25",
-        "rearm_at": "浮亏 ≤ -60.8%",
+        "last_reissued_on": "2026-12-31",
+        "days_since_reissue": 0,
+        "forced_on": "2027-01-28",
+        "rearm_at": "浮亏 ≤ -63.4%",
         "stances": [
-          {
-            "date": "2026-12-14",
-            "choice": "stand",
-            "why": "维持不是默认观望，是算过账之后的结论。这条腿横盘时每月白付的杠杆衰减是 0.93%，在三条杠杆腿里是最便宜的一档；而把敞口换成现货的那条通道，一次最多只能买到目标产品允许的额度，硬换等于砍掉敞口而不是保护敞口。真正要盯的是本月下旬的制度处置日：那天要么执行，要么留下明确的例外记录，不能再靠口头维持。加仓仍然冻结。"
-          },
           {
             "date": "2026-12-15",
             "choice": "stand",
@@ -280,6 +275,11 @@
             "date": "2026-12-30",
             "choice": "stand",
             "why": "硬止损仍有效，但本轮允许维持且没有新的制度或催化变化；继续加仓仍被冻结。"
+          },
+          {
+            "date": "2026-12-31",
+            "choice": "reissue",
+            "why": "杠杆ETF硬止损已触发，按处方退出全部仓位并换入同因子1x，保留敞口但停止日 resetting decay；这是纪律性再平衡，不是对反弹的预测。"
           }
         ]
       },
@@ -299,16 +299,16 @@
       "severity": "critical",
       "first_seen_at": "2026-11-09T00:00:00+00:00",
       "current_opened_at": "2026-11-09T00:00:00+00:00",
-      "last_seen_at": "2026-12-30T00:04:11+00:00",
-      "last_changed_at": "2026-12-30T00:04:11+00:00",
-      "age_days": 51,
+      "last_seen_at": "2026-12-31T00:04:15+00:00",
+      "last_changed_at": "2026-12-31T00:04:15+00:00",
+      "age_days": 52,
       "recurrence_count": 6,
-      "detail": "07709 浮亏 -20.2% ≤ 硬止损线 -18%",
+      "detail": "07709 浮亏 -25.9% ≤ 硬止损线 -18%",
       "required_action": "07709 触发杠杆 ETF 硬止损 → 换仓 1x 同因子 SKHY（敞口保留、停 decay，规则非择时）；🧭转 green 再换回 2x",
       "required_reduction": {
         "kind": "full_leveraged_position",
         "minimum_shares": 200,
-        "minimum_value": 2630.0,
+        "minimum_value": 2442.0,
         "currency": "HKD",
         "target_tickers": [
           "07709"
@@ -331,14 +331,14 @@
         "confirmed_at": null,
         "evidence": []
       },
-      "fingerprint": "df5850e1b86731f3",
+      "fingerprint": "e355e43eba4ab18f",
       "resolution": null,
       "pressure": {
         "kind": "pnl_pct",
-        "value": -20.2
+        "value": -25.9
       },
       "standing": {
-        "days_open": 51,
+        "days_open": 52,
         "threshold_days": 10,
         "undecided": false,
         "decision_overdue": false,
@@ -350,9 +350,9 @@
       },
       "adaptive": {
         "eligible": true,
-        "may_stand": false,
-        "must_reissue": true,
-        "must_reason": "距上次重提 33 天（上限 28 天）",
+        "may_stand": true,
+        "must_reissue": false,
+        "must_reason": "",
         "stance": {
           "stance": "contrary",
           "since": "2026-11-09",
@@ -367,13 +367,13 @@
         },
         "anchor": {
           "kind": "pnl_pct",
-          "value": -20.2
+          "value": -25.9
         },
         "anchor_severity": "critical",
-        "last_reissued_on": "2026-12-30",
+        "last_reissued_on": "2026-12-31",
         "days_since_reissue": 0,
-        "forced_on": "2027-01-27",
-        "rearm_at": "浮亏 ≤ -30.2%",
+        "forced_on": "2027-01-28",
+        "rearm_at": "浮亏 ≤ -35.9%",
         "stances": [
           {
             "date": "2026-11-23",
@@ -404,6 +404,11 @@
             "date": "2026-12-30",
             "choice": "reissue",
             "why": "杠杆硬止损处于强制状态且已超过重提间隔，必须执行退出；同因子替代腿按处方金额不足一手，因此不写不完整换仓。"
+          },
+          {
+            "date": "2026-12-31",
+            "choice": "reissue",
+            "why": "杠杆ETF硬止损已触发，按处方退出全部仓位并换入同因子1x；不以历史加仓或反弹叙事推翻风险规则。"
           }
         ]
       },
