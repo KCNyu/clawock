@@ -133,3 +133,19 @@ Actions 排队超时，重试会先核对旧回执是否已落帖，未确认前
 `patrol_intel.py` 会把待核区间持久化到 `/root/logs/clawock-patrol/recent-backlog.tsv`，
 不因后续 `recent` 轮写入 `recent-since` 而自动消失。若收尾保存失败，主管进程会记录告警，保留原轮次和游标，退避后重试，成功前不登记本轮完成。仅在实际审完一段后才推进或清空：
 `patrol_intel.py recent-backlog status|advance|clear`。
+
+
+每个 recent 轮先分配最早区间内按 first-parent 正序的 5 个提交（末批可少于 5）。
+recent-plan-轮号.json 固定本轮 HEAD 和批次。recent-review-*.json 保存整段 SHA 序列、
+逐项路径和核查结论、轮次与连续停滞数。只有未被打断的 ok/DONE 且每项都能匹配
+git 改动路径才整批推进。重复接管按任务 ID 去重。原 TSV 到最后一批才移除对应区间。
+用 patrol.sh status 看进度和下个 SHA，连续两轮停滞检查回执格式和阻塞原因。
+advance/clear 只供维护者核对证据后的手工修复。路径校验无法替代对结论的抽查。
+
+### 从已修问题更新复查方法
+
+每次 brief 从最近 400 条巡检 issue 中取 2026-12-31 UTC 起关闭、有 created.tsv 记录的
+非噪声、非汇总修复。pending-lessons.json 保留未归纳的编号，翻出查询窗口也保留。
+维护者处理修复 PR 时核对关闭原因、合并 diff 和回归测试，按根因合并，在
+closed-lessons.md 写入 #编号、反例与验证动作，走 PR 和安装校验。下次 brief 按编号
+销账，重开或改判噪声的条目从待办移除。巡检只读，不能自行写规则或提交代码。

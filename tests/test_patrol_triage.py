@@ -807,3 +807,51 @@ def test_digest_clears_guard_on_deterministic_pre_dispatch_failure(tmp_path, mon
     assert filing.flush_digest(force=True) is None
     assert not guard.exists()
     assert pending.exists()
+
+
+def test_review_batches_require_complete_evidence_and_survive_adoption(tmp_path, monkeypatch):
+    monkeypatch.setattr(patrol_intel, "LOGDIR", tmp_path)
+    monkeypatch.setattr(patrol_intel, "WORK", tmp_path)
+    git = lambda *args: subprocess.check_output(
+        ["git", "-c", "user.name=test", "-c", "user.email=test@example.org", *args], cwd=tmp_path, text=True)
+    git("init", "-q")
+    for key in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(key, "2026-12-12T10:10:10+0800")
+    for n in range(7):
+        (tmp_path / "file").write_text(str(n))
+        git("add", "file")
+        git("commit", "-qm", str(n))
+    start, end = "2026-12-08 11:19:07", "2026-12-28 13:29:11"
+    patrol_intel.recent_backlog_add(start, end)
+    (tmp_path / "recent-since").write_text(end)
+    manifest = patrol_intel.batch_path(start, end)
+    shas = git("rev-list", "--reverse", "HEAD").splitlines()
+    for n, outcome in enumerate(["ok/DONE", "yielded:ok/DONE", "ok/DONE", "ok/DONE", "ok/DONE"]):
+        prompt = patrol_intel.plan_review(n, end)
+        batch = shas[:5] if n < 4 else shas[5:]
+        assert all(sha in prompt for sha in batch)
+        task = tmp_path / f"task-{n}"
+        task.mkdir()
+        evidence = ''.join(f"REVIEW {sha} file verified change {i}\n" for i, sha in enumerate(batch))
+        if n == 0:
+            evidence = evidence.replace("REVIEW", "SAMPLE", 1)
+        if n == 2:
+            evidence = evidence.replace(" file ", " wrong ", 1)
+        (task / "runner-summary.txt").write_text(evidence)
+        for _ in range(2):
+            assert patrol_intel.settle_review(n, task, outcome) == (n >= 3)
+            review = json.loads(manifest.read_text())
+            assert list(review["receipts"]) == shas[:(0 if n < 3 else 5 if n == 3 else 7)]
+            assert len(review["rounds"]) == n + 1
+            assert bool(patrol_intel.load_recent_backlog()) == (n < 4)
+            assert ("WARNING" in patrol_intel.review_status(review)) == (n in (1, 2))
+
+
+def test_lessons_queue_survives_window_and_recognizes_reviewed_fixes(tmp_path, monkeypatch):
+    monkeypatch.setattr(patrol_intel, "LOGDIR", tmp_path)
+    fixed = {4572, 4573, 4574, 4581, 4585, 4586, 4587, 4589, 4590, 4591, 4592, 4593}
+    tasks = fixed | {500001, 500002}
+    rows = [dict(number=n, fixed=n != 500002, digest=False, closed=1800000000) for n in tasks | {500003}]
+    assert patrol_intel.pending_lessons(rows, tasks) == [500001]
+    assert patrol_intel.pending_lessons([], tasks) == [500001]
+    assert not patrol_intel.pending_lessons([dict(number=500001, fixed=False)], tasks)

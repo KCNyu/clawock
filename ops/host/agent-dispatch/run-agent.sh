@@ -154,6 +154,10 @@ case "$AGENT" in
   mcode) STALL_FIRST=0 STALL_IDLE=0 STALL_TOOL=3600 ;;
   *) STALL_FIRST=1800 STALL_IDLE=1800 STALL_TOOL=1800 ;;
 esac
+if [ "$AGENT" = opencode ] && [[ $NAME == patrol-* ]]; then
+  STALL_FIRST=150 STALL_IDLE=300 STALL_TOOL=300
+  [ "$TIMEOUT" -le 1200 ] || TIMEOUT=1200
+fi
 STALL_FIRST="${STALL_FIRST_SEC:-$STALL_FIRST}" STALL_IDLE="${STALL_IDLE_SEC:-$STALL_IDLE}" STALL_TOOL="${STALL_TOOL_SEC:-$STALL_TOOL}"
 STALL_CHECK_SEC="${STALL_CHECK_SEC:-30}"
 MAX_CONSECUTIVE_STALLS="${MAX_CONSECUTIVE_STALLS:-2}"
@@ -182,6 +186,7 @@ FAILURE_REASON="" STOP_REASON="" POOL_RESET_AT="" FINISHED_EPOCH="" USAGE_START_
 # Never abandon a resumable task or infer availability from another task's probe.
 declare -A COLD_MODELS=()
 declare -A LIMITED_MODELS=()
+declare -A TIMED_OUT_MODELS=()
 POOL_UNAVAILABLE=1 FREE_RESET_AT=""
 [ -n "$SESSION" ] && POOL_UNAVAILABLE=0
 SLOT=""   # set by acquire_slot while this attempt holds a run slot; published in result.env
@@ -1973,11 +1978,22 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
     fi
     for ((pool_offset=0; pool_offset<${#MODEL_POOL[@]}; pool_offset++)); do
       candidate_idx=$(( (MODEL_IDX + pool_offset) % ${#MODEL_POOL[@]} ))
+      candidate_model=${MODEL_POOL[$candidate_idx]}
+      if [[ $NAME == patrol-* && $kind == continue ]] &&
+         [[ ${TIMED_OUT_MODELS[$candidate_model]:-0} == 1 || ${LIMITED_MODELS[$candidate_model]:-0} == 1 ]]; then
+        continue
+      fi
       if grep -Fxq "${MODEL_POOL[$candidate_idx]}" <<<"$allowed_pool"; then
         MODEL_IDX=$candidate_idx CUR_MODEL=${MODEL_POOL[$candidate_idx]}
         break
       fi
     done
+    if [ "$pool_offset" -eq "${#MODEL_POOL[@]}" ]; then
+      release_slot
+      ATTEMPTS=$((ATTEMPTS - 1))
+      STATE=failed FAILURE_REASON=pool_exhausted STOP_REASON=attempt_budget
+      break
+    fi
   fi
   if [ "$AGENT" = agy ] && [ "$CUR_MODEL" != "${VALIDATED_AGY_MODEL:-}" ]; then
     if ! python3 "$HELPER_DIR/agy-stream.py" validate-model "$CUR_MODEL"; then
@@ -2040,16 +2056,16 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   fi
   if [ "$NO_RESPONSE" = 1 ]; then COLD_MODELS["$CUR_MODEL"]=1; fi
   if [ "$AGENT" = opencode ]; then
-    if [ -n "$AFREE_LIMIT" ]; then LIMITED_MODELS["$CUR_MODEL"]=1; fi
+    if [ "$ARC" -eq 124 ] || [ -n "$STALLED" ]; then TIMED_OUT_MODELS["$CUR_MODEL"]=1; fi
+    if [ "$AKIND" = rate_limited ]; then LIMITED_MODELS["$CUR_MODEL"]=1; fi
     # Each attempt may be silent OR quota-refused; a mixed pool is unavailable too.
-    if [ "$NO_RESPONSE" != 1 ] && [ -z "$AFREE_LIMIT" ]; then POOL_UNAVAILABLE=0; fi
+    if [ "$NO_RESPONSE" != 1 ] && [ "$AKIND" != rate_limited ]; then POOL_UNAVAILABLE=0; fi
   fi
   # A patrol whose every pool model was silent or refused by the free window has nothing to gain
   # from the second lap. v2 reports the refusal as an error event next to a step_start, so the
   # old "no non-error event" test no longer catches it; track the refusal explicitly.
   if [ "$AGENT" = opencode ] && [[ $NAME == patrol-* ]] \
-     && [ "$POOL_UNAVAILABLE" = 1 ] \
-     && [ "${#MODEL_POOL[@]}" -gt 1 ]; then
+     && [ "$POOL_UNAVAILABLE" = 1 ]; then
     pool_unavailable=1
     for pool_model in "${MODEL_POOL[@]}"; do
       # Price/membership exclusions are not unanswered inference attempts.
@@ -2090,7 +2106,9 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       # Another model is not rate-limited by this one: retry soon (at once after a rate limit,
       # which the next model's call answers within seconds either way); wait the full time only
       # after the whole pool has failed once in a row.
-      if [ "$MODEL_IDX" -ne 0 ]; then
+      if [ "$AGENT" = opencode ] && [[ $NAME == patrol-* ]] && { [ "$ARC" -eq 124 ] || [ -n "$STALLED" ] || [ "$AKIND" = rate_limited ]; }; then
+        wake=$(now)
+      elif [ "$MODEL_IDX" -ne 0 ]; then
         if [ "$AKIND" = rate_limited ]; then wake=$(now); else wake=$(( $(now) + FALLBACK_WAIT )); fi
       fi
     fi

@@ -221,20 +221,27 @@ def test_dispatch_and_runner_use_selector_for_real_inference():
     assert attempt_loop.index('--filter "$pool_csv"') < attempt_loop.index('  run_attempt "$cap"')
 
 
-def test_patrol_keeps_exploration_and_replaces_only_a_refused_fallback():
+def test_patrol_promotes_answering_discoveries_and_rotates_challengers(tmp_path):
     blocked, other = 'opencode/blocked-free', 'opencode/another-free'
     seeds = [SEED, blocked]
     available = seeds + [NEW, other]
     settings = {'mode': 'automatic', 'max_models': 3, 'exploration_position': 1}
-    history = {blocked: {'rate_limited': 3}, NEW: {'ok': 1}}
-    ordinary = [SEED, other, blocked]
-    assert select.choose(seeds, available, settings, 0, history)[0] == ordinary
+    log = tmp_path / 'task' / 'run.log'
+    log.parent.mkdir()
+    now = time.time()
+    stamp = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(now - 60))
+    log.write_text(''.join(
+        f'---- {stamp} attempt 1/3 (task) cap=300s session=- model={model}\n'
+        f'---- {stamp} attempt 1 (task) rc={rc} kind={kind} session=-\n'
+        for model, rc, kind in [(blocked, 1, 'rate_limited'), (NEW, 0, 'ok'), (SEED, 124, 'error')]))
+    history = select.recent_history(tmp_path, now, select.PATROL_WINDOW, patrol=True)
+    assert select.choose(seeds, available, settings, 0, history)[0] == [SEED, other, blocked]
     models, reasons = select.choose(seeds, available, settings, 0, history, patrol=True)
-    assert models == [SEED, other, NEW]
-    assert set(reasons) == set(models) and blocked in reasons[NEW]
-    assert select.choose(seeds, available, settings, 1, history, patrol=True)[0] == [SEED, NEW, blocked]
-    assert select.choose(seeds, seeds + [other], settings, 0, history, patrol=True)[0] == ordinary
+    assert models == [NEW, other, SEED]
+    assert '1 timeout' in reasons[SEED] and 'reserve' in reasons[SEED]
     assert select.choose(seeds, available, dict(settings, mode='seed-only'), 0, history, patrol=True)[0] == seeds
-    for stats in ({'rate_limited': 2}, {'rate_limited': 4, 'ok': 1}):
-        history[blocked] = stats
-        assert select.choose(seeds, available, settings, 0, history, patrol=True)[0] == ordinary
+    later = select.recent_history(tmp_path, now + 1800, select.PATROL_WINDOW, patrol=True)
+    assert not later[blocked]['cooling']
+    assert {select.choose(seeds, available, settings, i, later, patrol=True)[0][0]
+            for i in range(12)} == set(available)
+    assert NEW not in select.choose(seeds, seeds + [other], settings, 0, later, patrol=True)[0]
