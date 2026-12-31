@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T23:25:43.539365+00:00",
+  "generated_at": "2026-12-31T20:16:33.352826+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -16,77 +16,82 @@
     "trump": "success",
     "musk": "success",
     "ark": "success",
-    "duan": "success_empty",
+    "duan": "success",
     "honghao": "success",
     "burry": "success",
     "pelosi": "success",
-    "serenity": "success"
+    "serenity": "success_empty"
   },
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
     "total": 15,
-    "held_hits": 0,
-    "new_ideas": 9,
-    "sector_hits": 4
+    "held_hits": 1,
+    "new_ideas": 7,
+    "sector_hits": 5
   },
   "items": [
     {
-      "author": "Burry",
-      "text": "Michael Burry says AI bubble is busted, questions Nvidia's reliance on Jensen Huang (NVDA)",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOWlU3UE93bjI4MWdhN3FaTkJ4UXg0MmpER2pMclF5NjFKM0xNcURDREtuSnNqZThzVXM0amZXbmtzR3lWQURrb0MwUjNVS0dLZjhuOW90X0k0T1hMeEIyS3M5ZGp5ZjJlaEdfZ0FYVTdVZDZ1Y05wVWtFMmlORGVkX0ZTOERfanF3WVRlNF95NTVLY0tnQ21BT2hnOG5OU3dwMHhaSm0tWmJoY2JfUVBUeF9uQXFjQVJaUlZn?oc=5",
-      "published": "2026-12-29T08:27:42+00:00",
-      "origin": "gnews-rss",
-      "source": "Seeking Alpha",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-30 调仓：Rocket Lab Corp(RKLB) 买入 ARKQ 58,572 股 / ARKX 23,108 股（最大单只 ETF 占比 0.19%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-30T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1939,
       "tickers": [
-        "NVDA"
+        "RKLB"
       ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
+      "held": [
+        "RKLB",
+        "RKLX"
       ],
+      "new_ideas": [],
       "sectors": [
-        "AI",
-        "半导体"
+        "航天",
+        "商业航天"
       ],
       "sector_holdings": [
-        "07709"
+        "SPCH",
+        "SPCX"
       ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道Michael Burry称AI泡沫已经破裂，并质疑英伟达对黄仁勋的依赖，表达对英伟达及其AI估值的强烈担忧。",
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest于2026年12月30日买入Rocket Lab共81,680股，单只ETF最大占比0.19%，且直接命中kcn通过RKLX持有的RKLB。",
       "news_facts": {
-        "source_type": "google_news_rss",
+        "source_type": "ark_daily_trade",
         "event_type": "other",
         "impact_direction": "unknown"
       }
     },
     {
-      "author": "Burry",
-      "text": "Michael Burry Swapped His NVIDIA Calls for Broadcom Last Week. Broadcom Has Climbed 26% in a Month, While NVIDIA Is Falling 3% Today",
-      "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPcUhWTHJJTkwzOGx6OTF6RGlUTkdzcXl6WWhWaklheFpCUTlMMFlTOFl5aG9FX0xRM3pNYVBkZ1ROT0kxOFQ0bmdsX0JiQVBxYTZFellXaHlEYlFPbGFWV3hPbVFyaFZVUks0MnlqVUNoVjRRWUczRXI1Y25FdG91U3pWSEdXUlMxQnA5bWtGcHN0azhYclZCZFZDUDhsZHJJa2ZPdHA0VmlISkxZOFdZMkRxSTlxNlE0a3gtMGg1S2FveEItcDNuTF9JT2pTelRXb3lrRGNvS1hJanB3ZjFLZjkyV204dXdWTmhKeVhzWDhQeHVrS2tBT2ZMZHRJZVY2VWc?oc=5",
-      "published": "2026-12-30T19:56:00+00:00",
+      "author": "Musk",
+      "text": "'The Relationship With Anthropic Is Very Positive,' Says Elon Musk After Tesla Signed a Long-Term Deal. Tesla Stock Is Down 14% in 2026",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 18:57:00 GMT",
       "origin": "gnews-rss",
       "source": "24/7 Wall St.",
       "tickers": [
-        "NVDA",
-        "AVGO"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AVGO",
-        "NVDA"
+        "TSLA"
       ],
       "sectors": [
-        "AI",
-        "半导体"
+        "人工智能",
+        "大模型",
+        "电动车"
       ],
       "sector_holdings": [
-        "07709"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
-      "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道Michael Burry上周将英伟达看涨期权头寸转换为博通，释放出相对看好博通、降低英伟达风险敞口的信号。",
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Tesla与Anthropic签署长期合作协议后，Musk表示双方关系非常积极，释放AI合作利好信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -95,156 +100,80 @@
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Shorted Palantir Stock at $208. It Just Hit a One-Year High",
-      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQWThiZWZTSHh2bm1faUJRV2hrM3VsNFBLaTF3dFRmMFpKRWNBR0FMeU1pT2NWWVRKN0Z6b0IyNW9LY0JuRXpfUUdqMjVZNThVRThkZ0VvQ3JVY0JucTJ6LVBhZkF4WnJ4a0FxdnpqeGFBTmx1RVlJS3pSNUJ0M1NvWTJJcmNfdmY5RDBHa2Qzbk9SYmY4N1NUZUFfLU81Zk1McnQtWjRFZDhYQldDZzlTMDBHX0k2MTlRV00wVGd0X09yWWdMbldwSFVETQ?oc=5",
-      "published": "2026-12-30T22:12:22+00:00",
+      "text": "'The Oxygen Though Is Getting Thin,' Michael Burry Wrote After Shorting Palo Alto Networks. The Stock Just Closed at a Record, Up 32% Since He Said He'd Short It",
+      "url": "https://news.google.com/rss/articles/CBMipAJBVV95cUxPUDJJZEVqTjhPYlBuV3ZKdXJQRktfMWpTZ1JCN1Z4cTZpUUczREgteHp2SDdfVHEzSEw3TEVkUHdqUXZjZ1h6Q0NLS0NydnBVRGZFVE9PcjRONGk3NUxSZGl5YXJVMFA5UUQwM1pqVHAwZTBjVkxralZfVmpZZTdZY0dhVFdvWkp0ZHZZb3FpYi1VdUVKem9wd1RJUDl2Nl9NejRuemN5cDVmQlZXNTlQdmxESHF4cmcybC1IVEMyS2ZtczA5NVREdl9keDQ0X3VZdmJOTGtVaUcwdFYtWmp4d0lnRlpMTnlMTXU1R0UtS29Jc01HYTNnNXhSZGpHT0RTTjh2VG9xWmtZbGdhYmx2Ml9kNmdGSzJRbTRLRFIwVk9ScHFM?oc=5",
+      "published": "2026-12-31T10:43:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "PANW"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "软件",
+        "云计算"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Michael Burry表示Palo Alto Networks的估值或增长空间正在变薄并建立空头仓位，随后该股仍创收盘新高。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Palantir Tests Record Close as Michael Burry's Short Faces Pressure: Short Seller Tracker",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPdUp0d3lYQnBUcXRNV3pIbzNvMkdvZWMzRklhbjR6YnBJN2RxdTh4SEwyTC04OXZTYUM3UlpoVXh6WncyWmNNeVlsLTlyZXo5WTktZ0prWnpXUUFKMXg1ZWxKUUVaRDFnTWlfTW9BRktwTEVLMEpNN0hnLWo3X0ZFOWFhSVg3SFo3ajBYUko1UnUxaHdXMzVyVldqdHk3ZGxobWozYkJGVmJ0SjlCcks5UG9n?oc=5",
+      "published": "2026-12-31T15:12:57+00:00",
+      "origin": "gnews-rss",
+      "source": "Moomoo",
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "人工智能",
+        "软件",
+        "政府科技"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry做空Palantir后面临空头压力，相关交易显示其对PLTR持看空立场。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Warns Netflix Despite Record 36 Million NFL Viewers",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOT2RSbmd0M3FjRGh6M3R0eF9DakJPRXBzeGdaSDBSREZVbkVmNm1jNHVUZ3hEMWk4amk3TGh5NE1LMUp0MDVEWHZVaHNHZmp6YUl0eTBSUzk2M0pSOU44Tk1jaU9LNWpoSUw5NW1SYWk3N1hpLWkycUJlbU5wSHJLajlQRjU0M29kMHFiUWl4anp4cFpUTGlmZFhjT2ExcHE4SWtQUjdjQzYtb3FnS3dOSWNDYi05bmR0YVlxZllsMHQ3eEE?oc=5",
+      "published": "2026-12-31T11:18:09+00:00",
       "origin": "gnews-rss",
       "source": "TradingView",
       "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "软件",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道Michael Burry在208美元做空Palantir，押注其股价在触及一年高点后将回落。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk says Tesla signed a 'long-term' AI agreement with Anthropic after a brief dispute",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:11:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "AI",
-        "电动车"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道马斯克称特斯拉已与Anthropic签署长期AI合作协议，显示其AI战略合作取得进展。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Serenity",
-      "text": "X user aleabitoreddit: Jensen Huang says Nvidia will act as a frontier AI model company",
-      "url": "https://news.google.com/rss/articles/CBMiREFVX3lxTE10YXBSaHVzQXExcEhRVWxydXk5QXMxVzFmLXFhUHc4YXI5RWNKY0ZXdDdKejJ4cTJuX1dHLVUwUmJaMlJl?oc=5",
-      "published": "2026-12-29T08:55:23+00:00",
-      "origin": "gnews-rss",
-      "source": "Digg",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道黄仁勋表示英伟达将作为前沿AI模型公司运营，强化其从芯片供应商向AI模型平台延伸的战略定位。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says 'Tesla Owners Are the Happiest' After a Consumer Reports Win. Tesla Stock Has Dropped 15% This Year as Fed Minutes Rattle Markets",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:52:00 GMT",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "消费电子",
-        "宏观利率"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 60,
-      "summary_cn": "据报道马斯克称特斯拉车主最满意，在提及美联储会议纪要扰动市场的同时，仍表达对特斯拉产品竞争力的认可。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says he cut off Anthropic at SpaceX, Tesla over 'tainted data' dispute",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:48:36 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "AI",
-        "电动车"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道马斯克表示因所谓“受污染数据”争议切断了SpaceX和特斯拉对Anthropic的访问，体现其对AI合作数据质量的强硬态度。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Worries Netflix Will Make a Bad Acquisition. Here's Why I'm Less Concerned.",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOMFIzcE1maE0tVnlNdUZrdTVOTEZYZ0pLVF93aGI1blJXdlpjWUVDY25sb2hveFJUYUVKMjRrVHJsbWRlY1EzNi1haVZfV05aczdHVnNkMzJBWHZ0ejY2VjJHdllILVlMNFEzWW53T0sxcWoyaUw1M3E5dHpTYUV0UWh4azNPNUJjTFNpZkoyWnhBeUdzOW9KSW9RMUlCLWdPOXcwQVhsWmFVcmFhLWhDS0JYcEFWZw?oc=5",
-      "published": "2026-12-30T09:02:00+00:00",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
         "NFLX"
       ],
       "held": [],
@@ -252,13 +181,18 @@
         "NFLX"
       ],
       "sectors": [
-        "传媒娱乐",
+        "流媒体",
         "互联网"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "attack",
-      "relevance": 55,
-      "summary_cn": "据报道Michael Burry担忧Netflix进行不良并购，提示其对Netflix资本配置和并购回报的负面看法。",
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry警告Netflix面临增长担忧，即使其NFL观看人数创下3,600万纪录，报道仍体现对其增长前景的偏空态度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -267,27 +201,31 @@
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-29 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,682 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-29T20:00:00+00:00",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-30 调仓：Intuitive Machines Inc(LUNR) 卖出 ARKQ 370,317 股 / ARKX 146,101 股（最大单只 ETF 占比 0.21%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-30T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0595,
+      "etf_percent": 0.2119,
       "tickers": [
-        "TSLA"
+        "LUNR"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "LUNR"
       ],
       "sectors": [
-        "电动车",
-        "AI"
+        "航天",
+        "商业航天"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "sell",
-      "relevance": 48,
-      "summary_cn": "ARK Invest在2026年12月29日卖出ARKK中的8,682股特斯拉，权重仅0.06%，属于低权重常规调仓而非强烈看空信号。",
+      "relevance": 73,
+      "summary_cn": "ARK Invest于2026年12月30日卖出Intuitive Machines共516,418股，单只ETF最大占比0.21%，属于规模可见的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -295,9 +233,68 @@
       }
     },
     {
+      "author": "Burry",
+      "text": "Michael Burry sends a strong signal to Nvidia stock investors",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNV1VHUHJZRVlvUnFDVVB4WDVGVmVyQkxoU1BZZEhDQ1BLOENfYjRGRFY3SVREeDlQRU5lVjNYMVNFMlpUUDNKX0pQZV9PS0gwaWYyS1RKX3RUNEtFRFJsdHRXaGMyUWlQZS1Rc1Y5TFY1YUl5b0dNcFAwQzJqR3FfVnE2MDNLUE5fUERFS3FabnI?oc=5",
+      "published": "2026-12-31T03:07:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TheStreet",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据媒体报道，Michael Burry向英伟达投资者发出强烈信号，但标题未提供具体方向，涉及AI芯片及估值风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "港股升市收爐 全年跌逾一成 藥明系全年表現亮眼",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91LXRiU2RYYmJsVFVRb1RkTVQ4Ry1pSHpwcUlKS1ltTkRNaHAwa29vNE9iaWYyTjVfcXk0SC1mVnpybDNYNXJWR0ZyaFgyNENNTEE?oc=5",
+      "published": "2026-12-31T07:47:19+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [
+        "603259",
+        "02269"
+      ],
+      "held": [],
+      "new_ideas": [
+        "02269",
+        "603259"
+      ],
+      "sectors": [
+        "医药外包",
+        "生物科技",
+        "CXO"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 59,
+      "summary_cn": "据报道，港股全年下跌逾一成之际药明系表现亮眼，显示医药外包及CXO板块相对抗跌。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
       "author": "洪灏",
       "text": "外交部：跨國企業加碼中國 反映對中國經濟前景信心",
-      "url": "https://news.google.com/rss/articles/CBMizwJBVV95cUxNWmE3VklhTHk4dUlWR2NManQ4S19kcXlpOXJQeDVERjZEZXVkeEFyVWsybkZRUHY4UDhyXzlvel9qTVJ6a05ZM3ZET1hTM1NRc0FkX2JEMUtyc0cyX2hkQ2lXeU1Ub3dDamNKMTEzVl9rTE5WRmVIcXd3Q2xnd2lVTVpsc2J1bHhTR0pVanFQcHdwVWo2NFZqR2RqcjctUGdCbEJERHBWYXpMZ29CZERDdFdBSzFIOVMtQk9FdjZDbEZxZ2tLVUJNeU1rY2t2MmI4NG5yOS00SWgxQjV5MWxTVGFCVWhZNVNiSlVVZXJTTEpxUGw2UHhYZzBxZkxaYUEySnE5ZHozLXN0NXh0Uzg3aWNqZDZuZ3J5bWc0enpsS0hIdUtiU2FJQ3laZklxdy11LU40dmtpeFBBNEpMRlBmMFhZclM1cGtOeWpiODZFOA?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMizwJBVV95cUxPczVzWld2UVNqYWstcVhMUEdNRWUtcjhscEpZaTU1V3lBNG9CMHV6U2NKLUZySU9yS3huT01xM3JuX2RaX1NtVFZtc1lVZGpwWVJuUGw3TVhKQkNLWFo0bVlRaXh3T2dHeEdsVmcyWGRwQldOMEJxYnVjeWludkVQTF9nUW9lVHlmRFJRdjRxQUxabFhKdlRIYXVwNGdWTTFHMHZpNnJHRmpSRXI0NThTSldfRnJwekpyUi1Nck10MmpEbm43UFBCdm01TVRmSkMwUXN3dkdHX04yWV93M2JiQ1RZYkk3bTJJNXRueUZQS3dwdEFtWlV1aFI4M25rZ19lWmc5QmhVTnFDckZhX0Z6TWFqbXhmSVJuTzFXVG5MTzRET1F2VzF5bVozOE9PTG1NSFpiZXdhUWVxano1UXhPZU1IN3RLOEI5dExMellNRQ?oc=5",
       "published": "2026-12-30T08:42:00+00:00",
       "origin": "gnews-rss",
       "source": "TVB",
@@ -305,9 +302,10 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "中国经济",
+        "外商投资",
         "中国科技",
-        "宏观经济",
-        "AI"
+        "风电"
       ],
       "sector_holdings": [
         "00100",
@@ -317,8 +315,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，偏利好中国科技及内地资产预期。",
+      "relevance": 66,
+      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，对中国资产及科技板块偏利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -327,25 +325,60 @@
     },
     {
       "author": "Musk",
-      "text": "Elon Musk’s SpaceX Caught Using Rival AI Models to Train Grok, Report Says",
+      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
       "url": "",
-      "published": "Wed, 30 Dec 2026 18:14:04 GMT",
+      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
       "origin": "gnews-rss",
-      "source": "Forbes",
+      "source": "CNBC",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "航天"
+        "航天",
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "SPCH",
         "SPCX"
       ],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道SpaceX被指使用竞争对手的AI模型训练Grok，暴露其AI模型合作与数据合规方面的潜在风险。",
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "据媒体报道，Musk反驳一篇对SpaceX股价形成压力的《纽约时报》文章，隐含否认相关负面商业信息。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Musk says SpaceX-Anthropic dispute resolved after cutoff",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 00:05:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Hill",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "航天"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 61,
+      "summary_cn": "据媒体报道，Musk称SpaceX与Anthropic的争议已经解决，缓和两者在AI及航天领域的商业关系风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -356,21 +389,25 @@
       "author": "Musk",
       "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
       "url": "",
-      "published": "Wed, 30 Dec 2026 18:35:08 GMT",
+      "published": "Wed, 30 Dec 2026 18:35:09 GMT",
       "origin": "gnews-rss",
       "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI"
+        "人工智能",
+        "大模型"
       ],
       "sector_holdings": [
-        "SPCX"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "attack",
-      "relevance": 55,
-      "summary_cn": "媒体称马斯克被指模仿Anthropic的AI技术并被发现，反映xAI与Anthropic在AI模型领域的竞争和数据使用争议。",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，Musk被指模仿Anthropic的人工智能技术并被发现，报道对相关AI竞争格局持批评意味。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -379,53 +416,26 @@
     },
     {
       "author": "Musk",
-      "text": "How Elon Musk Became a One-Man Superpower in the Ukraine War",
+      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
       "url": "",
-      "published": "Wed, 30 Dec 2026 02:00:00 GMT",
+      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
       "origin": "gnews-rss",
-      "source": "WSJ",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "国防",
-        "地缘政治"
+        "航天"
       ],
       "sector_holdings": [
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
       "relevance": 55,
-      "summary_cn": "媒体报道称马斯克在俄乌战争中影响力显著上升，凸显SpaceX及其相关商业航天、国防资产的战略关注度。",
+      "summary_cn": "据媒体报道，Musk正在向儿童赠送SpaceX股份，可能带来持股普及或潜在稀释关注，但SpaceX本身未上市。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "Iran is desperate to make a Deal, which will be legendary for the United States and, indeed, the World, but they’re holding out based on the Democrats’ constantly threatening the Republican Party with all forms of retribution and scorn. This tremendous sign of Weakness and Disunity within the U.S.A. is a “Hope Certificate” that will make a Deal impossible to get until that “hope” is GONE from their very evil minds. We are on the one yard line with Iran, their military is gone, their economy is gone, their oil is gone, their money is gone, their spirit is gone — The only thing that isn’t gone i",
-      "url": "https://www.trumpstruth.org/statuses/44117",
-      "published": "2026-12-29T14:27:30+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "地缘政治",
-        "能源",
-        "宏观经济"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 65,
-      "summary_cn": "特朗普抨击伊朗经济、石油和军事状况，并称谈判仍受阻，显示伊朗局势及油市风险溢价仍高。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -440,78 +450,110 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "俄乌战争",
         "地缘政治",
+        "欧洲市场",
         "能源"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 60,
-      "summary_cn": "特朗普称与普京通话并推动俄乌换俘及和平进程，市场关注其对能源和地缘政治预期的影响。",
+      "relevance": 68,
+      "summary_cn": "特朗普称与普京通话后双方拟进行战俘交换，并认为俄罗斯及欧洲领导人希望实现和平，可能影响俄乌局势及欧洲能源与风险资产定价。",
       "news_facts": {
         "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
-    }
-  ],
-  "held_hits": [],
-  "new_ideas": [
+    },
     {
-      "author": "Burry",
-      "text": "Michael Burry says AI bubble is busted, questions Nvidia's reliance on Jensen Huang (NVDA)",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOWlU3UE93bjI4MWdhN3FaTkJ4UXg0MmpER2pMclF5NjFKM0xNcURDREtuSnNqZThzVXM0amZXbmtzR3lWQURrb0MwUjNVS0dLZjhuOW90X0k0T1hMeEIyS3M5ZGp5ZjJlaEdfZ0FYVTdVZDZ1Y05wVWtFMmlORGVkX0ZTOERfanF3WVRlNF95NTVLY0tnQ21BT2hnOG5OU3dwMHhaSm0tWmJoY2JfUVBUeF9uQXFjQVJaUlZn?oc=5",
-      "published": "2026-12-29T08:27:42+00:00",
+      "author": "洪灏",
+      "text": "紐約期金漲1.7%，分析師稱黃金未必是避險資金首選",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPNERWYlQ2cVZoam9xSEpqdDRUSlNEbExvYW9UcUVETnlGQUU5MjQwVm11Y1REZ09pVUEtb3RwTzBfTldPd3N4Q3VwQVFnVWRDcUVjSDhMWmFsWGs1cWJhZ0NOaC04ZkNSUG5PTWVnUmkzcnFrMVl2UUM4WHhpYWVXRTNkUGF6b28yaW1CR1BsbEh6T0pub3JQa05jdw?oc=5",
+      "published": "2026-12-31T16:01:30+00:00",
       "origin": "gnews-rss",
-      "source": "Seeking Alpha",
-      "tickers": [
-        "NVDA"
-      ],
+      "source": "富途牛牛",
+      "tickers": [],
       "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
+      "new_ideas": [],
       "sectors": [
-        "AI",
-        "半导体"
+        "黄金",
+        "贵金属"
       ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "attack",
-      "relevance": 75,
-      "summary_cn": "据报道Michael Burry称AI泡沫已经破裂，并质疑英伟达对黄仁勋的依赖，表达对英伟达及其AI估值的强烈担忧。",
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 58,
+      "summary_cn": "据报道，纽约黄金期货上涨1.7%，但分析师认为黄金未必是市场避险资金的首选。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
-    },
+    }
+  ],
+  "held_hits": [
     {
-      "author": "Burry",
-      "text": "Michael Burry Swapped His NVIDIA Calls for Broadcom Last Week. Broadcom Has Climbed 26% in a Month, While NVIDIA Is Falling 3% Today",
-      "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxPcUhWTHJJTkwzOGx6OTF6RGlUTkdzcXl6WWhWaklheFpCUTlMMFlTOFl5aG9FX0xRM3pNYVBkZ1ROT0kxOFQ0bmdsX0JiQVBxYTZFellXaHlEYlFPbGFWV3hPbVFyaFZVUks0MnlqVUNoVjRRWUczRXI1Y25FdG91U3pWSEdXUlMxQnA5bWtGcHN0azhYclZCZFZDUDhsZHJJa2ZPdHA0VmlISkxZOFdZMkRxSTlxNlE0a3gtMGg1S2FveEItcDNuTF9JT2pTelRXb3lrRGNvS1hJanB3ZjFLZjkyV204dXdWTmhKeVhzWDhQeHVrS2tBT2ZMZHRJZVY2VWc?oc=5",
-      "published": "2026-12-30T19:56:00+00:00",
+      "author": "Cathie Wood",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-30 调仓：Rocket Lab Corp(RKLB) 买入 ARKQ 58,572 股 / ARKX 23,108 股（最大单只 ETF 占比 0.19%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-30T20:00:00+00:00",
+      "origin": "ark-funds",
+      "source": "ARK Invest 日度调仓",
+      "etf_percent": 0.1939,
+      "tickers": [
+        "RKLB"
+      ],
+      "held": [
+        "RKLB",
+        "RKLX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "buy",
+      "relevance": 90,
+      "summary_cn": "ARK Invest于2026年12月30日买入Rocket Lab共81,680股，单只ETF最大占比0.19%，且直接命中kcn通过RKLX持有的RKLB。",
+      "news_facts": {
+        "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ],
+  "new_ideas": [
+    {
+      "author": "Musk",
+      "text": "'The Relationship With Anthropic Is Very Positive,' Says Elon Musk After Tesla Signed a Long-Term Deal. Tesla Stock Is Down 14% in 2026",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 18:57:00 GMT",
       "origin": "gnews-rss",
       "source": "24/7 Wall St.",
       "tickers": [
-        "NVDA",
-        "AVGO"
+        "TSLA"
       ],
       "held": [],
       "new_ideas": [
-        "AVGO",
-        "NVDA"
+        "TSLA"
       ],
       "sectors": [
-        "AI",
-        "半导体"
+        "人工智能",
+        "大模型",
+        "电动车"
       ],
       "sector_holdings": [
-        "07709"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
-      "stance": "attack",
-      "relevance": 72,
-      "summary_cn": "据报道Michael Burry上周将英伟达看涨期权头寸转换为博通，释放出相对看好博通、降低英伟达风险敞口的信号。",
+      "stance": "endorse",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Tesla与Anthropic签署长期合作协议后，Musk表示双方关系非常积极，释放AI合作利好信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -520,156 +562,80 @@
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Shorted Palantir Stock at $208. It Just Hit a One-Year High",
-      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxQWThiZWZTSHh2bm1faUJRV2hrM3VsNFBLaTF3dFRmMFpKRWNBR0FMeU1pT2NWWVRKN0Z6b0IyNW9LY0JuRXpfUUdqMjVZNThVRThkZ0VvQ3JVY0JucTJ6LVBhZkF4WnJ4a0FxdnpqeGFBTmx1RVlJS3pSNUJ0M1NvWTJJcmNfdmY5RDBHa2Qzbk9SYmY4N1NUZUFfLU81Zk1McnQtWjRFZDhYQldDZzlTMDBHX0k2MTlRV00wVGd0X09yWWdMbldwSFVETQ?oc=5",
-      "published": "2026-12-30T22:12:22+00:00",
+      "text": "'The Oxygen Though Is Getting Thin,' Michael Burry Wrote After Shorting Palo Alto Networks. The Stock Just Closed at a Record, Up 32% Since He Said He'd Short It",
+      "url": "https://news.google.com/rss/articles/CBMipAJBVV95cUxPUDJJZEVqTjhPYlBuV3ZKdXJQRktfMWpTZ1JCN1Z4cTZpUUczREgteHp2SDdfVHEzSEw3TEVkUHdqUXZjZ1h6Q0NLS0NydnBVRGZFVE9PcjRONGk3NUxSZGl5YXJVMFA5UUQwM1pqVHAwZTBjVkxralZfVmpZZTdZY0dhVFdvWkp0ZHZZb3FpYi1VdUVKem9wd1RJUDl2Nl9NejRuemN5cDVmQlZXNTlQdmxESHF4cmcybC1IVEMyS2ZtczA5NVREdl9keDQ0X3VZdmJOTGtVaUcwdFYtWmp4d0lnRlpMTnlMTXU1R0UtS29Jc01HYTNnNXhSZGpHT0RTTjh2VG9xWmtZbGdhYmx2Ml9kNmdGSzJRbTRLRFIwVk9ScHFM?oc=5",
+      "published": "2026-12-31T10:43:00+00:00",
+      "origin": "gnews-rss",
+      "source": "24/7 Wall St.",
+      "tickers": [
+        "PANW"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PANW"
+      ],
+      "sectors": [
+        "网络安全",
+        "软件",
+        "云计算"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 82,
+      "summary_cn": "据媒体报道，Michael Burry表示Palo Alto Networks的估值或增长空间正在变薄并建立空头仓位，随后该股仍创收盘新高。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Palantir Tests Record Close as Michael Burry's Short Faces Pressure: Short Seller Tracker",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPdUp0d3lYQnBUcXRNV3pIbzNvMkdvZWMzRklhbjR6YnBJN2RxdTh4SEwyTC04OXZTYUM3UlpoVXh6WncyWmNNeVlsLTlyZXo5WTktZ0prWnpXUUFKMXg1ZWxKUUVaRDFnTWlfTW9BRktwTEVLMEpNN0hnLWo3X0ZFOWFhSVg3SFo3ajBYUko1UnUxaHdXMzVyVldqdHk3ZGxobWozYkJGVmJ0SjlCcks5UG9n?oc=5",
+      "published": "2026-12-31T15:12:57+00:00",
+      "origin": "gnews-rss",
+      "source": "Moomoo",
+      "tickers": [
+        "PLTR"
+      ],
+      "held": [],
+      "new_ideas": [
+        "PLTR"
+      ],
+      "sectors": [
+        "人工智能",
+        "软件",
+        "政府科技"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry做空Palantir后面临空头压力，相关交易显示其对PLTR持看空立场。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry Warns Netflix Despite Record 36 Million NFL Viewers",
+      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOT2RSbmd0M3FjRGh6M3R0eF9DakJPRXBzeGdaSDBSREZVbkVmNm1jNHVUZ3hEMWk4amk3TGh5NE1LMUp0MDVEWHZVaHNHZmp6YUl0eTBSUzk2M0pSOU44Tk1jaU9LNWpoSUw5NW1SYWk3N1hpLWkycUJlbU5wSHJLajlQRjU0M29kMHFiUWl4anp4cFpUTGlmZFhjT2ExcHE4SWtQUjdjQzYtb3FnS3dOSWNDYi05bmR0YVlxZllsMHQ3eEE?oc=5",
+      "published": "2026-12-31T11:18:09+00:00",
       "origin": "gnews-rss",
       "source": "TradingView",
       "tickers": [
-        "PLTR"
-      ],
-      "held": [],
-      "new_ideas": [
-        "PLTR"
-      ],
-      "sectors": [
-        "AI",
-        "软件",
-        "国防"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 70,
-      "summary_cn": "据报道Michael Burry在208美元做空Palantir，押注其股价在触及一年高点后将回落。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk says Tesla signed a 'long-term' AI agreement with Anthropic after a brief dispute",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:11:00 GMT",
-      "origin": "gnews-rss",
-      "source": "Business Insider",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "AI",
-        "电动车"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道马斯克称特斯拉已与Anthropic签署长期AI合作协议，显示其AI战略合作取得进展。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Serenity",
-      "text": "X user aleabitoreddit: Jensen Huang says Nvidia will act as a frontier AI model company",
-      "url": "https://news.google.com/rss/articles/CBMiREFVX3lxTE10YXBSaHVzQXExcEhRVWxydXk5QXMxVzFmLXFhUHc4YXI5RWNKY0ZXdDdKejJ4cTJuX1dHLVUwUmJaMlJl?oc=5",
-      "published": "2026-12-29T08:55:23+00:00",
-      "origin": "gnews-rss",
-      "source": "Digg",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "AI",
-        "半导体"
-      ],
-      "sector_holdings": [
-        "07709"
-      ],
-      "stance": "endorse",
-      "relevance": 65,
-      "summary_cn": "据报道黄仁勋表示英伟达将作为前沿AI模型公司运营，强化其从芯片供应商向AI模型平台延伸的战略定位。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk Says 'Tesla Owners Are the Happiest' After a Consumer Reports Win. Tesla Stock Has Dropped 15% This Year as Fed Minutes Rattle Markets",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:52:00 GMT",
-      "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "电动车",
-        "消费电子",
-        "宏观利率"
-      ],
-      "sector_holdings": [],
-      "stance": "endorse",
-      "relevance": 60,
-      "summary_cn": "据报道马斯克称特斯拉车主最满意，在提及美联储会议纪要扰动市场的同时，仍表达对特斯拉产品竞争力的认可。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says he cut off Anthropic at SpaceX, Tesla over 'tainted data' dispute",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:48:36 GMT",
-      "origin": "gnews-rss",
-      "source": "Reuters",
-      "tickers": [
-        "TSLA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
-      ],
-      "sectors": [
-        "AI",
-        "电动车"
-      ],
-      "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道马斯克表示因所谓“受污染数据”争议切断了SpaceX和特斯拉对Anthropic的访问，体现其对AI合作数据质量的强硬态度。",
-      "news_facts": {
-        "source_type": "reuters_bloomberg_wire",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry Worries Netflix Will Make a Bad Acquisition. Here's Why I'm Less Concerned.",
-      "url": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOMFIzcE1maE0tVnlNdUZrdTVOTEZYZ0pLVF93aGI1blJXdlpjWUVDY25sb2hveFJUYUVKMjRrVHJsbWRlY1EzNi1haVZfV05aczdHVnNkMzJBWHZ0ejY2VjJHdllILVlMNFEzWW53T0sxcWoyaUw1M3E5dHpTYUV0UWh4azNPNUJjTFNpZkoyWnhBeUdzOW9KSW9RMUlCLWdPOXcwQVhsWmFVcmFhLWhDS0JYcEFWZw?oc=5",
-      "published": "2026-12-30T09:02:00+00:00",
-      "origin": "gnews-rss",
-      "source": "Nasdaq",
-      "tickers": [
         "NFLX"
       ],
       "held": [],
@@ -677,13 +643,18 @@
         "NFLX"
       ],
       "sectors": [
-        "传媒娱乐",
+        "流媒体",
         "互联网"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "attack",
-      "relevance": 55,
-      "summary_cn": "据报道Michael Burry担忧Netflix进行不良并购，提示其对Netflix资本配置和并购回报的负面看法。",
+      "relevance": 76,
+      "summary_cn": "据媒体报道，Michael Burry警告Netflix面临增长担忧，即使其NFL观看人数创下3,600万纪录，报道仍体现对其增长前景的偏空态度。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -692,29 +663,92 @@
     },
     {
       "author": "Cathie Wood",
-      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-29 调仓：Tesla Inc(TSLA) 卖出 ARKK 8,682 股（最大单只 ETF 占比 0.06%）",
-      "url": "https://www.ark-funds.com/funds/arkk/",
-      "published": "2026-12-29T20:00:00+00:00",
+      "text": "ARK Invest (Cathie Wood/木头姐) 2026-12-30 调仓：Intuitive Machines Inc(LUNR) 卖出 ARKQ 370,317 股 / ARKX 146,101 股（最大单只 ETF 占比 0.21%）",
+      "url": "https://www.ark-funds.com/funds/arkq/",
+      "published": "2026-12-30T20:00:00+00:00",
       "origin": "ark-funds",
       "source": "ARK Invest 日度调仓",
-      "etf_percent": 0.0595,
+      "etf_percent": 0.2119,
       "tickers": [
-        "TSLA"
+        "LUNR"
       ],
       "held": [],
       "new_ideas": [
-        "TSLA"
+        "LUNR"
       ],
       "sectors": [
-        "电动车",
-        "AI"
+        "航天",
+        "商业航天"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH",
+        "SPCX"
+      ],
       "stance": "sell",
-      "relevance": 48,
-      "summary_cn": "ARK Invest在2026年12月29日卖出ARKK中的8,682股特斯拉，权重仅0.06%，属于低权重常规调仓而非强烈看空信号。",
+      "relevance": 73,
+      "summary_cn": "ARK Invest于2026年12月30日卖出Intuitive Machines共516,418股，单只ETF最大占比0.21%，属于规模可见的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "Michael Burry sends a strong signal to Nvidia stock investors",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNV1VHUHJZRVlvUnFDVVB4WDVGVmVyQkxoU1BZZEhDQ1BLOENfYjRGRFY3SVREeDlQRU5lVjNYMVNFMlpUUDNKX0pQZV9PS0gwaWYyS1RKX3RUNEtFRFJsdHRXaGMyUWlQZS1Rc1Y5TFY1YUl5b0dNcFAwQzJqR3FfVnE2MDNLUE5fUERFS3FabnI?oc=5",
+      "published": "2026-12-31T03:07:00+00:00",
+      "origin": "gnews-rss",
+      "source": "TheStreet",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "人工智能",
+        "半导体"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据媒体报道，Michael Burry向英伟达投资者发出强烈信号，但标题未提供具体方向，涉及AI芯片及估值风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "港股升市收爐 全年跌逾一成 藥明系全年表現亮眼",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91LXRiU2RYYmJsVFVRb1RkTVQ4Ry1pSHpwcUlKS1ltTkRNaHAwa29vNE9iaWYyTjVfcXk0SC1mVnpybDNYNXJWR0ZyaFgyNENNTEE?oc=5",
+      "published": "2026-12-31T07:47:19+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [
+        "603259",
+        "02269"
+      ],
+      "held": [],
+      "new_ideas": [
+        "02269",
+        "603259"
+      ],
+      "sectors": [
+        "医药外包",
+        "生物科技",
+        "CXO"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 59,
+      "summary_cn": "据报道，港股全年下跌逾一成之际药明系表现亮眼，显示医药外包及CXO板块相对抗跌。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -724,7 +758,7 @@
     {
       "author": "洪灏",
       "text": "外交部：跨國企業加碼中國 反映對中國經濟前景信心",
-      "url": "https://news.google.com/rss/articles/CBMizwJBVV95cUxNWmE3VklhTHk4dUlWR2NManQ4S19kcXlpOXJQeDVERjZEZXVkeEFyVWsybkZRUHY4UDhyXzlvel9qTVJ6a05ZM3ZET1hTM1NRc0FkX2JEMUtyc0cyX2hkQ2lXeU1Ub3dDamNKMTEzVl9rTE5WRmVIcXd3Q2xnd2lVTVpsc2J1bHhTR0pVanFQcHdwVWo2NFZqR2RqcjctUGdCbEJERHBWYXpMZ29CZERDdFdBSzFIOVMtQk9FdjZDbEZxZ2tLVUJNeU1rY2t2MmI4NG5yOS00SWgxQjV5MWxTVGFCVWhZNVNiSlVVZXJTTEpxUGw2UHhYZzBxZkxaYUEySnE5ZHozLXN0NXh0Uzg3aWNqZDZuZ3J5bWc0enpsS0hIdUtiU2FJQ3laZklxdy11LU40dmtpeFBBNEpMRlBmMFhZclM1cGtOeWpiODZFOA?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMizwJBVV95cUxPczVzWld2UVNqYWstcVhMUEdNRWUtcjhscEpZaTU1V3lBNG9CMHV6U2NKLUZySU9yS3huT01xM3JuX2RaX1NtVFZtc1lVZGpwWVJuUGw3TVhKQkNLWFo0bVlRaXh3T2dHeEdsVmcyWGRwQldOMEJxYnVjeWludkVQTF9nUW9lVHlmRFJRdjRxQUxabFhKdlRIYXVwNGdWTTFHMHZpNnJHRmpSRXI0NThTSldfRnJwekpyUi1Nck10MmpEbm43UFBCdm01TVRmSkMwUXN3dkdHX04yWV93M2JiQ1RZYkk3bTJJNXRueUZQS3dwdEFtWlV1aFI4M25rZ19lWmc5QmhVTnFDckZhX0Z6TWFqbXhmSVJuTzFXVG5MTzRET1F2VzF5bVozOE9PTG1NSFpiZXdhUWVxano1UXhPZU1IN3RLOEI5dExMellNRQ?oc=5",
       "published": "2026-12-30T08:42:00+00:00",
       "origin": "gnews-rss",
       "source": "TVB",
@@ -732,9 +766,10 @@
       "held": [],
       "new_ideas": [],
       "sectors": [
+        "中国经济",
+        "外商投资",
         "中国科技",
-        "宏观经济",
-        "AI"
+        "风电"
       ],
       "sector_holdings": [
         "00100",
@@ -744,8 +779,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 68,
-      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，偏利好中国科技及内地资产预期。",
+      "relevance": 66,
+      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，对中国资产及科技板块偏利好。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -754,25 +789,60 @@
     },
     {
       "author": "Musk",
-      "text": "Elon Musk’s SpaceX Caught Using Rival AI Models to Train Grok, Report Says",
+      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
       "url": "",
-      "published": "Wed, 30 Dec 2026 18:14:04 GMT",
+      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
       "origin": "gnews-rss",
-      "source": "Forbes",
+      "source": "CNBC",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "航天"
+        "航天",
+        "人工智能"
       ],
       "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
         "SPCH",
         "SPCX"
       ],
-      "stance": "attack",
-      "relevance": 60,
-      "summary_cn": "据报道SpaceX被指使用竞争对手的AI模型训练Grok，暴露其AI模型合作与数据合规方面的潜在风险。",
+      "stance": "neutral",
+      "relevance": 64,
+      "summary_cn": "据媒体报道，Musk反驳一篇对SpaceX股价形成压力的《纽约时报》文章，隐含否认相关负面商业信息。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Musk says SpaceX-Anthropic dispute resolved after cutoff",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 00:05:00 GMT",
+      "origin": "gnews-rss",
+      "source": "The Hill",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "航天"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226",
+        "SPCH",
+        "SPCX"
+      ],
+      "stance": "endorse",
+      "relevance": 61,
+      "summary_cn": "据媒体报道，Musk称SpaceX与Anthropic的争议已经解决，缓和两者在AI及航天领域的商业关系风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -783,21 +853,25 @@
       "author": "Musk",
       "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
       "url": "",
-      "published": "Wed, 30 Dec 2026 18:35:08 GMT",
+      "published": "Wed, 30 Dec 2026 18:35:09 GMT",
       "origin": "gnews-rss",
       "source": "The New York Times",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI"
+        "人工智能",
+        "大模型"
       ],
       "sector_holdings": [
-        "SPCX"
+        "00100",
+        "03032",
+        "03033",
+        "07226"
       ],
       "stance": "attack",
-      "relevance": 55,
-      "summary_cn": "媒体称马斯克被指模仿Anthropic的AI技术并被发现，反映xAI与Anthropic在AI模型领域的竞争和数据使用争议。",
+      "relevance": 58,
+      "summary_cn": "据媒体报道，Musk被指模仿Anthropic的人工智能技术并被发现，报道对相关AI竞争格局持批评意味。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -806,27 +880,24 @@
     },
     {
       "author": "Musk",
-      "text": "How Elon Musk Became a One-Man Superpower in the Ukraine War",
+      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
       "url": "",
-      "published": "Wed, 30 Dec 2026 02:00:00 GMT",
+      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
       "origin": "gnews-rss",
-      "source": "WSJ",
+      "source": "Yahoo Finance",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "国防",
-        "地缘政治"
+        "航天"
       ],
       "sector_holdings": [
-        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "neutral",
       "relevance": 55,
-      "summary_cn": "媒体报道称马斯克在俄乌战争中影响力显著上升，凸显SpaceX及其相关商业航天、国防资产的战略关注度。",
+      "summary_cn": "据媒体报道，Musk正在向儿童赠送SpaceX股份，可能带来持股普及或潜在稀释关注，但SpaceX本身未上市。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
