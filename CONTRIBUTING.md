@@ -42,6 +42,21 @@ Update the caller, test, and documentation together when changing an interface.
 Keep generated docs synchronized with their owning script. For diagram and
 README numbers, use the evidence source checked by CI.
 
+## Check the behavior across boundaries
+
+For each changed path, pick a case where two plausible implementations give
+different results. Carry the producer's output into the consumer and check
+what the user sees or what the next run reads.
+
+- For rendering, include a fact available to the writer but absent from the
+  visible table. Check both what survives and what gets suppressed.
+- For persistent state, run a second cycle after success or interruption.
+  Check outstanding work, cursor position, source revision and failure counts.
+- For external writes, exercise the normal payload and receipt path with a
+  stub transport. Check byte limits after serialization, later pages and
+  retries after an uncertain outcome. Describe separately what a live probe
+  exercised and which permissions belong to the caller and the workflow.
+
 ## Open a pull request
 
 Push the topic branch and open a PR against `master`. Describe the user impact,
