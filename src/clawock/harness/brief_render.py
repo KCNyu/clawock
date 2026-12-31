@@ -1506,10 +1506,6 @@ def _card_leg_summary(context, leg, *, date=None):
     )
 
 
-def _card_leg(context, leg, *, date=None):
-    return _card_leg_summary(context, leg, date=date)[1]
-
-
 def _card_levels(context):
     """One fresh technical level per measured instrument, alternating legs."""
     quant = {holding: (subject, row) for holding, subject, row in _quant_sources(context)}

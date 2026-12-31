@@ -8,7 +8,6 @@ from datetime import datetime, timedelta, timezone
 import fcntl
 import fnmatch
 import hashlib
-import importlib.util
 import io
 import json
 import os
@@ -105,17 +104,10 @@ EXCLUDED_FILENAME_REGEXES = (
 )
 
 
-def _load_rest_helper():
-    helper_path = Path(__file__).resolve().with_name("_gcp_rest.py")
-    spec = importlib.util.spec_from_file_location("_gcp_rest", helper_path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load GCP REST helper at {helper_path}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-_REST = _load_rest_helper()
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+import _gcp_rest as _REST  # noqa: E402
 
 
 def validate_us_free_region(region: str) -> str:

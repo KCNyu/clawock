@@ -15,7 +15,7 @@ from clawock.decision import ledger as decision_v2
 def _decline_swap(rows, ids):
     """Only an explicit refusal of both legs can close a proposed swap."""
     pair = [row for row in rows if row.get("decision_id") in ids]
-    keys = ("plan_date", "leg", "decision_group_id")
+    keys = ("plan_date", "decision_group_id")
     if len(pair) != 2 or {r["decision_id"] for r in pair} != set(ids):
         raise SystemExit("expected two distinct decision IDs")
     cut, add = sorted(pair, key=lambda row: ids.index(row["decision_id"]))

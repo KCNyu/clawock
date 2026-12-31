@@ -7673,10 +7673,15 @@ async function testHeroBarsLedgerAndSparklineContracts(browser, base) {
       sessionTitle: tr.querySelectorAll("td")[4]?.getAttribute("title") || "",
     }));
     const spark = document.querySelector("#portfolio-history svg.spark");
+    const htKicker = document.querySelector("#hero-today .overview-card-kicker")?.textContent.trim() || "";
+    const htTotal = document.querySelector("#hero-today .ht-total");
     return {
       bars,
       ths,
       rows,
+      htKicker,
+      htTotalText: htTotal ? htTotal.textContent.trim() : "",
+      htTotalTitle: htTotal ? (htTotal.getAttribute("title") || "") : "",
       sparkAria: spark ? spark.getAttribute("aria-label") : null,
       sparkDataLabel: spark ? spark.getAttribute("data-spark-label") : null,
     };
@@ -7687,6 +7692,10 @@ async function testHeroBarsLedgerAndSparklineContracts(browser, base) {
   assert.match(res.bars[1].reading, /^12-30 · \+\$160\.59$/);
   assert.equal(res.bars[2].cls, "down");
   assert.match(res.bars[2].reading, /^12-31 · −\$156\.24$/);
+  // #4581: cross-session hero headline aligns with canonical last bar instead of summing US 12-30 + HK 12-31
+  assert.equal(res.htKicker, "最近交易日 12-31 · USD");
+  assert.equal(res.htTotalText, "−$156.24");
+  assert.match(res.htTotalTitle, /12-30.*12-31.*不跨日合计/);
   // #4574: cross-session ledger header is 最近交易日 and combined cell is —
   assert.equal(res.ths[5], "最近交易日");
   assert.equal(res.rows[0].sessionTd, "—");

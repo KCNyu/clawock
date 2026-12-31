@@ -497,6 +497,44 @@ def test_trigger_references_prefer_actionable_levels_over_current_spot():
     }
 
 
+def test_trigger_references_omit_crossed_wrong_side_levels_when_current_known():
+    from clawock.reporting import intraday as intraday_reporting
+
+    ctx = {
+        'trigger_prices': {
+            # Current 43.38 already broke below prior_5d_low 44.43: 44.43 is an above reclaim, not below.
+            'CRCL': [
+                {'price': '43.38', 'source': 'full_holdings.price', 'current': True},
+                {'price': '44.43', 'source': 'add_side_reads.CRCL.prior_5d_low'},
+            ],
+            # Current 55.0 already broke above prior_20d_high 50.0: 50.0 is below only, not above.
+            'UP': [
+                {'price': '55.0', 'source': 'full_holdings.price', 'current': True},
+                {'price': '50.0', 'source': 'opportunity_radar.levels.prior_20d_high'},
+            ],
+            # Exact equality to current is neither strictly above nor strictly below.
+            'AT': [
+                {'price': '44.43', 'source': 'full_holdings.price', 'current': True},
+                {'price': '44.43', 'source': 'add_side_reads.AT.prior_5d_low'},
+            ],
+        },
+    }
+    refs = prose_claims.trigger_references(ctx)
+    assert refs['CRCL'] == {'above': '[[/ctx/trigger_prices/CRCL/1|above]]'}
+    assert 'below' not in refs['CRCL']
+    assert refs['UP'] == {'below': '[[/ctx/trigger_prices/UP/1|below]]'}
+    assert 'above' not in refs['UP']
+    assert 'AT' not in refs
+
+    # Minimum intraday fallback still renders valid next-trigger line with single-sided refs.
+    minimal = intraday_reporting.minimum(
+        {'anomalies': [{'ticker': 'CRCL'}], 'semantic_unchanged': False},
+        {'authoring': {'next_trigger_refs': refs}},
+    )
+    assert '[[/ctx/trigger_prices/CRCL/1|above]]' in minimal
+    assert '|below]]' not in minimal
+
+
 def test_anomaly_search_cite_blocks_prior_session_and_opposite_direction_items():
     ctx = {
         'prose_claims_version': prose_claims.VERSION,

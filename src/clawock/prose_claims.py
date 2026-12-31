@@ -1527,6 +1527,7 @@ def trigger_references(context):
                                 item[0],
                             ),
                         )[0]
+                    return None
                 hinted = [item for item in actionable if _trigger_mode_hint(item[1].get('source'), mode)]
                 if hinted:
                     return min(
@@ -1540,10 +1541,13 @@ def trigger_references(context):
             return valid[0][0]
 
         key = ticker.replace('~', '~0').replace('/', '~1')
-        triggers[ticker] = {
-            mode: f'[[/ctx/trigger_prices/{key}/{pick(mode)}|{mode}]]'
+        picked = {
+            mode: f'[[/ctx/trigger_prices/{key}/{idx}|{mode}]]'
             for mode in ('above', 'below')
+            if (idx := pick(mode)) is not None
         }
+        if picked:
+            triggers[ticker] = picked
     return triggers
 
 

@@ -181,3 +181,113 @@ test('portfolio ledger aligns daily PnL header and totals with market sessions (
   assert.match(samePast.legs, /<th class="num">最近交易日<\/th>/);
   assert.match(samePast.legs, /−\$307\.84 <span class="ht-leg-date">12-30<\/span>/);
 });
+
+test('hero command deck headline matches canonical session bar instead of summing across sessions (#4581)', () => {
+  const code = [
+    source.slice(0, source.indexOf('  // Theme detection')),
+    helper,
+    extractHeroFunction('heroMoney'),
+    extractHeroFunction('heroSummaryMoney'),
+    extractHeroFunction('heroSessionState'),
+    extractHeroFunction('collapseSameSession'),
+    extractHeroFunction('heroProfitSeries'),
+    extractHeroFunction('heroDailyPnlSeries'),
+    extractHeroFunction('heroSparkDay'),
+    extractHeroFunction('renderCommandDeck'),
+  ].join('\n');
+
+  function renderDeck(payload) {
+    const mkEl = () => ({
+      innerHTML: '',
+      textContent: '',
+      className: '',
+      title: '',
+      dataset: {},
+      querySelector: () => null,
+      contains: () => false,
+    });
+    const els = {
+      'hero-pnl': mkEl(),
+      'hero-sub': mkEl(),
+      'hero-rail': mkEl(),
+      'hero-today': mkEl(),
+    };
+    const ctx = {
+      DATA: payload,
+      window: { matchMedia: () => ({ matches: true }) },
+      performance: { now: () => 0 },
+      hydrateHeroRailIsland: () => {},
+      bindDailyBars: () => {},
+      renderHeroSpark: () => {},
+      dhHktDay: d => new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Hong_Kong', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(d),
+      document: {
+        activeElement: null,
+        getElementById: id => els[id] || null,
+      },
+    };
+    vm.createContext(ctx);
+    vm.runInContext(code + '\nrenderCommandDeck()', ctx);
+    return els['hero-today'].innerHTML;
+  }
+
+  const fx = 7.8416;
+  const overview_equity = [
+    {
+      date: '2026-12-30', us_asof: '2026-12-30', hk_asof: '2026-12-30',
+      us_total_value: 3266.76, hk_total_value: 54618.4, us_profit: 758.17, hk_profit: -56351.92,
+      us_today_change: -151.6, hk_today_change: 2448.08,
+    },
+    {
+      date: '2026-12-31', us_asof: '2026-12-30', hk_asof: '2026-12-31',
+      us_total_value: 3266.76, hk_total_value: 53393.2, us_profit: 736.89, hk_profit: -57577.12,
+      us_today_change: -151.6, hk_today_change: -1170.8,
+    },
+  ];
+  const base = {
+    generated_at: '2026-12-31T06:08:05Z',
+    fx: { usdhkd: fx },
+    totals: {
+      us: { value_usd: 3266.76, pnl_usd: -1474.82, realized_usd: 2397.75, today_change_usd: -151.6, cash_usd: 178.37 },
+      hk: { value_hkd: 53393.2, pnl_hkd: -67090.3, realized_hkd: 7259.16, today_change_hkd: -1170.8, cash_hkd: 2482.02 },
+    },
+    overview_equity,
+  };
+
+  // Cross-session (US 12-30 vs HK 12-31): headline equals canonical 12-31 bar (−$149.31), never mixed −$300.91.
+  const cross = renderDeck({
+    ...base,
+    delta: {
+      us: { session_date: '2026-12-30', today_pct: null },
+      hk: { session_date: '2026-12-31', today_pct: -2.05 },
+    },
+  });
+  assert.match(cross, /<div class="overview-card-kicker">最近交易日 12-31 · USD<\/div>/);
+  assert.match(cross, /<div class="ht-total neg" title="仅计 12-31 场次（美股 12-30 与港股 12-31 分属不同交易日，不跨日合计）">−\$149\.31<\/div>/);
+  assert.doesNotMatch(cross, /300\.91/);
+  assert.match(cross, /aria-valuetext="12-31 · −\$149\.31"/);
+
+  // Cross-session without matching canonical series falls back to dash instead of fabricating a cross-day sum.
+  const crossNoSeries = renderDeck({
+    ...base,
+    overview_equity: [],
+    delta: {
+      us: { session_date: '2026-12-30', today_pct: null },
+      hk: { session_date: '2026-12-31', today_pct: -2.05 },
+    },
+  });
+  assert.match(crossNoSeries, /<div class="ht-total neutral" title="美股 12-30 与港股 12-31 分属不同交易日，不跨日合计">—<\/div>/);
+  assert.doesNotMatch(crossNoSeries, /300\.91/);
+
+  // Same-session today: keeps 今日 · USD and combined sum + pct.
+  const sameToday = renderDeck({
+    ...base,
+    delta: {
+      us: { session_date: '2026-12-31', today_pct: -4.4 },
+      hk: { session_date: '2026-12-31', today_pct: -2.05 },
+    },
+  });
+  assert.match(sameToday, /<div class="overview-card-kicker">今日 · USD<\/div>/);
+  assert.match(sameToday, /<div class="ht-total neg">−\$300\.91 <span class="ht-total-pct">/);
+});

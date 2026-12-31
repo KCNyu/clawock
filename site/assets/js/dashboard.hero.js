@@ -715,10 +715,10 @@
     const bookUsd = eq(us.value_usd, hk.value_hkd);
     const todayUsd = eq(us.today_change_usd, hk.today_change_hkd);
     const {
-      legDelta, usTodayPct, hkTodayPct, legIsToday, bothPct, bothToday,
+      legDelta, usTodayPct, hkTodayPct, legIsToday, usSession, hkSession, sameSession, bothPct, bothToday,
     } = heroSessionState();
     const assetsUsd = eq((us.value_usd || 0) + (us.cash_usd || 0), (hk.value_hkd || 0) + (hk.cash_hkd || 0));
-    const todayPct = (bothPct && has(assetsUsd) && has(todayUsd) && (assetsUsd - todayUsd) > 0)
+    const todayPct = (sameSession && bothPct && has(assetsUsd) && has(todayUsd) && (assetsUsd - todayUsd) > 0)
       ? todayUsd / (assetsUsd - todayUsd) * 100 : null;
 
     const prevTotal = Number(pnlEl.dataset.numVal);
@@ -889,12 +889,30 @@
         + `<b class="${cls}">${v}</b>`
         + (pct == null ? "" : ` <span class="ht-leg-pct ${pnlClass(pct)}">${fmtPct(pct)}</span>`)
         + `</span>`;
+      const latestDaily = dailyAll.length ? dailyAll[dailyAll.length - 1] : null;
+      const latestSession = usSession && hkSession
+        ? (usSession > hkSession ? usSession : hkSession) : (usSession || hkSession);
+      const crossSessionValue = (!sameSession && latestDaily && has(latestDaily.v)
+        && (!latestSession || latestDaily.date === latestSession))
+        ? latestDaily.v : null;
+      const headlineUsd = sameSession ? todayUsd : crossSessionValue;
+      const headlinePct = sameSession ? todayPct : null;
+      const latestDay = !sameSession && crossSessionValue != null ? heroSparkDay(latestDaily.date) : "";
+      const headlineKicker = bothToday
+        ? "今日 · USD"
+        : (latestDay ? `最近交易日 ${latestDay} · USD` : "最近交易日 · USD");
+      const headlineTitle = (!sameSession && usSession && hkSession)
+        ? (crossSessionValue != null
+          ? `仅计 ${latestDay || "最近"} 场次（美股 ${String(usSession).slice(5)} 与港股 ${String(hkSession).slice(5)} 分属不同交易日，不跨日合计）`
+          : `美股 ${String(usSession).slice(5)} 与港股 ${String(hkSession).slice(5)} 分属不同交易日，不跨日合计`)
+        : "";
+      const headlineTitleAttr = headlineTitle ? ` title="${escapeHtml(headlineTitle)}"` : "";
       const keepBarFocus = document.activeElement?.matches(".rc-bars") && todayEl.contains(document.activeElement);
       todayEl.innerHTML =
         `<div class="ht-nums">`
-        + `<div class="overview-card-kicker">${bothToday ? "今日" : "最近交易日"} · USD</div>`
-        + `<div class="ht-total ${pnlClass(todayUsd)}">${heroSummaryMoney(todayUsd, "USD")}`
-        + (todayPct == null ? "" : ` <span class="ht-total-pct">${fmtPct(todayPct)}</span>`)
+        + `<div class="overview-card-kicker">${headlineKicker}</div>`
+        + `<div class="ht-total ${pnlClass(headlineUsd)}"${headlineTitleAttr}>${heroSummaryMoney(headlineUsd, "USD")}`
+        + (headlinePct == null ? "" : ` <span class="ht-total-pct">${fmtPct(headlinePct)}</span>`)
         + `</div>`
         + `<div class="ht-legs">`
         + leg(legName("美股", legDelta.us), heroSummaryMoney(us.today_change_usd, "USD"), usTodayPct,
