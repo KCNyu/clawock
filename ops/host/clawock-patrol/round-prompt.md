@@ -13,7 +13,8 @@
 
 ## 场地与禁止项
 
-- 查已发布数据先用 `git rev-parse origin/data-plane` 固定数据 SHA，同轮用 `git show <SHA>:assets/data/<文件>`。
+- {{DATA_PLANE}}
+  查已发布数据先用 `git rev-parse origin/data-plane` 固定数据 SHA，同轮用 `git show <SHA>:assets/data/<文件>`。
   记录代码 SHA、数据 SHA、generated_at、交易场次和单位。不能确认新鲜度时标未知，不从本地旧副本推断停更。
   草稿与 RED-CHECK 用同一代数据；最新代复核另列。展示问题调用生产函数，分开报告实际可见窗口与历史样本。
 

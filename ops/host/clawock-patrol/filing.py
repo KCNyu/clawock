@@ -52,10 +52,9 @@ def _find_published(target, receipt, since):
     marker = f"<!-- patrol-id: {receipt} -->"
     if target:
         url = f"repos/{REPO}/issues/{target}/comments?since={since}&per_page=100"
-        result = gh("api", url, "--paginate", "--slurp", timeout=15)
     else:
         url = f"repos/{REPO}/issues?state=all&since={since}&per_page=100&sort=created&direction=desc"
-        result = gh("api", url, timeout=15)
+    result = gh("api", url, "--paginate", "--slurp", timeout=15)
     if result.returncode:
         return None
     parsed = json.loads(result.stdout or "[]")

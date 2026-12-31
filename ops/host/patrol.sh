@@ -182,7 +182,15 @@ prepare_worktree() {
     git -C "$LIVE" worktree add --detach "$WT" origin/master >/dev/null 2>&1 || return 1
   fi
   git -C "$WT" fetch -q origin master || return 1
-  git -C "$WT" fetch -q origin data-plane 2>/dev/null || log "data-plane fetch failed"
+  local data_sha
+  export P_DATA_PLANE
+  if git -C "$WT" fetch -q origin +refs/heads/data-plane:refs/remotes/origin/data-plane 2>/dev/null \
+     && data_sha=$(git -C "$WT" rev-parse --verify 'refs/remotes/origin/data-plane^{commit}'); then
+    P_DATA_PLANE="本轮抓取的 data-plane SHA 为 $data_sha。"
+  else
+    P_DATA_PLANE="⚠️ data-plane 版本未确认。不得把旧引用当作最新发布，涉及发布现状的结论留待复核，并在回执注明版本未确认。"
+    log "data-plane fetch failed: $P_DATA_PLANE"
+  fi
   # The worktree is the supervisor's: a round that wrote a tracked file (R345 re-ran the quote
   # modules and rewrote portfolio.json) must not block every later refresh. A plain checkout
   # refused such a file and the loop failed silently for 5h (2026-09-29); -f discards it, logged.
@@ -377,11 +385,20 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     log "issue audit failed for $rid; bypass status unknown; will retry"
     return 1
   fi
-  ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
   # (subshell: result.env's STATE must not clobber this script's STATE directory)
   state=$( STATE="" OUTCOME=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "${STATE:-unknown}${OUTCOME:+/$OUTCOME}" )
   local how="" filed="" result
   if [ -n "$reason" ]; then how=preempted; elif [ -n "$yield_at" ]; then how=yielded; ROUND_YIELDED=1; fi
+  # Keep the previous DONE row visible to gap detection until capture succeeds.
+  # As with the audit above, retry settlement by adopting this same round.
+  if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$how" ] && [ ! -f "$STATE/recent-since" ]; then
+    if ! PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" recent-backlog capture \
+        --since "$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')" --exclude-task "$rid" >/dev/null; then
+      log "WARNING: recent-backlog capture failed for $rid; keeping recent-since unchanged; will retry"
+      return 1
+    fi
+  fi
+  ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
   # What the round routed through the gate, as a third `/` field of the result
   # (`ok/DONE/P1#2240 +2 digest`): readers that split STATE/OUTCOME ignore it (the dsh panel shows it).
   filed=$(PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" round-yield --task "$rid" 2>/dev/null | tr -d '\t/\n')
@@ -431,10 +448,6 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
       settle_slot "$axis" finished
       # A round cut short never finished its review, whatever its last line claims.
       if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$yield_at" ]; then
-        if [ ! -f "$STATE/recent-since" ]; then
-          PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" recent-backlog capture \
-            --since "$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')" --exclude-task "$rid" >/dev/null 2>&1 || true
-        fi
         date -d "@$start" '+%F %T' >"$STATE/recent-since"
       fi
       return 0 ;;

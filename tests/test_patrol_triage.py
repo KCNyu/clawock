@@ -730,7 +730,9 @@ def test_publish_pending_guard_blocks_duplicate_dispatch_and_recovers_late_recei
             payload = json.loads(json.loads(kwargs["input"])["payload"])
             run.marker = f"<!-- patrol-id: {payload['receipt']} -->"
             return subprocess.CompletedProcess(args, 0, "")
-        return subprocess.CompletedProcess(args, 0, json.dumps(late_rows))
+        assert "/issues?state=all&since=" in args[2] and "per_page=100" in args[2]
+        assert "--paginate" in args and "--slurp" in args
+        return subprocess.CompletedProcess(args, 0, json.dumps([[{}] * 100, late_rows]))
 
     monkeypatch.setattr(filing.subprocess, "run", run)
     monkeypatch.setattr(filing.time, "sleep", lambda _: None)
