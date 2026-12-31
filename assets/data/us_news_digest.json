@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T20:00:01.081753+00:00",
+  "generated_at": "2026-12-31T20:21:08.823104+00:00",
   "lookback_hours": 48,
   "tickers": [
     "CRCL",
@@ -14,16 +14,64 @@
       "SPCH"
     ]
   },
-  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **SPCX** · [报道称，SpaceX 工程师使用 Claude 训练 Grok 后遭 Anthropic 投诉，SpaceX 随后切断员工访问权限](https://finnhub.io/api/news?id=bacc8aa6b338108444e330d936405f97d8cba0451bbb9cac33c14cc8b824a104)（Yahoo/Finnhub）\n  - 持仓影响：涉及训练来源、IP、内部治理及声誉风险，但尚未量化收入、罚款或合同损失，短期偏负。持仓通过 **SPCH（2x）** 持有，2x 将放大初始利空及后续澄清反弹。\n- **RKLB** · [报道将 Neutron 延至 2027、80 亿美元 Iridium 交易及板块抛售列为股价较 5 月 27 日高点回撤 65% 的背景](https://finnhub.io/api/news?id=3bc1cd2cb256de3312a9abbac740aa244dd1d69e76715a87ae3694eb3c470fd6)（Yahoo/Finnhub）\n  - 持仓影响：Neutron 收入兑现时间后移是明确负面；大额 Iridium 交易提高执行敏感度，但协同及回报尚未量化。持仓通过 **RKLX（2x）** 持有，2x 将放大延迟重估和后续里程碑反弹。\n- **CRCL** · [USDC 流通量约 740 亿美元、同比持平，链上交易额增长 49% 至 13.9 万亿美元](https://finnhub.io/api/news?id=0993c1d798c818f512d8baa8d451c38fb51c994d6daf1eddd0e5af01873d7869)（Yahoo/Finnhub）\n  - 持仓影响：使用强度偏正面，但供应规模停滞，报道未披露交易增长转化为收入或利润的幅度，信号为温和利好而非收入加速确认。\n- **SPCX** · [Musk 称已有逾 120 万颗 Blackwell 投入运营，其中 100 万颗为 GB300](https://finnhub.io/api/news?id=ac96c2c46defb59443adcfa64ed78a1dbd0272ddd3a015c13cc3bbf7248ac627)（Yahoo/Finnhub）\n  - 持仓影响：强化 AI 算力规模叙事，但报道未明确该集群的成本、收入归属及利润贡献，不能直接外推 SPCX 业绩。**SPCH（2x）** 将放大 AI 叙事的上涨与回撤。\n- **CRCL** · [Circle 启动 USDC 铸造及托管的抗量子密码计划，目标 2027 年完成，并推出开放密钥注册表](https://finnhub.io/api/news?id=61f7aa8ca0b82f8bf06a58c78f582a0ec8bb907d6d3d9199a510b4b23d9639a7)（Yahoo/Finnhub）\n  - 持仓影响：长期提升安全可信度及审计能力，但目标周期较远、实施成本和监管认可度未量化，短期业绩影响有限。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL** · USDC 活动量强于供应增长，叠加 2027 抗量子升级目标 · 基本面偏正，但供应停滞及长期执行仍是约束。\n- **RKLB** · Neutron 延至 2027，80 亿美元 Iridium 交易成为新增执行变量 · 时间表风险偏负；RKLX 的 2x 放大回撤与反弹。\n- **SPCX** · Anthropic 训练访问争议压制情绪，Blackwell 集群扩张支撑 AI 叙事 · 尚无量化财务兑现；SPCH 的 2x 放大波动。\n\n### 风险 watch (若有)\n- **RKLB** · Neutron 明确延期至 2027；80 亿美元 Iridium 交易的执行、估值及协同不及预期可能继续压制估值。\n- **SPCX** · Anthropic 投诉及访问权限切断构成合同、IP 与治理风险，尚无量化损失披露。\n- **SPCX** · [报道称估值约为 34 倍 2028 年盈利预期，股价较 6 月 16 日高点回撤 32%](https://finnhub.io/api/news?id=056b9bdaee05f6598458da74e2a4f53a58fa23fa7b8a458afb5764262d2db549)（Yahoo/Finnhub）；盈利预期下修可能触发进一步压缩，SPCH 的 2x 放大冲击。\n- **CRCL** · USDC 流通量同比持平而交易额高增，费用及储备收入转化仍不确定；2027 抗量子升级存在成本与执行风险。",
+  "digest_markdown": "### Top 3-5 移动信号 (跨 ticker 排序)\n- **CRCL** · SeekingAlpha 将 Circle 下调至 **Hold**（约 $43）：储备收益率上行提供缓冲，但 USDC 流通量走弱被视为 2027 年增长隐患；另报 USDC 自 6 月收缩约 **7%**，Coinbase、BlackRock 曾支持竞争稳定币。[SeekingAlpha · Finnhub](https://finnhub.io/api/news?id=daeb9a228af462c25da2562fa5046fe6b105e38ab7885a8d375e402891fda26d) · [Yahoo · Finnhub](https://finnhub.io/api/news?id=108a69379af5a4dbabaa0810fa6806172673f8b2d1ec619866c090f2cd3386df)\n  - 持仓影响：偏空但非单边；USDC 收缩压低增长及储备收入预期，储备收益率仅部分对冲，修复仍取决于 USDC 回升。\n- **RKLB** · Electron 成功发射并部署 Photon 航天器，执行 Eta Space 面向 NASA 的 LOXSAT 在轨加注实验。[Yahoo · Finnhub](https://finnhub.io/api/news?id=23c5e08572a63ace0eae85c1889a76d577979cd050701cb6c3b1d98dff739ef3)\n  - 持仓影响：对通过 **RKLX** 持有的 RKLB 偏多，提升近期发射执行信誉；**RKLX 为 2x 杠杆 ETF**，会放大利好与回撤，但该任务不等同于 Neutron 验证成功。\n- **RKLB** · 股价 2026 年内跌约 **25%**，下一核心待验证催化仍是首次 **Neutron** 发射。[Yahoo · Finnhub](https://finnhub.io/api/news?id=951954bdd3a37ce513ff6f49c54565bd6585a80006fbfaa9b1ba62d397649e00)\n  - 持仓影响：RKLX 的 2x 结构会放大 Neutron 节点的二元弹性；延期或受挫将放大下行，成功则放大修复。\n- **CRCL** · 启动 USDC 铸造与托管的后量子密码计划，目标 **2027 年完成**，并推出开放密钥注册表供外部审计。[Yahoo · Finnhub](https://finnhub.io/api/news?id=61f7aa8ca0b82f8bf06a58c78f582a0ec8bb907d6d3d9199a510b4b23d9639a7)\n  - 持仓影响：长期偏正，有助于安全信任与防御性；执行周期较长，短期份额及收入影响仍不确定。\n- **SPCX** · Musk 称 SpaceX 将在月球建设“文明”，但报道同时指出 Starship 进度已有延后。[Yahoo · Finnhub](https://finnhub.io/api/news?id=59b61e6d2bf667615452a4c0d57a76399b1e16150f45a5c4f985808851eb7cd6)\n  - 持仓影响：对通过 **SPCH** 持有的 SPCX 仅属弱情绪信号；**SPCH 为 2x 杠杆 ETF**，会放大波动，当前没有新增订单、合同或财务增量可量化。\n\n### Per-ticker 简报 (有新闻才列)\n- **CRCL** · Hold 降评与 USDC 收缩主导近端，七个季度中六季收入环比增长提供部分缓冲；后量子计划偏长期，整体偏空但非全面恶化。[Yahoo · Finnhub](https://finnhub.io/api/news?id=6d93b9bad52433a67a348976c68d92e210493df97b43f0bf1a94f93513af3c1d)\n- **RKLB** · NASA 相关 LOXSAT 任务成功、ARK Invest 买入 **81,680 股**偏正面；首次 Neutron 发射仍是关键风险，RKLX 2x 双向放大结果。[Yahoo · Finnhub](https://finnhub.io/api/news?id=23a32caad3e754e5a9557decc69af60f4d4a133275f89227db73f59d4191c632)\n- **SPCX** · 月球愿景与 Starship 延后并存，暂无硬订单催化；SPCH 2x 使情绪与时点风险更敏感。[Yahoo · Finnhub](https://finnhub.io/api/news?id=59b61e6d2bf667615452a4c0d57a76399b1e16150f45a5c4f985808851eb7cd6)\n\n### 风险 watch (若有)\n- **CRCL** · USDC 流通收缩、合作伙伴支持竞争稳定币及 Hold 降级构成需求与份额风险；储备收益率是主要缓冲。\n- **RKLB** · Neutron 首次发射的时点与执行风险仍是核心二元变量；RKLX 的 2x 杠杆会放大结果。\n- **SPCX** · Starship 时间表延后暴露执行风险；SPCH 的 2x 杠杆会放大回撤。\n- 本批筛选新闻未出现明确的公司 financial guidance、监管处罚、大股东减持或失败合约。",
   "digest_mode": "llm",
   "raw_news_counts": {
-    "CRCL": 4,
+    "CRCL": 5,
     "RKLB": 5,
     "SPCX": 5
   },
   "news_facts_version": 1,
   "raw_news_evidence": {
     "CRCL": [
+      {
+        "headline": "Circle: Higher Rates Won't Matter Much Without USDC Growth In 2027 (Rating Downgrade)",
+        "datetime": 1798711373,
+        "source": "SeekingAlpha",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=daeb9a228af462c25da2562fa5046fe6b105e38ab7885a8d375e402891fda26d",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Circle Internet vs. Strategy: Which Cryptoccurrency Business Has the Better Revenue Trend?",
+        "datetime": 1798659720,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=6d93b9bad52433a67a348976c68d92e210493df97b43f0bf1a94f93513af3c1d",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Circle Is Down 68% From Its May High. What Will It Take to Get Back to $140?",
+        "datetime": 1798642307,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=108a69379af5a4dbabaa0810fa6806172673f8b2d1ec619866c090f2cd3386df",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
+      {
+        "headline": "Circle (CRCL) Stock Still Trades At A Premium Despite A 46% Fall",
+        "datetime": 1798632566,
+        "source": "Yahoo",
+        "origin": "finnhub",
+        "url": "https://finnhub.io/api/news?id=229dc9c02bf648b9c1640cae22e84f8cbe7de9a89974869c13af0df03e4ffbf1",
+        "news_facts": {
+          "source_type": "finnhub_syndication",
+          "event_type": "other",
+          "impact_direction": "unknown"
+        }
+      },
       {
         "headline": "Should Circle Internet Group (CRCL) Change The Case With Its 2027 Security Plan?",
         "datetime": 1798596620,
@@ -35,51 +83,15 @@
           "event_type": "other",
           "impact_direction": "unknown"
         }
-      },
-      {
-        "headline": "The Investor's Guide to Circle's Earnings: 3 Points",
-        "datetime": 1798560301,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=0993c1d798c818f512d8baa8d451c38fb51c994d6daf1eddd0e5af01873d7869",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "3 Crypto Stocks to Watch as Investors Seek Sustainable Revenues in 2027",
-        "datetime": 1798553940,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=75c6545c12389bb53f8e3ad48be43aec01884c62f6d801155c85e4d22619d0ee",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
-      },
-      {
-        "headline": "Quantum Means “a Weakening of Elliptic Curve Cryptography,” Not a Break. Coinbase Still Has Time to Upgrade",
-        "datetime": 1798548416,
-        "source": "Yahoo",
-        "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=34956cee0e462a342bc930a6701e24de4d1e6133649585e7a0e5177c52906e30",
-        "news_facts": {
-          "source_type": "finnhub_syndication",
-          "event_type": "other",
-          "impact_direction": "unknown"
-        }
       }
     ],
     "RKLB": [
       {
-        "headline": "Elon Musk Called AI ‘Labs’ ‘Extremely Pretentious’ This Morning. Now SpaceX Is Sliding 3% on a Report It Used Anthropic’s AI to Train Grok",
-        "datetime": 1798649848,
+        "headline": "A 65-Year-Old Who Bought 1,000 AST SpaceMobile Shares at $8 Just Watched a Space-Stock Selloff Send It Down 4%. Here’s What’s Left of His $16,000 Gain",
+        "datetime": 1798739767,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=9b22a0a2ed95633c0caf558c0da8ca9b0f0b02b669e9108dfac865e73aef8163",
+        "url": "https://finnhub.io/api/news?id=32d98c0cbbe2bf0a82aae5fd773d2dd240974e6fa921053d3e687105df1e5b7f",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -87,11 +99,11 @@
         }
       },
       {
-        "headline": "AST SpaceMobile Is Down 7% Today and 66% This Year as Its Carrier-Deal Rally Fades. What Will It Take to Get ASTS Stock Back to $30?",
-        "datetime": 1798649662,
+        "headline": "Beyond SpaceX. This Space Stock Is Building a Space Empire of Its Own.",
+        "datetime": 1798734062,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=3f41e93ad7d318e6c8c3f252e8000cfc5d0bc1bc4fb642b8c2d506aae2b97826",
+        "url": "https://finnhub.io/api/news?id=5d81d7d590518799060b376f3c7c073a3ef05402cb4194a0176b94b6a7912f64",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -99,11 +111,11 @@
         }
       },
       {
-        "headline": "Rocket Lab Is Down 65% From Its May High. What Will It Take to Get Back to $150?",
-        "datetime": 1798647811,
+        "headline": "Rocket Lab Is Down 25% in 2026 as Investors Wait for Its First Neutron Launch. What Will It Take to Get RKLB Stock Back to $65?",
+        "datetime": 1798732932,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=3bc1cd2cb256de3312a9abbac740aa244dd1d69e76715a87ae3694eb3c470fd6",
+        "url": "https://finnhub.io/api/news?id=951954bdd3a37ce513ff6f49c54565bd6585a80006fbfaa9b1ba62d397649e00",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -111,11 +123,11 @@
         }
       },
       {
-        "headline": "Rocket Lab Flew 26 Flawless Missions and Still Sank—The Quiet Reason I’m Still Buying",
-        "datetime": 1798645130,
+        "headline": "Cathie Wood Buys 81,680 Rocket Lab Shares, Cuts Lunar Stock",
+        "datetime": 1798732080,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=489d1b89da16712485524b425aef34f774a8f00161301016611377e27b59625f",
+        "url": "https://finnhub.io/api/news?id=23a32caad3e754e5a9557decc69af60f4d4a133275f89227db73f59d4191c632",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -123,11 +135,11 @@
         }
       },
       {
-        "headline": "3 Space Stocks Retail Investors Are Watching As Launch Demand Builds",
-        "datetime": 1798643480,
+        "headline": "Rocket Lab (RKLB) Launch Success Keeps Valuation Questions Front And Center",
+        "datetime": 1798729746,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=51818c94cc35e742e33ec34d8977c4ef62ae68a4cc75917cfdcfa7cc7b768496",
+        "url": "https://finnhub.io/api/news?id=23c5e08572a63ace0eae85c1889a76d577979cd050701cb6c3b1d98dff739ef3",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -137,11 +149,11 @@
     ],
     "SPCX": [
       {
-        "headline": "‘We Now Have Over 1.2M Blackwells, of Which 1M Are GB300s, Operational,’ Says Elon Musk. NVIDIA Is Down 26% This Year. Here’s What It Means for a 62-Year-Old With $200,000 in NVIDIA",
-        "datetime": 1798653152,
+        "headline": "A Year in Interviews: 6 Industry Leaders Who Helped Explain Private Markets in 2026",
+        "datetime": 1798738794,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=ac96c2c46defb59443adcfa64ed78a1dbd0272ddd3a015c13cc3bbf7248ac627",
+        "url": "https://finnhub.io/api/news?id=52aa52042e019cf251b806daa4b5c65c03b29398c091f5bdbf69cf6e228bd45a",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -149,11 +161,11 @@
         }
       },
       {
-        "headline": "SpaceX Stock Sinks After Musk’s Engineers Get Caught Secretly Using Claude to Train Grok",
-        "datetime": 1798652792,
+        "headline": "Musk: “SpaceX Will Build a Civilization on the Moon.” Critics Say SpaceX Is Why the US Is Losing. Who’s Right?",
+        "datetime": 1798737165,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=bacc8aa6b338108444e330d936405f97d8cba0451bbb9cac33c14cc8b824a104",
+        "url": "https://finnhub.io/api/news?id=59b61e6d2bf667615452a4c0d57a76399b1e16150f45a5c4f985808851eb7cd6",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -161,11 +173,11 @@
         }
       },
       {
-        "headline": "AT&T Stock Needs 43 Cents by New Year’s Eve to Avoid a Losing Year",
-        "datetime": 1798651688,
+        "headline": "SpaceX Has Been Paying Its Rival Anthropic to Help Run Grok Bot",
+        "datetime": 1798736278,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=36ade314ec1e009315a00890f01959235726b985437e3034407d4a4e53cb6047",
+        "url": "https://finnhub.io/api/news?id=bfe29dd508665ed8a59773c69418858c95e88d2974999c6d4e3c774e0f20e8c4",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -173,11 +185,11 @@
         }
       },
       {
-        "headline": "SpaceX Reportedly Cut Off From Anthropic AI Models After Using Claude To Train Grok",
-        "datetime": 1798651242,
+        "headline": "Tesla Could Be Closer to Its Next Big Move Than Investors Realize",
+        "datetime": 1798734784,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=25e6c367ac2618887ce49be0855e9d0c0e8a81e29256dd5a5da6b5e1384c504d",
+        "url": "https://finnhub.io/api/news?id=2d26f4a7c3d6c5422761082e8f1da80c8c82079ba5107cbe0880122795265d11",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
@@ -185,11 +197,11 @@
         }
       },
       {
-        "headline": "SpaceX Is Down 32% From Its June High. What Will It Take to Get Back to $220?",
-        "datetime": 1798650592,
+        "headline": "Beyond SpaceX. This Space Stock Is Building a Space Empire of Its Own.",
+        "datetime": 1798734062,
         "source": "Yahoo",
         "origin": "finnhub",
-        "url": "https://finnhub.io/api/news?id=056b9bdaee05f6598458da74e2a4f53a58fa23fa7b8a458afb5764262d2db549",
+        "url": "https://finnhub.io/api/news?id=5d81d7d590518799060b376f3c7c073a3ef05402cb4194a0176b94b6a7912f64",
         "news_facts": {
           "source_type": "finnhub_syndication",
           "event_type": "other",
