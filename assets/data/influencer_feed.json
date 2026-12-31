@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T20:16:33.352826+00:00",
+  "generated_at": "2026-12-31T23:25:52.146477+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,10 +25,10 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 15,
-    "held_hits": 1,
-    "new_ideas": 7,
-    "sector_hits": 5
+    "total": 12,
+    "held_hits": 3,
+    "new_ideas": 4,
+    "sector_hits": 2
   },
   "items": [
     {
@@ -49,15 +49,15 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "商业航天"
+        "卫星与发射"
       ],
       "sector_holdings": [
         "SPCH",
         "SPCX"
       ],
       "stance": "buy",
-      "relevance": 90,
-      "summary_cn": "ARK Invest于2026年12月30日买入Rocket Lab共81,680股，单只ETF最大占比0.19%，且直接命中kcn通过RKLX持有的RKLB。",
+      "relevance": 91,
+      "summary_cn": "ARK Invest于2026年12月30日增持Rocket Lab（RKLB），单只ETF最大占比为0.19%，且直接命中kcn通过RKLX持有的Rocket Lab敞口。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -66,32 +66,62 @@
     },
     {
       "author": "Musk",
-      "text": "'The Relationship With Anthropic Is Very Positive,' Says Elon Musk After Tesla Signed a Long-Term Deal. Tesla Stock Is Down 14% in 2026",
+      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
       "url": "",
-      "published": "Thu, 31 Dec 2026 18:57:00 GMT",
+      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
       "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
+      "source": "CNBC",
       "tickers": [
-        "TSLA"
+        "SPCX"
       ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
+      "held": [
+        "SPCX"
       ],
+      "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大模型",
-        "电动车"
+        "航天",
+        "商业航天",
+        "股票舆论"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "RKLX",
+        "SPCH"
       ],
       "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Tesla与Anthropic签署长期合作协议后，Musk表示双方关系非常积极，释放AI合作利好信号。",
+      "relevance": 76,
+      "summary_cn": "据报道，马斯克公开反驳一篇对SpaceX股票形成压力的《纽约时报》文章，释放维护SpaceX的信号。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
+      "url": "",
+      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权激励",
+        "股票分发"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克将向儿童赠送SpaceX股票，该分发安排涉及上市后股权稀释、流通规模及治理等关注点。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -115,17 +145,12 @@
       "sectors": [
         "网络安全",
         "软件",
-        "云计算"
+        "AI"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry表示Palo Alto Networks的估值或增长空间正在变薄并建立空头仓位，随后该股仍创收盘新高。",
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks（PANW）并称市场“氧气正在变薄”，但该股随后升至纪录高位、空头面临压力。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -147,19 +172,14 @@
         "PLTR"
       ],
       "sectors": [
-        "人工智能",
-        "软件",
-        "政府科技"
+        "AI",
+        "数据分析",
+        "软件"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry做空Palantir后面临空头压力，相关交易显示其对PLTR持看空立场。",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry重新建立针对热门股Palantir（PLTR）的空头押注，而PLTR股价纪录高位令该空头仓位承压。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -168,11 +188,11 @@
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Warns Netflix Despite Record 36 Million NFL Viewers",
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOT2RSbmd0M3FjRGh6M3R0eF9DakJPRXBzeGdaSDBSREZVbkVmNm1jNHVUZ3hEMWk4amk3TGh5NE1LMUp0MDVEWHZVaHNHZmp6YUl0eTBSUzk2M0pSOU44Tk1jaU9LNWpoSUw5NW1SYWk3N1hpLWkycUJlbU5wSHJLajlQRjU0M29kMHFiUWl4anp4cFpUTGlmZFhjT2ExcHE4SWtQUjdjQzYtb3FnS3dOSWNDYi05bmR0YVlxZllsMHQ3eEE?oc=5",
-      "published": "2026-12-31T11:18:09+00:00",
+      "text": "Michael Burry Is Worried About Growth at Netflix, But Its Fundamentals Remain Solid",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPV2h1YmlyeXktZEVzUVlKY1l6V0g2TE40VUZJczZhcE1hRU8wdG1TWGNaNk0wRUJsQ25la09qNlRfSnMxNFFpMmNSQ2tCUGppSjhjeXhhMWVQc0hUcjQwVWFySGZyeWlUWEZKYUQtaU1YQ2xwbWZKUU1fbGVvMnl6THptaWM2aWFVMThOLUoyWk9scnFnTDg3TG55RTczeXYzTk53YV90c3o0X1JKTlhuWUxaWGNxSnFsSk53dEpPM25kYlN4?oc=5",
+      "published": "2026-12-31T14:00:04+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Barchart.com",
       "tickers": [
         "NFLX"
       ],
@@ -182,17 +202,13 @@
       ],
       "sectors": [
         "流媒体",
-        "互联网"
+        "互联网",
+        "娱乐"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry警告Netflix面临增长担忧，即使其NFL观看人数创下3,600万纪录，报道仍体现对其增长前景的偏空态度。",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry担忧Netflix（NFLX）增长前景，但同时表示其基本面仍然稳健，态度偏谨慎而非全面看空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -216,7 +232,7 @@
       ],
       "sectors": [
         "航天",
-        "商业航天"
+        "太空基础设施"
       ],
       "sector_holdings": [
         "RKLX",
@@ -225,68 +241,9 @@
       ],
       "stance": "sell",
       "relevance": 73,
-      "summary_cn": "ARK Invest于2026年12月30日卖出Intuitive Machines共516,418股，单只ETF最大占比0.21%，属于规模可见的机构减仓。",
+      "summary_cn": "ARK Invest于2026年12月30日减持Intuitive Machines（LUNR），单只ETF最大占比为0.21%，属于规模较显著的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry sends a strong signal to Nvidia stock investors",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNV1VHUHJZRVlvUnFDVVB4WDVGVmVyQkxoU1BZZEhDQ1BLOENfYjRGRFY3SVREeDlQRU5lVjNYMVNFMlpUUDNKX0pQZV9PS0gwaWYyS1RKX3RUNEtFRFJsdHRXaGMyUWlQZS1Rc1Y5TFY1YUl5b0dNcFAwQzJqR3FfVnE2MDNLUE5fUERFS3FabnI?oc=5",
-      "published": "2026-12-31T03:07:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TheStreet",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据媒体报道，Michael Burry向英伟达投资者发出强烈信号，但标题未提供具体方向，涉及AI芯片及估值风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "港股升市收爐 全年跌逾一成 藥明系全年表現亮眼",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91LXRiU2RYYmJsVFVRb1RkTVQ4Ry1pSHpwcUlKS1ltTkRNaHAwa29vNE9iaWYyTjVfcXk0SC1mVnpybDNYNXJWR0ZyaFgyNENNTEE?oc=5",
-      "published": "2026-12-31T07:47:19+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [
-        "603259",
-        "02269"
-      ],
-      "held": [],
-      "new_ideas": [
-        "02269",
-        "603259"
-      ],
-      "sectors": [
-        "医药外包",
-        "生物科技",
-        "CXO"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 59,
-      "summary_cn": "据报道，港股全年下跌逾一成之际药明系表现亮眼，显示医药外包及CXO板块相对抗跌。",
-      "news_facts": {
-        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -303,9 +260,8 @@
       "new_ideas": [],
       "sectors": [
         "中国经济",
-        "外商投资",
-        "中国科技",
-        "风电"
+        "跨境投资",
+        "科技"
       ],
       "sector_holdings": [
         "00100",
@@ -315,8 +271,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 66,
-      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，对中国资产及科技板块偏利好。",
+      "relevance": 69,
+      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景有信心，对港股中国资产及科技板块构成偏积极信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -325,142 +281,27 @@
     },
     {
       "author": "Musk",
-      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
+      "text": "Elon Musk’s xAI battles Minnesota over AI ‘nudification’ ban",
       "url": "",
-      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
+      "published": "Thu, 31 Dec 2026 19:03:48 GMT",
       "origin": "gnews-rss",
-      "source": "CNBC",
+      "source": "Courthouse News",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "人工智能"
+        "AI",
+        "人工智能监管",
+        "内容安全"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Musk反驳一篇对SpaceX股价形成压力的《纽约时报》文章，隐含否认相关负面商业信息。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says SpaceX-Anthropic dispute resolved after cutoff",
-      "url": "",
-      "published": "Thu, 31 Dec 2026 00:05:00 GMT",
-      "origin": "gnews-rss",
-      "source": "The Hill",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 61,
-      "summary_cn": "据媒体报道，Musk称SpaceX与Anthropic的争议已经解决，缓和两者在AI及航天领域的商业关系风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 18:35:09 GMT",
-      "origin": "gnews-rss",
-      "source": "The New York Times",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "大模型"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据媒体报道，Musk被指模仿Anthropic的人工智能技术并被发现，报道对相关AI竞争格局持批评意味。",
+      "relevance": 61,
+      "summary_cn": "据报道，马斯克旗下xAI与明尼苏达州就AI“脱衣”内容禁令发生争议，显示美国AI企业面临新的州级监管风险。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据媒体报道，Musk正在向儿童赠送SpaceX股份，可能带来持股普及或潜在稀释关注，但SpaceX本身未上市。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "I just spoke to President Vladimir Putin concerning the War with Russia and Ukraine. He has just released 1,000 prisoners, and will additionally be doing a prisoner swap of 1,404 prisoners, 702 on each side. I am happy to report that this will all be done, prior to the New Year, so that everyone, who has suffered so much, can be home with their families. It will take place tomorrow. I get the strong feeling that President Putin would like to end the War, and see PEACE! Likewise, the European Leaders would like to see Peace — That is a powerful combination! Thank you for your attention to this ",
-      "url": "https://www.trumpstruth.org/statuses/44126",
-      "published": "2026-12-30T13:49:53+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "俄乌战争",
-        "地缘政治",
-        "欧洲市场",
-        "能源"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 68,
-      "summary_cn": "特朗普称与普京通话后双方拟进行战俘交换，并认为俄罗斯及欧洲领导人希望实现和平，可能影响俄乌局势及欧洲能源与风险资产定价。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -477,12 +318,62 @@
       "new_ideas": [],
       "sectors": [
         "黄金",
-        "贵金属"
+        "贵金属",
+        "避险资产"
+      ],
+      "sector_holdings": [],
+      "stance": "attack",
+      "relevance": 63,
+      "summary_cn": "据报道，纽约期金上涨1.7%，但分析师认为黄金未必是首选避险资产，削弱其作为资金避险去向的吸引力。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Trump",
+      "text": "I just spoke to President Vladimir Putin concerning the War with Russia and Ukraine. He has just released 1,000 prisoners, and will additionally be doing a prisoner swap of 1,404 prisoners, 702 on each side. I am happy to report that this will all be done, prior to the New Year, so that everyone, who has suffered so much, can be home with their families. It will take place tomorrow. I get the strong feeling that President Putin would like to end the War, and see PEACE! Likewise, the European Leaders would like to see Peace — That is a powerful combination! Thank you for your attention to this ",
+      "url": "https://www.trumpstruth.org/statuses/44126",
+      "published": "2026-12-30T13:49:53+00:00",
+      "origin": "truthsocial",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "俄乌局势",
+        "地缘政治",
+        "能源"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 58,
-      "summary_cn": "据报道，纽约黄金期货上涨1.7%，但分析师认为黄金未必是市场避险资金的首选。",
+      "relevance": 62,
+      "summary_cn": "特朗普称普京释放及交换战俘并释放可能结束俄乌战争的信号，影响能源、风险资产及地缘政治预期。",
+      "news_facts": {
+        "source_type": "llm_digest_legacy",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "段永平",
+      "text": "港股升市收爐 全年跌逾一成 藥明系全年表現亮眼",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91LXRiU2RYYmJsVFVRb1RkTVQ4Ry1pSHpwcUlKS1ltTkRNaHAwa29vNE9iaWYyTjVfcXk0SC1mVnpybDNYNXJWR0ZyaFgyNENNTEE?oc=5",
+      "published": "2026-12-31T07:47:19+00:00",
+      "origin": "gnews-rss",
+      "source": "am730",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "港股",
+        "医药",
+        "CXO"
+      ],
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 57,
+      "summary_cn": "据报道，港股全年下跌逾一成但药明系表现亮眼，反映CXO板块相对大盘的强势。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -509,57 +400,87 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "商业航天"
+        "卫星与发射"
       ],
       "sector_holdings": [
         "SPCH",
         "SPCX"
       ],
       "stance": "buy",
-      "relevance": 90,
-      "summary_cn": "ARK Invest于2026年12月30日买入Rocket Lab共81,680股，单只ETF最大占比0.19%，且直接命中kcn通过RKLX持有的RKLB。",
+      "relevance": 91,
+      "summary_cn": "ARK Invest于2026年12月30日增持Rocket Lab（RKLB），单只ETF最大占比为0.19%，且直接命中kcn通过RKLX持有的Rocket Lab敞口。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
         "impact_direction": "unknown"
       }
-    }
-  ],
-  "new_ideas": [
+    },
     {
       "author": "Musk",
-      "text": "'The Relationship With Anthropic Is Very Positive,' Says Elon Musk After Tesla Signed a Long-Term Deal. Tesla Stock Is Down 14% in 2026",
+      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
       "url": "",
-      "published": "Thu, 31 Dec 2026 18:57:00 GMT",
+      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
       "origin": "gnews-rss",
-      "source": "24/7 Wall St.",
+      "source": "CNBC",
       "tickers": [
-        "TSLA"
+        "SPCX"
       ],
-      "held": [],
-      "new_ideas": [
-        "TSLA"
+      "held": [
+        "SPCX"
       ],
+      "new_ideas": [],
       "sectors": [
-        "人工智能",
-        "大模型",
-        "电动车"
+        "航天",
+        "商业航天",
+        "股票舆论"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "RKLX",
+        "SPCH"
       ],
       "stance": "endorse",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Tesla与Anthropic签署长期合作协议后，Musk表示双方关系非常积极，释放AI合作利好信号。",
+      "relevance": 76,
+      "summary_cn": "据报道，马斯克公开反驳一篇对SpaceX股票形成压力的《纽约时报》文章，释放维护SpaceX的信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
     },
+    {
+      "author": "Musk",
+      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
+      "url": "",
+      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
+      "origin": "gnews-rss",
+      "source": "Yahoo Finance",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权激励",
+        "股票分发"
+      ],
+      "sector_holdings": [
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克将向儿童赠送SpaceX股票，该分发安排涉及上市后股权稀释、流通规模及治理等关注点。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    }
+  ],
+  "new_ideas": [
     {
       "author": "Burry",
       "text": "'The Oxygen Though Is Getting Thin,' Michael Burry Wrote After Shorting Palo Alto Networks. The Stock Just Closed at a Record, Up 32% Since He Said He'd Short It",
@@ -577,17 +498,12 @@
       "sectors": [
         "网络安全",
         "软件",
-        "云计算"
+        "AI"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 82,
-      "summary_cn": "据媒体报道，Michael Burry表示Palo Alto Networks的估值或增长空间正在变薄并建立空头仓位，随后该股仍创收盘新高。",
+      "relevance": 91,
+      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks（PANW）并称市场“氧气正在变薄”，但该股随后升至纪录高位、空头面临压力。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -609,19 +525,14 @@
         "PLTR"
       ],
       "sectors": [
-        "人工智能",
-        "软件",
-        "政府科技"
+        "AI",
+        "数据分析",
+        "软件"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry做空Palantir后面临空头压力，相关交易显示其对PLTR持看空立场。",
+      "relevance": 88,
+      "summary_cn": "据报道，Michael Burry重新建立针对热门股Palantir（PLTR）的空头押注，而PLTR股价纪录高位令该空头仓位承压。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -630,11 +541,11 @@
     },
     {
       "author": "Burry",
-      "text": "Michael Burry Warns Netflix Despite Record 36 Million NFL Viewers",
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOT2RSbmd0M3FjRGh6M3R0eF9DakJPRXBzeGdaSDBSREZVbkVmNm1jNHVUZ3hEMWk4amk3TGh5NE1LMUp0MDVEWHZVaHNHZmp6YUl0eTBSUzk2M0pSOU44Tk1jaU9LNWpoSUw5NW1SYWk3N1hpLWkycUJlbU5wSHJLajlQRjU0M29kMHFiUWl4anp4cFpUTGlmZFhjT2ExcHE4SWtQUjdjQzYtb3FnS3dOSWNDYi05bmR0YVlxZllsMHQ3eEE?oc=5",
-      "published": "2026-12-31T11:18:09+00:00",
+      "text": "Michael Burry Is Worried About Growth at Netflix, But Its Fundamentals Remain Solid",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPV2h1YmlyeXktZEVzUVlKY1l6V0g2TE40VUZJczZhcE1hRU8wdG1TWGNaNk0wRUJsQ25la09qNlRfSnMxNFFpMmNSQ2tCUGppSjhjeXhhMWVQc0hUcjQwVWFySGZyeWlUWEZKYUQtaU1YQ2xwbWZKUU1fbGVvMnl6THptaWM2aWFVMThOLUoyWk9scnFnTDg3TG55RTczeXYzTk53YV90c3o0X1JKTlhuWUxaWGNxSnFsSk53dEpPM25kYlN4?oc=5",
+      "published": "2026-12-31T14:00:04+00:00",
       "origin": "gnews-rss",
-      "source": "TradingView",
+      "source": "Barchart.com",
       "tickers": [
         "NFLX"
       ],
@@ -644,17 +555,13 @@
       ],
       "sectors": [
         "流媒体",
-        "互联网"
+        "互联网",
+        "娱乐"
       ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
-      ],
+      "sector_holdings": [],
       "stance": "attack",
-      "relevance": 76,
-      "summary_cn": "据媒体报道，Michael Burry警告Netflix面临增长担忧，即使其NFL观看人数创下3,600万纪录，报道仍体现对其增长前景的偏空态度。",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry担忧Netflix（NFLX）增长前景，但同时表示其基本面仍然稳健，态度偏谨慎而非全面看空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -678,7 +585,7 @@
       ],
       "sectors": [
         "航天",
-        "商业航天"
+        "太空基础设施"
       ],
       "sector_holdings": [
         "RKLX",
@@ -687,68 +594,9 @@
       ],
       "stance": "sell",
       "relevance": 73,
-      "summary_cn": "ARK Invest于2026年12月30日卖出Intuitive Machines共516,418股，单只ETF最大占比0.21%，属于规模可见的机构减仓。",
+      "summary_cn": "ARK Invest于2026年12月30日减持Intuitive Machines（LUNR），单只ETF最大占比为0.21%，属于规模较显著的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Burry",
-      "text": "Michael Burry sends a strong signal to Nvidia stock investors",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNV1VHUHJZRVlvUnFDVVB4WDVGVmVyQkxoU1BZZEhDQ1BLOENfYjRGRFY3SVREeDlQRU5lVjNYMVNFMlpUUDNKX0pQZV9PS0gwaWYyS1RKX3RUNEtFRFJsdHRXaGMyUWlQZS1Rc1Y5TFY1YUl5b0dNcFAwQzJqR3FfVnE2MDNLUE5fUERFS3FabnI?oc=5",
-      "published": "2026-12-31T03:07:00+00:00",
-      "origin": "gnews-rss",
-      "source": "TheStreet",
-      "tickers": [
-        "NVDA"
-      ],
-      "held": [],
-      "new_ideas": [
-        "NVDA"
-      ],
-      "sectors": [
-        "人工智能",
-        "半导体"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据媒体报道，Michael Burry向英伟达投资者发出强烈信号，但标题未提供具体方向，涉及AI芯片及估值风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "段永平",
-      "text": "港股升市收爐 全年跌逾一成 藥明系全年表現亮眼",
-      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE91LXRiU2RYYmJsVFVRb1RkTVQ4Ry1pSHpwcUlKS1ltTkRNaHAwa29vNE9iaWYyTjVfcXk0SC1mVnpybDNYNXJWR0ZyaFgyNENNTEE?oc=5",
-      "published": "2026-12-31T07:47:19+00:00",
-      "origin": "gnews-rss",
-      "source": "am730",
-      "tickers": [
-        "603259",
-        "02269"
-      ],
-      "held": [],
-      "new_ideas": [
-        "02269",
-        "603259"
-      ],
-      "sectors": [
-        "医药外包",
-        "生物科技",
-        "CXO"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 59,
-      "summary_cn": "据报道，港股全年下跌逾一成之际药明系表现亮眼，显示医药外包及CXO板块相对抗跌。",
-      "news_facts": {
-        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -767,9 +615,8 @@
       "new_ideas": [],
       "sectors": [
         "中国经济",
-        "外商投资",
-        "中国科技",
-        "风电"
+        "跨境投资",
+        "科技"
       ],
       "sector_holdings": [
         "00100",
@@ -779,8 +626,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 66,
-      "summary_cn": "洪灏援引外交部表态称跨国企业加码中国反映其对中国经济前景的信心，对中国资产及科技板块偏利好。",
+      "relevance": 69,
+      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景有信心，对港股中国资产及科技板块构成偏积极信号。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -789,115 +636,25 @@
     },
     {
       "author": "Musk",
-      "text": "Elon Musk disputes a New York Times article that's pressuring SpaceX stock",
+      "text": "Elon Musk’s xAI battles Minnesota over AI ‘nudification’ ban",
       "url": "",
-      "published": "Wed, 30 Dec 2026 19:38:30 GMT",
+      "published": "Thu, 31 Dec 2026 19:03:48 GMT",
       "origin": "gnews-rss",
-      "source": "CNBC",
+      "source": "Courthouse News",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "航天",
-        "人工智能"
+        "AI",
+        "人工智能监管",
+        "内容安全"
       ],
       "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 64,
-      "summary_cn": "据媒体报道，Musk反驳一篇对SpaceX股价形成压力的《纽约时报》文章，隐含否认相关负面商业信息。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Musk says SpaceX-Anthropic dispute resolved after cutoff",
-      "url": "",
-      "published": "Thu, 31 Dec 2026 00:05:00 GMT",
-      "origin": "gnews-rss",
-      "source": "The Hill",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "航天"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226",
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "endorse",
-      "relevance": 61,
-      "summary_cn": "据媒体报道，Musk称SpaceX与Anthropic的争议已经解决，缓和两者在AI及航天领域的商业关系风险。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 18:35:09 GMT",
-      "origin": "gnews-rss",
-      "source": "The New York Times",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "人工智能",
-        "大模型"
-      ],
-      "sector_holdings": [
-        "00100",
-        "03032",
-        "03033",
-        "07226"
+        "00100"
       ],
       "stance": "attack",
-      "relevance": 58,
-      "summary_cn": "据媒体报道，Musk被指模仿Anthropic的人工智能技术并被发现，报道对相关AI竞争格局持批评意味。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "航天"
-      ],
-      "sector_holdings": [
-        "SPCH",
-        "SPCX"
-      ],
-      "stance": "neutral",
-      "relevance": 55,
-      "summary_cn": "据媒体报道，Musk正在向儿童赠送SpaceX股份，可能带来持股普及或潜在稀释关注，但SpaceX本身未上市。",
+      "relevance": 61,
+      "summary_cn": "据报道，马斯克旗下xAI与明尼苏达州就AI“脱衣”内容禁令发生争议，显示美国AI企业面临新的州级监管风险。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
