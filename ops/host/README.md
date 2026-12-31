@@ -111,7 +111,9 @@ The supervisor preserves `current-round` on restart and adopts the independent
 worker without refreshing its worktree. Before dispatching a fresh round,
 `prepare_worktree` fetches both `origin/master` and `origin/data-plane` so
 published-data checks read fresh snapshots without granting patrol git write
-access. A failed GitHub bypass audit now keeps
+access. A failed data-plane refresh marks the version as unconfirmed in the
+journal and round prompt. The worker must defer freshness claims until a
+successful refresh. A failed GitHub bypass audit now keeps
 that same marker for retry through the existing backoff; it does not launch a
 replacement worker or advance the recent-review cursor. Inspect the journal for
 `bypass status unknown` versus `UNGATED issues`, and

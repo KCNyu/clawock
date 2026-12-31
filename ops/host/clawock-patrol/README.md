@@ -118,7 +118,7 @@ token 以共享的 `github-actions[bot]` 发布，正文附运行链接。只传
 prompt、提报闸与 `mandate.json`（拒绝 `live.refresh` / `gateway.restart`）共同约束，
 并非操作系统或独立细粒度 PAT 隔离。
 
-主机按作者和随机回执核对 URL（评论查询带派发前 `since` 并分页，避免 >100 条评论漏检），
+主机按作者和随机回执核对 URL（建单与评论均按派发前 `since` 分页查询，避免漏掉第二页以后的回执），
 并在派发前写入 `/root/logs/clawock-patrol/filed/pending/<hash>.json` 防重锁：若上次
 Actions 排队超时，重试会先核对旧回执是否已落帖，未确认前拒绝重复派发。失败时先查 Actions
 和目标讨论，确认没有落帖后再清理对应 pending 文件重试。Actions 停用或输入超 60KB UTF-8
@@ -131,5 +131,5 @@ Actions 排队超时，重试会先核对旧回执是否已落帖，未确认前
 
 `recent-since` 缺失且 `rounds.tsv` 中上次完整 `recent` 早于默认窗口起点时，
 `patrol_intel.py` 会把待核区间持久化到 `/root/logs/clawock-patrol/recent-backlog.tsv`，
-不因后续 `recent` 轮写入 `recent-since` 而自动消失。仅在实际审完一段后才推进或清空：
+不因后续 `recent` 轮写入 `recent-since` 而自动消失。若收尾保存失败，主管进程会记录告警，保留原轮次和游标，退避后重试，成功前不登记本轮完成。仅在实际审完一段后才推进或清空：
 `patrol_intel.py recent-backlog status|advance|clear`。

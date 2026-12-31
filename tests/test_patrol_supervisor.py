@@ -654,9 +654,22 @@ def test_prepare_worktree_fetches_origin_data_plane(tmp_path):
     git("push", "-q", "origin", "HEAD:data-plane", cwd=pub)
     expected_sha = git("rev-parse", "HEAD", cwd=pub).stdout.strip()
 
-    out = subprocess.run(["bash", "-c", 'source "$1"; WT="$2"; prepare_worktree', "test", str(SCRIPT), str(wt)],
-                         capture_output=True, text=True, timeout=30)
-    assert out.returncode == 0, out.stdout + out.stderr
+    def prompt():
+        out = subprocess.run(
+            ["bash", "-c", 'source "$1"; WT="$2"; prepare_worktree && render', "test", str(SCRIPT), str(wt)],
+            env=dict(os.environ, PATROL_STATE_DIR=str(tmp_path), PATROL_TOOL_DIR=str(SCRIPT.parent / "clawock-patrol")),
+            capture_output=True, text=True, timeout=30, check=True)
+        return out.stdout.split("## 场地与禁止项", 1)[1]
+
+    # A missing remote branch leaves a perfectly resolvable stale ref behind.
+    stale = git("rev-parse", "origin/data-plane", cwd=wt).stdout.strip()
+    git("push", "-q", "origin", ":data-plane", cwd=pub)
+    warning = prompt()
+    assert "data-plane 版本未确认" in warning and "不得" in warning
+    assert git("rev-parse", "origin/data-plane", cwd=wt).stdout.strip() == stale
+    git("push", "-q", "origin", "HEAD:data-plane", cwd=pub)
+    recovered = prompt()
+    assert "版本未确认" not in recovered and expected_sha in recovered
     assert git("rev-parse", "origin/data-plane", cwd=wt).stdout.strip() == expected_sha
 
 
@@ -679,7 +692,8 @@ loop
     assert (tmp_path / "consecutive-failures").read_text().strip() == "2"
 
 
-def test_recent_round_captures_missing_cursor_gap_before_writing_recent_since(adopted, tmp_path):
+@pytest.mark.parametrize("fail_first", [False, True])
+def test_recent_round_captures_missing_cursor_gap_before_writing_recent_since(adopted, tmp_path, fail_first):
     (tmp_path / "recent-since").unlink(missing_ok=True)
     (tmp_path / "rounds.tsv").write_text(
         "2026-12-08 11:22:09\tR2978\trecent\tpatrol-recent-20261208-111907\tok/DONE\t183s\n"
@@ -689,6 +703,12 @@ def test_recent_round_captures_missing_cursor_gap_before_writing_recent_since(ad
     # Adopted round finishes immediately without yielding.
     (tmp_path / "active").unlink(missing_ok=True)
     (tmp_path / "tasks" / rid / "meta.env").write_text("AGENT=opencode\nCREATED='2026-12-31 13:29:11'\n")
+    if fail_first:
+        result, actions = adopted(PATROL_TOOL_DIR=str(tmp_path / "missing"))
+        assert result.returncode != 0 and "recent-backlog capture failed" in result.stdout
+        assert not actions and not (tmp_path / "recent-since").exists()
+        assert (tmp_path / "current-round").read_text().strip() == rid
+        assert rid not in (tmp_path / "rounds.tsv").read_text()
     result, _ = adopted(PATROL_TOOL_DIR=str(SCRIPT.parent / "clawock-patrol"))
     assert result.returncode == 0, result.stdout + result.stderr
     assert (tmp_path / "recent-since").read_text().strip() == "2026-12-31 13:29:11"
