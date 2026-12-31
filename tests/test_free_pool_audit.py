@@ -188,3 +188,28 @@ def test_cold_catalog_waits_for_prices_without_assuming_free(monkeypatch):
     assert audit.cost_state(rows["opencode/test-free"]["cost"]) == "unknown"
     with pytest.raises(ValueError):
         audit.ready_catalog(lambda: '{"data":[]}')
+
+
+def test_catalog_waits_for_enabled_provider_and_rejects_broken_schema(monkeypatch):
+    sleeps = []
+    monkeypatch.setattr(audit.time, 'sleep', sleeps.append)
+    row = {'providerID': 'opencode', 'modelID': 'candidate-free', 'cost': {'input': 1, 'output': 0}}
+    reads = iter(json.dumps({'data': [entry]}) for entry in
+                 [dict(row, enabled=False), dict(row, status='deprecated'), row])
+    catalog = audit.ready_catalog(lambda: next(reads))
+    assert sleeps == [0.4, 0.4]
+    report = audit.assess([MODEL], {**sources(), 'catalog': catalog}, set())
+    assert not report['models'][0]['free_verified']
+    assert report['models'][0]['price_evidence'] == 'catalog nonzero; metadata zero'
+    for text in ('{}', 'not json', json.dumps({'data': [row, row]})):
+        with pytest.raises(ValueError):
+            audit.ready_catalog(lambda: text)
+    assert len(sleeps) == 2
+    with pytest.raises(audit.CatalogPending):
+        audit.ready_catalog(lambda: '{"data":[]}')
+    assert len(sleeps) == 9
+
+
+def test_missing_catalog_does_not_claim_a_zero_price():
+    result = audit.assess([MODEL], {**sources(), 'catalog': {}}, set())
+    assert result['models'][0]['price_evidence'] == 'catalog unknown; metadata zero'

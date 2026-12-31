@@ -70,6 +70,10 @@ def cost_state(cost):
     return "nonzero" if any(v > 0 for v in leaves) else "zero"
 
 
+class CatalogPending(ValueError):
+    """Valid response without an enabled OpenCode provider yet."""
+
+
 def parse_catalog(text):
     """v2 `opencode --standalone api GET /api/model`: one JSON object for every provider.
 
@@ -83,8 +87,8 @@ def parse_catalog(text):
     except ValueError as exc:
         raise ValueError("invalid catalog JSON") from exc
     data = value.get("data") if isinstance(value, dict) else None
-    if not isinstance(data, list) or not data:
-        raise ValueError("empty catalog")
+    if not isinstance(data, list):
+        raise ValueError("invalid catalog data")
     rows = {}
     for entry in data:
         if not isinstance(entry, dict) or entry.get("providerID") != "opencode":
@@ -99,7 +103,7 @@ def parse_catalog(text):
             raise ValueError("duplicate catalog entry")
         rows[name] = {"cost": entry.get("cost")}
     if not rows:
-        raise ValueError("empty opencode catalog")
+        raise CatalogPending("empty opencode catalog")
     return rows
 
 
@@ -113,14 +117,12 @@ def fetch_json(url):
 def ready_catalog(read):
     # v2.6 returns an empty list while providers initialize. Restarting the
     # standalone CLI for every poll also restarts initialization.
-    for attempt in range(8):
-        text = read()
-        payload = json.loads(text)
-        data = payload.get("data") if isinstance(payload, dict) else None
-        if (not isinstance(data, list) or attempt == 7
-                or any(isinstance(row, dict) and row.get("providerID") == "opencode" for row in data)):
-            return parse_catalog(text)
-        time.sleep(0.4)
+    for _ in range(7):
+        try:
+            return parse_catalog(read())
+        except CatalogPending:
+            time.sleep(0.4)
+    return parse_catalog(read())
 
 
 def local_catalog():
@@ -206,8 +208,7 @@ def assess(pool, sources, retired, previous=(), previous_free=()):
         row["free_verified"] = (row["in_catalog"] is True and row["in_zen"] is True
                                 and row["catalog_cost"] == "zero"
                                 and row["metadata_cost"] != "nonzero")
-        row["price_evidence"] = ("catalog+models.dev zero" if row["metadata_cost"] == "zero"
-                                 else "catalog zero; metadata unknown")
+        row["price_evidence"] = f"catalog {row['catalog_cost']}; metadata {row['metadata_cost']}"
         models.append(row)
         # Also alert when an automatically admitted candidate loses eligibility.
         # Keep its row for this transition even if both catalogs removed it.

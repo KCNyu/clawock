@@ -528,3 +528,19 @@ def test_static_python_options_are_not_confused_with_script_arguments():
     for command in ("python3 script.py -c 'if'", "python3 -m module -c 'if'",
                     "python3.11 -u -c 'assert True'"):
         assert patrol_intel.check_syntax(command) is None, command
+
+
+def test_missing_recent_cursor_surfaces_unreviewed_gap_before_history_lookup(tmp_path, monkeypatch):
+    monkeypatch.setattr(patrol_intel, "LOGDIR", tmp_path)
+    (tmp_path / "rounds.tsv").write_text(
+        "end\tR1\trecent\tpatrol-recent-20261208-111603\tok/DONE/P1#1\t242s\n"
+        "end\tR2\trecent\tpatrol-recent-20261229-111603\tyielded:ok/DONE\t30s\n"
+        "end\tR3\trecent\tpatrol-recent-20261230-111603\tfailed\t30s\n")
+    since = "2026-12-28 12:26:00"
+    text, _ = patrol_intel.brief("recent", since, tmp_path / "missing")
+    assert "2026-12-08 11:16:03 至 " + since in text
+    assert "待核区间" not in patrol_intel.brief("money", since, tmp_path / "missing")[0]
+    assert not patrol_intel.recent_gap("2026-12-07 00:00:00")
+    assert not (tmp_path / "recent-since").exists()
+    (tmp_path / "recent-since").write_text(since)
+    assert not patrol_intel.recent_gap(since)

@@ -219,3 +219,22 @@ def test_dispatch_and_runner_use_selector_for_real_inference():
     assert 'FREE_POOL_REPORT=$(printf %q "$FREE_POOL_REPORT")' in dispatch
     attempt_loop = runner.split('# ---- attempts ', 1)[1]
     assert attempt_loop.index('--filter "$pool_csv"') < attempt_loop.index('  run_attempt "$cap"')
+
+
+def test_patrol_keeps_exploration_and_replaces_only_a_refused_fallback():
+    blocked, other = 'opencode/blocked-free', 'opencode/another-free'
+    seeds = [SEED, blocked]
+    available = seeds + [NEW, other]
+    settings = {'mode': 'automatic', 'max_models': 3, 'exploration_position': 1}
+    history = {blocked: {'rate_limited': 3}, NEW: {'ok': 1}}
+    ordinary = [SEED, other, blocked]
+    assert select.choose(seeds, available, settings, 0, history)[0] == ordinary
+    models, reasons = select.choose(seeds, available, settings, 0, history, patrol=True)
+    assert models == [SEED, other, NEW]
+    assert set(reasons) == set(models) and blocked in reasons[NEW]
+    assert select.choose(seeds, available, settings, 1, history, patrol=True)[0] == [SEED, NEW, blocked]
+    assert select.choose(seeds, seeds + [other], settings, 0, history, patrol=True)[0] == ordinary
+    assert select.choose(seeds, available, dict(settings, mode='seed-only'), 0, history, patrol=True)[0] == seeds
+    for stats in ({'rate_limited': 2}, {'rate_limited': 4, 'ok': 1}):
+        history[blocked] = stats
+        assert select.choose(seeds, available, settings, 0, history, patrol=True)[0] == ordinary

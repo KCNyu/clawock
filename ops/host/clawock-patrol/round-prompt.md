@@ -13,10 +13,14 @@
 
 ## 场地与禁止项
 
+- 查已发布数据先用 `git rev-parse origin/data-plane` 固定数据 SHA，同轮用 `git show <SHA>:assets/data/<文件>`。
+  记录代码 SHA、数据 SHA、generated_at、交易场次和单位。不能确认新鲜度时标未知，不从本地旧副本推断停更。
+  草稿与 RED-CHECK 用同一代数据；最新代复核另列。展示问题调用生产函数，分开报告实际可见窗口与历史样本。
+
 - 只读工作区 `/root/wt-patrol`（detached，已快进到 `origin/master` {{HEAD}}）；Python 用
   `env -u CLAWOCK_WORKSPACE PYTHONPATH=/root/wt-patrol/src python3 ...`。
 - 可写的只有 `/root/logs/clawock-patrol/`（草稿写 `drafts/`，交接写 `ledger.md`）。
-- 禁止：改仓库文件、git 写操作、开 PR、评论或关闭 issue、碰 live checkout `/root/.openclaw/workspace`、装包、
+- 禁止：改仓库文件、修改运行产物、刷新部署、重启服务、git 写操作、开 PR、合并、评论或关闭 issue、碰 live checkout `/root/.openclaw/workspace`、装包、
   起浏览器或 HTTP 服务、跑全量测试（定向跑一两个测试文件可以）、并发跑重命令（主机 2GB 内存）。
 
 ## 开工（按顺序）
