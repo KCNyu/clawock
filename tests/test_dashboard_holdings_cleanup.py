@@ -291,7 +291,9 @@ assert.doesNotMatch(customTrend, /走势走势/);
 def test_overview_visible_copy_is_short_and_detail_stays_in_titles():
     assert "总盈亏 · USD 等值" not in HTML and "最近交易日 · USD 等值" not in HERO
     assert 'class="overview-card-kicker">总盈亏 · USD</div>' in HTML
-    assert '${bothToday ? "今日" : "最近交易日"} · USD</div>' in HERO
+    assert '<div class="overview-card-kicker">${headlineKicker}</div>' in HERO
+    assert '"今日 · USD"' in HERO and '"最近交易日 · USD"' in HERO
+    assert '`最近交易日 ${latestDay} · USD`' in HERO
     assert 'ledgerRow("合计 · USD", "USD"' in HERO
     assert "个交易日</span>" not in HERO
     assert "自最低" not in HERO and "回升 " in HERO
