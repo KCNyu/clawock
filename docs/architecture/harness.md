@@ -1146,3 +1146,18 @@ For localized intraday declaration or literal failures the writer receives
 the offending lines, constraints and current references. The runner applies
 a line-numbered JSON repair to the original draft, retains the sidecar and
 validates the entire result under the same deadline.
+
+### Writer retry accounting
+
+A typed intraday rejection may identify several independent draft lines,
+including a final trigger line with registered choices. The runner applies an
+exact line map to the original draft, retains its sidecar and runs the complete
+save and submission checks. Ambiguous dependencies require the full packet.
+A single display error may reuse the draft with referenced evidence roots.
+
+Scheduled writer events distinguish missing usage from measured tokens.
+Normalized USD fields separate list estimates (`cost_usd_list`), provider
+totals (`cost_usd_reported`) and explicit `billed_cost_usd` receipts
+(`cost_usd_billed`). Null means unknown. The frozen cohort benchmark includes
+packet retries in write time, input, cache reads and list cost. It refuses
+failed retries with unknown usage.

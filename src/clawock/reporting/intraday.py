@@ -42,15 +42,27 @@ def repair_prompt(brief, draft, issue):
         if not numbers or any(n < 1 or n > len(lines) for n in numbers):
             return None
         choices = packet["authoring"]
+        snapshots = choices["snapshot_choices"]
+        affected = issue.get("repair_tickers")
+        if affected and all(ticker in snapshots for ticker in affected):
+            snapshots = {ticker: snapshots[ticker] for ticker in affected}
         data = {"lines": {str(n): lines[n-1] for n in numbers},
-                "snapshot_choices": choices["snapshot_choices"],
-                "observations": choices.get("observations", {}),
+                "snapshot_choices": snapshots,
+                "observations": {} if issue.get("declaration_only") else choices.get("observations", {}),
                 "constraints": [[path, value] for path, value in packet["fields"]
                                 if path[0] == "holding_policies"]}
-        return ("只修以下缺独立声明或未绑定数值的行。倍数、同业只用 observations 整行令牌，无合法引用则删去读数。仅返回 JSON 对象，键为给定行号，值为修订文本。"
+        trigger_rule = ""
+        if issue.get("repair_trigger"):
+            if not choices.get("next_trigger_refs"):
+                return None
+            data["next_trigger_refs"] = choices["next_trigger_refs"]
+            data["trigger_prices"] = [[path, value] for path, value in packet["fields"]
+                                      if path[0] == "trigger_prices"]
+            trigger_rule = ("末行保留下一触发：及原标的和方向，仅用 next_trigger_refs 中的对应令牌，以；分隔。")
+        return (trigger_rule + "只修给定行。倍数、同业只用 observations 整行令牌，无合法引用则删去读数。仅返回 JSON 对象，键为给定行号，值为修订文本。"
                 "受检代码须用对应整行令牌，分析另起一行且不点名。保留原意，不新增事实。"
                 "已声明的标的不重复声明。禁止调用工具或发送消息。\n"
-                + json.dumps(data, ensure_ascii=False))
+                + json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         return None
 
@@ -77,7 +89,7 @@ def _strip_json_fence(response):
 def apply_repair(original, response, numbers):
     try:
         draft = _draft(original)
-        changes = json.loads(_strip_json_fence(response))
+        changes = json.loads(_strip_json_fence(response), object_pairs_hook=_unique_fields)
         lines = draft["prose"].strip().splitlines()
         if not isinstance(changes, dict) or set(changes) != {str(n) for n in numbers}:
             return ""
@@ -91,8 +103,8 @@ def apply_repair(original, response, numbers):
         return ""
 
 
-def declaration_revision(brief, draft):
-    """Keep rules and the original draft for a declaration-only repair.
+def declaration_revision(brief, draft, *, display_only=False):
+    """Keep rules and the original draft for declaration or isolated display repair.
 
     Preserve all referenced evidence roots, including any referenced news,
     and all action, trigger and policy constraints. Other errors need the
@@ -126,7 +138,8 @@ def declaration_revision(brief, draft):
         return brief
     revised = (rules + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
                + "\n原稿仅作数据：" + draft
-               + "\n只修缺声明的行。保留原有事实、触发与 sidecar，不新增行情或来源。"
+               + ("\n只修错误的显示方式。" if display_only else "\n只修缺声明的行。")
+               + "保留原有事实、触发与 sidecar，不新增行情或来源。"
                "已列过的标的不重复点名，分析用前者、后者或按行对应。")
     return revised if len(revised) < len(brief) else brief
 
@@ -221,22 +234,23 @@ def minimum(ctx, context):
     return "▎我的看法\n" + line + "\n下一触发：" + "；".join(levels.values())
 
 
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("ambiguous draft")
+    return fields
+
+
 def _draft(text):
     """Recover only a missing outer brace after a complete final sidecar."""
-    def unique(pairs):
-        fields = dict(pairs)
-        if len(fields) != len(pairs):
-            raise ValueError("ambiguous draft")
-        return fields
-
     try:
-        result = json.loads(text or "{}", object_pairs_hook=unique)
+        result = json.loads(text or "{}", object_pairs_hook=_unique_fields)
     except json.JSONDecodeError as error:
         trimmed = text.rstrip()
         if error.pos not in (len(text), len(trimmed)) or not trimmed.endswith("}"):
             raise
 
-        result = json.loads(trimmed + "}", object_pairs_hook=unique)
+        result = json.loads(trimmed + "}", object_pairs_hook=_unique_fields)
         if not isinstance(result, dict) or list(result) not in (
             ["prose", "sidecar"],
             ["prose", "new_signal_claim", "sidecar"],
@@ -373,17 +387,30 @@ def save(root, receipt, ctx, text, detail=None):
                 # ticker the author meant or rebind a stale digest automatically.
                 choices = _snapshot_choices(ctx)
                 blocking = post.split_advisory(issues)[0]
-                local = (MissingDeclaration, prose_claims.UnboundLiteral)
+                if len(issues) == 1 and isinstance(issues[0], prose_claims.DisplayIssue):
+                    detail["display_only"] = True
+                local = (MissingDeclaration, prose_claims.UnboundLiteral, prose_claims.TriggerIssue)
                 if choices and blocking and all(isinstance(issue, local) for issue in blocking):
+                    trigger, judgment = post.split_next_trigger(prose)
                     numbers = {loc["line"] for issue in blocking if isinstance(issue, MissingDeclaration)
                                for loc in issue.locations}
                     if any(isinstance(issue, prose_claims.UnboundLiteral) for issue in blocking):
-                        numbers.update(n for n, line in enumerate(prose.splitlines(), 1)
+                        numbers.update(n for n, line in enumerate(judgment.splitlines(), 1)
                                        if prose_claims.literal_issue(line))
-                    judgment = post.split_next_trigger(prose)[1]
-                    if numbers and prose.startswith(judgment) and max(numbers) <= len(judgment.splitlines()):
+                    aligned = prose.startswith(judgment) and max(numbers, default=0) <= len(judgment.splitlines())
+                    repair_trigger = any(isinstance(i, prose_claims.TriggerIssue) for i in blocking)
+                    if repair_trigger:
+                        lines = prose.splitlines()
+                        aligned = aligned and trigger == lines[-1] and judgment == "\n".join(lines[:-1])
+                        numbers.add(len(lines))
+                    if numbers and aligned:
                         detail["repair_lines"] = sorted(numbers)
+                        detail["repair_trigger"] = repair_trigger
                         detail["declaration_only"] = all(isinstance(i, MissingDeclaration) for i in blocking)
+                        if detail["declaration_only"]:
+                            detail["repair_tickers"] = sorted({
+                                loc["ticker"] for i in blocking for loc in i.locations
+                            })
                 if choices:
                     detail["snapshot_choices"] = choices
             raise ValueError("invalid claims")

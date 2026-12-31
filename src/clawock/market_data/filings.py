@@ -28,6 +28,7 @@ Usage:
 """
 
 import json
+from contextvars import ContextVar
 import os
 import sys
 import time
@@ -122,15 +123,17 @@ def _get(url: str, host: Optional[str] = None) -> Optional[requests.Response]:
 def _load_ticker_map() -> Dict[str, str]:
     """Returns {TICKER: 'CIK0001234567'} (10-digit zero-padded)."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    age_days = -1
     if TICKER_CACHE.exists():
         age_days = (time.time() - TICKER_CACHE.stat().st_mtime) / 86400
-        if age_days < CACHE_TTL_DAYS:
+        if 0 <= age_days < CACHE_TTL_DAYS:
             with TICKER_CACHE.open() as f:
                 return json.load(f)
 
     r = _get('https://www.sec.gov/files/company_tickers.json', host='www.sec.gov')
     if not r:
-        if TICKER_CACHE.exists():
+        if TICKER_CACHE.exists() and age_days >= CACHE_TTL_DAYS:
+            print(f"SEC mapping: stale age_days={age_days:.2f}", file=sys.stderr)
             with TICKER_CACHE.open() as f:
                 return json.load(f)
         return {}
@@ -151,6 +154,52 @@ def lookup_cik(ticker: str) -> Optional[str]:
 
 # ── filings ──────────────────────────────────────────────────────────────────
 
+_batch = ContextVar("sec_batch", default=None)
+
+
+def _company_json(url, field):
+    """Share successful public SEC GETs only inside the current serial batch."""
+    batch = _batch.get()
+    key = (url, tuple(SESSION.headers.items()), str(workspace_root()), int(time.time() // 1800))
+    if batch is not None and key in batch:
+        expires, body = batch[key]
+        if time.monotonic() < expires:
+            print("SEC cache=hit outbound=0", file=sys.stderr)
+            return body
+        del batch[key]
+    response = _get(url)
+    if not response:
+        print("SEC cache=error outbound=1", file=sys.stderr)
+        return {}
+    body = response.json()
+    policy = response.headers.get("Cache-Control", "").lower()
+    ttl = 60
+    for directive in policy.split(","):
+        name, _, value = directive.strip().partition("=")
+        if name.strip() in {"no-store", "no-cache", "private"}:
+            ttl = 0
+        elif name.strip() == "max-age":
+            try:
+                ttl = min(ttl, int(value))
+            except ValueError:
+                ttl = 0
+    try:
+        ttl -= max(0, int(response.headers.get("Age", "0")))
+    except ValueError:
+        ttl = 0
+    data = body.get(field) if isinstance(body, dict) else None
+    cacheable = (isinstance(data, dict) and data and ttl > 0
+                 and response.headers.get("Vary", "").lower() in ("", "accept-encoding")
+                 and not response.headers.get("Expires"))
+    if batch is not None and cacheable:
+        if len(batch) >= 4:
+            batch.pop(next(iter(batch)))
+        batch[key] = (time.monotonic() + ttl, body)
+    print(f"SEC cache={'miss' if cacheable and batch is not None else 'bypass'} "
+          f"outbound=1 bytes={len(response.content)}", file=sys.stderr)
+    return body
+
+
 def get_filings(ticker: str, form_types: Optional[List[str]] = None,
                 limit: int = 10) -> List[Dict]:
     """
@@ -160,10 +209,8 @@ def get_filings(ticker: str, form_types: Optional[List[str]] = None,
     cik = lookup_cik(ticker)
     if not cik:
         return []
-    r = _get(f'https://data.sec.gov/submissions/{cik}.json')
-    if not r:
-        return []
-    d = r.json().get('filings', {}).get('recent', {})
+    body = _company_json(f'https://data.sec.gov/submissions/{cik}.json', 'filings')
+    d = body.get('filings', {}).get('recent', {})
     forms       = d.get('form', [])
     dates       = d.get('filingDate', [])
     accs        = d.get('accessionNumber', [])
@@ -220,8 +267,7 @@ def get_company_facts(ticker: str) -> Optional[Dict]:
     cik = lookup_cik(ticker)
     if not cik:
         return None
-    r = _get(f'https://data.sec.gov/api/xbrl/companyfacts/{cik}.json')
-    return r.json() if r else None
+    return _company_json(f'https://data.sec.gov/api/xbrl/companyfacts/{cik}.json', 'facts') or None
 
 
 def _latest_value(facts: Dict, concept: str, periods: int = 4) -> List[Dict]:
@@ -416,8 +462,12 @@ def main(argv=None):
         # 批量：一个进程里顺序跑，共用同一个 _throttle。单只的输出形状一个字
         # 不动，批量另包一层 batch —— 免得调用方要按 ticker 数目切换解析。
         batch = {}
-        for one in tickers:
-            batch[one] = _run_one(one, mode, form_types, as_json)
+        token = _batch.set({})
+        try:
+            for one in tickers:
+                batch[one] = _run_one(one, mode, form_types, as_json)
+        finally:
+            _batch.reset(token)
         if as_json:
             print(json.dumps({'batch': batch}, indent=2, ensure_ascii=False))
         return 0

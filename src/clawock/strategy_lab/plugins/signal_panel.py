@@ -350,10 +350,8 @@ def forward_returns(ticker: str, leg: str, as_of: str,
 BARRIER_PROFIT_MULTIPLE = 2.0
 BARRIER_STOP_MULTIPLE = 1.0
 
-_barrier_cache: dict = {}
 
-
-def _bar_series(ticker: str, leg: str, *, bars=None, leg_days=None):
+def _bar_series(ticker: str, leg: str, *, bars=None, leg_days=None, cache=None):
     """The name's bars as an ordered list, keyed by leg session, cached.
 
     `triple_barrier` walks forward bar by bar and needs highs and lows; the
@@ -362,7 +360,9 @@ def _bar_series(ticker: str, leg: str, *, bars=None, leg_days=None):
     outcome.
     """
     key = (ticker, leg)
-    if key not in _barrier_cache:
+    if cache is None:
+        cache = {}
+    if key not in cache:
         bars = (load_ticker_bars(ticker) or {}) if bars is None else (bars or {})
         leg_days = leg_sessions(leg) if leg_days is None else leg_days
         days = [day for day in leg_days if day in bars]
@@ -381,18 +381,18 @@ def _bar_series(ticker: str, leg: str, *, bars=None, leg_days=None):
             [bar['close'] for bar in series])
         dates = [bar['date'] for bar in series]
         stops = triple_barrier.precompute_chandelier_stops(series)
-        _barrier_cache[key] = (
+        cache[key] = (
             series,
             {bar['date']: index for index, bar in enumerate(series)},
             volatility,
             dates,
             stops,
         )
-    return _barrier_cache[key]
+    return cache[key]
 
 
 def path_aware_returns(ticker: str, leg: str, as_of: str,
-                       horizons=HORIZONS, *, _bars=None, _leg_days=None) -> dict:
+                       horizons=HORIZONS, *, _bars=None, _leg_days=None, _cache=None) -> dict:
     """The same forward windows, ended by whichever barrier is touched first.
 
     `forward_returns` above scores every signal against the close `h` sessions
@@ -406,7 +406,7 @@ def path_aware_returns(ticker: str, leg: str, as_of: str,
     only at the close is not the stop being run.
     """
     series, _index_of, volatility, dates, stops = _bar_series(
-        ticker, leg, bars=_bars, leg_days=_leg_days)
+        ticker, leg, bars=_bars, leg_days=_leg_days, cache=_cache)
     if not series:
         return {}
     entry_index = bisect_right(dates, as_of)
@@ -444,6 +444,7 @@ def build_panel(data_dir: Path | None = None, manifest=None, *, snapshots=None) 
     legs = {}
     bars_by_ticker: dict[str, dict] = {}
     sessions_by_leg: dict[str, list[str]] = {}
+    barrier_cache = {}
     ticker_days_cache: dict[tuple[str, str], list[str]] = {}
     forward_cache: dict[tuple[str, str, str], dict] = {}
     deduped = {}
@@ -487,7 +488,8 @@ def build_panel(data_dir: Path | None = None, manifest=None, *, snapshots=None) 
                         forward = _forward_returns_from_series(bars, all_days, as_of)
                         if forward:
                             forward.update(path_aware_returns(
-                                ticker, leg, as_of, _bars=bars, _leg_days=leg_days))
+                                ticker, leg, as_of, _bars=bars, _leg_days=leg_days,
+                                _cache=barrier_cache))
                     forward_cache[fkey] = forward
                 if not forward:
                     continue

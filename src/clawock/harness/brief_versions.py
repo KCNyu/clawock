@@ -179,8 +179,8 @@ def load_report(workspace, day, version_id):
         return None
     path = versions_dir(workspace, day) / f'{version_id}.md'
     try:
-        return path.read_text(encoding='utf-8')
-    except OSError:
+        return path.read_bytes().decode('utf-8')
+    except (OSError, UnicodeError):
         return None
 
 
@@ -207,6 +207,8 @@ def capture(workspace, day, text, *, generation_id=None, at=None):
             None,
         )
         if existing is not None:
+            if load_report(workspace, day, existing.get('id')) != text:
+                raise VersionStoreError('missing or damaged immutable report')
             if index.get('current') != existing.get('id'):
                 index['current'] = existing.get('id')
                 index['current_sha256'] = sha
@@ -274,6 +276,9 @@ def record_delivery(workspace, day, version_id, *, at=None, channels=None,
             return None
         row = _row(index, version_id)
         if row is None:
+            return None
+        body = load_report(workspace, day, version_id)
+        if body is None or _digest(body) != row.get('sha256'):
             return None
         row['delivery'] = {
             'at': stamp,

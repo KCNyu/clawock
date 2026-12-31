@@ -657,3 +657,33 @@ def test_overlay_batches_removals_in_the_private_index(repo, monkeypatch):
     store.publish(GENERATION, overlay=True, remove=(*old, "missing", *GENERATION))
     assert _branch_tree(repo, "data-plane") == GENERATION
     assert len(calls) == 1
+
+
+def test_advertised_parent_fast_path_and_cold_fallback(repo, monkeypatch):
+    store = GitBranchStore(repo, "data-plane")
+    options = dict(overlay=True, equivalent=lambda name, before, after: False)
+    first = store.publish(GENERATION, **options)
+    calls = []
+    git = store._git
+
+    def track(*args, **kwargs):
+        calls.append(args[0])
+        return git(*args, **kwargs)
+
+    monkeypatch.setattr(store, "_git", track)
+    result = store.publish(GENERATION, **options)
+    assert result.early_equivalent and result.receipt == first.receipt
+    assert calls == ["ls-remote", "ls-tree"]
+    changed = {**GENERATION, "another": "new"}
+    other = GitBranchStore(repo, "data-plane").publish(changed, overlay=True)
+    assert store.publish(GENERATION, **options).receipt == other.receipt
+    assert store.publish(GENERATION, remove=("another",), **options).changed
+
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired("cat-file", 1)
+
+    monkeypatch.setattr(store, "_git_blobs", timeout)
+    calls.clear()
+    cold = store.publish(GENERATION, **options)
+    assert not cold.changed and not cold.early_equivalent
+    assert "fetch" in calls and "write-tree" in calls

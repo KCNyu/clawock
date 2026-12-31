@@ -200,6 +200,18 @@ def _literal_pattern(unit_pattern):
         r'|[+−-]?\d+\.\d+(?![A-Za-z0-9_.]))|(?:HK\$|US\$|[$¥])\s*\d+', re.I)
 
 
+class TriggerIssue(str):
+    """An invalid item on the structured next-trigger line."""
+
+
+class DisplayError(ValueError):
+    """The field exists but its display mode is invalid."""
+
+
+class DisplayIssue(str):
+    """A display error reported to the author."""
+
+
 class UnboundLiteral(str):
     """Typed diagnostic for targeted repair of authored numeric literals."""
 
@@ -1137,7 +1149,7 @@ class ClaimRenderer:
                     except ValueError:
                         pass
                     else:
-                        raise ValueError(f'未知显示方式；请改为 [[{candidate}]]')
+                        raise DisplayError(f'未知显示方式；请改为 [[{candidate}]]')
                 elif '/' not in mode and '|' not in mode:
                     candidate = f'{pointer}/{mode}'
                     try:
@@ -1145,14 +1157,14 @@ class ClaimRenderer:
                     except ValueError:
                         pass
                     else:
-                        raise ValueError(f'未知显示方式；数值字段请用斜杠：[[{candidate}]]')
+                        raise DisplayError(f'未知显示方式；数值字段请用斜杠：[[{candidate}]]')
                 try:
                     self._claim(pointer, roots, _allow_hint=False, metrics=metrics)
                 except ValueError:
                     pass
                 else:
-                    raise ValueError(f'未知显示方式；请改为 [[{pointer}]]')
-            raise ValueError('未知显示方式；请检查字段或改写为证据缺口')
+                    raise DisplayError(f'未知显示方式；请改为 [[{pointer}]]')
+            raise DisplayError('未知显示方式；请检查字段或改写为证据缺口')
         if field == 'cite' and any(part in _CITE_ROOTS for part in path[1:-1]):
             if typed(roots['ctx']):
                 raise ValueError('外部市场读数等资讯请引用原始记录的 |cite')
@@ -1345,7 +1357,8 @@ class ClaimRenderer:
                 return value
             except ValueError as exc:
                 hint = self._reference_hint(match[1], exc, roots, metrics) if isinstance(exc, MissingField) else ''
-                self.issues.append(f'{ISSUE} {label} {match[1][:150]}：{exc}{hint}')
+                diagnostic = DisplayIssue if isinstance(exc, DisplayError) else str
+                self.issues.append(diagnostic(f'{ISSUE} {label} {match[1][:150]}：{exc}{hint}'))
                 return '—'
 
         raw = TOKEN.sub('', text)
@@ -1435,7 +1448,8 @@ class ClaimRenderer:
                 # Name the offending item: the model must fix exactly that one
                 # (2026-12-02 01:33: four identical, item-less errors, the
                 # patch then made a fifth).
-                self.issues.append(f'{ISSUE} 下一触发：{exc}（当前项：{item.strip()[:60]}）')
+                self.issues.append(TriggerIssue(
+                    f'{ISSUE} 下一触发：{exc}（当前项：{item.strip()[:60]}）'))
         return prefix + '；'.join(rows) if rows else ''
 
 

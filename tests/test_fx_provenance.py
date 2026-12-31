@@ -100,9 +100,11 @@ def _cache(tmp_path, age_hours, **entry):
     import json
     import os
     import time
+    from datetime import datetime, timezone
+    observed = datetime.fromtimestamp(time.time() - age_hours * 3600, timezone.utc)
     path = tmp_path / "fx_rate.json"
     path.write_text(json.dumps({"rate": 7.8434, "source": "Frankfurter",
-                                "fetched_at": "2026-09-23T00:03:31+00:00",
+                                "fetched_at": observed.isoformat(),
                                 "pair": "USDHKD", **entry}))
     stamp = time.time() - age_hours * 3600
     os.utime(path, (stamp, stamp))
@@ -251,19 +253,17 @@ def test_invalid_cached_rate_does_not_short_circuit_providers_or_convert(
         fetch_fx.convert(100, 'USD', 'HKD')
 
 
-def test_read_cache_returns_none_when_stat_fails_after_exists(tmp_path, monkeypatch):
-    """#4200: a cache file that disappears or becomes unreadable between exists()
-    and getmtime() must return None instead of leaking OSError."""
+def test_read_cache_returns_none_when_stat_fails_after_open(tmp_path, monkeypatch):
+    """#4200: metadata failure on the opened legacy file remains a miss."""
     import os
 
     cache = tmp_path / 'fx_rate.json'
     cache.write_text('{"rate": 7.8}', encoding='utf-8')
-    monkeypatch.setattr(os.path, 'exists', lambda _p: True)
 
     def disappearing_mtime(_p):
         raise FileNotFoundError('gone after exists check')
 
-    monkeypatch.setattr(os.path, 'getmtime', disappearing_mtime)
+    monkeypatch.setattr(os, 'fstat', disappearing_mtime)
     assert fetch_fx._read_cache(str(cache)) is None
     monkeypatch.setattr(fetch_fx, 'CACHE_PATH', str(cache))
     assert fetch_fx.read_cached_usdhkd()['rate'] is None

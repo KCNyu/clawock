@@ -192,6 +192,7 @@ def test_an_unchanged_generation_asks_for_nothing(workspace, tmp_path):
 
     assert first.returncode == 0 and second.returncode == 0
     assert "already holds this generation" in second.stdout
+    assert "publication=early_equivalent" in second.stderr
     assert len(log.read_text().splitlines()) == 1, (
         "the unchanged republish must not have asked for a deploy")
 

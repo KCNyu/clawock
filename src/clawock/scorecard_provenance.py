@@ -285,23 +285,40 @@ def public_ledger_fingerprint(workspace):
         return blob_id(legacy, path)
 
 
-def committed_source(workspace, ref='HEAD'):
+def parse_decisions(text, path, parsed=None):
+    """Borrow read-only rows within one projection, keyed by exact JSONL text."""
+    if parsed is not None and text in parsed:
+        return parsed[text]
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError as e:
+            raise ValueError(f"{path}:{n}: {e}") from e
+    if parsed is not None:
+        parsed[text] = out
+    return out
+
+
+def committed_source(workspace, ref='HEAD', *, parsed=None):
     """Read one immutable public input, including pre-migration master commits."""
     commit = committed_ref(workspace, ref)
     path = OFFHOST_LEDGER_PATH if _has_ledger(workspace, commit, OFFHOST_LEDGER_PATH) else LEDGER_PATH
     raw = subprocess.run(
         ['git', 'show', f'{commit}:{path}'], cwd=workspace,
         capture_output=True, text=True, timeout=15, check=True).stdout
-    return [json.loads(line) for line in raw.splitlines() if line.strip()], commit
+    return parse_decisions(raw, path, parsed), commit
 
 
-def dashboard_source(workspace):
+def dashboard_source(workspace, *, parsed=None):
     """Use an immutable public ledger for Git-backed desks."""
     if git_commit(workspace) is not None:
-        return committed_source(workspace, ref=public_ledger_ref(workspace))
+        return committed_source(workspace, ref=public_ledger_ref(workspace), parsed=parsed)
     path = Path(workspace) / LEDGER_PATH
     text = path.read_text(encoding='utf-8') if path.exists() else ''
-    return [json.loads(line) for line in text.splitlines() if line.strip()], None
+    return parse_decisions(text, path, parsed), None
 
 
 def record_live_snapshot(provenance, rows, workspace, *, writeback_input=None):
@@ -354,7 +371,7 @@ def load_live_snapshot(provenance, workspace):
     return [json.loads(line) for line in raw.splitlines() if line.strip()]
 
 
-def verify_committed_source(provenance, workspace, *, fetch_missing=False):
+def verify_committed_source(provenance, workspace, *, fetch_missing=False, parsed=None):
     """The artifact gate checks source identity without re-grading against newer bars."""
     ledger = provenance.get('ledger') or {}
     if ledger.get('source_kind') == 'live_snapshot':
@@ -373,7 +390,7 @@ def verify_committed_source(provenance, workspace, *, fetch_missing=False):
         if exists.returncode:
             subprocess.run(['git', 'fetch', '--no-tags', 'origin', ref], cwd=workspace,
                            capture_output=True, text=True, timeout=30, check=True)
-    rows, _ = committed_source(workspace, ref)
+    rows, _ = committed_source(workspace, ref, parsed=parsed)
     if settlement_source_digest(rows) != ledger.get('source_digest'):
         raise ValueError('ledger.source_digest does not match source_ref')
     window = provenance['window']
@@ -382,9 +399,9 @@ def verify_committed_source(provenance, workspace, *, fetch_missing=False):
         raise ValueError('ledger.source_slice_digest does not match source_ref')
 
 
-def verify_public_source(provenance, workspace):
+def verify_public_source(provenance, workspace, *, parsed=None):
     """Publish a public-source promise only after both identity and ancestry pass."""
-    verify_committed_source(provenance, workspace)
+    verify_committed_source(provenance, workspace, parsed=parsed)
     ledger = provenance.get('ledger') or {}
     ledger['public_source_verified'] = False
     if ledger.get('source_kind') != 'committed' or not ledger.get('source_ref'):

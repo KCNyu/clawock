@@ -647,26 +647,38 @@ def probe_cached(issuers, *, market: str, now=None, window_minutes: int,
         signature["issuer_markets"] = dict(kwargs["issuer_markets"])
     if probe_options:
         signature["probe_options"] = probe_options
+    reason = "absent"
     try:
-        cached = json.loads(path.read_text()) if path.exists() else {}
+        if path.exists():
+            reason = "invalid"
+            cached = json.loads(path.read_text())
+        else:
+            cached = {}
         fetched_at = datetime.fromisoformat(
             str(cached.get("fetched_at") or "").replace("Z", "+00:00")
         )
-        age_seconds = max(0, int((now - fetched_at).total_seconds()))
+        age_seconds = (now - fetched_at).total_seconds()
         payload = cached.get("payload")
-        if (cached.get("schema_version") == CACHE_SCHEMA_VERSION
-                and cached.get("signature") == signature
-                and isinstance(payload, dict)
-                and age_seconds <= cache_ttl_seconds):
+        if cached.get("schema_version") != CACHE_SCHEMA_VERSION:
+            reason = "schema"
+        elif cached.get("signature") != signature:
+            reason = "signature"
+        elif not isinstance(payload, dict):
+            reason = "payload"
+        elif age_seconds < 0:
+            reason = "future"
+        elif age_seconds >= cache_ttl_seconds:
+            reason = "expired"
+        else:
             result = json.loads(json.dumps(payload))
             result["collection"] = {
                 "cache_hit": True,
                 "fetched_at": fetched_at.isoformat(),
-                "age_seconds": age_seconds,
+                "age_seconds": int(age_seconds),
                 "ttl_seconds": cache_ttl_seconds,
             }
             return result
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+    except (OSError, ValueError, TypeError, AttributeError):
         pass
 
     result = probe(
@@ -676,6 +688,7 @@ def probe_cached(issuers, *, market: str, now=None, window_minutes: int,
     )
     result["collection"] = {
         "cache_hit": False,
+        "cache_reason": reason,
         "fetched_at": now.isoformat(),
         "age_seconds": 0,
         "ttl_seconds": cache_ttl_seconds,

@@ -420,3 +420,18 @@ def test_committing_the_same_working_files_moves_source_fingerprint(tmp_path, mo
     before = dashboard_input_fingerprint(ws)
     monkeypatch.setattr(scorecard_provenance, 'git_commit', lambda _: 'new')
     assert dashboard_input_fingerprint(ws) != before
+
+
+def test_same_size_ledger_replacement_with_restored_mtime_moves_gate(tmp_path):
+    import os
+
+    ws = _desk(tmp_path)
+    ledger = ws / 'memory/decisions.jsonl'
+    ledger.write_text('{"x":1}')
+    stamp = ledger.stat().st_mtime_ns
+    before = dashboard_input_fingerprint(ws)
+    replacement = tmp_path / 'new'
+    replacement.write_text('{"x":2}')
+    os.utime(replacement, ns=(stamp, stamp))
+    replacement.replace(ledger)
+    assert dashboard_input_fingerprint(ws) != before

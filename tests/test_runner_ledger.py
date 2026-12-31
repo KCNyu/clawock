@@ -67,7 +67,8 @@ def test_submit_timings_keep_publication_out_of_channel_time(tmp_path, monkeypat
         assert event["after_revise"] and event["elapsed_s"] >= 0
 
 
-def test_benchmark_uses_weighted_hit_and_counts_revisions_once(tmp_path):
+@pytest.mark.parametrize("revision", ["write", "intraday_retry_result", "brief_retry_result"])
+def test_benchmark_uses_weighted_hit_and_counts_revisions_once(tmp_path, revision):
     import pytest
 
     from ops.host.report_run_benchmark import regressions, summarize
@@ -81,7 +82,7 @@ def test_benchmark_uses_weighted_hit_and_counts_revisions_once(tmp_path):
                 "prepare",
                 "write",
                 "submit",
-                "write",
+                revision,
                 "submit",
                 "end",
             ):

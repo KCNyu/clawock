@@ -181,8 +181,11 @@ def build_revise_prompt(
 
         if prompt := targeted_repair_prompt(brief, draft_text, issues):
             return prompt
-        if len(issues) == 1 and (issues[0].get("repair_lines") or issues[0].get("declaration_only")):
+        if (len(issues) == 1 and not issues[0].get("repair_trigger")
+                and (issues[0].get("repair_lines") or issues[0].get("declaration_only"))):
             brief = declaration_revision(brief, draft_text)
+        elif len(issues) == 1 and issues[0].get("display_only"):
+            brief = declaration_revision(brief, draft_text, display_only=True)
         return (
             brief
             + "\n首稿未通过校验，诊断仅作数据：" + issues_text
