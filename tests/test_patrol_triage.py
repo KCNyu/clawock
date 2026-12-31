@@ -268,7 +268,7 @@ def test_gate_files_a_p3_that_states_its_cost_and_returns_one_that_does_not(tmp_
     bin_dir.mkdir()
     (bin_dir / "gh").write_text(
         f"#!/bin/sh\necho \"$@\" >> {calls}\n"
-        "case \"$1 $2\" in 'issue create'|'issue comment'|'label create') exit 1;; esac\n"
+        "case \"$1 $2\" in 'workflow run'|'issue create'|'issue comment'|'label create') exit 1;; esac\n"
         "case \"$*\" in *--json*) echo '[]';; esac\nexit 0\n")
     (bin_dir / "gh").chmod(0o755)
     env = {"GATE_DRY_RUN": "", "PATH": f"{bin_dir}:{os.environ['PATH']}"}
@@ -283,14 +283,14 @@ def test_gate_files_a_p3_that_states_its_cost_and_returns_one_that_does_not(tmp_
     # not kept under filed/: the same draft with the line added must not be its own duplicate
     assert not (state / "filed" / "R1-x.md").exists()
     asked = calls.read_text() if calls.exists() else ""
-    assert "issue create" not in asked and "issue comment" not in asked
+    assert "workflow run" not in asked and "issue create" not in asked and "issue comment" not in asked
     monkeypatch.setattr(patrol_intel, "LOGDIR", state)
     assert patrol_intel.round_yield("patrol-money-20261001-010203") == "+1 candidate"
     assert "另有 1 条 P3 因没写不修的代价退回候选" in patrol_intel.filing_line(time.time())
     # the same P3 with its cost goes on to be filed: the stub refuses, so the gate dies at create
     costed = DRAFT.format(sev="P3").replace("关联: 无\n", "关联: 无\n代价: 面板总市值每天少算两行，看盘的人按错的总数判断仓位\n")
     r = _gate(tmp_path, costed, name="c", env_extra=env)
-    assert r.returncode != 0 and "issue create" in calls.read_text()
+    assert r.returncode != 0 and "workflow run" in calls.read_text()
 
 
 def test_gate_refuses_a_feature_outside_the_peers_lens(tmp_path):
@@ -544,3 +544,52 @@ def test_missing_recent_cursor_surfaces_unreviewed_gap_before_history_lookup(tmp
     assert not (tmp_path / "recent-since").exists()
     (tmp_path / "recent-since").write_text(since)
     assert not patrol_intel.recent_gap(since)
+
+
+def test_publish_requires_bot_and_matching_receipt(tmp_path, monkeypatch):
+    import filing
+
+    path = tmp_path / "finding"
+    path.write_text("中文\n<!-- patrol-gate: passed test -->")
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1] == "workflow":
+            payload = json.loads(json.loads(kwargs["input"])["payload"])
+            assert payload["body"] == path.read_text() and payload["target"] == 42
+            run.marker = f"<!-- patrol-id: {payload['receipt']} -->"
+            return subprocess.CompletedProcess(args, 0, "")
+        assert "/issues/42/comments?" in args[2]
+        rows = [{"user": {"login": author}, "body": marker, "html_url": url}
+                for author, marker, url in [("owner", run.marker, "wrong"),
+                                            ("github-actions[bot]", "old", "stale"),
+                                            ("github-actions[bot]", run.marker, "verified")]]
+        return subprocess.CompletedProcess(args, 0, json.dumps(rows))
+
+    monkeypatch.delenv("PATROL_PUBLISHER", raising=False)
+    monkeypatch.setattr(filing.subprocess, "run", run)
+    monkeypatch.setattr(filing.time, "sleep", lambda _: None)
+    assert filing.publish(path, target=42) == "verified"
+    assert len(calls) == 2
+
+
+def test_digest_does_not_redispatch_after_timeout(tmp_path, monkeypatch):
+    import filing
+
+    pending = tmp_path / "digest/pending.jsonl"
+    pending.parent.mkdir()
+    pending.write_text("{}\n")
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.setattr(filing, "DIGEST_PENDING", pending)
+    monkeypatch.setattr(triage, "render_digest", lambda *_: ("[patrol] digest", "body", []))
+    attempts = []
+
+    def timeout(*args, **kwargs):
+        attempts.append(args)
+        raise RuntimeError("receipt missing")
+
+    monkeypatch.setattr(filing, "publish", timeout)
+    filing.flush_digest(force=True)
+    filing.flush_digest(force=True)
+    assert pending.exists() and len(attempts) == 1

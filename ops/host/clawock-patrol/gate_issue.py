@@ -49,7 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from github_text import sanitize, validate
 from debt_check import evaluate as debt_evaluate, precedent_touches, red_command as debt_red_command
 import triage  # noqa: E402  (severity, labels, routing — see triage.py)
-from filing import ensure_labels, flush_digest, telegram  # noqa: E402  (the gh/Telegram side)
+from filing import flush_digest, publish, telegram  # noqa: E402  (the gh/Telegram side)
 RED_TIMEOUT = int(os.environ.get("RED_CHECK_TIMEOUT", "240"))
 
 # A red-check runs unsandboxed as root. It is meant to read the worktree and
@@ -771,11 +771,10 @@ if where == "comment":
     note = LOGDIR / "filed" / (DRAFT.name + ".comment")
     note.write_text(f"**巡检补充（同根因）：{title.removeprefix(PREFIX).strip()}**\n\n"
                     + final.read_text(encoding="utf-8"), encoding="utf-8")
-    r = subprocess.run(["gh", "issue", "comment", str(target), "-R", REPO, "--body-file", str(note)],
-                       capture_output=True, text=True)
-    if r.returncode != 0:
-        die("gh issue comment 失败", r.stdout + r.stderr)
-    url = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else f"#{target}"
+    try:
+        url = publish(note, target=target)
+    except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        die("issue comment 失败", str(exc))
     (LOGDIR / "filed" / DRAFT.name).write_text(body, encoding="utf-8")
     record("comment", target, url)
     print(f"gate: PASS — 同根因，补充到 #{target}：{url}")
@@ -791,18 +790,10 @@ if where == "candidate":
     sys.exit(0)
 
 labels = verdict.labels()
-ensure_labels(labels)
-args = ["gh", "issue", "create", "-R", REPO, "--title", title, "--body-file", str(final)]
-for lab in labels:
-    args += ["--label", lab]
-r = subprocess.run(args, capture_output=True, text=True)
-if r.returncode != 0:
-    # A label problem must not lose a verified finding: file it bare and say so.
-    print(f"gate: filing with labels failed ({(r.stdout + r.stderr)[-200:]}); retrying without labels", file=sys.stderr)
-    r = subprocess.run(args[:9], capture_output=True, text=True)
-if r.returncode != 0:
-    die("gh issue create 失败", r.stdout + r.stderr)
-url = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "(no url)"
+try:
+    url = publish(final, title=title, labels=labels)
+except (RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+    die("issue create 失败", str(exc))
 print(f"gate: PASS — filed {url} [{verdict.severity}]")
 (LOGDIR / "filed" / DRAFT.name).write_text(body, encoding="utf-8")   # later drafts dedupe against it
 with CREATED.open("a", encoding="utf-8") as f:

@@ -103,3 +103,18 @@ kcn 已允许未有 patrol 战绩/未通过工具探针的免费候选入选，�
 无法解析的判据记为 `broken`，同 digest 不重复发出。heredoc/动态展开由执行时闸检查；
 Python 的 SyntaxError/IndentationError/TabError 即使没有 Traceback 也拒收；解释器前缀诊断（缺模块、缺文件、非法选项等）同样拒收。静态语法核验识别版本化解释器及 `-c` 前的选项，不把脚本参数里的 `-c` 当成代码。
 `regress-verdict <N> broken --reason ...` 可隔离已存的坏判据；修正文案后 digest 改变才重启检查。
+
+## GitHub 发布身份
+
+通过闸的提报、同根因补充评论和历史汇总由主机的 gh 向 master 派发
+[Clawock patrol](../../../.github/workflows/patrol-publish.yml)。派发者仍是仓库所有者。
+工作流只向本仓库申请 issues 写权限，不检出代码，使用 GitHub 临时签发的
+token 以共享的 `github-actions[bot]` 发布，正文附运行链接。只传可公开的已清洗内容。
+轮次仍只能走 file_issue.sh，不提交代码、评审或合并 PR。标签维护和历史回填是
+管理员单独执行的操作。Actions token 写入通常不会再次触发 issue 事件工作流。
+
+主机按作者和随机回执核对 URL。失败时先查 Actions 和目标讨论，确认没有落帖后
+再重试。Actions 停用或输入过长时，管理员可单次用
+`PATROL_PUBLISHER=personal ./file_issue.sh <draft.md>` 以当前 gh 账号经原闸发布。
+不要在轮次中自动降级。管理员可向工作流传入固定值 `smoke` 测试开单、评论和关闭。
+历史汇总遇到不确定结果会保留 digest/pending.publishing。管理员核对运行结果并处理待发队列后再移除此标记。
