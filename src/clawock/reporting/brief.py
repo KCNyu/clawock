@@ -369,13 +369,7 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
     rows = context.get("peer_scan") or {}
     if not isinstance(rows, dict):
         return []
-    movers = {
-        row.get("ticker")
-        for row in (context.get("anomalies") or [])
-        if isinstance(row, dict) and row.get("ticker")
-    }
     out = []
-    seen_top3_sig: dict[tuple, str] = {}
     for ticker, row in rows.items():
         if not isinstance(row, dict):
             continue
@@ -389,32 +383,8 @@ def _peers(context: dict, refs: _Refs) -> list[str]:
             parts.append(
                 f"整行预览「{display}」，引用只复制 {refs.token(pointer)}（独占一行，同行勿加前缀、标签或标点）"
             )
-        elif row.get("rank") is not None and row.get("rank_size") is not None:
-            parts.append(
-                f"排 {refs.token(f'/ctx/peer_scan/{ticker}/rank')}/"
-                f"{refs.token(f'/ctx/peer_scan/{ticker}/rank_size')}"
-                f"（{_num(row['rank'])}/{_num(row['rank_size'])}）"
-            )
-        top = row.get("top_3") or []
-        if not display and isinstance(top, list) and top:
-            sig = tuple(
-                (item.get("ticker"), item.get("pct_1d"))
-                for item in top[:3]
-                if isinstance(item, dict)
-            )
-            if ticker not in movers and sig in seen_top3_sig:
-                parts.append(f"同 {seen_top3_sig[sig]} 板块前三")
-            else:
-                seen_top3_sig.setdefault(sig, ticker)
-                parts.append(
-                    "前三："
-                    + "、".join(
-                        f"{_scalar(item.get('ticker'))} {_pct(item.get('pct_1d'))} "
-                        f"{refs.token(f'/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d')}"
-                        for index, item in enumerate(top[:3])
-                        if isinstance(item, dict)
-                    )
-                )
+        elif row.get("top_3"):
+            parts.append("无可用整行同业引用，省略具体读数")
         out.append(_join(parts))
         if row.get("divergence_signal"):
             anchor_session = row.get("anchor_session")
@@ -668,13 +638,8 @@ def _checklist(context: dict, catalog: dict, refs: _Refs, *, narrative: bool = F
             continue
         snapshot = refs.token(f"/ctx/peer_scan/{ticker}/top_3|snapshot")
         first_snapshot = first_snapshot or snapshot
-        for index in (1, 0):
-            token = snapshot or refs.token(f"/ctx/peer_scan/{ticker}/top_3/{index}/pct_1d")
-            if token:
-                # Never prefix whole-line snapshot tokens with `ticker → `: writers
-                # copy checklist lines verbatim, and any inline prefix fails postflight.
-                peers.append(token if snapshot else f"{ticker} → {token}")
-                break
+        if snapshot:
+            peers.append(snapshot)
         if len(peers) >= 4:
             break
     if peers:

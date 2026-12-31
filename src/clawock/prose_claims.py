@@ -200,6 +200,10 @@ def _literal_pattern(unit_pattern):
         r'|[+−-]?\d+\.\d+(?![A-Za-z0-9_.]))|(?:HK\$|US\$|[$¥])\s*\d+', re.I)
 
 
+class UnboundLiteral(str):
+    """Typed diagnostic for targeted repair of authored numeric literals."""
+
+
 def literal_issue(source):
     if any(report_metrics.bare_scalar_line(line) for line in source.splitlines()):
         return f'{ISSUE} 未绑定数值不能独占一行，请使用本代指标令牌'
@@ -800,8 +804,8 @@ def report_facts(context):
         if not isinstance(row, dict) or not isinstance(ticker, str) or not _ID_VALUE.fullmatch(ticker):
             continue
         rank, size, top = row.get('rank'), row.get('rank_size'), row.get('top_3')
-        if not (type(rank) is int and type(size) is int and 1 <= rank <= size
-                and isinstance(top, list) and 1 <= len(top) <= 3):
+        ranked = type(rank) is int and type(size) is int and 1 <= rank <= size
+        if not ((ranked or rank is None) and isinstance(top, list) and 1 <= len(top) <= 3):
             continue
         peers = []
         for peer in top:
@@ -819,6 +823,11 @@ def report_facts(context):
             if isinstance(anchor, str) and _ID_VALUE.fullmatch(anchor) and anchor != ticker:
                 stamp = f'，{session}' if isinstance(session, str) and re.fullmatch(r'20[0-9]{2}-[0-9]{2}-[0-9]{2}', session) else ''
                 subject = f'{ticker}（标的 {anchor}{stamp}）'
+            if not ranked:
+                offer(f'peer_scan.{ticker}.snapshot', f'/ctx/peer_scan/{ticker}/top_3',
+                      ticker, f'{subject} 同业样本（无排名）：' + '、'.join(peers),
+                      [[p['ticker'], p['pct_1d']] for p in top])
+                continue
             position = snapshot_value('peer_scan/$', 'rank', rank)
             total = snapshot_value('peer_scan/$', 'rank_size', size)
             shown = snapshot_value('peer_scan/$', 'top_3|count', len(peers))
@@ -1342,7 +1351,7 @@ class ClaimRenderer:
         raw = TOKEN.sub('', text)
         if self.strict_literals:
             if issue := literal_issue(text):
-                self.issues.append(f'{issue}（{label}）')
+                self.issues.append(UnboundLiteral(f'{issue}（{label}）'))
         elif not narrative and (bad := _UNBOUND_UNIT.search(raw)):
             self.advisories.append(Advisory(f'{label}含未绑定读数「{bad[0]}」，请核同代字段'))
         if '[[' in raw or ']]' in raw:

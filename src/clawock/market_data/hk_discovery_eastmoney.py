@@ -12,7 +12,7 @@ def fetch_quotes(codes):
                               'fields': 'f12,f14,f2,f3,f6,f20,f18,f124,f100',
                               'ut': 'bd1d9ddb04089700cf9c27f6f7426281'},
                       headers={'Referer': 'https://quote.eastmoney.com/'},
-                      timeout=(3, 6), retries=1, label='HK discovery batch')
+                      timeout=(3, 5), retries=2, raise_on_failure=True, label='HK discovery batch')
     if response is None:
         raise ValueError('eastmoney_request_failed')
     if len(response.content) > 1024 * 1024:

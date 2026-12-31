@@ -34,7 +34,7 @@ def _tencent(universe, now, deadline, clock=None):
     return rows, failed
 
 
-def _eastmoney(universe, now, deadline, clock=None):
+def _eastmoney(universe, now, deadline, clock=None, events=None):
     rows, failed = {}, {}
     codes = list(universe)
     reason = None
@@ -44,13 +44,25 @@ def _eastmoney(universe, now, deadline, clock=None):
             reason = reason or 'request_budget_exhausted'
             failed.update({c: reason for c in batch})
             continue
+        event = {"batch": i // BATCH_SIZE + 1, "count": len(batch), "stage": "request"}
+        if events is not None:
+            events.append(event)
         try:
             payload = eastmoney.fetch_quotes(batch)
+            event.update(stage="parse", response_type=type(payload).__name__)
             good, bad = eastmoney.parse_quotes(payload, {c: universe[c] for c in batch}, clock() if clock else now)
             rows.update(good)
             failed.update(bad)
-        except Exception:
-            # One transport failure opens the circuit for this run; no retry storm.
+            event.update(stage="complete", valid=len(good))
+        except Exception as exc:
+            response = getattr(exc, "response", None)
+            event.update(error=type(exc).__name__)
+            if response is not None:
+                event.update(stage="http", status=response.status_code,
+                             response_type=response.headers.get("Content-Type", "").partition(";")[0][:60])
+            elif isinstance(exc, ValueError):
+                event.update(stage="decode", response_type="invalid_payload")
+            # Open the circuit after bounded client retries.
             reason = 'eastmoney_request_failed'
             failed.update({c: reason for c in batch})
     return rows, failed
@@ -71,10 +83,11 @@ def acquire(overrides, now, *, clock=None):
         roster = {'source': 'configured_fallback', 'scope': 'curated_fallback_not_full_market',
                   'boards': {'unverified': len(universe)}}
         degraded.append('HKEX 全市场名录读取失败；仅扫描配置的备用股票池，非全市场')
+    events = []
     deadline = time.monotonic() + QUOTE_BUDGET_SECONDS
     with ThreadPoolExecutor(max_workers=3) as pool:
         primary = pool.submit(_tencent, universe, now, deadline, clock)
-        secondary = pool.submit(_eastmoney, universe, now, deadline, clock)
+        secondary = pool.submit(_eastmoney, universe, now, deadline, clock, events)
         metadata = pool.submit(eastmoney.fetch_classifications, deadline)
         tq, tf = primary.result()
         eq, ef = secondary.result()
@@ -99,7 +112,7 @@ def acquire(overrides, now, *, clock=None):
             missing[ticker] = disagreement or tf.get(ticker, ef.get(ticker, 'missing_quote'))
     providers = {
         'tencent_hk': {'valid_count': len(tq), 'missing_count': len(tf), 'reasons': dict(Counter(tf.values()))},
-        'eastmoney_hk': {'valid_count': len(eq), 'missing_count': len(ef), 'reasons': dict(Counter(ef.values()))},
+        'eastmoney_hk': {'requests': events, 'valid_count': len(eq), 'missing_count': len(ef), 'reasons': dict(Counter(ef.values()))},
     }
     for provider, stats in providers.items():
         if stats['missing_count']:

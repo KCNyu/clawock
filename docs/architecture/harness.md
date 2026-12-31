@@ -1132,3 +1132,17 @@ generation without the exception, a failed replay or five minutes from the
 signal withdraws the unfilled entry. For a fill, reconcile the book and
 buyback obligation separately. Revert the change via a reviewed revert PR
 and refresh the checkout. Keep historical decisions and dated receipts.
+
+### Scheduled card order rows
+
+`decision.plans.order_rows` supplies structured records to report and intraday
+cards. `order_lines` remains a final text projection for plain-text consumers.
+The plan loader binds sell legs by date and decision group before filtering
+the market or removing completed rows. A covered ticker suppresses a duplicate
+stop reminder without proving submission or execution. Only explicit execution
+evidence can mark a trade placed or filled.
+
+For localized intraday declaration or literal failures the writer receives
+the offending lines, constraints and current references. The runner applies
+a line-numbered JSON repair to the original draft, retains the sidecar and
+validates the entire result under the same deadline.

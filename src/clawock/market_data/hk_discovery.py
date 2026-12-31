@@ -164,9 +164,15 @@ def collect(workspace, *, now=None):
         return unavailable()
     try:
         snapshot, _ = _read(base / "snapshot.json")
+        day = date.fromisoformat(snapshot["session_date"]).isoformat()
+        expected = latest_completed_session("HK", at=now)
+        cache = {"session_date": day, "expired": expected is None or day != expected.isoformat()}
+        if cache["expired"]:
+            return {**unavailable("authorized_snapshot_invalid"), "cache": cache}
         portfolio, _ = _read(portfolio_path(workspace))
         registry = load_registry(Path(workspace) / "config/instruments.json", missing_ok=True)
-        return screen_snapshot(snapshot, auth, portfolio, registry, now=now, receipt_hash=receipt_hash)
+        return {**screen_snapshot(snapshot, auth, portfolio, registry, now=now, receipt_hash=receipt_hash),
+                "cache": cache}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return unavailable("authorized_snapshot_invalid")
 

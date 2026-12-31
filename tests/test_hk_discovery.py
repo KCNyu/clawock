@@ -112,3 +112,12 @@ def test_hk_candidate_survives_packet_and_report_projection():
     assert candidate['market'] == 'HK' and candidate['allowed'] is False
     assert candidate['proposal_availability']['status'] == 'unavailable'
     assert '01234' in brief_render.stock_discovery_section(compiled)
+
+
+def test_expired_snapshot_reports_session_and_never_supplies_candidates(tmp_path):
+    base = install(tmp_path)
+    assert H.collect(tmp_path, now=NOW)["cache"] == {"session_date": "2026-10-30", "expired": False}
+    (base / "snapshot.json").write_text(json.dumps({**SNAPSHOT, "session_date": "2026-10-29"}))
+    result = H.collect(tmp_path, now=NOW)
+    assert result["cache"] == {"session_date": "2026-10-29", "expired": True}
+    assert result["candidates"] == [] and result["status"] == "unavailable"

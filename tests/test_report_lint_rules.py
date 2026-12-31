@@ -622,3 +622,15 @@ def test_rule8_full_golden_lint_and_cli_entrypoint():
     assert report_lint.lint_golden_fixtures(ROOT) == []
     assert report_lint.main(['--root', str(ROOT), '--source-only']) == 0
     assert report_lint.main(['--root', str(ROOT)]) == 0
+
+
+def test_order_routing_never_recovers_fields_from_display_text():
+    import ast
+    import inspect
+    from clawock.decision import plans
+
+    for fn in (plans.order_rows, chat_card.order_tickers, chat_card.action_rows,
+               chat_card._holding_returns, chat_card.observation_table):
+        calls = [n.func.attr for n in ast.walk(ast.parse(inspect.getsource(fn)))
+                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
+        assert not set(calls) & {"partition", "rpartition", "split", "rsplit"}, fn.__name__

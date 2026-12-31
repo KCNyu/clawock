@@ -742,7 +742,7 @@ def judge_section(plan, judgment=None):
         row = judgments.get(ticker) or {}
         confidence = decision.get("confidence")
         rationale = text(decision.get("rationale"))
-        entry = plans.daily_entry(decision)
+        entry = plans.daily_entry(decision, plan.get("decisions") or [])
         view = {"open": [entry]}
         fields = [("操作", text(line)) for line in plans.order_lines(view) + plans.stance_lines(view)]
         fields.append(("理由", rationale))
@@ -1578,7 +1578,7 @@ def render_card(context, judgment, plan, *, date=None, page_url=None):
 
     lines.append(f"**{PAGE_ACTION_HEADING}**")
     for decision in actions:
-        entry = daily_entry(decision)
+        entry = daily_entry(decision, plan.get("decisions") or [])
         size = entry["shares"]
         when = condition_words(entry)
         bits = [f"**{text(decision.get('ticker'))}** "

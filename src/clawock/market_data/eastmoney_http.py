@@ -65,7 +65,7 @@ def _throttle() -> None:
 
 
 def em_get(url, params=None, headers=None, timeout=TIMEOUT,
-           retries=RETRIES, label="eastmoney") -> Optional[requests.Response]:
+           retries=RETRIES, label="eastmoney", raise_on_failure=False) -> Optional[requests.Response]:
     """限速 + 重试的东财 GET。全部重试失败返回 None(永不抛),调用方负责降级。"""
     h = {"User-Agent": UA}
     if headers:
@@ -79,6 +79,8 @@ def em_get(url, params=None, headers=None, timeout=TIMEOUT,
             return r
         except requests.RequestException as e:
             if attempt == retries - 1:
+                if raise_on_failure:
+                    raise
                 print(f"  ⚠️  东财 {label} 失败 ({retries}次重试耗尽): {e}",
                       file=sys.stderr)
                 return None

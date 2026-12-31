@@ -141,17 +141,8 @@ def _brief_context(root, date):
 
 
 def _peer_scan_examples(ctx, limit=2):
-    examples = []
-    for ticker, row in (ctx.get('peer_scan') or {}).items():
-        if not isinstance(row, dict) or not (row.get('top_3') or ()):
-            continue
-        escaped = str(ticker).replace('~', '~0').replace('/', '~1')
-        first = row['top_3'][0]
-        if isinstance(first, dict) and first.get('pct_1d') is not None:
-            examples.append(f'[[/ctx/peer_scan/{escaped}/top_3/0/pct_1d]]')
-            if len(examples) >= limit:
-                break
-    return examples
+    return [fact['token'] for name, fact in prose_claims.report_facts(ctx).items()
+            if name.startswith('peer_scan.')][:limit]
 
 
 def _brief_drag_refs(ctx):

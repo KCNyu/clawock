@@ -198,3 +198,17 @@ def test_full_source_failure_does_not_overflow_brief_context():
     assert compact['markets']['HK']['missing_omitted_count'] == 2980
     assert compact['candidates'] == full['candidates']
     assert len(full['markets']['HK']['missing']) == 3000
+
+
+def test_eastmoney_failure_receipt_excludes_request_details(monkeypatch):
+    import requests
+
+    def fail(url, **kwargs):
+        assert kwargs["retries"] == 2 and kwargs["raise_on_failure"]
+        raise requests.ReadTimeout("private")
+
+    monkeypatch.setattr(E, "em_get", fail)
+    events = []
+    rows, failed = S._eastmoney({"01234": META}, NOW, float("inf"), events=events)
+    assert not rows and failed == {"01234": "eastmoney_request_failed"}
+    assert events == [{"batch": 1, "count": 1, "stage": "request", "error": "ReadTimeout"}]

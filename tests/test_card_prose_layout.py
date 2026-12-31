@@ -13,6 +13,7 @@ def test_only_exact_holding_matches_collapse():
     body = card._report_points(
         '**技术面**\nABC 报价 12，当日涨跌 1%\nABC 报价 12，当日涨跌 1.01%\n'
         'XYZ 报价 12，当日涨跌 1%\n仍须复核。', table,
+        holdings={'ABC': dict(current_price=12, today_change_pct=1)},
         suppressed_claim_lines=quote_claims,
     )
     assert body.count('| ABC |') == 1
@@ -575,9 +576,11 @@ def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
 
 def test_empty_technical_section_after_quote_collapse():
     table = ['| 代码 | 现价 | 今日 |', '| --- | --- | --- |', '| ABC | 12.00 | +1.00% |']
-    assert not card._report_points(
-        '**技术面**\nquote', table,
-        suppressed_claim_lines={'quotes': {'quote': dict(ticker='ABC', price='12', change_pct='1')}})
+    claims = {'quotes': {'quote': dict(ticker='ABC', price='12', change_pct='1')}}
+    body = '**技术面**\nquote'
+    assert '| ABC |' in card._report_points(body, table, suppressed_claim_lines=claims)
+    assert not card._report_points(body, table, suppressed_claim_lines=claims,
+                                   holdings={'ABC': dict(current_price=12, today_change_pct=1)})
 
 
 def test_prose_points_keeps_guillemet_citation_intact_on_one_line():

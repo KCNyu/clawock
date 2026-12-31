@@ -326,10 +326,15 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   
     start=$(date +%s)
     # dispatch.sh reserves the patrol- name prefix for this supervisor.
-    rid=$(AGENT_DISPATCH_PATROL=1 "$DISPATCH" opencode --name "patrol-$axis" --notify none --timeout "$ATTEMPT_TIMEOUT" \
+    local output rc=0
+    output=$(AGENT_DISPATCH_PATROL=1 "$DISPATCH" opencode --name "patrol-$axis" --notify none --timeout "$ATTEMPT_TIMEOUT" \
             --deadline "$(date -d "+$ROUND_DEADLINE_H hours" '+%F %H:%M')" \
-            --prompt-file "$STATE/round-prompt.md" 2>&1 | awk '/^dispatched /{print $2}')
-    [ -n "$rid" ] || { log "dispatch failed"; return 1; }
+            --prompt-file "$STATE/round-prompt.md" 2>&1) || rc=$?
+    rid=$(awk '/^dispatched /{print $2; exit}' <<<"$output")
+    if [ "$rc" != 0 ] || [ -z "$rid" ]; then
+      log "dispatch failed rc=$rc reason=$(dispatch_reason "$output")"
+      return 1
+    fi
     echo "$n" >"$STATE/round-no"; echo "$rid" >"$STATE/current-round"; ROUND_ID=$rid
     log "round R$n ($axis) dispatched as $rid"
   fi
@@ -441,6 +446,35 @@ on_stop() {
   exit 0
 }
 
+dispatch_reason() {
+  # Only emit fixed categories. Diagnostics may contain private paths or tokens.
+  case "$1" in
+    *"catalog/price sources"*) echo catalog_or_price_unavailable ;;
+    *"free-price evidence"*) echo stale_or_missing_prices ;;
+    *"seed changed"*) echo seed_drift ;;
+    *"selection paused"*) echo selection_paused ;;
+    *"FREE MODEL SELECTION REFUSED"*) echo free_selection_refused ;;
+    *"Permission denied"*) echo permission_denied ;;
+    *"No such file"*) echo missing_file ;;
+    *"Traceback"*) echo python_error ;;
+    *) echo unknown ;;
+  esac
+}
+
+last_success() {
+  awk -F '\t' '$5 ~ /^ok\/DONE(\/|$)/ {last=$1 " " $2} END {print last ? last : "none"}' "$STATE/rounds.tsv" 2>/dev/null || echo none
+}
+
+patrol_health() {
+  local last stamp failures=0 health=ok
+  last=$(last_success)
+  stamp=$(date -d "${last% *}" +%s 2>/dev/null) || stamp=0
+  if [ -r "$STATE/consecutive-failures" ]; then read -r failures < "$STATE/consecutive-failures"; fi
+  [[ $failures =~ ^[0-9]+$ ]] || failures=0
+  if (( failures >= 6 || $(now) - stamp >= 86400 )); then health=degraded; fi
+  echo "health=$health last_success=$last consecutive_failures=$failures"
+}
+
 audit_free_pool() {
   # Deterministic discovery, independent of whether any model answers. The helper's
   # cache bounds network work to once per hour (15 minutes after a source error).
@@ -452,7 +486,9 @@ audit_free_pool() {
 
 loop() {
   trap on_stop TERM INT
-  local fails=0 wait reason alerted=0
+  local fails=0 wait reason alerted=0 health previous
+  if [ -r "$STATE/consecutive-failures" ]; then read -r fails < "$STATE/consecutive-failures"; fi
+  [[ $fails =~ ^[0-9]+$ ]] || fails=0
   log "patrol loop started ($ROUND_AGENT slots: $AGENT_SLOTS; rotation: $(sed 's/#.*//' "$TOOL/rotation" | xargs))"
   while :; do
     audit_free_pool
@@ -486,16 +522,13 @@ loop() {
       log "waiting: $reason"
       while [ -n "$(others_need_slot)" ]; do sleep 60 & wait $!; done
     fi
+    previous=$(last_success)
     if run_round; then
-      fails=0 alerted=0 wait=$ROUND_GAP
+      wait=$ROUND_GAP
+      if [ "$(last_success)" != "$previous" ]; then fails=0 alerted=0; else fails=$((fails + 1)); fi
     else
       fails=$((fails + 1))
       wait=$(( 300 * (1 << (fails > 4 ? 4 : fails - 1)) )); [ "$wait" -gt 3600 ] && wait=3600
-      # One message per outage: the free tier going away for hours is expected, not an emergency.
-      if [ "$fails" -ge 6 ] && [ "$alerted" = 0 ]; then
-        notify "⏸️ clawock 巡检连续 $fails 次未完成（执行、抢占或审计失败），继续按 ${wait}s 退避重试。看情况：/root/tools/clawock-patrol/patrol.sh status"
-        alerted=1
-      fi
       # A whole-pool refusal resamples at the short interval, then the ordinary outage backoff
       # may grow the wait to 30 minutes. A longer accepted provider hint takes precedence.
       reason=$(pool_cooldown_remaining)
@@ -504,6 +537,13 @@ loop() {
         [ "$wait" -gt "$POOL_MAX_COOLDOWN" ] && wait=$POOL_MAX_COOLDOWN
         [ "$reason" -gt "$wait" ] && wait=$reason
       fi
+    fi
+    echo "$fails" > "$STATE/consecutive-failures"
+    health=$(patrol_health)
+    log "$health"
+    if [[ $health == health=degraded* && $alerted == 0 ]]; then
+      notify "⏸️ clawock 巡检未完成：$health，${wait}s 后重试"
+      alerted=1
     fi
     prune
     log "next round in ${wait}s"
@@ -530,6 +570,7 @@ case "${1:-}" in
       printf '%s\n' "$note" | "$DISPATCH" append "$rid"
     fi ;;
   status)
+    patrol_health
     echo "service: $(systemctl is-active "$UNIT" 2>/dev/null) / $(systemctl is-enabled "$UNIT" 2>/dev/null)"
     rid=$(current_round); echo "current round: ${rid:-none}"
     echo "pool cooldown remaining: $(pool_cooldown_remaining)s"

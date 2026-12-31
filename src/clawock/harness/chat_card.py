@@ -20,6 +20,7 @@ from math import isfinite
 import re
 
 from clawock import report_metrics
+from clawock.decision import plans as plan_surface
 from clawock.market_data.analysis_text import clean_headline
 
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
@@ -179,8 +180,7 @@ def summary_lines(summary=None, risk='') -> list[str]:
 # ── sections ─────────────────────────────────────────────────────────────────
 
 def order_tickers(open_orders) -> set[str]:
-    """Tickers with an unfilled order line (`RKLX 清仓 10股｜开盘｜风控纪律`)."""
-    return {line.partition(' ')[0] for line in open_orders}
+    return {row['ticker'] for row in open_orders if row.get('ticker')}
 
 
 def stop_is_action(name, *, ordered=(), held=()) -> bool:
@@ -198,17 +198,14 @@ def stop_is_action(name, *, ordered=(), held=()) -> bool:
 
 def action_rows(*, p0_lines=(), open_orders=(), plan_trigger_rows=(), new_stops=(),
                 standing_stops=(), held=()):
-    """待你处理. `open_orders` are plan_surface order lines (`RKLX 清仓 10股｜开盘｜风控纪律`);
+    """待你处理. `open_orders` are structured plan rows;
     `held` the tickers today's plan holds (`plans.plan_holds`)."""
     rows = [bullet(line.replace('P0：', '')) for line in p0_lines]
     rows += [bullet(line) for line in plan_trigger_rows]
     ordered = order_tickers(open_orders)
-    for line in open_orders:
-        name, _, rest = line.partition(' ')
-        what, *how = rest.split('｜')
-        how = [f'{h}单' if h in ('开盘', '收盘', '盘中') else h for h in how]
-        # Everything under 待你处理 is unfilled by definition: no status chip.
-        rows.append(bullet(f"{ticker(name)} {what} · {' · '.join(how or ['计划单'])}"))
+    for row in open_orders:
+        text = plan_surface.order_text(row, card=True)
+        rows.append(bullet(f"{ticker(row['ticker'])} {text}" if row.get('ticker') else text))
     for name, detail in new_stops:
         if stop_is_action(name, ordered=ordered, held=held):
             rows.append(bullet(f"{ticker(name)} 跌破止损线{(' · ' + detail.strip('（）')) if detail else ''}"))
@@ -484,30 +481,14 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
                 continue
             structured_quotes[code] = (row.get('price'), row.get('pct_1d'))
 
-    quotes = {}
-    if not use_structured and book:
-        header = [cell.strip() for cell in book[0].strip('|').split('|')]
-        for line in book[2:]:
-            row = dict(zip(header, map(str.strip, line.strip('|').split('|')), strict=False))
-            quotes[row.get('代码')] = row
-
     def matches(name, field, expected):
-        if use_structured:
-            if name not in structured_quotes:
-                return False
-            price, pct_1d = structured_quotes[name]
-            if field == '今日':
-                return (type(pct_1d) in (int, float) and isfinite(pct_1d)
-                        and report_metrics.pct(pct_1d, digits=1) == expected)
-            return type(price) in (int, float) and isfinite(price) and float(price) == expected
-        value = quotes.get(name, {}).get(field, '')
-        try:
-            if field == '今日':
-                return (value.endswith('%')
-                        and report_metrics.pct(float(value[:-1]), digits=1) == expected)
-            return float(value) == expected
-        except ValueError:
+        if name not in structured_quotes:
             return False
+        price, pct_1d = structured_quotes[name]
+        if field == '今日':
+            return (type(pct_1d) in (int, float) and isfinite(pct_1d)
+                    and report_metrics.pct(pct_1d, digits=1) == expected)
+        return type(price) in (int, float) and isfinite(price) and float(price) == expected
 
     details = {}
     for name, (pct, events, note) in groups.items():
@@ -950,24 +931,6 @@ def prose_points(text: str, *, bullets: bool = True) -> str:
     return '\n'.join(result)
 
 
-def _holding_quotes(table):
-    rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
-    if not rows or rows[0][:1] != ['代码'] or not {'现价', '今日'} <= set(rows[0]):
-        return {}
-    price, day = rows[0].index('现价'), rows[0].index('今日')
-    return {row[0]: (row[price], row[day]) for row in rows[2:] if len(row) == len(rows[0])}
-
-
-def _same_quote(held, price, change):
-    from decimal import Decimal, InvalidOperation
-    if not held or not held[1].endswith('%'):
-        return False
-    try:
-        return Decimal(held[0]) == Decimal(price) and Decimal(held[1][:-1]) == Decimal(change)
-    except InvalidOperation:
-        return False
-
-
 _PEER_TAGS = (' 同业排名 ', ' 同业仅自身：', ' 同业参考：')
 
 # ── Structured action / risk table rendering (primary path) ──────────────────
@@ -988,7 +951,7 @@ _PLAN_CONDITIONS = {
 }
 _EXECUTION_STATUS = {
     'unknown': '未回填',
-    'pending': '待执行',
+    'pending': '待执行', 'submitted': '已委托', 'placed': '已委托', 'filled': '已成交',
     'followed': '已执行',
     'not_followed': '已记未执行',
     'partial': '部分执行',
@@ -1205,6 +1168,8 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
             sentence, name, value = metric
             parts.append(f'{name} {value}')
             action_echoes.add(sentence)
+        if dependency := plan_surface.prerequisite(plan_surface.paired(row, open_rows)):
+            parts.append(dependency)
         if cond:
             parts.append(f'条件为{cond}')
         parts.append(f'执行状态{exec_status}')
@@ -1904,7 +1869,8 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
                    strategy_conflicts=None, suppressed_claim_lines=None,
                    holdings=None, full_holdings=None, anomalies=None, summarized=(), metrics=None):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
-    held = _holding_quotes(table)
+    held = {(q['ticker'], q['price'], q['change_pct'])
+            for q in _structured_quote_claims(holdings, full_holdings, None).values()} if table else set()
     quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
     anomaly_headings = _structured_anomaly_headings(anomalies, suppressed_claim_lines)
     shown = _normalize_shown_risks(shown_risks, risk_followups)
@@ -1948,7 +1914,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
                 q_code = quote_meta['ticker']
                 q_price = quote_meta['price']
                 q_change = quote_meta['change_pct']
-                if _same_quote(held.get(q_code), q_price, q_change):
+                if (q_code, q_price, q_change) in held:
                     continue
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((q_code, q_price, q_change + '%'))
@@ -1983,19 +1949,8 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
     return '\n'.join(out).strip()
 
 
-def _parse_pct_cell(cell: str) -> float | None:
-    text = cell.strip()
-    if not text.endswith('%'):
-        return None
-    try:
-        val = float(text[:-1])
-    except ValueError:
-        return None
-    return val if isfinite(val) else None
-
-
-def _holding_returns(table, holdings=None, full_holdings=None) -> dict[str, tuple[float, float]]:
-    """Map `ticker -> (today_pct, pnl_pct)` from structured holdings (or table cells)."""
+def _holding_returns(holdings=None, full_holdings=None) -> dict[str, tuple[float, float]]:
+    """Map `ticker -> (today_pct, pnl_pct)` from structured holdings."""
     out: dict[str, tuple[float, float]] = {}
     if isinstance(holdings, dict):
         for ticker_key, row in holdings.items():
@@ -2012,16 +1967,6 @@ def _holding_returns(table, holdings=None, full_holdings=None) -> dict[str, tupl
         pnl = row.get('pnl_percent') if row.get('pnl_percent') is not None else row.get('pnl_pct')
         if code and code not in out and _is_finite_num(day) and _is_finite_num(pnl):
             out[code] = (float(day), float(pnl))
-    if table:
-        rows = [[cell.strip() for cell in line.strip().strip('|').split('|')] for line in table]
-        if rows and rows[0][:1] == ['代码'] and {'今日', '浮%'} <= set(rows[0]):
-            day_i, pnl_i = rows[0].index('今日'), rows[0].index('浮%')
-            for row in rows[2:]:
-                if len(row) == len(rows[0]) and row[0] not in out:
-                    d_val = _parse_pct_cell(row[day_i])
-                    p_val = _parse_pct_cell(row[pnl_i])
-                    if d_val is not None and p_val is not None:
-                        out[row[0]] = (d_val, p_val)
     return out
 
 
@@ -2096,7 +2041,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     (`plans.plan_holds`, `risk.open_debts`), so a stop is a to-do, a held stance
     or an owed exit by one rule on both.
     """
-    from clawock.decision import intraday_policy, plans as plan_surface
+    from clawock.decision import intraday_policy
 
     block_table, block_health, block_plain = _extract_block_table_and_health(block)
     tbl = list(holdings_table) if holdings_table is not None else block_table
@@ -2124,8 +2069,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
                          if isinstance(holding_policies, dict) else {})
         effective_plan = (intraday_policy.without_conflicting_orders(safe_policies, safe_plan)
                           if safe_policies else safe_plan)
-        open_orders = plan_surface.order_lines(effective_plan)
-    order_list = [order.replace(' | ', '｜') for order in (open_orders or ())]
+        open_orders = plan_surface.order_rows(effective_plan)
+    order_list = list(open_orders or ())
     ordered = order_tickers(order_list)
     action = action_rows(open_orders=order_list)
 
@@ -2161,7 +2106,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
     lines += review_sections(session_review, risk_followups, compact=True, execution_summary=execution)
 
-    returns = _holding_returns(tbl, holdings=holdings, full_holdings=full_holdings)
+    returns = _holding_returns(holdings=holdings, full_holdings=full_holdings)
 
     def signal_row(sig):
         code = _safe_str(sig.get('ticker'))
@@ -2180,7 +2125,7 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     routed = list(dict.fromkeys(_safe_str(sig.get('ticker')) for sig in sig_list
                                 if _is_stop_sig(sig) and _safe_str(sig.get('ticker')) in ordered))
     if routed:
-        signal_summary.append(bullet(f"{'、'.join(routed)} 已有订单，表中省略其止损信号"))
+        signal_summary.append(bullet(f"{'、'.join(routed)} 计划已覆盖，表中省略其止损信号"))
     if stops:
         signal_summary.append(bullet('止损提醒已列入待你处理：' + '、'.join(_safe_str(sig.get('ticker')) for sig in stops)))
     lines += _event_section(SIGNALS, [*signal_summary, *_table(['代码', '信号', '状态 / 说明'], sig_rows)])

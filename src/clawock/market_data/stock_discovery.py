@@ -159,18 +159,32 @@ def unavailable(reason):
             "candidates": [], "degraded": [reason]}
 
 
-def fetch_snapshot():
+def fetch_snapshot(events=None):
     import requests
 
-    response = requests.get(URL, params={"download": "true", "limit": MAX_ROWS},
-                            headers={"User-Agent": "Mozilla/5.0",
-                                     "Accept": "application/json",
-                                     "Origin": "https://www.nasdaq.com"},
-                            timeout=(4, 12))
-    response.raise_for_status()
-    if len(response.content) > MAX_BYTES:
-        raise ValueError("Nasdaq snapshot exceeds byte budget")
-    return response.json()
+    for attempt, seconds in enumerate((12, 18), 1):
+        event = {"batch": 1, "attempt": attempt, "stage": "request"}
+        if events is not None:
+            events.append(event)
+        try:
+            response = requests.get(URL, params={"download": "true", "limit": MAX_ROWS},
+                                    headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json",
+                                             "Origin": "https://www.nasdaq.com"},
+                                    timeout=(4, seconds))
+        except requests.Timeout as exc:
+            event["error"] = type(exc).__name__
+            if attempt == 1:
+                continue
+            raise
+        event.update(stage="http", status=response.status_code,
+                     response_type=response.headers.get("Content-Type", "").partition(";")[0][:60])
+        response.raise_for_status()
+        if len(response.content) > MAX_BYTES:
+            raise ValueError("Nasdaq snapshot exceeds byte budget")
+        event["stage"] = "decode"
+        payload = response.json()
+        event["stage"] = "screen"
+        return payload
 
 
 def collect(workspace: Path, *, fetcher=None, market="US"):
@@ -199,6 +213,8 @@ def collect(workspace: Path, *, fetcher=None, market="US"):
     if market != "US":
         raise ValueError("market must be US, HK or all")
     workspace = Path(workspace)
+    events = []
+    stage = "inputs"
     try:
         policy_path = workspace / "config" / "stock-discovery.json"
         if not policy_path.exists():
@@ -212,11 +228,19 @@ def collect(workspace: Path, *, fetcher=None, market="US"):
         # Validate book before spending a request, and never emit held names on
         # unreadable ledger/registry data.
         excluded_exposure(portfolio, registry)
-        payload = (fetcher or fetch_snapshot)()
-        return screen_snapshot(payload, portfolio, registry, policy,
-                               retrieved_at=datetime.now(timezone.utc).isoformat())
+        stage = "request"
+        payload = fetcher() if fetcher else fetch_snapshot(events)
+        stage = "screen"
+        result = screen_snapshot(payload, portfolio, registry, policy,
+                                 retrieved_at=datetime.now(timezone.utc).isoformat())
+        if events:
+            events[-1]["stage"] = "complete"
     except Exception as exc:
-        return unavailable(f"Nasdaq discovery failed ({type(exc).__name__})")
+        result = unavailable(f"Nasdaq discovery failed ({type(exc).__name__})")
+        if not events:
+            events.append({"batch": 1, "stage": stage})
+        events[-1]["error"] = type(exc).__name__
+    return {**result, "nasdaq_requests": events}
 
 
 def compact_coverage(discovery, *, limit=20):

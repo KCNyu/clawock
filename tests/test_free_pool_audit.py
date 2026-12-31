@@ -96,7 +96,7 @@ def test_server_catalog_is_parsed_from_the_v2_api():
 def test_collect_keeps_independent_sources_when_opencode_hangs(monkeypatch):
     def hung(*args, **kwargs):
         raise subprocess.TimeoutExpired('opencode', 20)
-    monkeypatch.setattr(audit.subprocess, 'run', hung)
+    monkeypatch.setattr(audit, 'local_catalog', hung)
     monkeypatch.setattr(audit, 'fetch_json', lambda url: sources()['zen'] if url == audit.ZEN
                         else {'opencode': {'models': sources()['prices']}})
     got, errors = audit.collect()
@@ -179,3 +179,12 @@ def test_health_reads_audit_without_spawning_and_warns_on_stale(tmp_path, monkey
     result = health.Result()
     health.check_free_pool_audit(result)
     assert result.checks[0][1] == health.WARNING
+
+
+def test_cold_catalog_waits_for_prices_without_assuming_free(monkeypatch):
+    monkeypatch.setattr(audit.time, "sleep", lambda _: None)
+    reads = iter(['{"data":[]}', '{"data":[{"providerID":"opencode-go"}]}', '{"data":[{"providerID":"opencode","modelID":"test-free"}]}'])
+    rows = audit.ready_catalog(lambda: next(reads))
+    assert audit.cost_state(rows["opencode/test-free"]["cost"]) == "unknown"
+    with pytest.raises(ValueError):
+        audit.ready_catalog(lambda: '{"data":[]}')
