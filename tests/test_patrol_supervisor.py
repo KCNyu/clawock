@@ -750,3 +750,16 @@ def test_repeated_timeout_adoption_spends_one_retry(adopted, tmp_path):
         assert (tmp_path / "rotation-hold").read_text().splitlines() == ["1 render 1", OWN_ROUND]
         assert len((tmp_path / "rounds.tsv").read_text().splitlines()) == 1
         assert not (tmp_path / "current-round").exists()
+
+
+def test_plan_failure_alert_once_across_restarts(patrol, tmp_path):
+    script = '''
+source "$1"
+notify() { echo "$1" >>"$STATE/alerts"; }
+record_plan_failure 123
+'''
+    for attempt in range(1, 4):
+        subprocess.run(["bash", "-c", script, "test", str(SCRIPT)], env=patrol.env, check=True, timeout=5)
+        assert (tmp_path / "recent-plan-failures").read_text().strip() == str(attempt)
+        assert (tmp_path / "alerts").exists() == (attempt >= 2)
+    assert (tmp_path / "alerts").read_text().count("R123") == 1

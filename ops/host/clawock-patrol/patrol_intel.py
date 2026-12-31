@@ -678,8 +678,13 @@ def plan_review(number, since):
     path = batch_path(start, end)
     head, = review_git("rev-parse", "HEAD")
     if not path.exists():
-        if review_git("rev-parse", "--is-shallow-repository") != ["false"]:
-            raise ValueError("cannot enumerate recent backlog in a shallow clone")
+        # A linked worktree shares shallow boundaries with unrelated refs.
+        # Only a truncated first-parent walk compromises this manifest. Git
+        # hides the parent at a shallow boundary, but the raw object retains it.
+        root = review_git("rev-list", "--first-parent", head)[-1]
+        headers = review_git("cat-file", "commit", root)
+        if any(line.startswith("parent ") for line in headers[:headers.index("")]):
+            raise ValueError("cannot enumerate recent backlog: truncated first-parent history")
         commits = review_git("rev-list", "--reverse", "--first-parent",
                              f"--since-as-filter={start} +0800", f"--until={end} +0800", head)
         save_json(path, dict(start=start, end=end, head=head, commits=commits,
