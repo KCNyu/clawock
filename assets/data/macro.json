@@ -18,27 +18,27 @@
   },
   "dxy": {
     "symbol": "DX-Y.NYB",
-    "price": 106.981,
-    "prev": 106.806,
-    "change_pct": 0.16,
+    "price": 106.986,
+    "prev": 107.0,
+    "change_pct": -0.01,
     "source": "yahoo",
-    "as_of": 1798671896
+    "as_of": 1798681633
   },
   "hsi": {
     "symbol": "^HSI",
-    "price": 22723.81,
-    "prev": 22496.09,
-    "change_pct": 1.01,
+    "price": 22625.97,
+    "prev": 22723.81,
+    "change_pct": -0.43,
     "source": "tencent",
-    "as_of": "2026-12-30"
+    "as_of": "2026-12-31"
   },
   "hstech": {
     "symbol": "^HSTECH",
-    "price": 3525.4,
-    "prev": 3512.56,
-    "change_pct": 0.37,
+    "price": 3513.97,
+    "prev": 3525.4,
+    "change_pct": -0.32,
     "source": "tencent",
-    "as_of": "2026-12-30"
+    "as_of": "2026-12-31"
   },
   "spx": {
     "symbol": "^GSPC",
@@ -61,7 +61,7 @@
     "rating": "fear",
     "prev_close": 49.2,
     "prev_1_week": 51.7,
-    "as_of": "2026-12-30T23:01:28+00:00"
+    "as_of": "2026-12-30T23:59:53+00:00"
   },
   "fed_press": [
     {
@@ -143,5 +143,5 @@
     "skew": "unavailable",
     "treasury_curve": "ok"
   },
-  "generated_at": "2026-12-30T23:20:33.553955+00:00"
+  "generated_at": "2026-12-31T01:57:17.655444+00:00"
 }
