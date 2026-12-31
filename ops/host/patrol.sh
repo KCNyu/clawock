@@ -40,17 +40,17 @@ AGENT_SLOTS="${AGENT_DISPATCH_MAX_RUNNING_OPENCODE:-${MAX_RUNNING_OPENCODE:-1}}"
 . "$DISPATCH_DIR/resource-pressure.sh"
 # Area order: $TOOL/rotation (read every round, so edits apply without a restart).
 ROUND_GAP="${PATROL_ROUND_GAP:-600}"        # pause after a finished round
-ROUND_DEADLINE_H="${PATROL_ROUND_HOURS:-3}"  # whole round incl. retries
-ATTEMPT_TIMEOUT="${PATROL_ATTEMPT_TIMEOUT:-5400}"
+ROUND_DEADLINE_H="${PATROL_ROUND_HOURS:-1}"  # whole round incl. retries
+ATTEMPT_TIMEOUT="${PATROL_ATTEMPT_TIMEOUT:-1200}"
 AXIS_RETRIES="${PATROL_AXIS_RETRIES:-2}"      # times an unfinished area is dispatched again before the rotation moves on
 [[ $AXIS_RETRIES =~ ^[0-9]+$ ]] || AXIS_RETRIES=2
 # A whole pool refusing says nothing about when it will answer again. retryAfterMs varies by model
 # and has been wrong by more than half a day (11-10 20:49 succeeded while the reported reset was
 # 11-11 08:47), so retry at a short fixed interval. A reset inside MAX is still honoured exactly.
 POOL_COOLDOWN="${PATROL_POOL_COOLDOWN:-600}"       # resample interval after a whole-pool refusal
-POOL_MAX_COOLDOWN="${PATROL_POOL_MAX_COOLDOWN:-5400}"  # longest retryAfter we sleep for; longer resamples
+POOL_MAX_COOLDOWN="${PATROL_POOL_MAX_COOLDOWN:-900}"  # longest retryAfter we sleep for; longer resamples
 [[ $POOL_COOLDOWN =~ ^[0-9]+$ ]] || POOL_COOLDOWN=600
-[[ $POOL_MAX_COOLDOWN =~ ^[0-9]+$ ]] || POOL_MAX_COOLDOWN=5400
+[[ $POOL_MAX_COOLDOWN =~ ^[0-9]+$ ]] || POOL_MAX_COOLDOWN=900
 [ "$POOL_MAX_COOLDOWN" -ge "$POOL_COOLDOWN" ] || POOL_MAX_COOLDOWN=$POOL_COOLDOWN
 PREEMPT_GRACE="${PATROL_PREEMPT_GRACE:-300}"  # wrap-up time a preempted round gets; 0 = cancel at once
 [[ $PREEMPT_GRACE =~ ^[0-9]+$ ]] || PREEMPT_GRACE=300
@@ -319,6 +319,8 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     IFS=$'\t' read -r _ title body < <(grep -P "^$axis\t" "$TOOL/axes.tsv")
     [ -n "${title:-}" ] || { log "unknown axis $axis"; return 1; }
   
+    local snapshot batch
+    snapshot=$(date +%s)
     prepare_worktree || { log "worktree refresh failed"; return 1; }
     snapshot_issues || { log "issue snapshot failed"; return 1; }
     [ -f "$STATE/ledger.md" ] || printf '# clawock-patrol ledger\n\n（还没有轮次记录）\n' >"$STATE/ledger.md"
@@ -333,7 +335,15 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     P_FEEDBACK=$(PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 150 python3 "$TOOL/patrol_intel.py" brief \
                    --axis "$axis" --since "$since" 2>/dev/null) || P_FEEDBACK=""
     [ -n "$P_FEEDBACK" ] || P_FEEDBACK="（反馈读取失败，本轮没有历史数据；证据与分级规则照旧，提报数量不限，见 issue-format.md）"
-    render >"$STATE/round-prompt.md"
+    if [ "$axis" = recent ]; then
+      if ! batch=$(PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 40 python3 "$TOOL/patrol_intel.py" recent-backlog plan "$n" "$since"); then
+        log "recent-backlog plan failed; preserving slot"
+        return 1
+      fi
+      P_AXIS_BODY="$batch"$'\n'"$P_AXIS_BODY"
+      printf '%s\n%s\n' "$since" "$snapshot" >"$STATE/recent-window" || return 1
+    fi
+    render >"$STATE/round-prompt.md" || return 1
   
     start=$(date +%s)
     # dispatch.sh reserves the patrol- name prefix for this supervisor.
@@ -389,14 +399,35 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   state=$( STATE="" OUTCOME=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "${STATE:-unknown}${OUTCOME:+/$OUTCOME}" )
   local how="" filed="" result
   if [ -n "$reason" ]; then how=preempted; elif [ -n "$yield_at" ]; then how=yielded; ROUND_YIELDED=1; fi
+  local cursor=$start
+  since=$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')
+  if [ "$axis" = recent ] && [ -f "$STATE/recent-window" ]; then
+    # Reuse the planned boundary on adoption. Merges during fetch/dispatch
+    # may be reviewed twice but cannot fall between two windows.
+    since=$(head -1 "$STATE/recent-window")
+    cursor=$(sed -n '2p' "$STATE/recent-window")
+    [[ $cursor =~ ^[0-9]+$ ]] || return 1
+  fi
   # Keep the previous DONE row visible to gap detection until capture succeeds.
   # As with the audit above, retry settlement by adopting this same round.
   if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$how" ] && [ ! -f "$STATE/recent-since" ]; then
     if ! PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" recent-backlog capture \
-        --since "$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')" --exclude-task "$rid" >/dev/null; then
+        --since "$since" --exclude-task "$rid" >/dev/null; then
       log "WARNING: recent-backlog capture failed for $rid; keeping recent-since unchanged; will retry"
       return 1
     fi
+  fi
+  if [ "$axis" = recent ] && [ -f "$STATE/recent-plan-$n.json" ]; then
+    local progress code=0
+    progress=$(PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 40 python3 "$TOOL/patrol_intel.py" \
+      recent-backlog settle "$n" "$TASKS/$rid" "${how:+$how:}$state") || code=$?
+    if [ "$code" != 0 ] && [ "$code" != 3 ]; then
+      log "recent-backlog settlement failed for $rid; will retry"
+      return 1
+    fi
+    log "recent-backlog $progress"
+    if [[ $progress == *"stalled_rounds=2 WARNING"* ]]; then notify "巡检历史待核连续两轮未推进 R$n $progress"; fi
+    if [ "$code" = 3 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then state=partial/PARTIAL; fi
   fi
   ROUND_ID=""; rm -f "$STATE/current-round" "$STATE/yielding"
   # What the round routed through the gate, as a third `/` field of the result
@@ -448,7 +479,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
       settle_slot "$axis" finished
       # A round cut short never finished its review, whatever its last line claims.
       if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$yield_at" ]; then
-        date -d "@$start" '+%F %T' >"$STATE/recent-since"
+        date -d "@$cursor" '+%F %T' >"$STATE/recent-since"
       fi
       return 0 ;;
   esac
@@ -597,6 +628,7 @@ case "${1:-}" in
     fi ;;
   status)
     patrol_health
+    PATROL_STATE="$STATE" python3 "$TOOL/patrol_intel.py" recent-backlog status
     echo "service: $(systemctl is-active "$UNIT" 2>/dev/null) / $(systemctl is-enabled "$UNIT" 2>/dev/null)"
     rid=$(current_round); echo "current round: ${rid:-none}"
     echo "pool cooldown remaining: $(pool_cooldown_remaining)s"

@@ -194,7 +194,7 @@ review. `MODEL_USED` names the last attempted model, not the next fallback.
 
 The supervisor records the failed round, preserves its area without spending an
 area retry, and uses a 10-minute fallback with ordinary backoff up to 30 minutes.
-The earliest future retry hint within 90 minutes takes precedence over that fallback.
+The earliest future retry hint within 15 minutes takes precedence over that fallback.
 Longer hints have been wrong by more than half a day. Candidate probes wait for
 the cooldown too. `pool-cooldown-until` persists this wait across restarts;
 `status` reports the remaining seconds. Expiry admits a normal round with the
@@ -279,13 +279,25 @@ price change; a provider can change prices between checks, so this is bounded po
 not a billing guarantee.
 
 `select-free-models.py` takes the eligible seed priorities plus automatically discovered
-eligible models. It selects at most nine per task. Before applying seed order, it reads
+eligible models. It selects at most nine per task. For ordinary tasks, before applying seed order, it reads
 the last seven days of `run.log` attempt outcomes: three or more decisive outcomes
 (`ok`/`rate_limited`) let a seed move ahead of its reviewed position or behind it;
 ties keep seed order. A timeout after real generation is not a quota refusal and does
 not count. When new names outnumber capacity, one rotating newcomer gets position two;
 the remaining slots follow the resulting order. The ordering is availability only, never
 output quality.
+
+Automatic patrol ranks all admitted candidates by the last six hours of completed
+attempts, using (answers + 1) / (answers + refusals + timeouts + 2). The latest
+refusal or timeout puts a model in reserve for 30 minutes, oldest first. One
+challenger rotates into position two and gets first try every fourth selection.
+A second model with more answers than failures leads another selection in four.
+The runner rechecks prices on every attempt and skips already refused or timed-out
+models on retries. Default patrol limits are 150 seconds to first event, 300 seconds
+idle or tool activity credit, 1200 seconds per attempt and one hour per round.
+A timeout switches immediately in the same session when available. Whole-pool
+silence or refusal preserves the rotation slot. Manual dispatch is unchanged.
+
 No name needs manual per-model approval after satisfying this policy. Models removed
 from Zen/catalog or reporting positive prices disappear from effective selection on
 the next audit. Fresh, valid evidence automatically restores transient exclusions;

@@ -341,14 +341,14 @@ def test_a_v2_free_window_reset_sets_the_pool_cooldown(patrol, tmp_path):
     # A reported reset inside the short cap is honoured exactly; a farther one is not a reason
     # to stop sampling. 2026-11-10: the runner claimed 11-11 08:47 and a model answered at 20:49.
     result = _end_round(patrol, tmp_path, "patrol-recent-20261106-120000", 1,
-                        "STATE=failed\nFAILURE_REASON=pool_no_response\nPOOL_RESET_AT=1200\n")
+                        "STATE=failed\nFAILURE_REASON=pool_no_response\nPOOL_RESET_AT=850\n")
     assert result.returncode == 1
-    assert (tmp_path / "pool-cooldown-until").read_text().strip() == "1200"
+    assert (tmp_path / "pool-cooldown-until").read_text().strip() == "850"
 
     result = _end_round(patrol, tmp_path, "patrol-recent-20261106-120004", 5,
                         "STATE=failed\nFAILURE_REASON=pool_no_response\nPOOL_RESET_AT=3921\n")
     assert result.returncode == 1
-    assert (tmp_path / "pool-cooldown-until").read_text().strip() == "3921"
+    assert (tmp_path / "pool-cooldown-until").read_text().strip() == "600"
 
     for n, stamp in ((2, 120001), (3, 120002)):
         result = _end_round(patrol, tmp_path, f"patrol-recent-20261106-{stamp}", n,
@@ -377,7 +377,7 @@ loop
                             env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
                             capture_output=True, text=True, timeout=5)
     assert result.returncode == 0, result.stderr
-    assert (tmp_path / "slept").read_text().strip() == "5400"
+    assert (tmp_path / "slept").read_text().strip() == "900"
 
 
 @pytest.mark.parametrize("adopt", [False, True])
@@ -714,3 +714,28 @@ def test_recent_round_captures_missing_cursor_gap_before_writing_recent_since(ad
     assert (tmp_path / "recent-since").read_text().strip() == "2026-12-31 13:29:11"
     backlog = (tmp_path / "recent-backlog.tsv").read_text()
     assert "2026-12-08 11:19:07\t2026-12-28 13:29:11" in backlog
+
+
+def test_missing_batch_receipts_downgrade_done_once(adopted, tmp_path):
+    import json
+    import hashlib
+
+    rid = "patrol-recent-20261231-132910"
+    adopted.start(rid=rid, result="STATE=ok\nOUTCOME=DONE\n")
+    (tmp_path / "active").unlink()
+    start, end = "2026-12-01 00:00:00", "2026-12-20 00:00:00"
+    (tmp_path / "recent-backlog.tsv").write_text(f"{start}\t{end}\tgap\n")
+    key = hashlib.sha256(f"{start}\t{end}".encode()).hexdigest()[:20]
+    batch = ["a" * 40]
+    plan = dict(start=start, end=end, head="b" * 40, batch=batch)
+    (tmp_path / "recent-plan-138.json").write_text(json.dumps(plan))
+    manifest = tmp_path / f"recent-review-{key}.json"
+    manifest.write_text(json.dumps(dict(commits=batch, receipts={}, rounds={}, stalls=0)))
+    for _ in range(2):
+        (tmp_path / "current-round").write_text(rid)
+        result, _ = adopted(PATROL_TOOL_DIR=str(SCRIPT.parent / "clawock-patrol"))
+        assert result.returncode == 0, result.stderr
+        assert (tmp_path / "recent-since").read_text() == "older\n"
+        assert json.loads(manifest.read_text())["stalls"] == 1
+        rows = (tmp_path / "rounds.tsv").read_text().splitlines()
+        assert len(rows) == 1 and "partial/PARTIAL" in rows[0]

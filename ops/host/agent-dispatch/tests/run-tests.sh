@@ -98,6 +98,15 @@ PYPRICE
   e=0; bash "$R" "$d" || e=$?
   expect 'paid primary is filtered before inference' "$e/$(field "$d" MODEL_USED)" 0/opencode/cat-jam-free
   expect 'only the still-free model was called' "$(cat "$FAKE_DIR/opencode.calls")" 1
+  reset_fake opencode silent-mid
+  d=$(mk patrol-model-timeout opencode 900 3)
+  echo 'FALLBACK_MODELS=other' >>"$d/meta.env"
+  e=0
+  FALLBACK_WAIT=60 bash "$R" "$d" || e=$?
+  expect 'timeout retains session and switches once' "$e/$(field "$d" STATE)/$(field "$d" ATTEMPTS)/$(field "$d" MODEL_USED)" 0/ok/2/other
+  expect_grep 'timeout is not billed as a refusal' 'rc=124 kind=error' "$d/run.log"
+  expect_grep 'fallback resumes the existing session' '[-s] [ses_fake0001]' "$FAKE_DIR/opencode.argv"
+  expect_grep 'patrol stage limits' 'stall_first=150s stall_idle=300s stall_tool=300s' "$d/run.log"
   for mode in silent empty error-only; do
     reset_fake opencode "$mode"
     d=$(mk "patrol-cold-$mode" opencode 900 300)
@@ -503,7 +512,7 @@ expect "the lock holder is unaffected" "$e20a/$(field "$d20a" STATE)" 0/ok
 
 fi
 if [ -z "${DISPATCH_TEST_CASES:-}" ] || [[ ",$DISPATCH_TEST_CASES," == *,stall,* ]]; then
-# A stalled attempt is stopped long before its timeout (300s here, 5400s for patrol) and the
+# A stalled attempt is stopped long before its timeout (300s here, 1200s for patrol) and the
 # task moves on; an attempt that is slow but makes progress is never touched.
 echo; echo "=== [22] opencode silent from the start -> stopped at STALL_FIRST, next model, fresh prompt ($(date +%T))"
 reset_fake opencode silent-then-ok

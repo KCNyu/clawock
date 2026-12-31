@@ -617,7 +617,14 @@ def capture_recent_gap(since, *, exclude_task=None):
     gap = _detect_cursor_gap(since, exclude_task=exclude_task)
     if not gap:
         return None
-    recent_backlog_add(gap[0], gap[1], "missing recent-since")
+    # A moving three-day fallback after a failed round must not enqueue
+    # the entire outage again. Keep existing manifests and add just the tail.
+    start, end = gap
+    for left, right, _ in sorted(load_recent_backlog()):
+        if left <= start < right:
+            start = right
+    if start < end:
+        recent_backlog_add(start, end, "missing recent-since")
     return gap
 
 
@@ -633,13 +640,123 @@ def recent_gap(since, *, persist=False):
     if not rows:
         return ""
     spans = "；".join(f"{s} 至 {e}" for s, e, _ in rows)
-    first_s, first_e, _ = rows[0]
     return (f"- 待核历史区间（持久化于 recent-backlog.tsv，不随 recent-since 写入自动清空）：{spans}。"
-            "先用 git log --first-parent 按日期列出待核段改动，优先抽查资金和投递链，"
-            "将未审范围及下一批起点写入 ledger 候选，后续 recent 轮接续。不要把抽查记成全覆盖；"
-            "仅在审完一段后推进或清空："
-            f"`python3 /root/tools/clawock-patrol/patrol_intel.py recent-backlog advance '{first_s}' '{first_e}' '<下批起点>'` "
-            f"或 `clear --start '{first_s}' --end '{first_e}'`。")
+            "按主管指定批次复审，抽查不计全覆盖，未审提交写入 ledger 候选。")
+
+
+def save_json(path, value):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def batch_path(start, end):
+    key = hashlib.sha256(f"{start}\t{end}".encode()).hexdigest()[:20]
+    return LOGDIR / f"recent-review-{key}.json"
+
+
+def review_git(*args):
+    return subprocess.check_output(["git", "-C", str(WORK), *args], text=True, timeout=15).splitlines()
+
+
+def review_status(review):
+    done = len(review["receipts"])
+    pending = review["commits"][done:]
+    stalls = review["stalls"]
+    return (f"reviewed={done}/{len(review['commits'])} pending={len(pending)} "
+            f"next={next(iter(pending), '-')} stalled_rounds={stalls}"
+            + (" WARNING: no progress" if stalls >= 2 else ""))
+
+
+def plan_review(number, since):
+    capture_recent_gap(since)
+    rows = load_recent_backlog()
+    if not rows:
+        (LOGDIR / f"recent-plan-{number}.json").unlink(missing_ok=True)
+        return ""
+    start, end, _ = rows[0]
+    path = batch_path(start, end)
+    head, = review_git("rev-parse", "HEAD")
+    if not path.exists():
+        if review_git("rev-parse", "--is-shallow-repository") != ["false"]:
+            raise ValueError("cannot enumerate recent backlog in a shallow clone")
+        commits = review_git("rev-list", "--reverse", "--first-parent",
+                             f"--since-as-filter={start} +0800", f"--until={end} +0800", head)
+        save_json(path, dict(start=start, end=end, head=head, commits=commits,
+                             receipts={}, rounds={}, stalls=0))
+    review = json.loads(path.read_text())
+    if list(review["receipts"]) != review["commits"][:len(review["receipts"])]:
+        raise ValueError("review receipts are not a contiguous prefix")
+    offset = len(review["receipts"])
+    batch = review["commits"][offset:offset + 5]
+    save_json(LOGDIR / f"recent-plan-{number}.json",
+              dict(start=start, end=end, head=head, batch=batch))
+    if not batch:
+        return f"历史区间 {start} 至 {end} 无剩余提交，主管复核收尾。"
+    return (f"历史批次 R{number}（{start} 至 {end}，{review_status(review)}）。先按顺序逐个 git show "
+            "以下完整 SHA，再查本轮新改动（截止 " + head + "）。\n" + "\n".join(batch)
+            + "\n最终报告在 STATUS 前逐项独占一行，格式 REVIEW <完整SHA> <该提交改动的仓库相对路径> <具体核查点及结论，至少8字>。"
+            "仅完整核查后写 REVIEW，抽查写 SAMPLE，未审写 BLOCKED 并说明原因。未完成报 PARTIAL。禁止直接改游标。")
+
+
+def settle_review(number, task, outcome):
+    plan = json.loads((LOGDIR / f"recent-plan-{number}.json").read_text())
+    start, end = plan["start"], plan["end"]
+    path = batch_path(start, end)
+    review = json.loads(path.read_text())
+    rounds = review["rounds"]
+    if task.name not in rounds:
+        receipts = review["receipts"]
+        offset = len(receipts)
+        batch = plan["batch"]
+        if batch != review["commits"][offset:offset + 5]:
+            raise ValueError("stale recent review plan")
+        report = task / "runner-summary.txt"
+        lines = report.read_text().splitlines() if report.exists() else []
+        accepted = {}
+        if outcome == "ok/DONE":
+            for sha in batch:
+                entries = [parts for line in lines if (parts := line.split(maxsplit=3))[1:2] == [sha]]
+                if len(entries) != 1 or len(entries[0]) != 4:
+                    break
+                tag, _, filename, finding = entries[0]
+                if tag != "REVIEW" or len(finding.strip()) < 8:
+                    break
+                files = review_git("-c", "core.quotePath=false", "diff-tree", "--root", "--first-parent",
+                                   "-m", "--no-commit-id", "-r", "--name-only", sha)
+                if filename not in files:
+                    break
+                accepted[sha] = dict(task=task.name, file=filename, finding=finding)
+        # A partial or malformed batch stays assigned in full. A single atomic
+        # receipt commits the offset and idempotency key before TSV cleanup.
+        complete = len(accepted) == len(batch) and outcome == "ok/DONE"
+        if complete:
+            receipts.update(accepted)
+        review["stalls"] = 0 if complete else review["stalls"] + 1
+        rounds[task.name] = dict(outcome=outcome, complete=complete, batch=batch, head=plan["head"])
+        save_json(path, review)
+    if len(review["receipts"]) == len(review["commits"]) and rounds[task.name]["complete"]:
+        recent_backlog_clear(start, end)
+    print(review_status(review))
+    return rounds[task.name]["complete"]
+
+
+def pending_lessons(rows, tasks):
+    """Keep gated closures until a reviewed lesson cites them, even after API pagination."""
+    path = LOGDIR / "pending-lessons.json"
+    pending = set(json.loads(path.read_text())) if path.exists() else set()
+    for row in rows:
+        number = row["number"]
+        if (number in tasks and row["fixed"] and not row["digest"]
+                and row["closed"] >= _ts("2026-12-31T00:00:00Z")):
+            pending.add(number)
+        else:
+            pending.discard(number)
+    lessons = Path(__file__).with_name("closed-lessons.md").read_text()
+    pending.difference_update(map(int, re.findall(r"#(\d+)\b", lessons)))
+    if pending or path.exists():
+        save_json(path, sorted(pending))
+    return sorted(pending)
 
 
 def brief(axis, since, issues_path=None, now=None):
@@ -653,6 +770,10 @@ def brief(axis, since, issues_path=None, now=None):
     except Exception as e:  # the round still runs; it just goes without the history
         lines.append(f"- 读不到 issue 历史（{e}），本轮没有反馈数据。")
         return "\n".join(lines), None
+    pending = pending_lessons(rows, tasks)
+    if pending:
+        lines.append(f"- 待维护者归纳的已修问题（共 {len(pending)} 条，见 pending-lessons.json）："
+                     + "、".join(f"#{n}" for n in pending[:12]) + "。巡检只读，不改规则。")
     per_lens, noisy, lessons = feedback(rows, now)
     mine = per_lens.get(axis, Counter())
     total = sum(per_lens.values(), Counter())
@@ -717,6 +838,13 @@ def main(argv):
     rb = sub.add_parser("recent-backlog")
     rb_sub = rb.add_subparsers(dest="rb_cmd", required=True)
     rb_sub.add_parser("status")
+    plan = rb_sub.add_parser("plan")
+    plan.add_argument("number", type=int)
+    plan.add_argument("since")
+    settle = rb_sub.add_parser("settle")
+    settle.add_argument("number", type=int)
+    settle.add_argument("task", type=Path)
+    settle.add_argument("outcome")
     rb_cap = rb_sub.add_parser("capture")
     rb_cap.add_argument("--since", required=True)
     rb_cap.add_argument("--exclude-task", default=None)
@@ -745,8 +873,17 @@ def main(argv):
         regress_status()
         return 0
     if args.cmd == "recent-backlog":
+        if args.rb_cmd == "plan":
+            print(plan_review(args.number, args.since))
+            return 0
+        if args.rb_cmd == "settle":
+            return 0 if settle_review(args.number, args.task, args.outcome) else 3
         if args.rb_cmd == "status":
             rows = load_recent_backlog()
+            for start, end, _ in rows:
+                path = batch_path(start, end)
+                if path.exists():
+                    print(start, end, review_status(json.loads(path.read_text())))
             print("\n".join(f"{s}\t{e}\t{n}" for s, e, n in rows) if rows else "(no pending recent backlog)")
         elif args.rb_cmd == "capture":
             gap = capture_recent_gap(args.since, exclude_task=args.exclude_task)
