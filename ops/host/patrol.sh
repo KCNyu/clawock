@@ -306,6 +306,16 @@ pool_cooldown_remaining() {
   echo "$left"
 }
 
+record_plan_failure() {
+  local failures=0
+  if [ -r "$STATE/recent-plan-failures" ]; then read -r failures <"$STATE/recent-plan-failures"; fi
+  [[ $failures =~ ^[0-9]+$ ]] || failures=0
+  failures=$((failures + 1))
+  echo "$failures" >"$STATE/recent-plan-failures"
+  log "recent-backlog plan failed; preserving slot R$1 (failures=$failures)"
+  if [ "$failures" = 2 ]; then notify "巡检 R$1 历史待核计划连续两次生成失败，已保留槽位"; fi
+}
+
 run_round() {  # returns 0 when the round finished (whatever it found), 1 when it failed/was preempted
   local n axis title body since start rid state reason
   ROUND_YIELDED=0
@@ -347,9 +357,10 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     [ -n "$P_FEEDBACK" ] || P_FEEDBACK="（反馈读取失败，本轮没有历史数据；证据与分级规则照旧，提报数量不限，见 issue-format.md）"
     if [ "$axis" = recent ]; then
       if ! batch=$(PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 40 python3 "$TOOL/patrol_intel.py" recent-backlog plan "$n" "$since"); then
-        log "recent-backlog plan failed; preserving slot"
+        record_plan_failure "$n"
         return 1
       fi
+      rm -f "$STATE/recent-plan-failures"
       P_AXIS_BODY="$batch"$'\n'"$P_AXIS_BODY"
       printf '%s\n%s\n' "$since" "$snapshot" >"$STATE/recent-window" || return 1
     fi
@@ -638,6 +649,7 @@ case "${1:-}" in
     fi ;;
   status)
     patrol_health
+    if [ -r "$STATE/recent-plan-failures" ]; then echo "recent plan failures: $(cat "$STATE/recent-plan-failures")"; fi
     PATROL_STATE="$STATE" python3 "$TOOL/patrol_intel.py" recent-backlog status
     echo "service: $(systemctl is-active "$UNIT" 2>/dev/null) / $(systemctl is-enabled "$UNIT" 2>/dev/null)"
     rid=$(current_round); echo "current round: ${rid:-none}"

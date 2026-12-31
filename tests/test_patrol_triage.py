@@ -855,3 +855,38 @@ def test_lessons_queue_survives_window_and_recognizes_reviewed_fixes(tmp_path, m
     assert patrol_intel.pending_lessons(rows, tasks) == [500001]
     assert patrol_intel.pending_lessons([], tasks) == [500001]
     assert not patrol_intel.pending_lessons([dict(number=500001, fixed=False)], tasks)
+
+
+def test_review_plan_checks_only_its_own_first_parent_history(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    monkeypatch.setattr(patrol_intel, "WORK", repo)
+    monkeypatch.setattr(patrol_intel, "LOGDIR", tmp_path)
+    monkeypatch.setenv("GIT_AUTHOR_DATE", "2026-12-12T10:00:00+0800")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2026-12-12T10:00:00+0800")
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=test", "-c", "user.email=test@example.org", *args],
+            cwd=repo, text=True).strip()
+
+    git("init", "-q", "-b", "master")
+    git("commit", "--allow-empty", "-qm", "root")
+    git("checkout", "-qb", "unrelated")
+    git("commit", "--allow-empty", "-qm", "side")
+    side = git("rev-parse", "HEAD")
+    git("checkout", "-q", "master")
+    git("commit", "--allow-empty", "-qm", "main")
+    head = git("rev-parse", "HEAD")
+    shallow = repo / ".git/shallow"
+    start, end = "2026-12-08 00:00:00", "2026-12-13 00:00:00"
+    patrol_intel.recent_backlog_add(start, end)
+    shallow.write_text(head + "\n")
+    with pytest.raises(ValueError, match="truncated first-parent"):
+        patrol_intel.plan_review(1, end)
+    assert not patrol_intel.batch_path(start, end).exists()
+    assert not (tmp_path / "recent-plan-1.json").exists()
+    shallow.write_text(side + "\n")
+    assert git("rev-parse", "--is-shallow-repository") == "true"
+    assert head in patrol_intel.plan_review(1, end)
+    assert json.loads((tmp_path / "recent-plan-1.json").read_text())["batch"] == [git("rev-parse", "HEAD^"), head]
