@@ -255,16 +255,15 @@ def test_invalid_cached_rate_does_not_short_circuit_providers_or_convert(
 
 def test_read_cache_returns_none_when_stat_fails_after_open(tmp_path, monkeypatch):
     """#4200: metadata failure on the opened legacy file remains a miss."""
-    import os
+    from unittest.mock import Mock
 
     cache = tmp_path / 'fx_rate.json'
     cache.write_text('{"rate": 7.8}', encoding='utf-8')
-
-    def disappearing_mtime(_p):
-        raise FileNotFoundError('gone after exists check')
-
-    monkeypatch.setattr(os, 'fstat', disappearing_mtime)
+    # Keep the test runner's own file descriptors usable under parallel capture.
+    local_os = Mock(wraps=fetch_fx.os)
+    local_os.fstat.side_effect = FileNotFoundError('metadata unavailable')
+    monkeypatch.setattr(fetch_fx, 'os', local_os)
     assert fetch_fx._read_cache(str(cache)) is None
     monkeypatch.setattr(fetch_fx, 'CACHE_PATH', str(cache))
     assert fetch_fx.read_cached_usdhkd()['rate'] is None
-
+    assert local_os.fstat.call_count == 2
