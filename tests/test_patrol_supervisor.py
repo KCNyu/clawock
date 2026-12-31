@@ -626,3 +626,71 @@ def test_review_prompt_preserves_read_only_scope_and_published_data_provenance()
         assert rule in prompt
     money = next(line for line in (assets / "axes.tsv").read_text().splitlines() if line.startswith("money\t"))
     assert "origin/data-plane" in money and "session_date" in money
+
+
+def test_prepare_worktree_fetches_origin_data_plane(tmp_path):
+    git = lambda *a, cwd=tmp_path: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                                  cwd=cwd, check=True, capture_output=True, text=True)
+    git("init", "-q", "--bare", "-b", "master", "origin.git")
+    git("clone", "-q", "origin.git", "publisher")
+    pub = tmp_path / "publisher"
+    (pub / "README.md").write_text("v1\n")
+    git("add", "README.md", cwd=pub)
+    git("commit", "-qm", "init", cwd=pub)
+    git("push", "-q", "origin", "HEAD:master", cwd=pub)
+    git("checkout", "-q", "--orphan", "data-plane", cwd=pub)
+    git("rm", "-rfq", ".", cwd=pub)
+    (pub / "dashboard.json").write_text('{"gen": 1}\n')
+    git("add", "dashboard.json", cwd=pub)
+    git("commit", "-qm", "dp1", cwd=pub)
+    git("push", "-q", "origin", "HEAD:data-plane", cwd=pub)
+
+    git("clone", "-q", "origin.git", "wt")
+    wt = tmp_path / "wt"
+    # Advance data-plane on origin after wt was cloned.
+    (pub / "dashboard.json").write_text('{"gen": 2}\n')
+    git("add", "dashboard.json", cwd=pub)
+    git("commit", "-qm", "dp2", cwd=pub)
+    git("push", "-q", "origin", "HEAD:data-plane", cwd=pub)
+    expected_sha = git("rev-parse", "HEAD", cwd=pub).stdout.strip()
+
+    out = subprocess.run(["bash", "-c", 'source "$1"; WT="$2"; prepare_worktree', "test", str(SCRIPT), str(wt)],
+                         capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert git("rev-parse", "origin/data-plane", cwd=wt).stdout.strip() == expected_sha
+
+
+def test_yielded_round_does_not_increment_consecutive_failures(patrol, tmp_path):
+    (tmp_path / "consecutive-failures").write_text("2\n")
+    (tmp_path / "dispatch" / "probe-free-candidates.py").write_text("raise SystemExit(0)\n")
+    script = '''
+source "$1"
+audit_free_pool() { :; }
+pool_cooldown_remaining() { echo 0; }
+others_need_slot() { :; }
+notify() { :; }
+run_round() { ROUND_YIELDED=1; return 0; }
+prune() { exit 0; }
+loop
+'''
+    result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
+                            env=patrol.env, capture_output=True, text=True, timeout=15)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "consecutive-failures").read_text().strip() == "2"
+
+
+def test_recent_round_captures_missing_cursor_gap_before_writing_recent_since(adopted, tmp_path):
+    (tmp_path / "recent-since").unlink(missing_ok=True)
+    (tmp_path / "rounds.tsv").write_text(
+        "2026-12-08 11:22:09\tR2978\trecent\tpatrol-recent-20261208-111907\tok/DONE\t183s\n"
+    )
+    rid = "patrol-recent-20261231-132910"
+    adopted.start(rid=rid, result="STATE=ok\nOUTCOME=DONE\n")
+    # Adopted round finishes immediately without yielding.
+    (tmp_path / "active").unlink(missing_ok=True)
+    (tmp_path / "tasks" / rid / "meta.env").write_text("AGENT=opencode\nCREATED='2026-12-31 13:29:11'\n")
+    result, _ = adopted(PATROL_TOOL_DIR=str(SCRIPT.parent / "clawock-patrol"))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "recent-since").read_text().strip() == "2026-12-31 13:29:11"
+    backlog = (tmp_path / "recent-backlog.tsv").read_text()
+    assert "2026-12-08 11:19:07\t2026-12-28 13:29:11" in backlog

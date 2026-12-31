@@ -55,10 +55,29 @@ def repair_prompt(brief, draft, issue):
         return None
 
 
+def targeted_repair_prompt(brief, draft, issues):
+    """Single source of truth deciding when intraday revision uses line-level repair."""
+    if not isinstance(issues, list) or len(issues) != 1:
+        return None
+    issue = issues[0]
+    if not isinstance(issue, dict) or not (issue.get("repair_lines") or issue.get("declaration_only")):
+        return None
+    return repair_prompt(brief, draft, issue)
+
+
+def _strip_json_fence(response):
+    text = (response or "").strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 2 and lines[-1].strip() == "```":
+            text = "\n".join(lines[1:-1]).strip()
+    return text
+
+
 def apply_repair(original, response, numbers):
     try:
         draft = _draft(original)
-        changes = json.loads(response)
+        changes = json.loads(_strip_json_fence(response))
         lines = draft["prose"].strip().splitlines()
         if not isinstance(changes, dict) or set(changes) != {str(n) for n in numbers}:
             return ""

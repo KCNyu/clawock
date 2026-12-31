@@ -510,17 +510,53 @@ def regress_status():
     print("\n".join(rows) if rows else "(no saved regression checks)")
 
 
-def recent_gap(since):
-    """Surface a lost cursor without moving it or widening the default diff unboundedly."""
+def _recent_backlog_path():
+    return LOGDIR / "recent-backlog.tsv"
+
+
+def load_recent_backlog():
+    path = _recent_backlog_path()
+    if not path.exists():
+        return []
+    rows = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = raw.split("\t")
+        if len(parts) < 2:
+            continue
+        start, end = parts[0].strip(), parts[1].strip()
+        note = parts[2].strip() if len(parts) > 2 else ""
+        if start and end and start < end:
+            rows.append((start, end, note))
+    return rows
+
+
+def _save_recent_backlog(rows):
+    path = _recent_backlog_path()
+    if not rows:
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tsv.tmp")
+    content = "".join(f"{s}\t{e}\t{n}\n" for s, e, n in rows)
+    tmp.write_text(content, encoding="utf-8")
+    tmp.replace(path)
+
+
+def _detect_cursor_gap(since, *, exclude_task=None):
     if (LOGDIR / "recent-since").exists() or not since:
-        return ""
+        return None
     try:
         lines = (LOGDIR / "rounds.tsv").read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
-        return ""
+        return None
     for line in reversed(lines):
         fields = line.split("\t")
         if len(fields) != 6 or fields[2] != "recent" or fields[4].split("/")[:2] != ["ok", "DONE"]:
+            continue
+        if exclude_task and fields[3] == exclude_task:
             continue
         try:
             start = time.strftime("%Y-%m-%d %H:%M:%S",
@@ -528,17 +564,88 @@ def recent_gap(since):
         except ValueError:
             continue
         if start >= since:
-            return ""
-        return (f"- recent-since 缺失，上次完整 recent 开始于 {start}。默认窗口前有待核区间 "
-                f"{start} 至 {since}。先用 git log --first-parent 按日期列出该段改动，优先抽查资金和投递链，"
-                "将未审范围及下一批起点写入 ledger 候选，后续 recent 轮接续。不要把抽查记成全覆盖。")
-    return ""
+            return None
+        return (start, since)
+    return None
+
+
+def _is_covered(start, end, rows):
+    return any(s <= start and end <= e for s, e, _ in rows)
+
+
+def recent_backlog_add(start, end, note=""):
+    start, end = start.strip(), end.strip()
+    if not start or not end or start >= end:
+        raise ValueError(f"invalid recent backlog interval: {start!r} .. {end!r}")
+    rows = load_recent_backlog()
+    if not _is_covered(start, end, rows):
+        rows.append((start, end, note.strip()))
+        _save_recent_backlog(rows)
+    return rows
+
+
+def recent_backlog_advance(start, end, new_start):
+    start, end, new_start = start.strip(), end.strip(), new_start.strip()
+    rows = load_recent_backlog()
+    updated = []
+    matched = False
+    for s, e, note in rows:
+        if not matched and s == start and e == end:
+            matched = True
+            if new_start < e:
+                updated.append((new_start, e, note))
+        else:
+            updated.append((s, e, note))
+    if matched:
+        _save_recent_backlog(updated)
+    return matched, updated
+
+
+def recent_backlog_clear(start=None, end=None):
+    rows = load_recent_backlog()
+    if start is None and end is None:
+        _save_recent_backlog([])
+        return len(rows)
+    kept = [(s, e, n) for s, e, n in rows if not (s == start and e == end)]
+    removed = len(rows) - len(kept)
+    if removed:
+        _save_recent_backlog(kept)
+    return removed
+
+
+def capture_recent_gap(since, *, exclude_task=None):
+    gap = _detect_cursor_gap(since, exclude_task=exclude_task)
+    if not gap:
+        return None
+    recent_backlog_add(gap[0], gap[1], "missing recent-since")
+    return gap
+
+
+def recent_gap(since, *, persist=False):
+    """Surface persistent unreviewed recent intervals without auto-clearing on recent-since writes."""
+    if persist:
+        capture_recent_gap(since)
+    rows = load_recent_backlog()
+    if not persist:
+        detected = _detect_cursor_gap(since)
+        if detected and not _is_covered(detected[0], detected[1], rows):
+            rows = [*rows, (detected[0], detected[1], "missing recent-since")]
+    if not rows:
+        return ""
+    spans = "；".join(f"{s} 至 {e}" for s, e, _ in rows)
+    first_s, first_e, _ = rows[0]
+    return (f"- 待核历史区间（持久化于 recent-backlog.tsv，不随 recent-since 写入自动清空）：{spans}。"
+            "先用 git log --first-parent 按日期列出待核段改动，优先抽查资金和投递链，"
+            "将未审范围及下一批起点写入 ledger 候选，后续 recent 轮接续。不要把抽查记成全覆盖；"
+            "仅在审完一段后推进或清空："
+            f"`python3 /root/tools/clawock-patrol/patrol_intel.py recent-backlog advance '{first_s}' '{first_e}' '<下批起点>'` "
+            f"或 `clear --start '{first_s}' --end '{first_e}'`。")
 
 
 def brief(axis, since, issues_path=None, now=None):
     now = now or time.time()
     lines = [f"（自动生成 {time.strftime('%m-%d %H:%M')}；分级规则见 issue-format.md「分级」）", filing_line(now)]
-    if axis == "recent" and (gap := recent_gap(since)):
+    if axis == "recent" and (gap := recent_gap(since, persist=True)):
         lines.append(gap)
     try:
         tasks = task_by_issue()
@@ -607,6 +714,23 @@ def main(argv):
     r = sub.add_parser("regress-refresh")
     r.add_argument("number", type=int)
     sub.add_parser("regress-status")
+    rb = sub.add_parser("recent-backlog")
+    rb_sub = rb.add_subparsers(dest="rb_cmd", required=True)
+    rb_sub.add_parser("status")
+    rb_cap = rb_sub.add_parser("capture")
+    rb_cap.add_argument("--since", required=True)
+    rb_cap.add_argument("--exclude-task", default=None)
+    rb_add = rb_sub.add_parser("add")
+    rb_add.add_argument("start")
+    rb_add.add_argument("end")
+    rb_add.add_argument("--note", default="")
+    rb_adv = rb_sub.add_parser("advance")
+    rb_adv.add_argument("start")
+    rb_adv.add_argument("end")
+    rb_adv.add_argument("new_start")
+    rb_clr = rb_sub.add_parser("clear")
+    rb_clr.add_argument("--start", default=None)
+    rb_clr.add_argument("--end", default=None)
     args = ap.parse_args(argv)
     if args.cmd == "round-yield":
         print(round_yield(args.task))
@@ -619,6 +743,25 @@ def main(argv):
         return 0
     if args.cmd == "regress-status":
         regress_status()
+        return 0
+    if args.cmd == "recent-backlog":
+        if args.rb_cmd == "status":
+            rows = load_recent_backlog()
+            print("\n".join(f"{s}\t{e}\t{n}" for s, e, n in rows) if rows else "(no pending recent backlog)")
+        elif args.rb_cmd == "capture":
+            gap = capture_recent_gap(args.since, exclude_task=args.exclude_task)
+            print(f"{gap[0]}\t{gap[1]}" if gap else "(none)")
+        elif args.rb_cmd == "add":
+            recent_backlog_add(args.start, args.end, args.note)
+            print(f"added\t{args.start}\t{args.end}")
+        elif args.rb_cmd == "advance":
+            matched, _ = recent_backlog_advance(args.start, args.end, args.new_start)
+            if not matched:
+                raise SystemExit(f"interval not found: {args.start} .. {args.end}")
+            print(f"advanced\t{args.start}\t{args.end}\t{args.new_start}")
+        elif args.rb_cmd == "clear":
+            removed = recent_backlog_clear(args.start, args.end)
+            print(f"cleared\t{removed}")
         return 0
     text, noisy = brief(args.axis, args.since, args.issues)
     try:

@@ -931,7 +931,7 @@ def prose_points(text: str, *, bullets: bool = True) -> str:
     return '\n'.join(result)
 
 
-_PEER_TAGS = (' 同业排名 ', ' 同业仅自身：', ' 同业参考：')
+_PEER_TAGS = (' 同业排名 ', ' 同业仅自身：', ' 同业参考：', ' 同业样本（无排名）：')
 
 # ── Structured action / risk table rendering (primary path) ──────────────────
 # Render **操作建议与风险提示** directly from structured report-context objects
@@ -1870,7 +1870,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
                    holdings=None, full_holdings=None, anomalies=None, summarized=(), metrics=None):
     """Reflow consecutive published lines only. Unknown formats keep their wording."""
     held = {(q['ticker'], q['price'], q['change_pct'])
-            for q in _structured_quote_claims(holdings, full_holdings, None).values()} if table else set()
+            for q in _structured_quote_claims(holdings, None, None).values()} if table else set()
     quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
     anomaly_headings = _structured_anomaly_headings(anomalies, suppressed_claim_lines)
     shown = _normalize_shown_risks(shown_risks, risk_followups)

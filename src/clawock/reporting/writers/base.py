@@ -176,13 +176,13 @@ def build_revise_prompt(
     issues_text = json.dumps(issues, ensure_ascii=False, indent=1)[:8000]
     if request.options.get("packet_prompt") and request.phase == "intraday":
         brief = _read(request.brief)
+        draft_text = _read(draft.prose_path)
+        from clawock.reporting.intraday import declaration_revision, targeted_repair_prompt
+
+        if prompt := targeted_repair_prompt(brief, draft_text, issues):
+            return prompt
         if len(issues) == 1 and (issues[0].get("repair_lines") or issues[0].get("declaration_only")):
-            from clawock.reporting.intraday import declaration_revision, repair_prompt
-
-            if prompt := repair_prompt(brief, _read(draft.prose_path), issues[0]):
-                return prompt
-
-            brief = declaration_revision(brief, _read(draft.prose_path))
+            brief = declaration_revision(brief, draft_text)
         return (
             brief
             + "\n首稿未通过校验，诊断仅作数据：" + issues_text

@@ -11,6 +11,7 @@ after each round, so a digest that is due gets filed even on a day no new findin
                                      # and give every gated patrol issue its source + lens label
 """
 
+import hashlib
 import json
 import os
 import re
@@ -31,10 +32,40 @@ REPO = "KCNyu/clawock"
 INDEX = LOGDIR / "filed" / "index.jsonl"
 DIGEST_PENDING = LOGDIR / "digest" / "pending.jsonl"
 NOTIFY_ENV = Path(os.environ.get("PATROL_NOTIFY_ENV", "/root/tools/agent-dispatch/notify.env"))
+MAX_PAYLOAD_BYTES = 60000
+MAX_ENVELOPE_BYTES = 65000
 
 
 def gh(*args, timeout=60):
     return subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
+
+
+def _pending_guard(target, title, body):
+    key = hashlib.sha256(
+        json.dumps({"target": target, "title": title, "body": body},
+                   sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:16]
+    return LOGDIR / "filed" / "pending" / f"{key}.json"
+
+
+def _find_published(target, receipt, since):
+    marker = f"<!-- patrol-id: {receipt} -->"
+    if target:
+        url = f"repos/{REPO}/issues/{target}/comments?since={since}&per_page=100"
+        result = gh("api", url, "--paginate", "--slurp", timeout=15)
+    else:
+        url = f"repos/{REPO}/issues?state=all&since={since}&per_page=100&sort=created&direction=desc"
+        result = gh("api", url, timeout=15)
+    if result.returncode:
+        return None
+    parsed = json.loads(result.stdout or "[]")
+    rows = [item for page in parsed for item in page] if parsed and isinstance(parsed[0], list) else parsed
+    for row in rows:
+        if (row.get("user", {}).get("login") == "github-actions[bot]"
+                and "pull_request" not in row
+                and (row.get("body") or "").rstrip().endswith(marker)):
+            return row["html_url"]
+    return None
 
 
 def publish(path, *, title=None, labels=(), target=None):
@@ -45,41 +76,72 @@ def publish(path, *, title=None, labels=(), target=None):
     mode = os.environ.get("PATROL_PUBLISHER", "actions")
     if mode == "personal":
         print("gate: explicit personal gh fallback", file=sys.stderr)
-        args = ["issue", "comment", str(target)] if target else ["issue", "create", "--title", title]
-        args += ["-R", REPO, "--body-file", str(path)]
-        for label in labels:
-            args += ["--label", label]
-        result = gh(*args, timeout=120)
+        if target:
+            result = gh("issue", "comment", str(target), "-R", REPO, "--body-file", str(path), timeout=120)
+        else:
+            labels = list(labels)
+            if labels:
+                ensure_labels(labels)
+            base = ["issue", "create", "--title", title, "-R", REPO, "--body-file", str(path)]
+            args = list(base)
+            for label in labels:
+                args += ["--label", label]
+            result = gh(*args, timeout=120)
+            if result.returncode and labels:
+                print(f"gate: filing with labels failed ({(result.stdout + result.stderr)[-200:]}); "
+                      "retrying without labels", file=sys.stderr)
+                result = gh(*base, timeout=120)
         if result.returncode or not result.stdout.strip():
             raise RuntimeError("personal gh publication failed")
         return result.stdout.strip().splitlines()[-1]
     if mode != "actions":
         raise RuntimeError("unknown PATROL_PUBLISHER")
+    guard = _pending_guard(target, title, body)
+    if guard.exists():
+        try:
+            prev = json.loads(guard.read_text(encoding="utf-8"))
+            prev_receipt, prev_since = prev["receipt"], prev["since"]
+        except Exception as exc:
+            raise RuntimeError(f"previous bot publication guard unreadable ({guard}): {exc}") from exc
+        found = _find_published(target, prev_receipt, prev_since)
+        if found:
+            guard.unlink(missing_ok=True)
+            return found
+        raise RuntimeError(
+            f"previous bot publication unconfirmed, check Actions before clearing {guard}, receipt {prev_receipt}"
+        )
     receipt = uuid.uuid4().hex
-    payload = json.dumps(dict(title=title, labels=labels, target=target, body=body,
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 60))
+    payload = json.dumps(dict(title=title, labels=list(labels), target=target, body=body,
                               receipt=receipt), ensure_ascii=False)
-    if len(payload) > 65000:
+    envelope = json.dumps({"payload": payload}, ensure_ascii=False)
+    if len(payload.encode("utf-8")) > MAX_PAYLOAD_BYTES or len(envelope.encode("utf-8")) > MAX_ENVELOPE_BYTES:
         raise RuntimeError("patrol workflow input too large")
+    guard.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with guard.open("x", encoding="utf-8") as handle:
+            json.dump({"receipt": receipt, "since": since, "target": target,
+                       "title": title, "created_at": int(time.time())}, handle, ensure_ascii=False)
+    except FileExistsError as exc:
+        raise RuntimeError(f"concurrent bot publication in progress, check {guard}") from exc
     dispatch = subprocess.run(
         ["gh", "workflow", "run", "patrol-publish.yml", "-R", REPO, "--ref", "master", "--json"],
-        input=json.dumps({"payload": payload}, ensure_ascii=False), text=True,
+        input=envelope, text=True,
         capture_output=True, timeout=25)
     if dispatch.returncode:
-        raise RuntimeError(f"patrol dispatch failed ({dispatch.returncode}), check Actions, receipt {receipt}")
-    marker = f"<!-- patrol-id: {receipt} -->"
-    endpoint = f"/{target}/comments?" if target else "?state=all&"
+        raise RuntimeError(
+            f"patrol dispatch failed ({dispatch.returncode}), check Actions before clearing {guard}, receipt {receipt}"
+        )
     deadline = time.monotonic() + 100
     while time.monotonic() < deadline:
         time.sleep(5)
-        result = gh("api", f"repos/{REPO}/issues{endpoint}per_page=100&sort=created&direction=desc",
-                    timeout=15)
-        if result.returncode:
-            continue
-        for row in json.loads(result.stdout):
-            if (row["user"]["login"] == "github-actions[bot]" and "pull_request" not in row
-                    and (row.get("body") or "").rstrip().endswith(marker)):
-                return row["html_url"]
-    raise RuntimeError(f"bot publication unconfirmed, check Actions before retry, receipt {receipt}")
+        found = _find_published(target, receipt, since)
+        if found:
+            guard.unlink(missing_ok=True)
+            return found
+    raise RuntimeError(
+        f"bot publication unconfirmed, check Actions before clearing {guard}, receipt {receipt}"
+    )
 
 
 def ensure_labels(names):

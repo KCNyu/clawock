@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "ops/host/clawock-patrol"
 sys.path.insert(0, str(TOOL))
@@ -537,18 +539,28 @@ def test_missing_recent_cursor_surfaces_unreviewed_gap_before_history_lookup(tmp
         "end\tR2\trecent\tpatrol-recent-20261229-111603\tyielded:ok/DONE\t30s\n"
         "end\tR3\trecent\tpatrol-recent-20261230-111603\tfailed\t30s\n")
     since = "2026-12-28 12:26:00"
+    assert not patrol_intel.recent_gap("2026-12-07 00:00:00")
+    assert not (tmp_path / "recent-backlog.tsv").exists()
     text, _ = patrol_intel.brief("recent", since, tmp_path / "missing")
     assert "2026-12-08 11:16:03 至 " + since in text
-    assert "待核区间" not in patrol_intel.brief("money", since, tmp_path / "missing")[0]
-    assert not patrol_intel.recent_gap("2026-12-07 00:00:00")
+    assert "待核历史区间" not in patrol_intel.brief("money", since, tmp_path / "missing")[0]
     assert not (tmp_path / "recent-since").exists()
-    (tmp_path / "recent-since").write_text(since)
-    assert not patrol_intel.recent_gap(since)
+    assert (tmp_path / "recent-backlog.tsv").exists()
+    # Writing recent-since after a normal recent round must NOT erase the persisted backlog.
+    (tmp_path / "recent-since").write_text("2026-12-31 13:29:11\n")
+    assert "2026-12-08 11:16:03 至 " + since in patrol_intel.recent_gap("2026-12-31 13:29:11")
+    # Advancing shrinks the pending window; advancing to/past end or clearing removes it.
+    matched, rows = patrol_intel.recent_backlog_advance("2026-12-08 11:16:03", since, "2026-12-18 00:00:00")
+    assert matched and rows == [("2026-12-18 00:00:00", since, "missing recent-since")]
+    assert "2026-12-18 00:00:00 至 " + since in patrol_intel.recent_gap("2026-12-31 13:29:11")
+    assert patrol_intel.recent_backlog_clear("2026-12-18 00:00:00", since) == 1
+    assert not patrol_intel.recent_gap("2026-12-31 13:29:11")
 
 
 def test_publish_requires_bot_and_matching_receipt(tmp_path, monkeypatch):
     import filing
 
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
     path = tmp_path / "finding"
     path.write_text("中文\n<!-- patrol-gate: passed test -->")
     calls = []
@@ -560,18 +572,129 @@ def test_publish_requires_bot_and_matching_receipt(tmp_path, monkeypatch):
             assert payload["body"] == path.read_text() and payload["target"] == 42
             run.marker = f"<!-- patrol-id: {payload['receipt']} -->"
             return subprocess.CompletedProcess(args, 0, "")
-        assert "/issues/42/comments?" in args[2]
-        rows = [{"user": {"login": author}, "body": marker, "html_url": url}
-                for author, marker, url in [("owner", run.marker, "wrong"),
-                                            ("github-actions[bot]", "old", "stale"),
-                                            ("github-actions[bot]", run.marker, "verified")]]
-        return subprocess.CompletedProcess(args, 0, json.dumps(rows))
+        assert "/issues/42/comments?since=" in args[2]
+        assert "sort=" not in args[2] and "direction=" not in args[2]
+        assert "--paginate" in args and "--slurp" in args
+        # Simulate >100 comments across two slurped pages; matching bot comment is on page 2.
+        page1 = [{"user": {"login": "owner"}, "body": "old", "html_url": f"old-{i}"} for i in range(100)]
+        page2 = [{"user": {"login": author}, "body": marker, "html_url": url}
+                 for author, marker, url in [("owner", run.marker, "wrong"),
+                                             ("github-actions[bot]", "old", "stale"),
+                                             ("github-actions[bot]", run.marker, "verified")]]
+        return subprocess.CompletedProcess(args, 0, json.dumps([page1, page2]))
 
     monkeypatch.delenv("PATROL_PUBLISHER", raising=False)
     monkeypatch.setattr(filing.subprocess, "run", run)
     monkeypatch.setattr(filing.time, "sleep", lambda _: None)
     assert filing.publish(path, target=42) == "verified"
     assert len(calls) == 2
+    assert not list((tmp_path / "filed" / "pending").glob("*.json"))
+
+
+def test_publish_new_issue_target_none_and_utf8_byte_limit(tmp_path, monkeypatch):
+    import filing
+
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.delenv("PATROL_PUBLISHER", raising=False)
+    path = tmp_path / "finding"
+    path.write_text("中文发现\n<!-- patrol-gate: passed test -->")
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[1] == "workflow":
+            payload = json.loads(json.loads(kwargs["input"])["payload"])
+            assert payload["title"] == "[patrol] test"
+            assert payload["labels"] == ["patrol", "severity:P2"]
+            assert payload["target"] is None
+            run.marker = f"<!-- patrol-id: {payload['receipt']} -->"
+            return subprocess.CompletedProcess(args, 0, "")
+        assert "/issues?state=all&since=" in args[2]
+        rows = [
+            {"user": {"login": "github-actions[bot]"}, "pull_request": {}, "body": run.marker, "html_url": "pr"},
+            {"user": {"login": "github-actions[bot]"}, "body": run.marker, "html_url": "https://example/issues/99"},
+        ]
+        return subprocess.CompletedProcess(args, 0, json.dumps(rows))
+
+    monkeypatch.setattr(filing.subprocess, "run", run)
+    monkeypatch.setattr(filing.time, "sleep", lambda _: None)
+    assert filing.publish(path, title="[patrol] test", labels=("patrol", "severity:P2")) == "https://example/issues/99"
+    assert len(calls) == 2
+
+    # 21,000 Chinese chars is < 65,000 Python chars, but > 60,000 UTF-8 bytes -> must reject before dispatch.
+    big = tmp_path / "big"
+    big.write_text("中" * 21000 + "\n<!-- patrol-gate: passed test -->", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="too large"):
+        filing.publish(big, title="[patrol] big", labels=("patrol",))
+    assert len(calls) == 2
+
+
+def test_publish_personal_mode_ensures_labels_and_falls_back_bare(tmp_path, monkeypatch):
+    import filing
+
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.setenv("PATROL_PUBLISHER", "personal")
+    path = tmp_path / "finding"
+    path.write_text("内容\n<!-- patrol-gate: passed test -->")
+    ensured = []
+    monkeypatch.setattr(filing, "ensure_labels", lambda labs: ensured.append(list(labs)))
+    gh_calls = []
+
+    def fake_gh(*args, **kwargs):
+        gh_calls.append(args)
+        if "--label" in args:
+            return subprocess.CompletedProcess(["gh", *args], 1, "", "label error")
+        return subprocess.CompletedProcess(["gh", *args], 0, "https://github.com/KCNyu/clawock/issues/777\n", "")
+
+    monkeypatch.setattr(filing, "gh", fake_gh)
+    url = filing.publish(path, title="[patrol] fallback", labels=("patrol", "area:ops"))
+    assert url == "https://github.com/KCNyu/clawock/issues/777"
+    assert ensured == [["patrol", "area:ops"]]
+    assert len(gh_calls) == 2 and "--label" in gh_calls[0] and "--label" not in gh_calls[1]
+
+
+def test_publish_pending_guard_blocks_duplicate_dispatch_and_recovers_late_receipt(tmp_path, monkeypatch):
+    import filing
+
+    monkeypatch.setattr(filing, "LOGDIR", tmp_path)
+    monkeypatch.delenv("PATROL_PUBLISHER", raising=False)
+    path = tmp_path / "finding"
+    path.write_text("内容\n<!-- patrol-gate: passed test -->")
+    dispatches = 0
+    late_rows = []
+    t = [0.0]
+
+    def fake_monotonic():
+        t[0] += 60.0
+        return t[0]
+
+    def run(args, **kwargs):
+        nonlocal dispatches
+        if args[1] == "workflow":
+            dispatches += 1
+            payload = json.loads(json.loads(kwargs["input"])["payload"])
+            run.marker = f"<!-- patrol-id: {payload['receipt']} -->"
+            return subprocess.CompletedProcess(args, 0, "")
+        return subprocess.CompletedProcess(args, 0, json.dumps(late_rows))
+
+    monkeypatch.setattr(filing.subprocess, "run", run)
+    monkeypatch.setattr(filing.time, "sleep", lambda _: None)
+    monkeypatch.setattr(filing.time, "monotonic", fake_monotonic)
+
+    with pytest.raises(RuntimeError, match="bot publication unconfirmed"):
+        filing.publish(path, title="[patrol] slow", labels=("patrol",))
+    assert dispatches == 1
+
+    # Retry while still unconfirmed: must NOT redispatch.
+    with pytest.raises(RuntimeError, match="previous bot publication unconfirmed"):
+        filing.publish(path, title="[patrol] slow", labels=("patrol",))
+    assert dispatches == 1
+
+    # Once the delayed Actions run lands, retry recovers URL using the saved receipt and clears the guard.
+    late_rows.append({"user": {"login": "github-actions[bot]"}, "body": run.marker, "html_url": "https://example/issues/88"})
+    assert filing.publish(path, title="[patrol] slow", labels=("patrol",)) == "https://example/issues/88"
+    assert dispatches == 1
+    assert not list((tmp_path / "filed" / "pending").glob("*.json"))
 
 
 def test_digest_does_not_redispatch_after_timeout(tmp_path, monkeypatch):

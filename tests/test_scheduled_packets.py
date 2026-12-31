@@ -799,3 +799,12 @@ def test_literal_multiple_uses_targeted_repair_and_strict_recheck(tmp_path):
     token = intraday._observations(ctx)["leverage_legs.0.snapshot"]
     fixed = intraday.apply_repair(raw, json.dumps({"2": token}), [2])
     assert intraday.save(tmp_path, receipt, ctx, fixed, {}) == "authored"
+    fenced = intraday.apply_repair(raw, f"```json\n{json.dumps({'2': token})}\n```", [2])
+    assert fenced == fixed
+    plain_fenced = intraday.apply_repair(raw, f"```\n{json.dumps({'2': token})}\n```", [2])
+    assert plain_fenced == fixed
+    packet = {"fields": [], "reference_fields": {},
+              "authoring": {"snapshot_choices": {}, "observations": intraday._observations(ctx)}}
+    brief = "rules\n" + json.dumps(packet, ensure_ascii=False)
+    assert intraday.targeted_repair_prompt(brief, raw, [detail]) is not None
+    assert intraday.targeted_repair_prompt(brief, raw, [detail, detail]) is None
