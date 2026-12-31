@@ -58,6 +58,21 @@ class MandateTest(unittest.TestCase):
         self.assertEqual(create(self.dir, "--notify", "none"), 0)
         self.assertEqual(json.loads(self.file.read_text())["notify"], {"on": "none", "channels": []})
 
+    def test_patrol_denies_host_changes_even_for_legacy_continuations(self):
+        self.assertEqual(create(self.dir, "--source-kind", "patrol"), 0)
+        denied = {"gateway.restart": "deny", "live.refresh": "deny"}
+        data = json.loads(self.file.read_text())
+        self.assertEqual(data["actions"], denied)
+        legacy = self.dir / "old.json"
+        legacy.write_text(json.dumps({**data, "actions": dict.fromkeys(denied, "allow")}))
+        for action in denied:
+            self.assertEqual(self.check(action), 3)
+            self.assertEqual(MANDATE.main(["check", "--file", str(legacy), "--action", action]), 3)
+        child = self.dir / "child"
+        child.mkdir()
+        self.assertEqual(create(child, "--from", str(legacy)), 0)
+        self.assertEqual(json.loads((child / "mandate.json").read_text())["actions"], denied)
+
     def test_deny_restart_keeps_live_refresh_and_records_the_denial(self):
         self.assertEqual(create(self.dir, "--deny-restart"), 0)
         data = json.loads(self.file.read_text())

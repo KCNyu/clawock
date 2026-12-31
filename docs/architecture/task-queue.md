@@ -682,7 +682,12 @@ Older `human-action` labels did not gate delivery.
 | `gateway.restart` | `allow` | `deny` |
 | `live.refresh` | `allow` | `allow` |
 
-The default is kcn's 2026-11-01 rule: making a task's change effective may restart the
+Patrol rounds deny both actions, including continuations and checks of older
+patrol mandates. The supervisor sets the patrol source. Review workers may
+record findings through the patrol gate only. They may not edit the checkout,
+change published data, open pull requests or deploy.
+
+For ordinary tasks the default is kcn's 2026-11-01 rule: making a task's change effective may restart the
 serving process without asking. `--no-restart` denies it, and `ops/host/refresh_live.sh` checks
 *both* actions before it writes, so a denied task cannot half-apply a merge. `ops/host/restart_gateway.sh`
 checks `gateway.restart` before `openclaw gateway restart`; use that wrapper rather than the

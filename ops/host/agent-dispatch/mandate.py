@@ -90,6 +90,9 @@ def cmd_create(args: argparse.Namespace) -> int:
     notify = [part.strip().lower() for part in args.notify.split(",") if part.strip()]
     notify = [part for part in notify if part != "none"]
     source = dict(parent["source"]) if parent else {"kind": args.source_kind, "id": args.source_id or ""}
+    if source["kind"] == "patrol" or args.source_kind == "patrol":
+        # A continuation may inherit a pre-policy patrol mandate.
+        actions = {action: "deny" for action in actions}
     scope = dict(parent.get("scope") or {}) if parent else {"cwd": args.cwd, "root": args.root, "repos": []}
     scope.setdefault("root", args.root)
     payload = {
@@ -139,6 +142,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     path = Path(args.file)
     data = load(path)
     decision = data["actions"].get(args.action, "deny")
+    if data.get("source", {}).get("kind") == "patrol":
+        decision = "deny"
     allowed = decision == "allow"
     violation = None
     if not allowed:

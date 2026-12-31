@@ -616,3 +616,13 @@ def test_patrol_health_and_safe_failure_reason(patrol, tmp_path):
                              "test", str(SCRIPT)], env=patrol.env, capture_output=True, text=True, check=True)
     assert "health=degraded last_success=2026-01-01 00:00:00 R1 consecutive_failures=7" in result.stdout
     assert "catalog_or_price_unavailable" in result.stdout and "secret" not in result.stdout
+
+
+def test_review_prompt_preserves_read_only_scope_and_published_data_provenance():
+    assets = SCRIPT.parent / "clawock-patrol"
+    prompt = (assets / "round-prompt.md").read_text()
+    for rule in ("改仓库文件", "修改运行产物", "开 PR", "合并", "刷新部署", "重启服务",
+                 "git show <SHA>:assets/data/", "generated_at", "实际可见窗口"):
+        assert rule in prompt
+    money = next(line for line in (assets / "axes.tsv").read_text().splitlines() if line.startswith("money\t"))
+    assert "origin/data-plane" in money and "session_date" in money

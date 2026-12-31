@@ -140,7 +140,7 @@ def eligible(report, seed_path, now):
     return CHECKER.validate(models)
 
 
-def choose(seed, available, settings, cursor=0, history=None):
+def choose(seed, available, settings, cursor=0, history=None, *, patrol=False):
     if settings["mode"] == "paused":
         raise ValueError("automatic free-model selection paused by policy")
     ordered = rank_seeds([m for m in seed if m in available], history)
@@ -152,6 +152,19 @@ def choose(seed, available, settings, cursor=0, history=None):
         ordered.insert(min(settings["exploration_position"], len(ordered)), newcomer)
         reasons[newcomer] = f"automatic discovery; rotating exploration slot {cursor % len(newcomers) + 1}/{len(newcomers)}"
     ordered = ordered[:settings["max_models"]]
+    # Keep the primary and rotating slot. A newcomer that actually answered
+    # can replace one repeatedly refused fallback without adding attempts.
+    if patrol and history and newcomers:
+        winners = [m for m in newcomers if m not in ordered and history.get(m, {}).get("ok", 0)]
+        for i in range(len(ordered) - 1, 0, -1):
+            old = ordered[i]
+            row = history.get(old, {})
+            if (winners and old in seed and not row.get("ok")
+                    and row.get("rate_limited", 0) >= HISTORY_MIN_ATTEMPTS):
+                replacement = rank_seeds(winners, history)[0]
+                ordered[i] = replacement
+                reasons[replacement] = f"patrol fallback: recent answer; replaces rate-limited {old}"
+                break
     CHECKER.validate(ordered)
     return ordered, {m: reasons[m] for m in ordered}
 
@@ -161,6 +174,7 @@ def main():
     parser.add_argument("--pool", type=Path, default=Path(__file__).with_name("opencode-fallback-models"))
     parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("free-pool-policy.json"))
     parser.add_argument("--report", type=Path, default=Path("/root/logs/clawock-patrol/free-pool-audit.json"))
+    parser.add_argument("--patrol", action="store_true", help="retain an answering discovery in the fallback pool")
     parser.add_argument("--allow")
     parser.add_argument("--filter", help="comma-separated task pool; output only still-eligible names")
     parser.add_argument("--models", help="explicit manual model list; same price/retirement gates")
@@ -195,7 +209,8 @@ def main():
             if type(cursor) is not int or cursor < 0:
                 cursor = 0
             history = recent_history(args.history, time.time())
-            ordered, reasons = choose(seed, available, settings, cursor, history)
+            ordered, reasons = choose(seed, available, settings, cursor, history,
+                                      patrol=args.patrol and not (args.prefer or args.models))
             if args.models:
                 ordered = CHECKER.validate([m for m in args.models.split(",") if m])
                 reasons = {m: "explicit model selection; same fresh free-price gates" for m in ordered}

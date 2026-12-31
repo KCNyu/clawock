@@ -510,9 +510,36 @@ def regress_status():
     print("\n".join(rows) if rows else "(no saved regression checks)")
 
 
+def recent_gap(since):
+    """Surface a lost cursor without moving it or widening the default diff unboundedly."""
+    if (LOGDIR / "recent-since").exists() or not since:
+        return ""
+    try:
+        lines = (LOGDIR / "rounds.tsv").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return ""
+    for line in reversed(lines):
+        fields = line.split("\t")
+        if len(fields) != 6 or fields[2] != "recent" or fields[4].split("/")[:2] != ["ok", "DONE"]:
+            continue
+        try:
+            start = time.strftime("%Y-%m-%d %H:%M:%S",
+                                  time.strptime(fields[3], "patrol-recent-%Y%m%d-%H%M%S"))
+        except ValueError:
+            continue
+        if start >= since:
+            return ""
+        return (f"- recent-since 缺失，上次完整 recent 开始于 {start}。默认窗口前有待核区间 "
+                f"{start} 至 {since}。先用 git log --first-parent 按日期列出该段改动，优先抽查资金和投递链，"
+                "将未审范围及下一批起点写入 ledger 候选，后续 recent 轮接续。不要把抽查记成全覆盖。")
+    return ""
+
+
 def brief(axis, since, issues_path=None, now=None):
     now = now or time.time()
     lines = [f"（自动生成 {time.strftime('%m-%d %H:%M')}；分级规则见 issue-format.md「分级」）", filing_line(now)]
+    if axis == "recent" and (gap := recent_gap(since)):
+        lines.append(gap)
     try:
         tasks = task_by_issue()
         rows = [classify(i, tasks) for i in load_issues(issues_path)]
