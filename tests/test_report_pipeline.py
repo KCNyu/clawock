@@ -443,7 +443,9 @@ def test_brief_revise_enrichment_and_prepare_authoring(tmp_path):
     rep_meta = pipeline.market_authoring('report', rep_ctx)['authoring']
     assert rep_meta['required_anomaly_attribution'][0]['token'] == '[[/ctx/anomalies/0/ticker]]'
     assert rep_meta['required_anomaly_attribution'][0]['dimensions'] == ['消息面/一手公告', '情绪/同业面', '基本面/论点']
-    assert rep_meta['required_peer_scan_examples'] == ['[[/ctx/peer_scan/00100/top_3/0/pct_1d]]']
+    from clawock import prose_claims
+    assert rep_meta['required_peer_scan_examples'] == [
+        prose_claims.report_facts(rep_ctx)['peer_scan.00100.snapshot']['token']]
     assert rep_meta['required_section_acks']['▎风险提示'] == '[[/ctx/risk_debts|ack]]'
 
 

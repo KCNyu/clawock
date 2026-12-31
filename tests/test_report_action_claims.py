@@ -281,5 +281,12 @@ def test_report_peer_example_binds_outside_action_scope_and_preserves_context():
     del ctx['peer_scan']['ABC']['rank']
     cat = evidence.build_catalog(ctx)
     refs = brief._Refs(cat)
+    assert example in brief._checklist(ctx, cat, refs)
+    draft, _ = evidence.render(example, cat)
+    display, issues = resolve(ctx, draft)
+    assert not issues and '无排名' in display and 'DEF +1.1%' in display
+    ctx['peer_scan']['ABC']['top_3'][0]['pct_1d'] = None
+    cat = evidence.build_catalog(ctx)
+    refs = brief._Refs(cat)
     assert example not in brief._checklist(ctx, cat, refs)
-    assert '{{peer_scan.ABC.top_3.0.pct_1d}}' in '\n'.join(brief._peers(ctx, refs))
+    assert '.pct_1d}}' not in '\n'.join(brief._peers(ctx, refs))
