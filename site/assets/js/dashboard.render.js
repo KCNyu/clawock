@@ -2189,7 +2189,7 @@
       return `
         <tr class="book-row" tabindex="0" role="button" aria-haspopup="dialog" data-selected="${isSelected ? "1" : "0"}" data-ticker="${escapeHtml(h.ticker || "")}">
           <td class="col-ticker"><span class="book-ticker-line"><span class="ticker region-${h.region}">${escapeHtml(h.ticker || DASH)}</span><span class="book-ccy">${ccyBadge}</span></span><small class="book-name" title="${escapeHtml((h.name || "").trim())}">${escapeHtml(h.name || "")}</small></td>
-          <td class="book-status"><span class="matrix-status ${v.state}"${statusHint}><span>${escapeHtml(v.shortLabel)}</span></span>${statusStale}</td>
+          <td class="book-status"><span class="matrix-status ${escapeHtml(v.state)}"${statusHint}><span>${escapeHtml(v.shortLabel)}</span></span>${statusStale}</td>
           <td class="num col-price cell-stack">
             <div class="cell-main">${bookAmount(h.current_price)}</div>
             <div class="cell-sub"><span class="book-k">市值</span> ${bookAmount(h.current_value)}</div>
@@ -2746,7 +2746,7 @@
     const detail = a => (a.detail || '').replace(/(=\s*)(-?\d+\.\d{3,})/g,
       (_match, prefix, value) => prefix + formatNumber(value));
     const html = alerts.map(a =>
-      `<div class="risk-alert ${a.severity || 'high'}"><span class="icon" aria-hidden="true"></span>
+      `<div class="risk-alert ${escapeHtml(a.severity || 'high')}"><span class="icon" aria-hidden="true"></span>
          <div><strong>${escapeHtml(ALERT_ZH[a.type] || a.type)}</strong>: ${escapeHtml(detail(a))}</div>
        </div>`
     ).join('');
@@ -4158,7 +4158,7 @@
       const rows = (section.rows || []).map(row =>
         `<div class="lg-row"><div class="lg-label">${ledgerText(row.label)}</div>`
         + `<div class="lg-value">${ledgerText(ledgerPlain(row.value))}</div></div>`).join("");
-      return `<div class="lg-section" data-tone="${tone}">`
+      return `<div class="lg-section" data-tone="${escapeHtml(tone)}">`
         + `<div class="lg-head"><span class="lg-verdict"><span class="grade-dot" data-tone="${escapeHtml(tone)}" aria-hidden="true"></span>${escapeHtml(ledgerPlain(section.verdict))}</span>`
         + `<span class="lg-title">${ledgerText(section.title)}</span></div>`
         + `<div class="lg-metabar">${sample}${source}</div>`
@@ -4373,7 +4373,7 @@
             const pnl = t.realizedPnl != null
               ? `<span class="tr-pnl ${t.realizedPnl >= 0 ? "pos" : "neg"}">${realizedMoney(t)}</span>`
               : (t.holdPnl != null ? `<span class="tr-pnl ${t.holdPnl >= 0 ? "pos" : "neg"}"><span class="tr-pnl-k">持仓</span>${fmtPct(t.holdPnl, 1)}</span>` : "");
-            const t1tag = t.t1 ? `<span class="tr-t1 ${t1Cls(t)}">T+1 ${fmtPct(t.t1.delta, 1)} ${t.t1.verdict}</span>` : "";
+            const t1tag = t.t1 ? `<span class="tr-t1 ${t1Cls(t)}">T+1 ${fmtPct(t.t1.delta, 1)} ${esc(t.t1.verdict)}</span>` : "";
             const alignTag = t.decision && t.decision.alignment === "opposite" ? `<span class="tr-align skip">反向</span>` : "";
             return `<div class="tr-row"><button type="button" class="tr-row-btn btn btn--ghost btn--block" data-tr-idx="${rIdx}" aria-haspopup="dialog">` +
               `<span class="tr-dot ${t.decision ? "has" : ""}" aria-hidden="true"></span>` +
@@ -4570,12 +4570,12 @@
       if (r.leveraged) {
         const vol = r.underlying_vol_pct == null ? '标的样本不足，未取波动率' :
           `标的σ ${pct(r.underlying_vol_pct, 1)} · 横盘 decay ≈${pct(r.chop_drag_pct_per_month, 2)}/月 · 半年直线路径标的需 ${fmtPct(r.underlying_need_2x_6m_pct, 1)}`;
-        const swap = r.swap_1x ? ` · 换 1x(${r.swap_1x}) 后需 ${fmtPct(r.underlying_need_if_1x_pct ?? r.breakeven_need_pct, 1)}` : '';
+        const swap = r.swap_1x ? ` · 换 1x(${escapeHtml(r.swap_1x)}) 后需 ${fmtPct(r.underlying_need_if_1x_pct ?? r.breakeven_need_pct, 1)}` : '';
         extra = `<div class="muted u-type-xs u-margin-top-s1">${vol}${swap}</div>`;
       }
       return `<div class="risk-alert ${r.leveraged ? 'high' : 'medium'}">
          <span class="icon"></span>
-         <div><strong>${r.ticker}</strong> 浮亏 ${r.pnl_pct == null ? DASH : numText(r.pnl_pct) + "%"} → 回本需 ${fmtPct(r.breakeven_need_pct, 1)}${extra}</div>
+         <div><strong>${escapeHtml(r.ticker)}</strong> 浮亏 ${r.pnl_pct == null ? DASH : numText(r.pnl_pct) + "%"} → 回本需 ${fmtPct(r.breakeven_need_pct, 1)}${extra}</div>
        </div>`;
     }).join('');
     document.getElementById('breakeven-list').innerHTML = html;

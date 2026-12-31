@@ -333,3 +333,10 @@ console.log('ALL_RENDER_GUARDS_OK');
     assert proc.returncode == 0, f"node render guard failed:\n{proc.stdout}\n{proc.stderr}"
     assert "ALL_RENDER_GUARDS_OK" in proc.stdout
 
+
+
+def test_dashboard_renderer_canary():
+    """#4596: discover renderers and check every innerHTML write in the fixture."""
+    import subprocess
+
+    subprocess.run(["node", "tests/dashboard_escape.cjs"], cwd=ROOT, check=True, timeout=10)

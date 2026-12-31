@@ -2226,7 +2226,7 @@
           <circle cx="${x(hist.length - 1).toFixed(1)}" cy="${y(lastV).toFixed(1)}" r="2.6" fill="${pnlColor}"/>
         </svg>
         <div class="muted u-type-xs u-display-flex u-justify-content-space-between u-text-transform-none u-letter-spacing-0">
-          <span class="u-ink-accent">${startInWindow ? `${hist[startIdx][0]} 起投` : `窗口自 ${hist[0][0]}`} ${num(hist[startIdx][1], 3)}</span>
+          <span class="u-ink-accent">${startInWindow ? `${escapeHtml(hist[startIdx][0])} 起投` : `窗口自 ${escapeHtml(hist[0][0])}`} ${num(hist[startIdx][1], 3)}</span>
           <span class="u-ink-data" style="--data-color:${costColor}">成本线 ${num(avg, 3)}</span>
           <span>区间 ${num(lo, 3)}~${num(hi, 3)}</span>
         </div>`;
