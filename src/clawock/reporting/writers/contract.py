@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from enum import Enum
+import math
 import re
 from typing import Any
 
@@ -93,6 +94,8 @@ class NormalizedUsage:
     total_tokens: int = 0
     cache_hit_pct: float = 0.0
     cost_usd_list: float | None = None
+    cost_usd_reported: float | None = None
+    cost_usd_billed: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -117,10 +120,14 @@ class NormalizedUsage:
         denom = inp + cr
         hit_pct = round(100.0 * cr / denom, 1) if denom > 0 else 0.0
         cost = _estimate_list_cost(model, inp, out, cr)
-        if cost is None and isinstance(usage.get("cost"), dict):
-            reported = usage["cost"].get("total")
-            if isinstance(reported, (int, float)) and not isinstance(reported, bool):
-                cost = round(float(reported), 6)
+        def dollars(value):
+            if type(value) in (int, float) and value >= 0 and math.isfinite(value):
+                return value
+            return None
+
+        reported = usage.get("cost")
+        # Provider estimates and invoice amounts are separate from list price.
+        reported = dollars(reported.get("total")) if isinstance(reported, dict) else None
         return cls(
             turns=max(0, int(turns)),
             tool_calls=max(0, int(tool_calls)),
@@ -131,6 +138,8 @@ class NormalizedUsage:
             total_tokens=tot,
             cache_hit_pct=hit_pct,
             cost_usd_list=cost,
+            cost_usd_reported=reported,
+            cost_usd_billed=dollars(usage.get("billed_cost_usd")),
         )
 
 

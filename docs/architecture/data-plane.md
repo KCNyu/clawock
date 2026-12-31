@@ -199,3 +199,18 @@ normal branch update.
 Rollback is a normal revert and live refresh. The reverted workflow reads the
 legacy members, and the next scheduled tick republishes them from local
 ledgers. The Actions variable can be left in place during rollback.
+
+## Reuse checks
+
+The Dashboard build verifies the digest of every serialized output before
+accepting an unchanged input fingerprint. It parses identical decision JSONL
+text once per projection. Settlement receives separate evaluation objects.
+Public source verification rereads the named commit and checks ancestry.
+
+For an overlay with a semantic comparator the branch guard also requests the
+remote tip. After validation and credential scanning the store can read that
+exact local Git object, check modes, removals, expanded writes and every blob,
+and return an unchanged receipt. A missing object or an inconclusive comparison
+takes the normal fetch and index path. Pending deploy requests still run.
+The publisher logs publication outcome, Unix time, exit status and stage seconds.
+Compare equivalent generations separately from changed ones.

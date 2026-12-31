@@ -529,6 +529,9 @@ def main() -> int:
         note_failure(PUBLISH_FAILED, "the generation was rejected before publishing")
         return 1
     _timed("store_publish", _started_store)
+    reason = ("early_equivalent" if getattr(result, "early_equivalent", False)
+              else "changed" if result.changed else "equivalent_after_fetch")
+    print(f"data-plane: publication={reason}", file=sys.stderr)
     if not result.changed and not briefs:
         print(f"· data-plane: {args.remote}/{args.branch} already holds this "
               f"generation ({result.receipt[:12]}, including bookkeeping-only differences)")
@@ -587,7 +590,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    _start = time.monotonic()
     _code = main()
+    _timed("total", _start)
+    print(f"data-plane: timestamp={int(time.time())} exit={_code}", file=sys.stderr)
     print("publish_data_branch timings_s: "
           + json.dumps(_TIMINGS, sort_keys=True), file=sys.stderr)
     raise SystemExit(_code)

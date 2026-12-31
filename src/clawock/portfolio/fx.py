@@ -91,11 +91,17 @@ def valid_rate(value) -> Optional[float]:
 def _read_cache(path: str) -> Optional[tuple]:
     """(entry, age in hours) for the cache file; None if absent or unreadable."""
     try:
-        if not os.path.exists(path):
-            return None
-        age_h = (time.time() - os.path.getmtime(path)) / 3600
         with open(path, encoding='utf-8') as f:
             raw = json.load(f)
+            stamp = os.fstat(f.fileno()).st_mtime
+        if 'fetched_at' in raw:
+            observed = datetime.fromisoformat(raw['fetched_at'].replace('Z', '+00:00'))
+            if observed.tzinfo is None:
+                return None
+            stamp = observed.timestamp()
+        age_h = (time.time() - stamp) / 3600
+        if age_h < 0:
+            return None
         if not isinstance(raw, dict):
             return None
         data = dict(raw)
@@ -116,7 +122,7 @@ def _from_cache(allow_stale: bool = False) -> Optional[Dict]:
     if rate is None:
         return None
     data['rate'] = rate
-    if age_h > CACHE_TTL_HOURS:
+    if age_h >= CACHE_TTL_HOURS:
         if not allow_stale:
             return None
         data['fallback_used'] = True
@@ -161,7 +167,7 @@ def read_cached_usdhkd(path: Optional[str] = None) -> Dict:
             'fallback_used': False, 'stale': False, 'age_hours': None,
             'warning': 'USDHKD cache contains an invalid rate; combined figures unavailable',
         }
-    stale = age_h > STALE_READ_HOURS
+    stale = age_h >= STALE_READ_HOURS
     return {
         'rate': rate,
         'source': data.get('source'),

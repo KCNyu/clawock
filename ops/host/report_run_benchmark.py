@@ -36,6 +36,10 @@ def summarize(path, job):
         }
         for event in data:
             stage = event["event"]
+            if stage in ("intraday_retry_result", "brief_retry_result"):
+                stage = "bind_revise"
+            if stage in ("intraday_retry_failed", "brief_retry_failed"):
+                raise ValueError("retry failed with unknown usage")
             if stage == "research" and event.get("status") in ("preflight", "skipped"):
                 continue
             if stage in ("prepare", "research", "write", "submit", "bind_revise"):

@@ -597,7 +597,9 @@
       const raw = storage.getItem(SWR_PREFIX + key);
       if (!raw) return null;
       const entry = JSON.parse(raw);
-      if (!entry || !entry.ts || Date.now() - entry.ts > SWR_MAX_AGE_MS) return null;
+      if (!entry || !Number.isFinite(entry.ts)) return null;
+      const age = Date.now() - entry.ts;
+      if (age < 0 || age >= SWR_MAX_AGE_MS) return null;
       return entry.value || null;
     } catch (_) { return null; }
   }

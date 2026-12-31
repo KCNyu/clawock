@@ -160,6 +160,11 @@ def _json_tail(text: str) -> dict:
 
 
 def _ledger(args, entry: dict) -> None:
+    if entry.get("event") in {"write", "bind_revise", "intraday_retry_result",
+                              "brief_retry_result", "intraday_retry_failed", "brief_retry_failed"}:
+        usage = entry.get("normalized_usage") or {}
+        entry = {**entry, "usage_status": "recorded" if usage.get("total_tokens") else "missing",
+                 "billing_status": "unknown" if usage.get("cost_usd_billed") is None else "reported"}
     path = Path(args.ledger)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as fh:
@@ -1238,6 +1243,9 @@ def _packet_pipeline(args, job, tag):
     common += ["--workspace", str(root), "--json"]
 
     def record(event, **fields):
+        if workflow == "intraday":
+            for private in ("repair_tickers", "snapshot_choices", "issue_sample"):
+                fields.pop(private, None)
         _ledger(args, dict(event=event, tag=tag, job=args.job, **fields))
 
     def phase(stage, extra, timeout):

@@ -136,6 +136,7 @@ class PublishResult:
     # decision compares against exactly that generation (publish_data_branch).
     previous: str | None = None
     deferred: bool = False
+    early_equivalent: bool = False
 
 
 class ArtifactStore(Protocol):
@@ -298,7 +299,7 @@ class GitBranchStore:
             raise ValueError("unexpected trailing Git blob batch data")
         return files
 
-    def _default_branch(self) -> str | None:
+    def _default_branch(self, tips) -> str | None:
         """The remote's own default branch, asked of the remote.
 
         `refs/remotes/<remote>/HEAD` is a local convenience that plenty of
@@ -310,12 +311,17 @@ class GitBranchStore:
         source.
         """
         try:
-            listing = self._git("ls-remote", "--symref", self.remote, "HEAD",
+            listing = self._git("ls-remote", "--symref", self.remote, "HEAD", f"refs/heads/{self.branch}",
                                 timeout=PUBLISH_LOOKUP_TIMEOUT_SECONDS)
         except subprocess.CalledProcessError:
             listing = ""
         for line in listing.splitlines():
-            if line.startswith("ref:"):
+            oid, _, name = line.partition("\t")
+            if name == f"refs/heads/{self.branch}" and len(oid) in (40, 64) and all(
+                    c in "0123456789abcdef" for c in oid):
+                tips.append(oid)
+        for line in listing.splitlines():
+            if line.startswith("ref:") and line.endswith("\tHEAD"):
                 ref = line.split()[1]
                 return ref.removeprefix("refs/heads/")
         try:
@@ -325,7 +331,7 @@ class GitBranchStore:
             return None
         return ref.split("/", 1)[1] if "/" in ref else ref
 
-    def _reject_protected(self) -> None:
+    def _reject_protected(self) -> str | None:
         if not self.branch or self.branch.startswith("refs/"):
             # A fully-qualified ref would be pushed to `refs/heads/refs/heads/…`
             # rather than the branch the caller meant, so the guard below would
@@ -333,12 +339,36 @@ class GitBranchStore:
             raise ValueError(
                 f"expected a branch name, got {self.branch!r}")
         protected = set(self.ALWAYS_PROTECTED)
-        default = self._default_branch()
+        tips = []
+        default = self._default_branch(tips)
         if default:
             protected.add(default)
         if self.branch in protected:
             raise ValueError(
                 f"refusing to publish artifacts to protected branch {self.branch!r}")
+
+        return tips[0] if len(tips) == 1 else None
+
+    def _matches_overlay(self, tip, files, remove, expand, equivalent):
+        """Check the advertised immutable parent before a second fetch/index build."""
+        try:
+            entries = {}
+            for record in self._git("ls-tree", "-rtz", tip).split("\0"):
+                if record:
+                    meta, path = record.split("\t", 1)
+                    entries[path] = meta.split()[:2]
+            writes = {**files, **(expand(tip) if expand else {})}
+            _check_names(writes)
+            if any(name in entries and name not in writes for name in remove):
+                return False
+            if any(entries.get(name) != ["100644", "blob"] for name in writes):
+                return False
+            before = self._git_blobs(tip, list(writes))
+            return all(before[name] == body or equivalent(name, before[name], body)
+                       for name, body in writes.items())
+        except (OSError, ValueError, subprocess.SubprocessError):
+            # Missing objects, unsupported encodings or ambiguous reads go cold.
+            return False
 
     @contextmanager
     def _fetched_commit(self, *, timeout=GIT_CALL_TIMEOUT_SECONDS, remaining=None):
@@ -379,7 +409,10 @@ class GitBranchStore:
         `join(previous)` may add disjoint, ready files to a changed generation.
         The callback is never called for an unchanged or deferred generation.
         """
-        self._reject_protected()
+        tip = self._reject_protected()
+        if (overlay and equivalent is not None and tip and not defer and isinstance(remove, (tuple, list))
+                and self._matches_overlay(tip, files, remove, expand, equivalent)):
+            return PublishResult(tip, changed=False, early_equivalent=True)
         unconfirmed = None
         for attempt in range(1, attempts + 1):
             stored = self._stored_generation()

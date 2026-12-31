@@ -860,19 +860,11 @@ def normalize_authored_plan(plan: dict, ledger_path: Path | None = None) -> dict
     return out
 
 
-def load_decisions(path: Path | None = None) -> list[dict]:
+def load_decisions(path: Path | None = None, *, parsed=None) -> list[dict]:
     path = path if path is not None else ledger_path()
     if not path.exists():
         return []
-    out = []
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            out.append(json.loads(line))
-        except json.JSONDecodeError as e:
-            raise ValueError(f"{path}:{n}: {e}") from e
-    return out
+    return scorecard_provenance.parse_decisions(path.read_text(encoding="utf-8"), path, parsed)
 
 
 def write_decisions(decisions: list[dict], path: Path | None = None) -> None:

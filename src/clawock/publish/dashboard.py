@@ -3208,14 +3208,14 @@ def _structured_trim_warnings(claims, projection, book_projection):
     return warnings
 
 
-def compute_plan_timeline(plans, limit=15, context=None):
+def compute_plan_timeline(plans, limit=15, context=None, *, decisions=None):
     """V2 timeline with current-book scenarios beside immutable authored prose."""
     from clawock.portfolio.guardrail import plan_trim_projections
     from clawock.portfolio.trim_claims import plan_trim_warnings, position_subjects
 
     try:
         out = []
-        rows = sorted(decision_v2.load_decisions(),
+        rows = sorted(decisions if decisions is not None else decision_v2.load_decisions(),
                       key=lambda d: (d.get('created_at', ''), d.get('decision_id', '')), reverse=True)
         rows = rows[:limit]
         subjects = position_subjects(context or {}, (row.get('ticker') for row in rows))
@@ -4673,6 +4673,8 @@ FINGERPRINT_SELF_WRITTEN = (PRESERVE_ABSENT_PREFIX,)
 def dashboard_input_fingerprint(ws: Path, now=None, *, previous_source=None,
                                 output_paths=None) -> str:
     h = hashlib.sha1()
+    fx = fx_rates.read_cached_usdhkd(str(ws / '.cache' / 'fx_rate.json'))
+    h.update(json.dumps([fx['rate'], fx['stale'], fx['warning'], str(hkt_today())]).encode())
     # HEAD identifies running code; the public ledger can advance on fetch
     # without changing HEAD or any working file's stat metadata.
     h.update(f'committed_source:{scorecard_provenance.git_commit(ws)}\n'.encode())
@@ -4712,6 +4714,8 @@ def dashboard_input_fingerprint(ws: Path, now=None, *, previous_source=None,
         try:
             st = p.stat()
             h.update(f'{rel}:{st.st_mtime_ns}:{st.st_size}\n'.encode())
+            if rel == 'memory/decisions.jsonl':
+                h.update(hashlib.sha256(p.read_bytes()).digest())
         except OSError:
             h.update(f'{rel}:missing\n'.encode())
     for rel in FINGERPRINT_DIRS:
@@ -4748,18 +4752,29 @@ def dashboard_input_fingerprint(ws: Path, now=None, *, previous_source=None,
     return h.hexdigest()
 
 
-def _read_fingerprint_cache(ws: Path) -> str | None:
+def _generation_digest(paths, projection=None):
+    hashes = {}
+    for name, path in paths.items():
+        raw = path.read_bytes() if projection is None else projection[name].encode('utf-8')
+        hashes[name] = hashlib.sha256(raw).hexdigest()
+    return hashes
+
+
+def _read_fingerprint_cache(ws: Path, paths=None) -> str | None:
     try:
-        return json.loads((ws / FINGERPRINT_CACHE).read_text()).get('fingerprint')
+        entry = json.loads((ws / FINGERPRINT_CACHE).read_text())
+        if paths and entry.get('outputs') != _generation_digest(paths):
+            return None
+        return entry.get('fingerprint')
     except Exception:
         return None
 
 
-def _write_fingerprint_cache(ws: Path, fingerprint: str) -> None:
+def _write_fingerprint_cache(ws: Path, fingerprint: str, outputs=None) -> None:
     cache = ws / FINGERPRINT_CACHE
     cache.parent.mkdir(parents=True, exist_ok=True)
     tmp = cache.with_suffix('.tmp')
-    tmp.write_text(json.dumps({'fingerprint': fingerprint}) + '\n')
+    tmp.write_text(json.dumps({'fingerprint': fingerprint, 'outputs': outputs}) + '\n')
     tmp.replace(cache)
 
 
@@ -5119,7 +5134,11 @@ def daily_actions(workspace, now):
 def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, shadow_previous):
     # Decision system v2 is the only live scoring path. No CSV/signal-row
     # compatibility keys are emitted: frontend, README and harness share this.
-    _decisions, _source_ref = scorecard_provenance.dashboard_source(WS_ROOT)
+    from copy import deepcopy
+    parsed = {}
+    source, _source_ref = scorecard_provenance.dashboard_source(WS_ROOT, parsed=parsed)
+    _decisions = [dict(row, evaluation=deepcopy(row['evaluation'])) if 'evaluation' in row
+                  else dict(row) for row in source]
     # settle_decisions only mutates `evaluation`; record_settlement_view hashes
     # only non-evaluation fields, so a shallow stripped projection preserves
     # identical digests without deep-copying the full decision ledger.
@@ -5146,7 +5165,7 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
         out['decision_metrics']['provenance'], _source_decisions, settlement_day=_settlement_day,
         source_ref=_source_ref)
     scorecard_provenance.verify_public_source(
-        out['decision_metrics']['provenance'], WS_ROOT)
+        out['decision_metrics']['provenance'], WS_ROOT, parsed=parsed)
     # decision_money_impact is deliberately NOT published (2026-07-15). Pulling the
     # chart while still shipping the numbers would be a distinction only a reader of
     # this file could make: dashboard.json is public, so the retired figure was still
@@ -5161,7 +5180,8 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
     # *contract* from its own TypeScript implementation — the two are not shared
     # code, so the parity fixture in tests/test_decision_traces.py is what keeps
     # them honest (#739). Pure read of portfolio.json + ledger + bars.
-    _disk_decisions = decision_v2.load_decisions(WS_ROOT / 'memory' / 'decisions.jsonl')
+    _disk_decisions = decision_v2.load_decisions(WS_ROOT / 'memory' / 'decisions.jsonl', parsed=parsed)
+    print(f'dashboard-build: ledger_parses={len(parsed)}', file=sys.stderr)
     _traces = build_decision_traces(limit=40, portfolio=portfolio, decisions=_disk_decisions)
     out['decision_traces'] = _traces
     # The card's own totals. Never let it sum its 40-row window and print that
@@ -5172,7 +5192,7 @@ def _project_decision_cards(out, portfolio, snapshot_history, plans, fx_rate, sh
     out['weight_confidence'] = compute_weight_confidence(portfolio, decisions=_disk_decisions)
     _risk_cards(out, portfolio, snapshot_history, fx_rate)
     # Timeline scenarios consume the risk inputs from this same generation.
-    out['plan_timeline'] = compute_plan_timeline(plans, limit=15, context=out)
+    out['plan_timeline'] = compute_plan_timeline(plans, limit=15, context=out, decisions=_disk_decisions)
     return _audit, _shadow
 
 
@@ -5526,9 +5546,11 @@ def main(argv=None):
     if args.skip_if_unchanged:
         gate_fingerprint = dashboard_input_fingerprint(
             WS_ROOT, previous_source=previous_source, output_paths=paths)
-        if _read_fingerprint_cache(WS_ROOT) == gate_fingerprint:
+        cached = _read_fingerprint_cache(WS_ROOT, paths)
+        if cached == gate_fingerprint:
             print('dashboard-build: inputs unchanged — skipping rebuild (#846)')
             return 0
+        print('dashboard-build: cache_miss=' + ('inputs_changed' if cached else 'absent_or_invalid_generation'))
     # The five outputs are one logical generation (clawock.publish.outputs owns that
     # contract). Their paths are resolved together, here, so that the projection
     # never learns where it is going to land.
@@ -5586,7 +5608,7 @@ def main(argv=None):
     print(f'  Snapshots: {s["snapshots_embedded"]} | Plans: {s["plans_embedded"]}')
     print(f'  FX USDHKD: {s["fx_rate"]} ({s["fx_source"]})')
     if gate_fingerprint is not None:
-        _write_fingerprint_cache(WS_ROOT, gate_fingerprint)
+        _write_fingerprint_cache(WS_ROOT, gate_fingerprint, _generation_digest(paths, projection))
     return 0
 
 

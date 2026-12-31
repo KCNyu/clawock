@@ -808,3 +808,25 @@ def test_literal_multiple_uses_targeted_repair_and_strict_recheck(tmp_path):
     brief = "rules\n" + json.dumps(packet, ensure_ascii=False)
     assert intraday.targeted_repair_prompt(brief, raw, [detail]) is not None
     assert intraday.targeted_repair_prompt(brief, raw, [detail, detail]) is None
+
+
+def test_independent_trigger_and_judgment_repair_requires_full_recheck(tmp_path):
+    ctx = _unchanged_ctx(context_id="today", prose_claims_version=2, full_holdings=[
+        {"ticker": "00100", "price": 215.6, "pct_1d": 5.0}])
+    receipt, _, side = _unchanged_receipt(tmp_path, ctx)
+    raw = json.dumps({"prose": "▎我的看法\n杠杆为 2 倍，仍需等待需求恢复，暂时观察。\n下一触发：[[/ctx/trigger_prices/00100/0|up]]",
+                      "new_signal_claim": False, "sidecar": {"status_banner": "等待", "movers": {}}})
+    detail = {}
+    assert intraday.save(tmp_path, receipt, ctx, raw, detail) == "fallback_deterministic_card"
+    assert detail["repair_lines"] == [2, 3] and detail["repair_trigger"]
+    packet = {"authoring": {"snapshot_choices": intraday._snapshot_choices(ctx)}, "fields": []}
+    assert intraday.targeted_repair_prompt(json.dumps(packet), raw, [detail]) is None
+    packet["authoring"].update(receipt["context"]["authoring"])
+    assert "next_trigger_refs" in intraday.targeted_repair_prompt(json.dumps(packet), raw, [detail])
+    patch = {"2": "仍需等待需求恢复，暂时观察。", "3": "下一触发：[[/ctx/trigger_prices/00100/0|up]]"}
+    assert intraday.save(tmp_path, receipt, ctx, intraday.apply_repair(raw, json.dumps(patch), [2, 3]),
+                         {}) == "fallback_deterministic_card"
+    assert not side.exists()
+    patch["3"] = patch["3"].replace("|up", "|above")
+    assert intraday.save(tmp_path, receipt, ctx, intraday.apply_repair(raw, json.dumps(patch), [2, 3]),
+                         {}) == "authored"
