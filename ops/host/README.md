@@ -108,7 +108,10 @@ journalctl -u clawock-patrol.service -n 20 --no-pager
 ```
 
 The supervisor preserves `current-round` on restart and adopts the independent
-worker without refreshing its worktree. A failed GitHub bypass audit now keeps
+worker without refreshing its worktree. Before dispatching a fresh round,
+`prepare_worktree` fetches both `origin/master` and `origin/data-plane` so
+published-data checks read fresh snapshots without granting patrol git write
+access. A failed GitHub bypass audit now keeps
 that same marker for retry through the existing backoff; it does not launch a
 replacement worker or advance the recent-review cursor. Inspect the journal for
 `bypass status unknown` versus `UNGATED issues`, and
@@ -118,6 +121,14 @@ saved executable and restart only `clawock-patrol.service`.
 `patrol.sh.before-update` is only "what ran before the last install": every
 install overwrites it, so never install by hand without that `cp` first, and
 do not treat an older copy as a known-good version.
+
+GitHub publication identity and permission boundary: gated findings dispatch
+`.github/workflows/patrol-publish.yml`, where the workflow token is scoped to
+`issues: write` (`github-actions[bot]`). On the host itself, `gh` still uses
+the repository owner's configured credentials for workflow dispatch and issue
+snapshots; patrol's read-only code boundary is enforced by prompt, filing gate,
+and `mandate.json` (`live.refresh` / `gateway.restart` denied), not OS/PAT
+isolation. See `ops/host/clawock-patrol/README.md` § GitHub 发布身份.
 
 Priority: manual dispatched work outranks patrol, and a round is the lowest
 priority work on the host. Since 2026-09-25 every agent has its own run slots

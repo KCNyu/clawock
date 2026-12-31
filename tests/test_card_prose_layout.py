@@ -583,6 +583,26 @@ def test_empty_technical_section_after_quote_collapse():
                                    holdings={'ABC': dict(current_price=12, today_change_pct=1)})
 
 
+def test_single_market_table_preserves_cross_market_full_holdings_quote():
+    table = ['| 代码 | 现价 | 今日 |', '| --- | --- | --- |', '| 07226 | 10.50 | +1.20% |']
+    holdings = {'07226': dict(current_price=10.5, today_change_pct=1.2)}
+    full_holdings = [
+        dict(ticker='07226', price=10.5, pct_1d=1.2),
+        dict(ticker='NVDA', price=140.0, pct_1d=-2.5),
+    ]
+    body = '**技术面**\n07226 报价 10.5，当日涨跌 1.2%\nNVDA 报价 140.0，当日涨跌 -2.5%'
+    rendered = card._report_points(body, table, holdings=holdings, full_holdings=full_holdings)
+    assert '**技术面**' in rendered
+    assert '| 07226 |' not in rendered
+    assert '| NVDA | 140.0 | -2.5% |' in rendered
+
+
+def test_unranked_peer_snapshot_is_bulleted_in_sentiment():
+    line = 'CRCL 同业样本（无排名）：同行样本不足，仅列观察。'
+    rendered = card._report_points(f'**情绪面**\n{line}', [])
+    assert f'- {line}' in rendered
+
+
 def test_prose_points_keeps_guillemet_citation_intact_on_one_line():
     citation = (
         '《道瓊斯工業平均指數、標普500指數和納斯達克綜合指數下跌，因英偉達、安森美、'

@@ -153,7 +153,7 @@ def paired(row, decisions):
 
 
 def execution_label(status):
-    return {"submitted": "已委托", "placed": "已委托", "filled": "已成交",
+    return {"pending": "待执行", "submitted": "已委托", "placed": "已委托", "filled": "已成交",
             "followed": "已执行", "not_followed": "未执行", "partial": "部分执行",
             "cancelled": "已取消", "expired": "已过期"}.get(status, "执行待核验")
 

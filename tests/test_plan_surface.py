@@ -622,7 +622,7 @@ def test_swap_dependency_survives_market_filter(ps, ledger, call, sell, buy, mar
     rows = [decision(ticker=sell, leg="HK" if sell.isdigit() else "US", decision_group_id="pair"),
             decision(ticker=buy, decision_id="buy", leg=market, decision_group_id="pair",
                      action="add_only_on_trigger")]
-    for status, label in [("unknown", "执行待核验"), ("submitted", "已委托"), ("filled", "已成交")]:
+    for status, label in [("unknown", "执行待核验"), ("pending", "待执行"), ("submitted", "已委托"), ("filled", "已成交")]:
         rows[0]["execution"]["status"] = status
         expected = f"仅在 {sell} 卖出成交后买入（卖腿{label}）"
         assert expected in ps.condition_words(ps.daily_entry(rows[1], rows))

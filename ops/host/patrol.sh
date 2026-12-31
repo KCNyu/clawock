@@ -182,6 +182,7 @@ prepare_worktree() {
     git -C "$LIVE" worktree add --detach "$WT" origin/master >/dev/null 2>&1 || return 1
   fi
   git -C "$WT" fetch -q origin master || return 1
+  git -C "$WT" fetch -q origin data-plane 2>/dev/null || log "data-plane fetch failed"
   # The worktree is the supervisor's: a round that wrote a tracked file (R345 re-ran the quote
   # modules and rewrote portfolio.json) must not block every later refresh. A plain checkout
   # refused such a file and the loop failed silently for 5h (2026-09-29); -f discards it, logged.
@@ -243,6 +244,7 @@ for i in rows:
 }
 
 ROUND_ID=""
+ROUND_YIELDED=0
 # A round that did not finish (free tier out of quota, preempted) keeps its place in the rotation:
 # the next round takes the same area again. The rotation is about one pass a day and the free
 # tier's dead hours fall at the same time every night, so without this the same areas were lost
@@ -293,6 +295,7 @@ pool_cooldown_remaining() {
 
 run_round() {  # returns 0 when the round finished (whatever it found), 1 when it failed/was preempted
   local n axis title body since start rid state reason
+  ROUND_YIELDED=0
   rid=$(current_round)
   # Adopt the existing independent unit after a supervisor-only upgrade/crash.
   # Never refresh/reset its worktree while that worker may still be reading it.
@@ -378,7 +381,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   # (subshell: result.env's STATE must not clobber this script's STATE directory)
   state=$( STATE="" OUTCOME=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "${STATE:-unknown}${OUTCOME:+/$OUTCOME}" )
   local how="" filed="" result
-  if [ -n "$reason" ]; then how=preempted; elif [ -n "$yield_at" ]; then how=yielded; fi
+  if [ -n "$reason" ]; then how=preempted; elif [ -n "$yield_at" ]; then how=yielded; ROUND_YIELDED=1; fi
   # What the round routed through the gate, as a third `/` field of the result
   # (`ok/DONE/P1#2240 +2 digest`): readers that split STATE/OUTCOME ignore it (the dsh panel shows it).
   filed=$(PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" round-yield --task "$rid" 2>/dev/null | tr -d '\t/\n')
@@ -427,7 +430,13 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     ok*|partial*|unverified*)
       settle_slot "$axis" finished
       # A round cut short never finished its review, whatever its last line claims.
-      [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$yield_at" ] && date -d "@$start" '+%F %T' >"$STATE/recent-since"
+      if [ "$axis" = recent ] && [ "$state" = ok/DONE ] && [ -z "$yield_at" ]; then
+        if [ ! -f "$STATE/recent-since" ]; then
+          PATROL_STATE="$STATE" timeout 30 python3 "$TOOL/patrol_intel.py" recent-backlog capture \
+            --since "$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')" --exclude-task "$rid" >/dev/null 2>&1 || true
+        fi
+        date -d "@$start" '+%F %T' >"$STATE/recent-since"
+      fi
       return 0 ;;
   esac
   settle_slot "$axis" unfinished
@@ -525,7 +534,11 @@ loop() {
     previous=$(last_success)
     if run_round; then
       wait=$ROUND_GAP
-      if [ "$(last_success)" != "$previous" ]; then fails=0 alerted=0; else fails=$((fails + 1)); fi
+      if [ "$(last_success)" != "$previous" ]; then
+        fails=0 alerted=0
+      elif [ "${ROUND_YIELDED:-0}" != 1 ]; then
+        fails=$((fails + 1))
+      fi
     else
       fails=$((fails + 1))
       wait=$(( 300 * (1 << (fails > 4 ? 4 : fails - 1)) )); [ "$wait" -gt 3600 ] && wait=3600

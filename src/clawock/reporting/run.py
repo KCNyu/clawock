@@ -1319,8 +1319,8 @@ def _packet_pipeline(args, job, tag):
                        elapsed_s=round(time.monotonic() - retry_start, 2))
                 return False
             response = revised.prose_path.read_text(encoding="utf-8").strip()
-            if (retry_view and (issues[0].get("repair_lines") or issues[0].get("declaration_only")) and outcome.request.options.get("packet_prompt")
-                    and intraday.repair_prompt(outcome.request.brief.read_text(), text, issues[0])):
+            if (retry_view and outcome.request.options.get("packet_prompt")
+                    and intraday.targeted_repair_prompt(outcome.request.brief.read_text(), text, issues)):
                 text = intraday.apply_repair(text, response, issues[0]["repair_lines"])
             else:
                 text = response

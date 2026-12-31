@@ -113,8 +113,23 @@ token 以共享的 `github-actions[bot]` 发布，正文附运行链接。只传
 轮次仍只能走 file_issue.sh，不提交代码、评审或合并 PR。标签维护和历史回填是
 管理员单独执行的操作。Actions token 写入通常不会再次触发 issue 事件工作流。
 
-主机按作者和随机回执核对 URL。失败时先查 Actions 和目标讨论，确认没有落帖后
-再重试。Actions 停用或输入过长时，管理员可单次用
-`PATROL_PUBLISHER=personal ./file_issue.sh <draft.md>` 以当前 gh 账号经原闸发布。
-不要在轮次中自动降级。管理员可向工作流传入固定值 `smoke` 测试开单、评论和关闭。
-历史汇总遇到不确定结果会保留 digest/pending.publishing。管理员核对运行结果并处理待发队列后再移除此标记。
+权限边界说明：`issues: write` 最小权限仅作用于 GitHub Actions 工作流端；主机侧派发
+`workflow_dispatch` 与读取快照仍复用当前宿主的 `gh` 所有者凭据，巡检的只读边界目前由
+prompt、提报闸与 `mandate.json`（拒绝 `live.refresh` / `gateway.restart`）共同约束，
+并非操作系统或独立细粒度 PAT 隔离。
+
+主机按作者和随机回执核对 URL（评论查询带派发前 `since` 并分页，避免 >100 条评论漏检），
+并在派发前写入 `/root/logs/clawock-patrol/filed/pending/<hash>.json` 防重锁：若上次
+Actions 排队超时，重试会先核对旧回执是否已落帖，未确认前拒绝重复派发。失败时先查 Actions
+和目标讨论，确认没有落帖后再清理对应 pending 文件重试。Actions 停用或输入超 60KB UTF-8
+字节时，管理员可单次用 `PATROL_PUBLISHER=personal ./file_issue.sh <draft.md>` 以当前 gh
+账号经原闸发布（自动补齐缺失标签并在标签异常时降级裸建）。不要在轮次中自动降级。管理员可向
+工作流传入固定值 `smoke` 测试开单、评论和关闭。历史汇总遇到不确定结果会保留
+`digest/pending.publishing`。管理员核对运行结果并处理待发队列后再移除此标记。
+
+## 历史待核区间（recent-backlog）
+
+`recent-since` 缺失且 `rounds.tsv` 中上次完整 `recent` 早于默认窗口起点时，
+`patrol_intel.py` 会把待核区间持久化到 `/root/logs/clawock-patrol/recent-backlog.tsv`，
+不因后续 `recent` 轮写入 `recent-since` 而自动消失。仅在实际审完一段后才推进或清空：
+`patrol_intel.py recent-backlog status|advance|clear`。
