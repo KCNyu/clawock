@@ -195,7 +195,7 @@ Follow [the PR sequence](../../../CONTRIBUTING.md#dispatch-header) before
 returning the worker report. Settlement happens before merge because waiting
 for runner exit would deadlock tasks that also deploy. The host reads the
 mandate and an exclusive plan under `~/.config/dispatch-issuer` plus live
-PRs, ordered commits and Actions job receipts. A receipt hashes the run ID,
+PRs, ordered commits and Actions job receipts. A receipt hashes the PR number, run ID,
 validate job ID, head and step conclusions. It attests CI results only.
 Keep issue outcomes, free admission and review evidence separately.
 
@@ -209,7 +209,7 @@ Never run candidate code with signing access. Rotate a compromised key by
 replacing the pinned fingerprint through maintainer review and reissuing.
 
 Only the issuer needs Actions variables write access. CI consumes a public
-signed envelope via `vars` keyed by the task digest and reads PRs with the
+signed envelope via `vars` keyed by the task digest and rechecks PRs and Actions job receipts with the
 job token. The 24-hour check runs on PR events. Revocation (delete the
 variable) or expiration does not invalidate an already green check on
 GitHub. Trigger a fresh body edit before merging after a delay or revocation.

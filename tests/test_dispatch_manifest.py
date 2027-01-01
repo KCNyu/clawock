@@ -36,12 +36,13 @@ def replay(tmp_path, monkeypatch):
     for i, suffix in enumerate("ab", 1):
         branch, sha = "codex/task/" + suffix, suffix * 40
         stamp = m.datetime.datetime.fromtimestamp(NOW - 1, m.datetime.timezone.utc).isoformat()
-        store[f"pulls/{i}"] = dict(number=i, state="open", commits=1, created_at=stamp,
+        store[f"pulls/{i}"] = dict(number=i, state="open", merged=False, commits=1, created_at=stamp,
                                    base=dict(ref="master", repo=repo),
                                    head=dict(ref=branch, sha=sha, repo=repo),
                                    body=HEADER + "\nverification incomplete")
         store[f"pulls/{i}/commits?per_page=100&page=1"] = [dict(sha=sha)]
         store[f"actions/runs/{i}"] = dict(event="pull_request", path=".github/workflows/ci.yml",
+                                          pull_requests=[dict(number=i, base=dict(ref="master"))],
                                           head_repository=repo, head_branch=branch,
                                           head_sha=sha, status="completed")
         steps = [dict(name=name, conclusion="success") for name in
@@ -85,7 +86,7 @@ def test_batch(replay):
 
 
 @pytest.mark.parametrize("bad", ["missing", "expired", "forged", "agent", "task", "partial",
-                                 "receipt", "revoked", "outage", "wrong-pr", "future"])
+                                 "receipt", "revoked", "outage", "wrong-pr", "future", "changed-job", "other-run"])
 def test_reject(replay, bad):
     store, key = replay
     raw, pr = settle(store)
@@ -105,6 +106,10 @@ def test_reject(replay, bad):
         data["parts"].pop()
     elif bad == "receipt":
         del data["parts"][0]["receipt"]
+    elif bad == "changed-job":
+        store["actions/runs/2/jobs?per_page=100"]["jobs"][-1]["id"] += 1
+    elif bad == "other-run":
+        store["actions/runs/1"]["pull_requests"][0]["number"] = 2
     elif bad == "outage":
         store.clear()
     elif bad == "wrong-pr":

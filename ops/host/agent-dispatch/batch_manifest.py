@@ -108,22 +108,31 @@ def verify(raw, pr, agent, task, now):
                 and re.fullmatch("[0-9a-f]{64}", part["receipt"]), "invalid part or receipt")
         live, commits = snapshot(part["pr"], branch)
         require(part["commits"] == commits, "batch commits changed, settle again")
+        observed = receipt(part["run"], branch, commits[-1], now, part["pr"],
+                           merged=live["merged"])
+        require(observed == part["receipt"], "CI receipt changed, settle again")
         if part["pr"] == pr["number"]:
             found = (pr["head"]["sha"] == commits[-1] and pr["head"]["ref"] == branch
                      and live["body"] == pr["body"] and live["state"] == "open")
     require(found, "PR absent or stale event, rerun on current head and body")
 
 
-def receipt(run_id, branch, sha, now):
+def receipt(run_id, branch, sha, now, number, *, merged=False):
     require(run_id.isdecimal(), "expected Actions run ID")
     run = api(f"actions/runs/{run_id}")
     require(run["event"] == "pull_request" and run["path"] == ".github/workflows/ci.yml"
             and run["head_repository"]["full_name"] == REPO and run["head_branch"] == branch
             and run["head_sha"] == sha and run["status"] == "completed",
             "CI receipt does not match this PR head")
+    # GitHub may clear pull_requests after merge and branch deletion.
+    # The original association was checked at issuance and signed.
+    require((merged and not run["pull_requests"]) or any(
+        link["number"] == number and link["base"]["ref"] == "master"
+        for link in run["pull_requests"]), "CI run belongs to another PR")
     jobs = api(f"actions/runs/{run_id}/jobs?per_page=100")
     rows = {j["name"]: j for j in jobs["jobs"]}
-    require("dispatch-manifest" in rows and len(rows) == jobs["total_count"] and rows["checks"]["conclusion"] == "success"
+    require("dispatch-manifest" in rows and len(rows) == jobs["total_count"]
+            and rows["checks"]["conclusion"] == "success"
             and rows["scope"]["conclusion"] == "success", "missing successful CI checks")
     gate = rows["validate"]
     steps = {s["name"]: s["conclusion"] for s in gate["steps"]}
@@ -134,7 +143,7 @@ def receipt(run_id, branch, sha, now):
                     if name not in ("validate", "dispatch-manifest")), "CI lanes failed or incomplete")
     finished = datetime.datetime.fromisoformat(gate["completed_at"].replace("Z", "+00:00"))
     require(0 <= now - finished.timestamp() < TTL, "stale CI receipt")
-    return digest(encode([run_id, gate["id"], sha, steps]))
+    return digest(encode([number, run_id, gate["id"], sha, steps]))
 
 
 def host(action, task, args):
@@ -175,7 +184,7 @@ def host(action, task, args):
                 and header in (prefix, prefix + "\nverification incomplete")
                 and (len(expected) == 1 or header != prefix), "missing ownership or batch marker")
         parts.append(dict(branch=branch, pr=int(number), commits=commits,
-                          run=run, receipt=receipt(run, branch, commits[-1], now)))
+                          run=run, receipt=receipt(run, branch, commits[-1], now, int(number))))
     raw = envelope(dict(schema=1, repo=REPO, agent=agent, task=task, issued=now,
                         expected=expected, parts=parts), HOME / "signing.pem")
     require(len(raw) < 48000, "manifest exceeds Actions variable limit")

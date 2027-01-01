@@ -867,6 +867,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     steps:
       # The introducing base predates both files' verification interface.
       # Pin the bootstrap bytes below. Subsequent runs use only base code.
@@ -882,7 +883,7 @@ jobs:
         run: |
           sha256sum -c <<'HASHES'
           eb91bf6f44d3f62ba6061cabf6521e3617070b7e5d6f4ebba7823c228a4c4b36  ops/ci/dispatch_metadata.py
-          14171f215c10302a4978c9def8e2dbcd9154b6c3a56ce54b753a3dbb13e08411  ops/host/agent-dispatch/batch_manifest.py
+          2c84238127bbc80bf027491b57fc48afab3a0d7514497af5b1381d5dd7664c0c  ops/host/agent-dispatch/batch_manifest.py
           HASHES
       - name: Resolve dispatch lookup
         id: key
