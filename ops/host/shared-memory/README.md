@@ -12,6 +12,7 @@ an empty store and grows the user's own.
 | `scripts/memctl` | history, audit and wiring checks around the store (stdlib only; PyYAML optional for the dsh profile check) |
 | `scripts/recall.py` | private recall counter (`recall.jsonl`, `recall-stats.json`) shared by `memory.py` and the OpenClaw supplement |
 | `scripts/intake.py` | private dispatch/task queue, one-shot model distillation, deterministic screen and de-dupe; writes through `memory.py`. Before appending a bullet to an existing private topic it asks `MEMORY_LLM_MODEL` for a same/extends/different classification against that topic's canonical body (`MEMORY_INTAKE_ASSERTION`, default `on`; same policy as the nightly consolidate review, which sends candidate bodies to the same model) |
+| `scripts/learning_cards.py` | Local shadow observations, labeled private procedure cards, approval gate and rollback. See [procedure cards](../../../docs/architecture/dispatch-memory-intake.md#private-procedure-cards). |
 | `scripts/llm_json.py` | one-shot `openclaw infer model run` call and strict JSON extraction for the memory jobs (default `minimax/MiniMax-M3.1-Flash`, adaptive thinking) |
 | `scripts/retire.py` | nightly nomination report: stale, unused, superseded and duplicate topics (with `store_digest` freshness marker); never edits the store |
 | `scripts/replay.py` | nightly consolidation candidates (two-stage embedding + lexical duplicates, contradictions, unused high-salience) under `memory/.replay/`; never edits the store |

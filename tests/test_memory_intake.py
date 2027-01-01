@@ -867,3 +867,51 @@ def test_learning_accepts_skill_terms_versions_dedups_and_cli_review(tmp_path, m
     assert rev_after["intake_outcome"] == "written:lessons-opencode-coldstart"
     assert rev_after["review"] is None
     assert not replay("t7", "revision | OpenCode 2.6 冷启动首次返回空目录 | 再次实测为空")
+
+
+def test_private_cards_gate_snapshot_and_rollback(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(INTAKE.parent))
+    import learning_cards as cards
+
+    report = "回读 CSS 与版本一致。私有正文"
+    assert not cards.suggestions(dict(STATE="partial", report=report))
+    assert not cards.suggestions(dict(STATE="ok", report="回读 CSS 与版本不一致"))
+    matches = [cards.suggestions(dict(STATE="ok", report=report + str(i)))
+               for i in range(cards.MIN_LABELS)]
+    root = tmp_path / "learning"
+    status = cards.update(root, matches + matches)
+    assert status["assets"]["hits"] == cards.MIN_LABELS
+    assert status["assets"]["precision"] is None
+    assert not cards.update(root, action="apply")["assets"]["active"]
+    for row in matches:
+        status = cards.update(root, action="label", label=("assets", row["assets"], "useful"))
+    assert status["assets"]["eligible"] and not status["assets"]["active"]
+    assert cards.update(root, action="apply")["assets"]["active"]
+    saved = root / "cards.json"
+    assert saved.stat().st_mode & 0o777 == 0o600
+    assert "私有正文" not in json.dumps(json.loads(saved.read_text()), ensure_ascii=False)
+    assert json.loads(saved.read_text())["active"]["assets"]["text"] == cards.RULES["assets"][1]
+    assert not cards.update(root, action="rollback")["assets"]["active"]
+    assert not cards.update(root, action="apply")["assets"]["eligible"]
+    with pytest.raises(ValueError):
+        cards.update(root, action="label", label=("assets", "unknown", "useful"))
+
+
+def test_shadow_cards_replay_matches_capture(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("card_intake", INTAKE)
+    intake = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(intake)
+    monkeypatch.setattr(intake, "DEFAULT_STATE", tmp_path / "state")
+    task = tmp_path / "logs" / "one"
+    task.parent.mkdir()
+    prompt(task, "核实技能审计。")
+    (task / "runner-summary.txt").write_text("技能审计误判，补读实际读取证据。")
+    (task / "result.env").write_text("STATE=ok\n")
+    intake.capture(task, "outcome")
+    saved = tmp_path / "state/intake/learning/cards.json"
+    before = saved.read_bytes()
+    monkeypatch.setattr(sys, "argv", ["intake", "learning", "cards", "--replay", str(task.parent)])
+    assert intake.main() == 0
+    assert saved.read_bytes() == before
+    assert not json.loads(before)["active"]

@@ -453,19 +453,6 @@ def _format_radar_pair(high, pct) -> str:
     return '—' if prior == distance == '—' else f'{prior}/{distance}'
 
 
-def _legacy_compact_event(event: str) -> str:
-    """Quarantined label shortening for direct legacy `observation_table` callers."""
-    return (event.replace('首入观察·偏高位/追高风险', '首观偏高位追高险')
-            .replace('首入观察区间', '首入区间')
-            .replace('观察区间变档', '区间变档')
-            .replace('T+0 转为', 'T+0→'))
-
-
-def _legacy_compact_note(note: str) -> str:
-    """Quarantined label shortening for direct legacy `observation_table` callers."""
-    return re.sub(r'^HSTECH (?=[+-])', '恒科', note)
-
-
 def observation_table(book, groups, radar, conflicts, limit, holdings=None):
     """Only suppress a reading when the same ticker and value are visible.
 
@@ -497,9 +484,9 @@ def observation_table(book, groups, radar, conflicts, limit, holdings=None):
         if pct != '—' and not matches(name, '今日', pct):
             info.append('今日' + pct)
         for event in events:
-            info.append(event if use_structured else _legacy_compact_event(event))
+            info.append(event)
         if note:
-            info.append(note if use_structured else _legacy_compact_note(note))
+            info.append(note)
         details[name] = info or ['异动']
     candidates = (radar or {}).get('rows') or [] if isinstance(radar, dict) else []
     levels = (radar or {}).get('levels') or {} if isinstance(radar, dict) else {}
@@ -1489,7 +1476,7 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     has_plan = _has_structured_plan(plan_context, holding_policies, strategy_conflicts)
     has_risk = _has_structured_risk(risk_followups, risk_debts)
     if not has_plan and not has_risk:
-        return _legacy_merge_plan_risks_from_text(lines, shown=shown), set()
+        return lines, set()
 
     action_hdr, risk_hdr = '**操作建议**', '**风险提示**'
     headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
@@ -1528,44 +1515,25 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
         return sections
 
     # Case 1: Adjacent **操作建议** and **风险提示** -> merged **操作建议与风险提示** table.
-    if has_action_sec and has_risk_sec:
+    if has_action_sec and has_risk_sec and has_plan and has_risk:
         start, split = lines.index(action_hdr), lines.index(risk_hdr)
         if headings.index(split) == headings.index(start) + 1:
             end = _section_bounds(lines, headings, split)
-            legacy_plans = {}
-            legacy_risks = {}
-            if has_plan:
-                plan_commentary = _filter_section_commentary(lines[start + 1:split], action_echoes)
-            else:
-                plan_end = _legacy_read_plan_rows(lines, start + 1, split, legacy_plans)
-                plan_commentary = lines[plan_end:split]
-            if has_risk:
-                risk_commentary = _filter_section_commentary(lines[split + 1:end], risk_echoes)
-            else:
-                risk_end = _legacy_read_risk_rows(lines, split + 1, end, legacy_risks)
-                risk_commentary = lines[risk_end:end]
-
-            plan_tickers = list(structured_plans) if has_plan else list(legacy_plans)
-            risk_tickers = list(structured_risks) if has_risk else list(legacy_risks)
+            plan_commentary = _filter_section_commentary(lines[start + 1:split], action_echoes)
+            risk_commentary = _filter_section_commentary(lines[split + 1:end], risk_echoes)
+            plan_tickers = list(structured_plans)
+            risk_tickers = list(structured_risks)
             all_tickers = list(dict.fromkeys([*plan_tickers, *risk_tickers]))
             if not all_tickers and not summarized:
                 return lines, handled
 
             rows = []
             for code in all_tickers:
-                if has_plan:
-                    plan_items = structured_plans.get(code, [])
-                    action_texts = [item['text'] for item in plan_items]
-                    has_hard_stop = any(item['is_hard_stop'] for item in plan_items)
-                else:
-                    action_texts = _legacy_format_plan_actions(legacy_plans.get(code, []))
-                    has_hard_stop = any(item[0] == 'stop' for item in legacy_plans.get(code, []))
-                if has_risk:
-                    risk_text = _format_structured_risk_cell(
-                        code, structured_risks.get(code, []), has_hard_stop, shown)
-                else:
-                    risk_text = _legacy_format_risk_notes(
-                        code, legacy_risks.get(code, []), has_hard_stop, shown)
+                plan_items = structured_plans.get(code, [])
+                action_texts = [item['text'] for item in plan_items]
+                has_hard_stop = any(item['is_hard_stop'] for item in plan_items)
+                risk_text = _format_structured_risk_cell(
+                    code, structured_risks.get(code, []), has_hard_stop, shown)
                 rows.append((code, '；'.join(action_texts) or '—', risk_text))
 
             out = lines[:start]
@@ -1643,179 +1611,6 @@ def _merge_structured_plan_risks(lines: list[str], *, plan_context, holding_poli
     return out, handled
 
 
-# ── Quarantined legacy fallback (historical / degraded inputs WITHOUT structured
-# plan_context / risk_followups / risk_debts ONLY — NEVER used as primary logic) ──
-
-_LEGACY_PLAN_ORDER = re.compile(r'(?:(硬止损已触发)，)?计划([^，]+)，条件为([^，]+)，执行状态(.+)')
-_LEGACY_HOLD_PLANS = frozenset({'今日计划持有观察', '今日保留现金，观察不下单', '按策略不提供减仓建议'})
-_LEGACY_RISK_RECORD = re.compile(r'([^ ]+) · 已挂账 (\d+) 天，(.+) 复查，(累计 \d+ 次)')
-_LEGACY_RISK_BREACH = re.compile(r'([^ ，]+)已触发，尚未结案')
-
-
-def _legacy_read_plan_rows(lines: list[str], pos: int, limit: int, target: dict) -> int:
-    while pos < limit and not lines[pos]:
-        pos += 1
-    while pos < limit:
-        code, _, detail = lines[pos].partition(' ')
-        if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
-            break
-        trade = _LEGACY_PLAN_ORDER.fullmatch(detail)
-        if trade:
-            trigger, what, cond, status = trade.groups()
-            item = ('stop' if trigger else 'reduce', what, cond, status)
-        elif detail in _LEGACY_HOLD_PLANS:
-            item = ('text', detail)
-        else:
-            break
-        target.setdefault(code, []).append(item)
-        pos += 1
-    return pos
-
-
-def _legacy_read_risk_rows(lines: list[str], pos: int, limit: int, target: dict) -> int:
-    while pos < limit and not lines[pos]:
-        pos += 1
-    while pos < limit:
-        code, _, detail = lines[pos].partition(' ')
-        if not re.fullmatch(r'[A-Z0-9.-]+', code) or '|' in detail:
-            break
-        record = _LEGACY_RISK_RECORD.fullmatch(detail)
-        if record:
-            rule, days_str, review_at, count_str = record.groups()
-            item = ('record', rule, int(days_str), review_at, count_str)
-        elif breach := _LEGACY_RISK_BREACH.fullmatch(detail):
-            item = ('breach', breach[1])
-        else:
-            break
-        target.setdefault(code, []).append(item)
-        pos += 1
-    return pos
-
-
-def _legacy_format_plan_actions(items) -> list[str]:
-    stop_keys = {(w, c, s) for kind, *rest in items if kind == 'stop' for w, c, s in [rest]}
-    actions = []
-    for kind, *rest in items:
-        if kind == 'reduce':
-            w, c, s = rest
-            if (w, c, s) in stop_keys:
-                continue
-            value = f'计划{w} · 条件为{c} · 执行状态{s}'
-        elif kind == 'stop':
-            w, c, s = rest
-            value = f'硬止损已触发 · {w} · 条件为{c} · 执行状态{s}'
-        else:
-            value = rest[0]
-        if value not in actions:
-            actions.append(value)
-    return actions
-
-
-def _legacy_format_risk_notes(code, items, has_stop_action: bool, shown: dict) -> str:
-    shown_legacy = shown['legacy_keys']
-    by_rule: dict[str, dict] = {}
-    for kind, *rest in items:
-        rule = rest[0]
-        entry = by_rule.setdefault(rule, {'recs': [], 'breach': False})
-        if kind == 'record':
-            rec = tuple(rest[1:])
-            if rec not in entry['recs']:
-                entry['recs'].append(rec)
-        else:
-            entry['breach'] = True
-    single_hard_stop = has_stop_action and list(by_rule) == ['硬止损']
-    notes = []
-    cited_top = False
-    for rule, entry in by_rule.items():
-        recs, has_breach = entry['recs'], entry['breach']
-        if recs:
-            for days, review_at, count_str in recs:
-                if (code, rule, days, review_at) in shown_legacy:
-                    cited_top = True
-                    status = '未结 · ' if has_breach else ''
-                    notes.append(f'{rule}（{status}{count_str}）')
-                else:
-                    prefix = '' if single_hard_stop else f'{rule} · '
-                    suffix = ' · 尚未结案' if has_breach else ''
-                    notes.append(f'{prefix}已挂账 {days} 天 · {review_at} 复查 · {count_str}{suffix}')
-        elif has_breach:
-            if any(s[0] == code and s[1] == rule for s in shown_legacy):
-                cited_top = True
-                notes.append(f'{rule}（未结）')
-            elif single_hard_stop:
-                notes.append('尚未结案')
-            elif has_stop_action and rule == '硬止损':
-                notes.append('硬止损尚未结案')
-            else:
-                notes.append(f'{rule}已触发，尚未结案')
-    text = '；'.join(notes)
-    if text and cited_top:
-        text += ' · 详见上方风险待复查'
-    return text or '—'
-
-
-def _legacy_merge_plan_risks_from_text(lines: list[str], *, shown: dict) -> list[str]:
-    """Quarantined fallback: merge adjacent prose sections when structured context is absent."""
-    action, risk = '**操作建议**', '**风险提示**'
-    headings = [i for i, line in enumerate(lines) if line.startswith('**') and line.endswith('**')]
-    if lines.count(action) != 1 or lines.count(risk) != 1:
-        return lines
-    start, split = lines.index(action), lines.index(risk)
-    if headings.index(split) != headings.index(start) + 1:
-        return lines
-    end = _section_bounds(lines, headings, split)
-
-    plans, risks = {}, {}
-    plan_end = _legacy_read_plan_rows(lines, start + 1, split, plans)
-    risk_end = _legacy_read_risk_rows(lines, split + 1, end, risks)
-    if not plans or not risks:
-        return lines
-    rows = []
-    for code in dict.fromkeys([*plans, *risks]):
-        actions = _legacy_format_plan_actions(plans.get(code, []))
-        has_stop = any(item[0] == 'stop' for item in plans.get(code, []))
-        notes = _legacy_format_risk_notes(code, risks.get(code, []), has_stop, shown)
-        rows.append((code, '；'.join(actions) or '—', notes))
-    grid = _table(['标的', '计划与执行', '风险记录'], rows)
-    return [*lines[:start], '**操作建议与风险提示**', '', *grid, '',
-            *lines[plan_end:split], '', *lines[risk_end:]]
-
-
-def _legacy_parse_section_row(section_name: str, code: str, detail: str, shown: dict):
-    """Quarantined fallback for standalone **操作建议** / **风险提示** without structured context."""
-    shown_legacy = shown['legacy_keys']
-    if section_name == '**操作建议**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-        trade = _LEGACY_PLAN_ORDER.fullmatch(detail)
-        records = []
-        if trade:
-            trigger, what, cond, status = trade.groups()
-            pairs = [('触发', trigger)] if trigger else []
-            pairs.extend([('计划', what), ('条件', cond), ('执行状态', status)])
-            records = [(code, label, value) for label, value in pairs]
-        elif detail in ('今日计划持有观察', '今日保留现金，观察不下单'):
-            records.append((code, '今日计划', detail.removeprefix('今日计划').removeprefix('今日')))
-        elif detail == '按策略不提供减仓建议':
-            records.append((code, '按策略', '不提供减仓建议'))
-        if records:
-            return ['标的', '项目', '内容'], records
-    elif section_name == '**风险提示**' and re.fullmatch(r'[A-Z0-9.-]+', code):
-        risk = _LEGACY_RISK_RECORD.fullmatch(detail)
-        if risk:
-            rule, days_str, review_at, count_str = risk.groups()
-            if (code, rule, int(days_str), review_at) in shown_legacy:
-                records = [(code, rule, f'{count_str} · 详见上方风险待复查')]
-            else:
-                records = [(code, rule, value) for value in
-                           (f'已挂账 {days_str} 天', f'{review_at} 复查', count_str)]
-            return ['标的', '风险', '记录'], records
-        if breach := _LEGACY_RISK_BREACH.fullmatch(detail):
-            rule = breach[1]
-            if any(s[0] == code and s[1] == rule for s in shown_legacy):
-                return ['标的', '风险', '记录'], [(code, rule, '未结 · 详见上方风险待复查')]
-            return ['标的', '风险', '记录'], [(code, rule, '已触发，尚未结案')]
-    return None, []
-
-
 def _is_prose_bullet(line: str) -> bool:
     return (line.startswith(BULLET)
             and not ('《' in line and '》（' in line)
@@ -1887,7 +1682,7 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
     quote_claims = _structured_quote_claims(holdings, full_holdings, suppressed_claim_lines)
     anomaly_headings = _structured_anomaly_headings(anomalies, suppressed_claim_lines)
     shown = _normalize_shown_risks(shown_risks, risk_followups)
-    merged_lines, structured_sections = _merge_structured_plan_risks(
+    merged_lines, _ = _merge_structured_plan_risks(
         body.splitlines(),
         plan_context=plan_context,
         holding_policies=holding_policies,
@@ -1918,7 +1713,6 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
             pending_anomalies.clear()
         if line.startswith('**') and line.endswith('**'):
             section_name = line
-        code, _, detail = line.partition(' ')
         columns = None
         records = []
         if section_name == '**技术面**':
@@ -1931,8 +1725,6 @@ def _report_points(body, table, *, shown_risks=(), plan_context=None,
                     continue
                 columns = ['代码', '报价', '当日涨跌']
                 records.append((q_code, q_price, q_change + '%'))
-        elif section_name in ('**操作建议**', '**风险提示**') and section_name not in structured_sections:
-            columns, records = _legacy_parse_section_row(section_name, code, detail, shown)
         elif section_name == '**情绪面**':
             if '《' in line and '》（' in line:
                 line = bullet(line)

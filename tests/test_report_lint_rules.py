@@ -43,7 +43,7 @@ def test_rule1_source_tree_ast_clean():
 
 def test_rule1_whitelist_reasons_and_no_forbidden_semantic_keywords():
     assert report_lint.SEMANTIC_REGEX_WHITELIST
-    assert report_lint.LEGACY_DEBT_REGISTRY
+    assert not report_lint.LEGACY_DEBT_REGISTRY
     # clean_headline word-boundary truncation must be explicitly whitelisted.
     clean_keys = [
         k for k in report_lint.SEMANTIC_REGEX_WHITELIST

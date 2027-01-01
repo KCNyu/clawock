@@ -493,10 +493,11 @@ cards. They run locally via `python3 -m clawock lint-reports` and
    syntax, typography (such as `clean_headline` word-boundary truncation),
    protocol, anti-leak, and LLM-prose validator patterns must be registered in
    `SEMANTIC_REGEX_WHITELIST` with an explicit reason and may never contain
-   forbidden domain-semantic keywords. Only quarantined `_legacy_*` fallback
-   parsers (never run on the primary structured path) may remain in
-   `LEGACY_DEBT_REGISTRY` with migration `TODO(report-lint)` notes; non-quarantined
-   debt and stale entries fail CI so debt can only shrink.
+   forbidden domain-semantic keywords. Missing or partial structured data
+   leaves the unsupported section as prose. Only explicit offline callers of
+   `archive_card.replay_sections` or `replay_report` reconstruct historical
+   tables. Publishers never import that adapter. CI requires an empty
+   `LEGACY_DEBT_REGISTRY`.
 2. **Preserve Markdown tables (`preserve-markdown-tables`)**: statically bans
    table-flattening helpers (such as the removed `wechat_market_rows`) and
    asserts that summary, holdings, signals, and intraday observation tables

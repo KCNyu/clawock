@@ -304,3 +304,41 @@ until reviewed. No vote writes a topic or skill. Use the established review
 and release process for changes. In OpenClaw chat use built-in suggestions
 and /learn with pending human approval. Keep private evidence local and
 independently verify any public proposal.
+
+### Private procedure cards
+
+```mermaid
+flowchart LR
+  outcome[Successful non-patrol outcome] --> match[Fixed template match]
+  match --> shadow[Private report digests]
+  shadow --> labels[Human usefulness labels]
+  labels --> gate[Per-template approval gate]
+  gate --> cards[Local approved cards]
+  cards --> undo[Rollback and block version]
+```
+
+Outcome capture also runs a local shadow pass on the scrubbed summary.
+This pass makes no model calls. A match suggests a reusable procedure. It
+cannot attest that a deployment occurred or that a skill was read. No
+match is a vote. Only the shipped templates can become private cards.
+The original worker channel, notification policy and curator stay separate.
+
+Run `python3 scripts/intake.py learning cards` from the shared-memory tool
+directory. Append one option per invocation.
+
+* `--replay LOG_ROOT` imports observations only. Set `SHARED_MEMORY_STATE`
+  to a scratch directory for an isolated dry run. Identical scrubbed reports
+  count once per template version. Keep all digests and evidence local.
+* Inspect `intake/learning/cards.json` under the state directory. Match the
+  sample SHA-256 against the UTF-8 report returned by `split_learning` after
+  removal of worker signals. Review usefulness against the original outcome.
+  Use `--label RULE DIGEST useful` or `--label RULE DIGEST reject`. A rejection
+  deactivates the card. A changed rule starts a new evidence set.
+* `--apply` automatically approves and writes only versions with at least 20
+  distinct useful labels and zero rejections. This conservative minimum is
+  an operational policy, not a statistical accuracy guarantee. Read active
+  memory and skill guidance with `--approved`. There is no unattended edit
+  of a skill, topic, or public artifact. Only `publish.py` builds projections.
+* `--rollback` undoes the latest effective batch and blocks reactivation of
+  those versions. The locked, mode-0600 journal atomically records the active
+  texts, before and after snapshots, observation counts and label changes.

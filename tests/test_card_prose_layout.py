@@ -1,5 +1,7 @@
 import pytest
 
+from clawock.harness import archive_card
+
 from clawock.harness import chat_card as card
 
 
@@ -24,7 +26,7 @@ def test_only_exact_holding_matches_collapse():
 
 
 def test_card_preserves_scope_status_and_review():
-    body = card._report_points(
+    body = archive_card.replay_sections(
         '**情绪面**\n异动标的 ABC\n《标题》（来源，时刻未知）\n'
         '**操作建议**\nABC 硬止损已触发，计划减仓100股，条件为开盘，执行状态未回填\n'
         'XYZ 今日计划持有观察\n**风险提示**\nABC 硬止损 · 已挂账 10 天，2027-01-18 复查，累计 3 次\n'
@@ -37,7 +39,7 @@ def test_card_preserves_scope_status_and_review():
 
 
 def test_merge_keeps_commentary_and_distinct_risks():
-    body = card._report_points(
+    body = archive_card.replay_sections(
         '**操作建议**\nABC 按策略不提供减仓建议\n\n计划说明\n\n**风险提示**\n'
         'ABC 回撤已触发，尚未结案\nABC 硬止损已触发，尚未结案\nXYZ 回撤已触发，尚未结案\n风险说明', [])
     assert '| ABC | 按策略不提供减仓建议 | 回撤已触发，尚未结案；硬止损已触发，尚未结案 |' in body
@@ -59,7 +61,7 @@ def test_points_preserve_words_and_existing_markdown():
 
 
 def test_distinguish_overlapping_followups():
-    body = card._report_points(
+    body = archive_card.replay_sections(
         '**操作建议**\nABC 硬止损已触发，计划减仓100股，条件为开盘，执行状态未回填\n'
         '**风险提示**\nABC 回撤已触发，尚未结案\nABC 硬止损 · 已挂账 10 天，明日 复查，累计 3 次\n'
         'ABC 硬止损已触发，尚未结案', [])
@@ -67,7 +69,7 @@ def test_distinguish_overlapping_followups():
 
 
 def test_merge_captures_reduce_watch_and_dedups_subsumed_plan():
-    body = card._report_points(
+    body = archive_card.replay_sections(
         '**操作建议**\n'
         'SPCH 按策略不提供减仓建议\n'
         'RKLX 计划减仓30股，条件为开盘，执行状态未回填\n'
@@ -99,7 +101,7 @@ def test_merge_captures_reduce_watch_and_dedups_subsumed_plan():
 
 
 def test_standalone_action_section_formats_reduce_and_watch():
-    body = card._report_points(
+    body = archive_card.replay_sections(
         '**操作建议**\n'
         'RKLX 计划减仓30股，条件为开盘，执行状态未回填\n'
         'SPCX 今日保留现金，观察不下单', [])
@@ -132,7 +134,7 @@ def test_render_report_dedups_risk_review_from_merged_table():
         dict(ticker='RKLX', type='regime_delever', severity='high', reason='暂缓重提，到期复查',
              days_open=54, decision_overdue=True, review_at='2027-01-18'),
     ]
-    with_notices = card.render_report(
+    with_notices = archive_card.replay_report(
         '🌅 美股开盘快报｜12/21 09:30 ET', block, prose,
         risk_followups={'status': 'ok', 'notices': notices})
     assert '**风险待复查**' in with_notices
@@ -142,7 +144,7 @@ def test_render_report_dedups_risk_review_from_merged_table():
             '硬止损（未结 · 累计 1 次）；降杠杆（未结 · 累计 6 次） · 详见上方风险待复查 |') in with_notices
 
     # Without top notices (e.g. close slot), full risk details stay in the merged table.
-    without_notices = card.render_report(
+    without_notices = archive_card.replay_report(
         '🌙 美股收盘日报｜12/21', block, prose,
         risk_followups={'status': 'ok', 'notices': []})
     assert '**风险待复查**' not in without_notices
@@ -374,8 +376,6 @@ def test_structured_suppresses_claim_echoes_and_isolated_fallback_boundaries():
     assert '**操作建议与风险提示**' not in empty_structured
     assert '| RKLX |' not in empty_structured.split('**我的看法**', 1)[1]
 
-    # Degraded/missing structured inputs fall back cleanly to quarantined legacy parser,
-    # even when static holding_policies is still populated.
     degraded = card.render_report(
         '快报', _SAMPLE_BLOCK, prose,
         plan_context={'error': 'ledger unavailable'},
@@ -383,7 +383,8 @@ def test_structured_suppresses_claim_echoes_and_isolated_fallback_boundaries():
         risk_followups={'status': 'unavailable'},
         risk_debts=None,
     )
-    assert '**操作建议与风险提示**' in degraded
+    assert '**操作建议与风险提示**' not in degraded
+    degraded = archive_card.replay_sections(card.prose_markdown(prose))
     assert '| RKLX | 硬止损已触发 · 减仓30股 · 条件为开盘 · 执行状态未回填 |' in degraded
 
 
@@ -669,3 +670,16 @@ def test_archive_without_breach_id_preserves_warning_only():
     for view, debts in [(None, [legacy]), (dict(rows=[legacy]), [])]:
         entry, = card._build_structured_risks(view, debts)['X']
         assert entry['is_open'] and not entry['decision_overdue']
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"risk_debts": []}, {"plan_context": {"open": []}}])
+def test_live_report_never_calls_archive(monkeypatch, kwargs):
+    def fail(*args, **kw):
+        pytest.fail("archive parser reached in production")
+    for name in vars(archive_card):
+        if name.startswith(("_legacy_", "replay_")):
+            monkeypatch.setattr(archive_card, name, fail)
+    text = '**操作建议**\nABC 今日计划持有观察\n**风险提示**\nABC 回撤已触发，尚未结案'
+    rendered = card._report_points(text, [], **kwargs)
+    assert '| ABC |' not in rendered
+    assert '今日计划持有观察' in rendered and '回撤已触发' in rendered
