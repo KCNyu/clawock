@@ -405,18 +405,21 @@ def test_compact_changes_split_columns_without_losing_radar_or_bolding_details()
     radar = {'rows': [dict(label='AAA', close=232, prior_20d_high=240, pct_from_high=-3.3,
                            zscore20=1.45, state='近'), dict(label='CCC', state='近',
                                                            prior_20d_high=10, pct_from_high=2)]}
+    from clawock.harness import archive_card
+    archived = archive_card.replay_observations([], groups, radar, {'AAA'}, 3)
+    assert '| AAA | ⚠️ T+0 首观偏高位追高险 无公告 @232 | 240/3.3 | 1.45 |' in archived
     lines = chat_card.observation_table([], groups, radar, {'AAA'}, 3)
     assert lines[0] == '雷达均为近，同价见持仓'
     assert all(line.startswith('|') for line in lines[1:])
     assert '| 代码 | 变化/风险 | 前高/距% | z |' in lines
-    assert '| AAA | ⚠️ T+0 首观偏高位追高险 无公告 @232 | 240/3.3 | 1.45 |' in lines
+    assert '| AAA | ⚠️ T+0 首入观察·偏高位/追高风险 无公告 @232 | 240/3.3 | 1.45 |' in lines
     assert '| CCC | @— | 10/+2.0 | — |' in lines
     assert '| BBB | ' + '消息｜' * 10 + '待核验 | — | — |' in lines
     assert len([line for line in lines if line.startswith('|')]) == 5
     body = '\n'.join(lines) + '\n\n| AAA | 原表 |'
     ctx = {'card_marks': {'new': ['AAA']}}
     wechat = post.render_for_channel(body, ctx, 'wechat')
-    assert '| **AAA** | ⚠️ T+0 首观偏高位追高险 无公告 @232 |' in wechat and '| **AAA** | **原表** |' in wechat
+    assert '| **AAA** | ⚠️ T+0 首入观察·偏高位/追高风险 无公告 @232 |' in wechat and '| **AAA** | **原表** |' in wechat
     assert wechat.replace('**', '') == post.render_for_channel(body, ctx, 'telegram')
 
 
