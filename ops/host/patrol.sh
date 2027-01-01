@@ -640,6 +640,10 @@ loop() {
   while :; do
     ROUND_YIELDED=0 EVENT=other EVENT_KEY="" ADMISSION_FAILED=0 ADMISSION_RETRY=""
     if [ -z "$(current_round)" ]; then
+      if ! audit_free_pool; then
+        EVENT=admission ADMISSION_FAILED=1
+        log "admission_unavailable: skipping probes and dispatch"
+      fi
       wait=$(pool_cooldown_remaining)
       if [ "$wait" -gt 0 ]; then
         if [ "$wait" -gt "$POOL_MAX_COOLDOWN" ]; then
@@ -653,10 +657,6 @@ loop() {
           sleep "$wait" & wait $!
         fi
         continue
-      fi
-      if ! audit_free_pool; then
-        EVENT=admission ADMISSION_FAILED=1
-        log "admission_unavailable: skipping probes and dispatch"
       fi
     fi
     if [ "$ADMISSION_FAILED" = 0 ] && [ -z "$(current_round)" ]; then

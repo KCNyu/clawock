@@ -814,23 +814,24 @@ echo "reason=$(dispatch_reason admission_unavailable)"
     assert "reason=admission_unavailable" in result.stdout
 
 
-def test_admission_cooldown_waits_before_audit(patrol, tmp_path):
+def test_admission_failure_records_separate_category_and_retry(patrol, tmp_path):
     (tmp_path / "rotation").write_text("recent\n")
-    (tmp_path / "pool-cooldown-until").write_text("10300\n")
     script = '''
 source "$1"
 now() { echo 10000; }
-audit_free_pool() { echo "AUDIT_CALLED"; exit 0; }
-sleep() { echo "SLEPT $1"; rm -f "$STATE/pool-cooldown-until"; }
+audit_free_pool() { ADMISSION_RETRY=901; return 1; }
+notify() { :; }
+prune() { :; }
+sleep() { echo "SLEPT $1"; }
+log() { echo "$*"; if [[ $* == "next round in"* ]]; then exit 0; fi; }
 loop
 '''
     result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
                             env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
                             capture_output=True, text=True, timeout=5, check=True)
-    lines = result.stdout.splitlines()
-    slept_idx = next(i for i, line in enumerate(lines) if "SLEPT 300" in line)
-    audit_idx = next(i for i, line in enumerate(lines) if "AUDIT_CALLED" in line)
-    assert slept_idx < audit_idx
+    assert "admission_unavailable" in result.stdout
+    assert "category=admission streak=1" in result.stdout
+    assert "next round in 901s" in result.stdout
 
 
 @pytest.mark.parametrize("terminal,elapsed", [(True, 10), (False, 30)])
