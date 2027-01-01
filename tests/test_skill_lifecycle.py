@@ -142,7 +142,7 @@ def test_real_repo_skills_have_no_broken_links_or_missing_tracked_entries():
     assert "src/clawock/reporting/morning.py" in report["protected_references"][brief.ENTRY]
 
 
-def test_skill_audit_ignores_fenced_code_links_and_collects_cron_usage(tmp_path):
+def test_skill_audit_ignores_fenced_code_links_and_collects_cron_activity(tmp_path):
     doc = "```markdown\n[example](nonexistent.md)\n```\nSee [real](real.md).\n"
     found = list(skills.targets(skills.Path("skills/demo/SKILL.md"), doc))
     assert skills.Path("skills/demo/real.md") in found
@@ -154,13 +154,42 @@ def test_skill_audit_ignores_fenced_code_links_and_collects_cron_usage(tmp_path)
         json.dumps({"date": "2026-09-01"}) + "\n" + json.dumps({"started_at": "2026-12-31T08:03:00"}) + "\n",
         encoding="utf-8",
     )
-    usage = skills.collect_usage(runs, today=date(2026, 12, 31))
-    assert usage["daily-deep-brief"] == {
-        "since": "2026-09-01",
-        "through": "2026-12-31",
+    assert skills.collect_activity(runs)["daily-deep-brief.jsonl"] == {
+        "catalog": "daily-deep-brief",
+        "first": "2026-09-01",
         "last": "2026-12-31",
     }
-    assert skills.usage_status("daily-deep-brief", usage, date(2026, 12, 31)) == "observed"
+
+
+def test_cron_activity_cannot_certify_reads_or_inactivity(tmp_path, monkeypatch, capsys):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2027, 1, 1)
+
+    monkeypatch.setattr(skills, "date", FixedDate)
+
+    ledger = tmp_path / "us-open.jsonl"
+    ledger.write_text(
+        'null\n{"ts":"2026-02-30"}\n{"ts":'
+        '\n{"event":"prepare","status":"market_closed","ts":"2027-01-01T14:33:03Z"}\n'
+        '{"event":"end","status":"succeeded","ts":"2027-01-01T14:33:04Z"}\n'
+    )
+    (tmp_path / "hk-close.jsonl").write_text('{"date":"2000-01-01"}\n')
+    args = ["--cron-runs", str(tmp_path)]
+    skills.main(args)
+    report = json.loads(capsys.readouterr().out)
+    assert report["cron_activity"][ledger.name]["last"] == "2027-01-01"
+    for market in ("hk", "us"):
+        assert report["entries"][f"skills/{market}-stock-analysis/SKILL.md"]["usage"] == "unknown"
+
+    evidence = tmp_path / "reads.json"
+    today = "2027-01-01"
+    evidence.write_text(json.dumps({"us-stock-analysis": {"since": today, "through": today, "last": today}}))
+    skills.main([*args, "--usage", str(evidence)])
+    rerun = json.loads(capsys.readouterr().out)
+    assert rerun["entries"]["skills/us-stock-analysis/SKILL.md"]["usage"] == "observed"
+    assert rerun["cron_activity"] == report["cron_activity"]
 
 
 def test_brief_eval_accepts_unfrozen_candidate_and_strict_frozen_rejects():
