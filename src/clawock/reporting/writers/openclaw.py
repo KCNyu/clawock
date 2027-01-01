@@ -15,6 +15,7 @@ import subprocess
 import time
 import uuid
 
+from clawock.reporting.receipts import writer_receipt as _json_tail
 from .base import (
     ErrorClass,
     NormalizedUsage,
@@ -28,23 +29,6 @@ from .base import (
     is_upstream_sentinel,
     normalize_single_shot_output,
 )
-
-
-def _json_tail(text: str) -> dict:
-    try:
-        whole = json.loads((text or "").strip())
-        if isinstance(whole, dict):
-            return whole
-    except ValueError:
-        pass
-    for line in reversed((text or "").strip().splitlines()):
-        try:
-            value = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    return {}
 
 
 def _payload_text(response: dict) -> str:

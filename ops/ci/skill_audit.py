@@ -87,26 +87,31 @@ def consumers(root):
                         yield source, f"skills/{match}/SKILL.md"
 
 
-CRON_LEDGER_SKILLS = {
-    "daily-deep-brief.jsonl": "daily-deep-brief",
-    "hk-open.jsonl": "hk-stock-analysis",
-    "hk-mid.jsonl": "hk-stock-analysis",
-    "hk-pm.jsonl": "hk-stock-analysis",
-    "hk-close.jsonl": "hk-stock-analysis",
-    "hk-intraday.jsonl": "hk-stock-analysis",
-    "us-open.jsonl": "us-stock-analysis",
-    "us-close.jsonl": "us-stock-analysis",
-    "us-intraday.jsonl": "us-stock-analysis",
-    "us-intraday-overnight.jsonl": "us-stock-analysis",
-}
+def ledger_catalog(contract):
+    """Use only basenames under the caller's directory, never live absolute paths."""
+    ledgers = {}
+    for job in contract["jobs"]:
+        spec = scheduling.execution_for_job(contract, job)
+        if not spec or spec["runner"] != "host":
+            continue
+        filename = Path(spec.get("ledger") or f"{spec['slot_id']}.jsonl").name
+        if not filename.endswith(".jsonl") or filename in ledgers:
+            raise ValueError("invalid or ambiguous cron ledger basename")
+        if spec["pipeline"] == "brief":
+            catalog = "daily-deep-brief"
+        else:
+            catalog = job.get("payload_vars", {}).get("skill") or f"{job['market']}-stock-analysis"
+        ledgers[filename] = catalog
+    return ledgers
 
 
 def collect_activity(cron_runs_dir: Path) -> dict:
     """Report ledger bounds, without assuming continuous coverage or skill reads."""
     activity = {}
-    for filename, catalog in CRON_LEDGER_SKILLS.items():
+    contract = scheduling.load_contract(ROOT / "config/cron-schedules.json")
+    for filename, catalog in ledger_catalog(contract).items():
         path = cron_runs_dir / filename
-        if not path.is_file():
+        if path.is_symlink() or not path.is_file():
             continue
         with path.open(encoding="utf-8", errors="replace") as ledger:
             for line in ledger:

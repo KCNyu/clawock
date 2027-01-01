@@ -103,6 +103,13 @@ paragraphs do not declare dispatch. This is a consistency check. Detecting
 omitted declarations, authenticating the worker or detecting early marker
 removal requires a trusted task and batch manifest.
 
+Before enabling manifest enforcement, provision a trusted issuer outside the
+PR checkout and a read-only CI lookup bound to repository, task, agent,
+expected parts and exact head commits. Require independent verification
+receipts for every part, invalidate them on head changes and reject missing,
+stale or revoked records. Test outages and replay on a shadow check before
+making it required. PR text cannot supply this trust root.
+
 ## Reference data
 
 An independent checkout can use any supported workspace with

@@ -98,3 +98,19 @@ terminal NEEDS/STATUS. Only outcome intake owns local deduplicated reminders.
 Dreaming review, Workshop approval, and publish.py projection remain separate.
 After squash, refresh_live.sh updates desk files in place. Check the dispatch,
 patrol and shared-memory installers with --check for host copies.
+
+### Evidence boundaries
+
+Use a per-slot ledger from the schedule contract. Run
+`python3 ops/host/report_run_health.py --job JOB --slot HH:MM --ledger FILE --trace`
+for today's HKT window. Read stage_traces alongside states in first-start order.
+Unknown events become other. Check invalid and ok before interpreting results.
+A locked skip has no delivery outcome. This strict window audit includes skips
+and rejects orphans. The historical runner_ledger reader intentionally skips
+locked attempts and tolerates partial history.
+
+Stage sequences cannot populate brief_eval calls, actions, skill reads, model
+admission or fixture identities. Keep these evidence sources separate. Explicit
+boolean model_used is mandatory on both sides of a measured comparison.
+Duplicate JSON keys and non-list calls/actions are rejected. Regenerate invalid
+fixtures from source evidence. Never infer free admission from missing billing.

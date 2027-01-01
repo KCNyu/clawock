@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import time
 
+from clawock.reporting.receipts import writer_receipt as _json_tail
 from .base import (
     ErrorClass,
     NormalizedUsage,
@@ -61,23 +62,6 @@ def _extract_model(result: dict, fallback: str) -> str:
     elif isinstance(raw, str) and raw.strip():
         return raw.strip()
     return str(fallback or "")
-
-
-def _json_tail(text: str) -> dict:
-    try:
-        whole = json.loads((text or "").strip())
-        if isinstance(whole, dict):
-            return whole
-    except ValueError:
-        pass
-    for line in reversed((text or "").strip().splitlines()):
-        try:
-            value = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    return {}
 
 
 class McodeWriter:

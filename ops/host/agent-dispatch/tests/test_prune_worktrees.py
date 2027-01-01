@@ -5,6 +5,8 @@ import importlib.util
 from pathlib import Path
 import subprocess
 
+import pytest
+
 SRC = Path(__file__).resolve().parents[1] / "prune-worktrees.py"
 
 
@@ -94,9 +96,15 @@ def test_prunes_clean_ancestor_and_exact_squash_pr_while_protecting_others(tmp_p
     # Dry-run leaves everything untouched
     assert wt_anc.exists() and wt_sq.exists()
 
+    with pytest.raises(ValueError, match="requires"):
+        pw.apply_prune(repo, plan, check_host=False)
+    with pytest.raises(ValueError, match="outside"):
+        pw.apply_prune(repo, plan, bundle_dir=wt_sq, check_host=False)
+    assert wt_anc.exists() and wt_sq.exists()
+
     # Apply with incremental bundle
     bundle_dir = tmp_path / "bundles"
-    res = pw.apply_prune(repo, plan, bundle_dir=bundle_dir)
+    res = pw.apply_prune(repo, plan, bundle_dir=bundle_dir, check_host=False)
     assert not res["errors"]
     assert len(res["removed"]) == 2
     assert not wt_anc.exists() and not wt_sq.exists()
@@ -108,3 +116,28 @@ def test_prunes_clean_ancestor_and_exact_squash_pr_while_protecting_others(tmp_p
     assert "agy/merged-anc" not in branches
     assert "agy/merged-sq" not in branches
     assert {"master", "agy/merged-drift", "agy/dirty-anc", "patrol-branch"} <= branches
+
+
+def test_ignored_data_and_changed_tip_are_protected(tmp_path):
+    repo = _init_repo(tmp_path)
+    wt = tmp_path / "wt"
+    _git(repo, "worktree", "add", "-b", "topic", str(wt), "master")
+    plan = pw.evaluate_worktrees(repo, use_gh=False, check_host=False)
+    (repo / ".git/info/exclude").write_text("private.json\n")
+    (wt / "private.json").write_text("preserve")
+    assert not pw.evaluate_worktrees(repo, use_gh=False, check_host=False)["candidates"]
+    assert pw.apply_prune(repo, plan, check_host=False)["errors"]
+    assert (wt / "private.json").read_text() == "preserve"
+    _git(wt, "commit", "--allow-empty", "-m", "new work")
+    assert "changed" in pw.apply_prune(repo, plan, check_host=False)["errors"][0]["error"]
+    assert wt.exists()
+
+
+def test_missing_host_probes_do_not_certify_idle(tmp_path, monkeypatch):
+    repo = _init_repo(tmp_path)
+    wt = tmp_path / "wt"
+    _git(repo, "worktree", "add", "-b", "topic", str(wt), "master")
+    monkeypatch.setattr(pw.shutil, "which", lambda _: None)
+    assert pw.has_open_handles(wt)
+    assert pw.active_dispatch_paths() is None
+    assert not pw.evaluate_worktrees(repo, use_gh=False)["candidates"]

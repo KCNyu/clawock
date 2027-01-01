@@ -432,6 +432,14 @@ STATUS: DONE
         for forbidden in ("**", "###", "|---|", "https://github.com", "`", "NEEDS:", "STATUS:", "agent-dispatch"):
             self.assertNotIn(forbidden, out)
 
+    def test_notice_never_falls_back_to_unfiltered_machine_text(self):
+        raw = "summary\n  ```agent-dispatch\nprivate"
+        out = _run_fn(["format_notice_body"], "format_notice_body", stdin=raw)
+        self.assertEqual(out.strip(), "summary")
+        out = _run_fn(["format_notice_body"], "command() { return 1; }; format_notice_body", stdin=raw)
+        self.assertIn("摘要清洗不可用", out)
+        self.assertNotIn("private", out)
+
     def test_format_notice_body_clips_head_and_tail_cleanly(self):
         long_report = "第一行核心结论：PR #999 已合并。\n" + "\n".join(
             f"- 第 {i} 条细节说明，包含若干补充数字和背景信息。" for i in range(1, 40)

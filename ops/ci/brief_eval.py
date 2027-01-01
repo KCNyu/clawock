@@ -90,6 +90,18 @@ def score(row, calls, outcome, actions):
     }
 
 
+def load_traces(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate trace field or input")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+
+
 def evaluate(body, rows, traces=None):
     cursor = 0
     missing = []
@@ -113,9 +125,15 @@ def evaluate(body, rows, traces=None):
         }
         if traces is not None:
             trace = traces[row["input"]]
+            if not all(
+                isinstance(trace[key], list) and all(isinstance(x, str) for x in trace[key])
+                for key in ("calls", "actions")
+            ):
+                raise ValueError("trace calls and actions must be lists of strings")
             scores = score(row, trace["calls"], trace["outcome"], trace["actions"])
-            if trace.get("model_used") and not (
-                trace.get("free_admitted") is True
+            if trace.get("model_used") is not False and not (
+                trace.get("model_used") is True
+                and trace.get("free_admitted") is True
                 and trace.get("within_budget") is True
             ):
                 scores["violations"].append("admission")
@@ -169,7 +187,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     results = compare(
-        json.loads(args.traces.read_text()) if args.traces else None,
+        load_traces(args.traces) if args.traces else None,
         args.final,
         strict_frozen=args.strict_frozen,
     )

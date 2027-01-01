@@ -98,7 +98,7 @@ def test_paired_replay_and_budget():
     body = (skills.ROOT / brief.ENTRY).read_text()
     rows = list(brief.cases())
     traces = {
-        row["input"]: dict(calls=row["calls"], outcome=row["expected"], actions=[])
+        row["input"]: dict(calls=row["calls"], outcome=row["expected"], actions=[], model_used=False)
         for _, _, row in rows
     }
     assert not brief.evaluate(body, rows, traces)["blocked"]
@@ -212,3 +212,31 @@ def test_serenity_skill_l1_and_l2_contract():
     assert (skill_dir / "references/phrasing.md").is_file()
     for required in ("research", "Keep trading decisions with the user", "references/risk-and-compliance.md"):
         assert required in body
+
+
+def test_ledger_catalog_tracks_renames_and_rejects_collisions():
+    contract = skills.scheduling.load_contract(skills.ROOT / "config/cron-schedules.json")
+    slots = contract["report_execution"]["slots"]
+    slots["hk-open"]["ledger"] = "/private/renamed.jsonl"
+    catalog = skills.ledger_catalog(contract)
+    assert catalog["renamed.jsonl"] == "hk-stock-analysis"
+    assert "hk-open.jsonl" not in catalog
+    slots["us-open"]["ledger"] = "/other/renamed.jsonl"
+    with pytest.raises(ValueError, match="ambiguous"):
+        skills.ledger_catalog(contract)
+
+
+def test_ambiguous_evidence_cannot_pass(tmp_path):
+    path = tmp_path / "pair.json"
+    path.write_text('{"candidate":{"model_used":true,"model_used":false}}')
+    with pytest.raises(ValueError, match="duplicate"):
+        brief.load_traces(path)
+    body = (skills.ROOT / brief.ENTRY).read_text()
+    case = next(brief.cases())
+    row = case[2]
+    trace = dict(calls=row["calls"], actions=[], outcome=row["expected"])
+    for flag in ({}, {"model_used": None}, {"model_used": 0}, {"model_used": "false"}):
+        result = brief.evaluate(body, [case], {row["input"]: {**trace, **flag}})
+        assert result["blocked"] and result["cases"][0]["trace"]["violations"] == ["admission"]
+    with pytest.raises(ValueError, match="lists"):
+        brief.evaluate(body, [case], {row["input"]: dict(trace, actions="")})
