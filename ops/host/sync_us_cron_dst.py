@@ -44,7 +44,7 @@ from clawock.scheduling import (  # noqa: E402
 from clawock.providers.openclaw import (  # noqa: E402
     read_jobs_strict,
 )
-from ops.host.sync_cron_payloads import apply_changes, schedule_fields  # noqa: E402
+from sync_cron_payloads import apply_changes, schedule_fields  # noqa: E402
 
 
 def load_live_jobs() -> list[dict]:
