@@ -127,7 +127,17 @@
       "frequency": "daily_close",
       "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv"
     },
-    "skew": null
+    "skew": {
+      "symbol": "SKEW",
+      "price": 148.2,
+      "prev": 149.14,
+      "change_pct": -0.63,
+      "source": "cboe",
+      "as_of": "2026-12-31",
+      "previous_as_of": "2026-12-30",
+      "frequency": "daily_close",
+      "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/SKEW_History.csv"
+    }
   },
   "volatility_term_structure": null,
   "coverage": {
@@ -140,8 +150,8 @@
     "nasdaq": "ok",
     "vix9d": "ok",
     "vix3m": "ok",
-    "skew": "unavailable",
+    "skew": "ok",
     "treasury_curve": "ok"
   },
-  "generated_at": "2027-01-01T02:09:08.047275+00:00"
+  "generated_at": "2027-01-01T02:15:21.343469+00:00"
 }
