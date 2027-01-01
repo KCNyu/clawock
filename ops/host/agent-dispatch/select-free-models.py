@@ -15,6 +15,8 @@ import time
 SPEC = importlib.util.spec_from_file_location("free_pool_audit", Path(__file__).with_name("audit-free-pool.py"))
 audit = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(audit)
+from dispatch_json import read_env  # noqa: E402
+
 CHECKER = audit.load_checker()
 
 # Recent outcomes come from the runner's own run.log lines, which are already bounded per task.
@@ -132,7 +134,10 @@ def policy(path):
     return value
 
 
-def eligible(report, seed_path, now):
+def eligible(report, seed_path, now, *, patrol=False):
+    if patrol and (report.get("sources_ready") is not True or report.get("selection_ready") is not True
+                   or report.get("source_errors") != {}):
+        raise ValueError("catalog/price sources unavailable")
     if report.get("policy_version") != audit.POLICY_VERSION:
         raise ValueError("audit uses an old admission policy; refresh it")
     if audit.status(report, now) == "stale":
@@ -145,6 +150,9 @@ def eligible(report, seed_path, now):
     models = []
     for row in report["models"]:
         name = row["model"]
+        if patrol and (row.get("retired") or row.get("metadata_cost") != "zero" or row.get("free_verified") is not True
+                       or row.get("zen_cost") == "nonzero"):
+            continue
         if (CHECKER.allowed_name(name) and name not in CHECKER.RETIRED
                 and row.get("in_catalog") is True and row.get("in_zen") is True
                 and row.get("catalog_cost") == "zero" and row.get("metadata_cost") != "nonzero"):
@@ -200,12 +208,87 @@ def choose(seed, available, settings, cursor=0, history=None, *, patrol=False):
     return ordered, {m: reasons[m] for m in ordered}
 
 
+FULL_SCAN = 4200
+
+
+def sample_order(ordered, state, now):
+    """Retain the entire gated fallback list for a session that starts making progress."""
+    if state.get("refused", 0) < 2:
+        return ordered, 0
+
+    ring = sorted(ordered)
+    offset = state.get("offset", 0)
+
+    def priority(name):
+        row = state["models"].get(name, {})
+        due = row.get("stable") and 0 < row.get("reset", 0) <= now
+        return (not due, row.get("at", 0), (ring.index(name) - offset) % len(ring))
+
+    if not 0 <= now - state.get("full_at", 0) < FULL_SCAN:
+        return sorted(ordered, key=lambda m: priority(m)[0]), 0
+    return sorted(ordered, key=priority), min(2, len(ordered))
+
+
+def record(state, task, attempts, now, exhausted):
+    """Single supervisor writer, keyed by adopted task. Hints never grant admission."""
+    if state.get("task") == task:
+        return
+    models = state.setdefault("models", {})
+    generated = False
+    for attempt in attempts:
+        row = models.setdefault(attempt["MODEL"], {})
+        row["at"] = now
+        limited = attempt["AKIND"] == "rate_limited"
+        row["refused"] = row.get("refused", 0) + 1 if limited else 0
+        if attempt["AKIND"] == "ok":
+            row["success"] = now
+        generated |= attempt.get("GENERATED") == "1"
+        hint = attempt.get("RESET_AT", "")
+        reset = int(hint) if limited and re.fullmatch(r"[0-9]{1,12}", hint) else 0
+        row["stable"] = reset > now and abs(row.get("reset", 0) - reset) <= 30 and row.get("reset", 0) > 0
+        row["reset"] = reset if now < reset <= now + 86400 else 0
+    refused = exhausted and attempts and all(a["AKIND"] == "rate_limited" for a in attempts)
+    state.update(task=task, generated=generated, refused=state.get("refused", 0) + 1 if refused else 0)
+    if refused:
+        state["offset"] = state.get("offset", 0) + 2
+    if refused and attempts[-1].get("SCAN") == "full":
+        state["full_at"] = now
+
+
+def next_retry(state, now, delay, cap):
+    # A moving hint may shorten a wait once, but never keep pushing it back.
+    hints = [r["reset"] for r in state["models"].values()
+             if now < r["reset"] <= now + cap and (r["stable"] or r["refused"] == 1)]
+    target = min(hints, default=now + (cap if state["refused"] >= 2 else delay))
+    if state["refused"] >= 2:
+        target = min(target, state.get("full_at", now) + FULL_SCAN)
+    return max(now + 1, target)
+
+
+def settle(path, task, now, delay, cap):
+    state = audit.read_report(path)
+    attempts = []
+    for env in sorted(task.glob("attempt[0-9]*.env"), key=lambda f: int(f.stem[7:])):
+        fields = read_env(env)
+        if fields.get("MODEL") and fields.get("AKIND"):
+            attempts.append(fields)
+    exhausted = read_env(task / "result.env").get("FAILURE_REASON") == "pool_no_response"
+    record(state, task.name, attempts, now, exhausted)
+    audit.save_report(path, state)
+    if exhausted and attempts:
+        print(next_retry(state, now, delay, cap))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pool", type=Path, default=Path(__file__).with_name("opencode-fallback-models"))
     parser.add_argument("--policy", type=Path, default=Path(__file__).with_name("free-pool-policy.json"))
     parser.add_argument("--report", type=Path, default=Path("/root/logs/clawock-patrol/free-pool-audit.json"))
     parser.add_argument("--patrol", action="store_true", help="retain an answering discovery in the fallback pool")
+    parser.add_argument("--check-admission", action="store_true")
+    parser.add_argument("--settle", type=Path)
+    parser.add_argument("--delay", type=int, default=600)
+    parser.add_argument("--cap", type=int, default=900)
     parser.add_argument("--allow")
     parser.add_argument("--filter", help="comma-separated task pool; output only still-eligible names")
     parser.add_argument("--models", help="explicit manual model list; same price/retirement gates")
@@ -214,14 +297,21 @@ def main():
                         help="task log root for recent free-model outcomes")
     args = parser.parse_args()
     try:
+        capacity = args.report.with_name("patrol-capacity.json")
+        if args.settle:
+            settle(capacity, args.settle, int(time.time()), args.delay, args.cap)
+            return 0
         settings = policy(args.policy)
         if settings["mode"] == "paused":
             raise ValueError("free-model selection paused")
         seed = CHECKER.check(args.pool)
         report = audit.read_report(args.report)
-        available = eligible(report, args.pool, time.time())
+        available = eligible(report, args.pool, time.time(), patrol=args.patrol)
         if settings["mode"] == "seed-only":
             available = [m for m in available if m in seed]
+        if args.check_admission:
+            CHECKER.validate(available)
+            return 0
         if args.allow:
             if args.allow not in available:
                 raise ValueError(f"model not currently eligible: {args.allow}")
@@ -244,6 +334,9 @@ def main():
             history = recent_history(args.history, time.time(), window, patrol=automatic)
             ordered, reasons = choose(seed, available, settings, cursor, history,
                                       patrol=automatic)
+            limit = 0
+            if automatic:
+                ordered, limit = sample_order(ordered, audit.read_report(capacity), time.time())
             if args.models:
                 ordered = CHECKER.validate([m for m in args.models.split(",") if m])
                 reasons = {m: "explicit model selection; same fresh free-price gates" for m in ordered}
@@ -254,7 +347,7 @@ def main():
             if len(ordered) > settings["max_models"] or any(m not in available for m in ordered):
                 raise ValueError("explicit selection exceeds capacity or includes an ineligible model")
             CHECKER.validate(ordered)
-            receipt = {"selected_at": time.time(), "evidence_at": report["checked_at"],
+            receipt = {"probe_limit": limit, "selected_at": time.time(), "evidence_at": report["checked_at"],
                        "mode": settings["mode"], "models": ordered, "reasons": reasons,
                        "history": {"window_days": window / 86400,
                                    "models": len(history),
@@ -264,6 +357,8 @@ def main():
             print(json.dumps(receipt, ensure_ascii=False))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as exc:
+        if args.check_admission:
+            print(audit.RETRY)
         print(f"FREE MODEL SELECTION REFUSED: {exc}", file=sys.stderr)
         return 2
 

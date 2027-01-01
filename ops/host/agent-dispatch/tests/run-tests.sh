@@ -62,6 +62,27 @@ send_count() {  # lines the fake openclaw recorded; 0 when it recorded nothing
   if [ -e "$FAKE_DIR/openclaw.sends" ]; then wc -l <"$FAKE_DIR/openclaw.sends" | tr -d ' '; else echo 0; fi
 }
 
+if [[ ${DISPATCH_TEST_CASES:-} = pool || ${DISPATCH_TEST_CASES:-} = sampling ]]; then
+  for mode in free-limit generated-limit; do
+    reset_fake opencode "$mode"
+    d=$(mk "patrol-probe-$mode" opencode 900 300)
+    echo 'FALLBACK_MODELS=other,third' >>"$d/meta.env"
+    echo '{"probe_limit":2}' >"$d/free-pool-selection.json"
+    e=0
+    bash "$R" "$d" || e=$?
+    if [ "$mode" = free-limit ]; then
+      expect 'probe stops after two pure refusals' "$e/$(field "$d" ATTEMPTS)" 1/2
+      expect_grep 'step_start is not generation' 'GENERATED=0' "$d/attempt2.env"
+      expect_grep 'per-model reset' 'RESET_AT=1' "$d/attempt2.env"
+    else
+      expect 'tool use reopens fallback' "$e/$(field "$d" ATTEMPTS)" 1/3
+      expect_grep 'generation before refusal' 'GENERATED=1' "$d/attempt2.env"
+      expect_grep 'same session' '[-s] [ses_fake0001]' "$FAKE_DIR/opencode.argv"
+    fi
+  done
+  if [[ $DISPATCH_TEST_CASES == sampling ]]; then exit "$fail"; fi
+fi
+
 if [[ ${DISPATCH_TEST_CASES:-} = pool || ${DISPATCH_TEST_CASES:-} = pool-mixed ]]; then
   reset_fake opencode mixed-limit
   d=$(mk patrol-mixed-limit opencode 900 300)
@@ -90,9 +111,9 @@ sha = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
 rows = [{"model": "opencode/space-bunny-free", "catalog_cost": "nonzero"},
         {"model": "opencode/cat-jam-free", "catalog_cost": "zero"}]
 for row in rows:
-    row.update(in_catalog=True, in_zen=True, metadata_cost="zero")
+    row.update(in_catalog=True, in_zen=True, metadata_cost="zero", free_verified=row["catalog_cost"] == "zero")
 pathlib.Path(sys.argv[2]).write_text(json.dumps({"policy_version": 3, "checked_at": time.time(),
-    "selection_ready": True, "source_errors": {}, "pool_hashes": [sha, sha], "models": rows}))
+    "sources_ready": True, "selection_ready": True, "source_errors": {}, "pool_hashes": [sha, sha], "models": rows}))
 PYPRICE
   printf 'MODEL=opencode/space-bunny-free\nFALLBACK_MODELS=opencode/cat-jam-free\nFREE_POOL_REPORT=%s\n' "$WORK/prices.json" >>"$d/meta.env"
   e=0; bash "$R" "$d" || e=$?

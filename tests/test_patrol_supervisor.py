@@ -763,3 +763,55 @@ record_plan_failure 123
         assert (tmp_path / "recent-plan-failures").read_text().strip() == str(attempt)
         assert (tmp_path / "alerts").exists() == (attempt >= 2)
     assert (tmp_path / "alerts").read_text().count("R123") == 1
+
+
+def test_admission_outage_and_recovery(patrol, tmp_path):
+    (tmp_path / "rotation").write_text("recent\n")
+    (tmp_path / "dispatch/probe-free-candidates.py").write_text(
+        'import pathlib,sys; pathlib.Path(sys.argv[2]).with_name("probed").touch()')
+    script = '''
+source "$1"
+audit_free_pool() { ADMISSION_RETRY=901; [ -e "$STATE/recovered" ]; }
+others_need_slot() { :; }
+notify() { :; }
+run_round() { echo dispatched; exit 0; }
+sleep() { echo "slept $1"; test ! -e "$STATE/probed" || echo premature; touch "$STATE/recovered"; }
+loop
+'''
+    result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
+                            env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
+                            capture_output=True, text=True, timeout=5, check=True)
+    assert "admission_unavailable" in result.stdout and "premature" not in result.stdout
+    assert "slept 901" in result.stdout and "dispatched" in result.stdout
+    assert (tmp_path / "probed").exists()
+
+
+def test_capacity_and_receipt_alerts_are_independent(patrol, tmp_path):
+    script = '''
+source "$1"
+notify() { echo "$1"; }
+now() { echo "$clock"; }
+clock=10
+for i in {1..6}; do record_health plan ""; done
+for i in {1..47}; do record_health capacity "r$i"; clock=$((clock + 900)); done
+record_health receipt a
+record_health receipt a
+record_health receipt b
+record_health receipt c
+'''
+    result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
+                            env=patrol.env, capture_output=True, text=True, timeout=5, check=True)
+    assert result.stdout.count("免费池不可用") == 12
+    assert "连续 2 次" in result.stdout and "持续 660 分钟" in result.stdout
+    assert result.stdout.count("回执缺失") == 1
+
+
+@pytest.mark.parametrize("terminal,elapsed", [(True, 10), (False, 30)])
+def test_terminal_marker_wakes_monitor_but_waits_for_unit(adopted, patrol, tmp_path, terminal, elapsed):
+    adopted.start(result="STATE=failed\nFINISHED_EPOCH=" + ("123" if terminal else "") + "\n")
+    script = RUN_ROUND.replace(
+        'clock=$((clock + $1));', 'clock=$((clock + $1)); if ((clock >= 10)); then rm -f "$STATE/active"; fi;')
+    result = subprocess.run(["bash", "-c", 'source "$1"; ' + script + 'echo "elapsed=$clock"',
+                             "test", str(SCRIPT)], env=patrol.env, capture_output=True, text=True, timeout=5)
+    assert f"elapsed={elapsed}" in result.stdout
+    assert len((tmp_path / "rounds.tsv").read_text().splitlines()) == 1

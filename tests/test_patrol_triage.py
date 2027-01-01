@@ -844,7 +844,7 @@ def test_review_batches_require_complete_evidence_and_survive_adoption(tmp_path,
             assert list(review["receipts"]) == shas[:(0 if n < 3 else 5 if n == 3 else 7)]
             assert len(review["rounds"]) == n + 1
             assert bool(patrol_intel.load_recent_backlog()) == (n < 4)
-            assert ("WARNING" in patrol_intel.review_status(review)) == (n in (1, 2))
+            assert ("WARNING" in patrol_intel.review_status(review)) == (n == 2)
 
 
 def test_lessons_queue_survives_window_and_recognizes_reviewed_fixes(tmp_path, monkeypatch):

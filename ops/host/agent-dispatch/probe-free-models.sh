@@ -37,13 +37,13 @@ done
 # Reuse dispatch pricing and retirement checks without advancing its rotation cursor.
 if [ ${#MODELS[@]} -eq 0 ]; then
   seeds=$(awk '/^opencode\// {print $1}' "$HERE/opencode-fallback-models" | paste -sd, -) || exit 1
-  allowed=$(python3 "$HERE/select-free-models.py" --report "$REPORT" --filter "$seeds") || exit 1
+  allowed=$(python3 "$HERE/select-free-models.py" --patrol --report "$REPORT" --filter "$seeds") || exit 1
   [ -n "$allowed" ] || exit 1
   mapfile -t MODELS <<<"$allowed"
 else
   for model in "${MODELS[@]}"; do
     [ -n "$model" ] || exit 1
-    python3 "$HERE/select-free-models.py" --report "$REPORT" --allow "$model" || exit 1
+    python3 "$HERE/select-free-models.py" --patrol --report "$REPORT" --allow "$model" || exit 1
   done
 fi
 
