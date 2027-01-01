@@ -188,3 +188,32 @@ repository, fetch `refs/heads/BRANCH:refs/heads/BRANCH` from it, then run
 
 The runner formats terminal summaries in one place. Without Python it omits
 the body and points to the local result. Intake still owns learning review.
+
+## Batch settlement
+
+Follow [the PR sequence](../../../CONTRIBUTING.md#dispatch-header) before
+returning the worker report. Settlement happens before merge because waiting
+for runner exit would deadlock tasks that also deploy. The host reads the
+mandate and an exclusive plan under `~/.config/dispatch-issuer` plus live
+PRs, ordered commits and Actions job receipts. A receipt hashes the PR number, run ID,
+validate job ID, head and step conclusions. It attests CI results only.
+Keep issue outcomes, free admission and review evidence separately.
+
+The issuer uses OpenSSL 3 Ed25519. Provision `signing.pem` only in that
+private host directory (0700 directory, 0600 file). Pin SHA-256 of the
+DER public key via reviewed code. Keep the signing host, its administrators,
+the installed helper, repository administration and workflow changes trusted.
+Root workers on that host share this privilege. For mutually untrusted
+workers isolate the issuer, mandate and plan store on a separate machine.
+Never run candidate code with signing access. Rotate a compromised key by
+replacing the pinned fingerprint through maintainer review and reissuing.
+
+Only the issuer needs Actions variables write access. CI consumes a public
+signed envelope via `vars` keyed by the task digest and rechecks PRs and Actions job receipts with the
+job token. The 24-hour check runs on PR events. Revocation (delete the
+variable) or expiration does not invalidate an already green check on
+GitHub. Trigger a fresh body edit before merging after a delay or revocation.
+Keep variables below GitHub's aggregate limit by revoking settled tasks.
+Missing variables, API errors, closed unmerged parts and truncated lists
+block validation. Retry after recovery. A prematurely opened PR needs a
+new planned PR. Completed historical PRs require no backfill.

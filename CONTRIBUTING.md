@@ -99,16 +99,26 @@ verification incomplete
 CI checks the head branch against `<agent>/<task-id>` or
 `<agent>/<task-id>/<part>`. The incomplete marker fails validation even on
 a draft. Editing the body reruns CI. Examples or quotations in later
-paragraphs do not declare dispatch. This is a consistency check. Detecting
-omitted declarations, authenticating the worker or detecting early marker
-removal requires a trusted task and batch manifest.
+paragraphs do not declare dispatch. The required `validate` job
+checks a signed dispatch manifest even when the marker is absent.
 
-Before enabling manifest enforcement, provision a trusted issuer outside the
-PR checkout and a read-only CI lookup bound to repository, task, agent,
-expected parts and exact head commits. Require independent verification
-receipts for every part, invalidate them on head changes and reject missing,
-stale or revoked records. Test outages and replay on a shadow check before
-making it required. PR text cannot supply this trust root.
+1. Before opening any PR, register the whole batch once on the dispatch host.
+   Use the installed `batch_manifest.py plan TASK .` for a single unsuffixed
+   branch, or `batch_manifest.py plan TASK first second` for two suffixes.
+   Run the helper with Python 3. Keep the same plan across retries.
+2. Wait for each head's CI. The first run should fail `dispatch-manifest`
+   and the final manifest step of `validate`. Resolve any other failures.
+   Record the individual outcomes and finish all requested verification.
+3. Run `batch_manifest.py settle TASK PR:RUN_ID ...` in plan order with
+   numeric PR numbers and Actions CI run IDs. The host reads GitHub directly.
+   Never pass PR-authored receipts. Keep every batch marker until publication
+   and readback succeed. Then update each body to trigger a fresh run (remove
+   the marker or add actual validation results for a single PR).
+4. Wait for required checks on each current head. Changed commits or expired
+   receipts require fresh verification and settlement. Restore markers before
+   re-settling a batch. After all merges run `batch_manifest.py revoke TASK`
+   to release the Actions variable. See the [host trust and recovery
+   notes](ops/host/agent-dispatch/README.md#batch-settlement).
 
 ## Reference data
 

@@ -44,7 +44,7 @@ def test_combined_gate_requires_every_shard_and_original_floors():
     assert jobs['unit-tests']['strategy']['matrix']['shard'] == [0, 1, 2, 3]
     assert jobs['unit-tests']['strategy']['fail-fast'] is False
     gate = jobs['validate']
-    assert set(gate['needs']) == {'scope', 'checks', 'unit-tests', 'behavior-evals', 'browser-tests', 'dashboard-engines', 'workbench-overlap'}
+    assert set(gate['needs']) == {'scope', 'checks', 'unit-tests', 'behavior-evals', 'browser-tests', 'dashboard-engines', 'workbench-overlap', 'dispatch-manifest'}
     steps = {s.get('name'): s for s in gate['steps']}
     assert 'test "$UNIT" = success' in steps['Require all selected lanes']['run']
     assert steps['Require all selected lanes']['env']['ENGINES'] == '${{ needs.dashboard-engines.result }}'
