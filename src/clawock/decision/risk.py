@@ -473,6 +473,33 @@ def _standing(record: dict) -> dict:
     }
 
 
+def verified_overdue(item: dict, debts) -> bool:
+    """Require matching open_debts evidence for a hard-stop overdue label."""
+    if item.get("decision_overdue") is not True:
+        return False
+    if item.get("type") not in ("hard_stop", "leveraged_hard_stop"):
+        return True
+    ident, ticker, days = (item.get(k) for k in ("breach_id", "ticker", "days_open"))
+    if not all(isinstance(v, str) and v.strip() for v in (ident, ticker)):
+        return False
+    if type(days) is not int or days < STANDING_DECISION_DAYS or not isinstance(debts, (list, tuple)):
+        return False
+    matches = [d for d in debts if isinstance(d, dict) and d.get("breach_id") == ident]
+    if len(matches) != 1:
+        return False
+    debt = matches[0]
+    targets = debt.get("targets") or [debt.get("ticker")]
+    if not isinstance(targets, (list, tuple)) or ticker not in targets:
+        return False
+    for row in (item, debt):
+        if (row.get("state") in ("resolved", "closed") or row.get("status") in ("resolved", "closed")
+                or row.get("acknowledged")):
+            return False
+    return (debt.get("type") == item["type"] and (not debt.get("ticker") or debt["ticker"] == ticker)
+            and debt.get("decision_overdue") is True and type(debt.get("days_open")) is int
+            and debt["days_open"] == days)
+
+
 def open_debts(records: list[dict], *, leg: str | None = None) -> list[dict]:
     """Open breaches on `leg` that none of the three exits has closed, oldest first.
 
@@ -516,7 +543,7 @@ def leg_debts(leg: str, path: Path = LEDGER) -> tuple[list[dict] | None, str | N
         return None, f"{type(exc).__name__}: {exc}"[:200]
 
 
-def followups(path: Path = LEDGER, *, leg=None, now=None, limit=12) -> dict:
+def followups(path: Path = LEDGER, *, leg=None, now=None, limit=12, include_debts=False) -> dict:
     """Read-only review queue over the existing breach ledger, never a new order.
 
     Recheck deadlines at read time: a cached active override or may_stand flag
@@ -606,6 +633,9 @@ def followups(path: Path = LEDGER, *, leg=None, now=None, limit=12) -> dict:
         rank = {"due": 0, "verify": 1, "undecided": 2, "scheduled": 3, "watch": 4}
         rows.sort(key=lambda row: (rank[row["state"]], not row["decision_overdue"],
                                    row["review_at"] or "", -row["days_open"], str(row["breach_id"])))
+        if include_debts:
+            # Keep notice rendering and delivery receipts on the same ledger snapshot.
+            out["open_debts"] = open_debts(ledger["records"], leg=leg)
         shown = rows[:limit]
         out.update(rows=shown, total=len(rows), omitted=len(rows) - len(shown))
     except (OSError, ValueError, TypeError, AttributeError):

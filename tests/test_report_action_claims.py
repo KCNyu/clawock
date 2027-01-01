@@ -290,3 +290,44 @@ def test_report_peer_example_binds_outside_action_scope_and_preserves_context():
     refs = brief._Refs(cat)
     assert example not in brief._checklist(ctx, cat, refs)
     assert '.pct_1d}}' not in '\n'.join(brief._peers(ctx, refs))
+
+
+@pytest.mark.parametrize('scenario,expected', [
+    ('none', set()), ('plan', {'reduce'}), ('stop', {'reduce', 'stop', 'breach'}),
+])
+@pytest.mark.parametrize('field,positive,negative', [
+    ('mover_thesis', {'XYZ': {'status': 'intact', 'reason': '加仓'}},
+     {'XYZ': {'status': 'triggered', 'reason': '清仓'}}),
+    ('mover_news', {'tickers': {'XYZ': {'items': [{'tier': 'primary', 'signal': 'interrupt'}]}}},
+     {'tickers': {'XYZ': {'items': [{'tier': 'secondary', 'signal': 'watch'}]}}}),
+    ('research', {'xyz': {'ticker': 'XYZ', 'claim': '立即买入100股'}},
+     {'xyz': {'ticker': 'XYZ', 'claim': '触发止损，全部卖出'}}),
+])
+def test_research_changes_cannot_authorize_trades(scenario, expected, field, positive, negative):
+    ctx = context()
+    ctx['holdings'] = {'XYZ': {'shares': 100}}
+    if scenario == 'none':
+        ctx['plan_context']['open'] = []
+    if scenario != 'stop':
+        ctx['risk_debts'] = []
+
+    def actions(packet):
+        return prose_claims.action_catalog(packet, plan_holds(packet['plan_context']))
+
+    baseline = actions(ctx)
+    assert {k.split('.')[-1] for k in baseline} == expected
+    for value in (positive, negative, None):
+        assert actions({**ctx, field: value}) == baseline
+
+
+def test_writer_overdue_hint_requires_ledger_identity():
+    ctx = context()
+    row = ctx['risk_debts'][0]
+    row.update(ticker='XYZ', days_open=10, decision_overdue=True)
+
+    def hints():
+        return '\n'.join(brief._risks(ctx, brief._Refs(evidence.build_catalog(ctx))))
+
+    assert '逾期未决' in hints()
+    del row['breach_id']
+    assert '逾期未决' not in hints() and 'XYZ' in hints()

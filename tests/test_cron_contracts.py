@@ -1508,3 +1508,34 @@ def test_brief_fallback_annotation_matches_the_primary_slot_and_first_attempt():
     annotation = next(line for line in workflow.splitlines() if '工作日首档兜底' in line)
     assert f"首档兜底 {(hour + 8) % 24:02d}:{minute:02d} HKT" in annotation
     assert f"主 cron {scheduling.BRIEF_SLOT_HKT} HKT 启动" in annotation
+
+
+@pytest.mark.parametrize('case', ['duplicate', 'reverse', 'missing', 'id'])
+def test_dst_invalid_managed_jobs_abort_both_writers(case, monkeypatch):
+    sync = sync_us_cron_dst
+    data = contract()
+    summer = datetime(2026, 7, 16, tzinfo=timezone.utc)
+    winter = datetime(2026, 1, 16, tzinfo=timezone.utc)
+    cron = _crontab_from_contract(data, summer)
+    jobs = [job for job in data['jobs'] if job.get('seasonal_schedules')]
+    live = [dict(name=j['name'], id=str(i), schedule=cron_contract.effective_schedule(j, summer))
+            for i, j in enumerate(jobs)]
+    live.extend([dict(name='unmanaged'), dict(name='unmanaged')])
+    assert sync.desired_changes(data, live, cron, winter)[2] == []
+    if case == 'missing':
+        live.pop(0)
+    elif case == 'id':
+        live[0]['id'] = ' '
+    else:
+        live.append(dict(live[0], id='other', schedule=cron_contract.effective_schedule(jobs[0], winter)))
+        if case == 'reverse':
+            live.reverse()
+    oc, wd, errors = sync.desired_changes(data, live, cron, winter)
+    assert errors and jobs[0]['name'] in errors[0] and not oc and not wd
+    monkeypatch.setattr(sys, 'argv', ['sync', '--apply', '--at', winter.isoformat()])
+    monkeypatch.setattr(sync, 'load_contract', lambda: data)
+    monkeypatch.setattr(sync, 'load_live_jobs', lambda: live)
+    monkeypatch.setattr(sync.subprocess, 'check_output', lambda *a, **kw: cron)
+    for writer in ('apply_openclaw', 'apply_crontab'):
+        monkeypatch.setattr(sync, writer, lambda *a: pytest.fail('unexpected write'))
+    assert sync.main() == 2

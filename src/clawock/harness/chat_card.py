@@ -21,6 +21,7 @@ import re
 
 from clawock import report_metrics
 from clawock.decision import plans as plan_surface
+from clawock.decision.risk import verified_overdue
 from clawock.market_data.analysis_text import clean_headline
 
 # Small bold labels, not emoji headings: in a 318px bubble six ### headers and
@@ -603,7 +604,7 @@ def _review_stamp(value):
         return '未知'
 
 
-def risk_notice(item):
+def risk_notice(item, debts=None):
     subject = ticker(item.get('ticker') or item.get('leg') or '账户')
     due = item.get('review_at')
     rule = _DEBT_RULE.get(item.get('type'), '风控')
@@ -615,17 +616,19 @@ def risk_notice(item):
         facts.append(f'{days_open} 天未结')
     if item.get('acknowledged') and item.get('state') != 'watch':
         facts.append('已确认承担')
-    if item.get('decision_overdue'):
+    if verified_overdue(item, debts):
         facts.append('处置已逾期')
     reason = _safe_str(item.get('reason')) or '待复查'
     when = f'\n　复查时间：{_review_stamp(due)}' if due else ''
     return bullet(' · '.join(facts)) + f'\n　{reason}{when}'
 
 
-def risk_review_section(view):
+def risk_review_section(view, risk_debts=None):
     if not isinstance(view, dict) or view.get('status') != 'ok':
         return section('**风险待复查**', [bullet('风控账本未读到，待复查事项未知')])
-    rows = [risk_notice(item) for item in _iter_dicts(view.get('notices'))]
+    if risk_debts is None:
+        risk_debts = view.get('open_debts')
+    rows = [risk_notice(item, risk_debts) for item in _iter_dicts(view.get('notices'))]
     if view.get('notice_omitted'):
         rows.append(bullet(f"另有 {view['notice_omitted']} 项状态变化。"))
     if rows:
@@ -633,7 +636,8 @@ def risk_review_section(view):
     return section('**风险待复查**', rows)
 
 
-def review_sections(session_review=None, risk_followups=None, *, compact=False, execution_summary=None) -> list[str]:
+def review_sections(session_review=None, risk_followups=None, *, compact=False,
+                    execution_summary=None, risk_debts=None) -> list[str]:
     """Deterministic recap/review blocks shared by intraday and report cards."""
     lines = []
     if session_review is not None:
@@ -694,7 +698,7 @@ def review_sections(session_review=None, risk_followups=None, *, compact=False, 
         if not isinstance(view, dict):
             return lines + section('**风险待复查**', [bullet('风控账本未读到，待复查事项未知')])
         if 'notices' in view:
-            return lines + risk_review_section(view)
+            return lines + risk_review_section(view, risk_debts)
         if view.get('status') != 'ok':
             rows = [bullet('风控账本未读到，待复查事项未知')]
         else:
@@ -1194,6 +1198,8 @@ def _build_structured_plans(plan_context, holding_policies, risk_debts,
 
 def _build_structured_risks(risk_followups, risk_debts) -> dict[str, list[dict]]:
     risks: dict[str, list[dict]] = {}
+    if risk_debts is None and isinstance(risk_followups, dict) and risk_followups.get('status') == 'ok':
+        risk_debts = risk_followups.get('open_debts')
     if _followups_usable(risk_followups):
         for row in _iter_dicts(risk_followups.get('rows')):
             subject = _safe_str(row.get('ticker')) or _safe_str(row.get('leg')) or '账户'
@@ -1206,11 +1212,11 @@ def _build_structured_risks(risk_followups, risk_debts) -> dict[str, list[dict]]
             state = _safe_str(row.get('state'))
             reason = _safe_str(row.get('reason'))
             acknowledged = row.get('acknowledged') is True
-            decision_overdue = row.get('decision_overdue') is True
+            decision_overdue = verified_overdue(row, risk_debts)
             entries = risks.setdefault(subject, [])
             dup = next((
                 e for e in entries
-                if (breach_id and e['breach_id'] == breach_id)
+                if (breach_id and e['breach_id'] == breach_id and e['rule_key'] == rule_key)
                 or (not breach_id and not e['breach_id']
                     and e['rule_key'] == rule_key
                     and e['days_open'] == days_open
@@ -1243,7 +1249,7 @@ def _build_structured_risks(risk_followups, risk_debts) -> dict[str, list[dict]]
             entries = risks.setdefault(subject, [])
             matched = next((
                 e for e in entries
-                if (breach_id and e['breach_id'] == breach_id)
+                if (breach_id and e['breach_id'] == breach_id and e['rule_key'] == rule_key)
                 or ((not breach_id or not e['breach_id']) and e['rule_key'] == rule_key)
             ), None)
             if matched is not None:
@@ -1251,8 +1257,15 @@ def _build_structured_risks(risk_followups, risk_debts) -> dict[str, list[dict]]
                 matched['is_open'] = True
                 if matched['days_open'] is None and days_open is not None:
                     matched['days_open'] = days_open
-                matched['decision_overdue'] = matched['decision_overdue'] or decision_overdue
+                if rule_key != 'hard_stop':
+                    matched['decision_overdue'] = matched['decision_overdue'] or decision_overdue
             else:
+                if rule_key == 'hard_stop':
+                    # A debt alone can stand as evidence, but never repair a conflicting followup.
+                    decision_overdue = (verified_overdue(dict(debt, ticker=subject), risk_debts)
+                                        and not any(e['rule_key'] == rule_key and e['has_followup'] for e in entries)
+                                        and not any(e['breach_id'] == breach_id and e['has_followup']
+                                                    for group in risks.values() for e in group))
                 entries.append({
                     'breach_id': breach_id,
                     'rule_key': rule_key,
@@ -2104,7 +2117,8 @@ def render_report(title: str, block: str, prose: str, *, held=(), debts=(),
     if block_health:
         lines += ['', *block_health]
     lines += section(DEBTS, debt_rows(debts, ordered=ordered, held=held, error=debts_error))
-    lines += review_sections(session_review, risk_followups, compact=True, execution_summary=execution)
+    lines += review_sections(session_review, risk_followups, compact=True, execution_summary=execution,
+                             risk_debts=risk_debts)
 
     returns = _holding_returns(holdings=holdings, full_holdings=full_holdings)
 

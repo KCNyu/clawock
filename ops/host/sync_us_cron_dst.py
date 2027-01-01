@@ -87,28 +87,39 @@ def publisher_change(contract, crontab_text, at):
 
 def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
                     at: datetime) -> tuple[list[dict], list[dict], list[str]]:
-    live_by_name = {j.get("name"): j for j in live_jobs}
+    managed = {job["name"] for job in contract["jobs"] if job.get("seasonal_schedules")}
+    live_by_name = {}
+    errors = []
+    for live in live_jobs:
+        name = live.get("name")
+        if name not in managed:
+            continue
+        if name in live_by_name:
+            errors.append(f"duplicate live job {name}")
+            continue
+        live_by_name[name] = live
+        if not isinstance(live.get("id"), str) or not live["id"].strip():
+            errors.append(f"missing live job id {name}")
+    errors.extend(f"missing live job {name}" for name in sorted(managed - live_by_name.keys()))
+    if errors:
+        return [], [], errors
     cron_rows = parse_crontab_lines(crontab_text)
     openclaw_changes = []
     watchdog_changes = []
-    errors = []
     for job in contract["jobs"]:
         if job.get("seasonal_schedules"):
-            live = live_by_name.get(job["name"])
-            if not live:
-                errors.append(f"missing live job {job['name']}")
-            else:
-                desired = effective_schedule(job, at)
-                current = live.get("schedule") or {}
-                if (current.get("expr"), current.get("tz")) != (
-                    desired.get("expr"), desired.get("tz")
-                ):
-                    openclaw_changes.append({
-                        "name": job["name"],
-                        "id": live.get("id"),
-                        "from": {"expr": current.get("expr"), "tz": current.get("tz")},
-                        "to": {"expr": desired.get("expr"), "tz": desired.get("tz")},
-                    })
+            live = live_by_name[job["name"]]
+            desired = effective_schedule(job, at)
+            current = live.get("schedule") or {}
+            if (current.get("expr"), current.get("tz")) != (
+                desired.get("expr"), desired.get("tz")
+            ):
+                openclaw_changes.append({
+                    "name": job["name"],
+                    "id": live.get("id"),
+                    "from": {"expr": current.get("expr"), "tz": current.get("tz")},
+                    "to": {"expr": desired.get("expr"), "tz": desired.get("tz")},
+                })
         trigger = host_trigger(job)
         if trigger:
             trigger_spec = {"command": trigger.get("command")}

@@ -84,6 +84,25 @@ out of Git.
 By contributing, you agree to the repository's MIT license. See
 [NOTICE](NOTICE) and [third-party licenses](THIRD_PARTY_LICENSES/) for other terms.
 
+### Dispatch header
+
+For dispatched work reserve the first paragraph of the PR body for these
+lines, followed by a blank line. Use the actual agent and full task ID.
+The third line applies only while a batch is incomplete.
+
+```text
+Dispatched-Agent: codex
+Dispatched-Task: example-20270101-010203
+verification incomplete
+```
+
+CI checks the head branch against `<agent>/<task-id>` or
+`<agent>/<task-id>/<part>`. The incomplete marker fails validation even on
+a draft. Editing the body reruns CI. Examples or quotations in later
+paragraphs do not declare dispatch. This is a consistency check. Detecting
+omitted declarations, authenticating the worker or detecting early marker
+removal requires a trusted task and batch manifest.
+
 ## Reference data
 
 An independent checkout can use any supported workspace with
