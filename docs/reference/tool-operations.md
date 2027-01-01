@@ -82,10 +82,14 @@ Run these checks from the live checkout with its runtime workspace selected.
 ```bash
 python3 ops/host/sync_report_schedules.py
 python3 ops/host/sync_cron_payloads.py --json
+python3 ops/host/sync_us_cron_dst.py --json
 bash ops/host/check_crons.sh 20
 ```
 
-The first two commands plan reconciliation without writing. The host planner
+The first three commands plan reconciliation without writing. Both host writers use
+`sync_report_schedules.write_crontab` for an exclusive backup, a comparison
+with the original and full readback. The DST planner owns seasonal changes
+and watchdogs. The host planner
 covers the report-run entries managed by the contract. Read the host crontab
 and the watchdog mapping for the other entries. The history command combines
 OpenClaw jobs. For a host-triggered slot use its declared ledger path, then

@@ -284,7 +284,10 @@ def test_contract_has_no_retired_host_command_migrations():
     assert all('legacy_command_contains' not in spec for spec in specs)
 
 
-def test_crontab_apply_preserves_every_unmanaged_line(monkeypatch):
+def test_crontab_apply_preserves_every_unmanaged_line(monkeypatch, tmp_path):
+    import sync_report_schedules as schedules
+    monkeypatch.setattr(sync_us_cron_dst, 'WS', tmp_path)
+    monkeypatch.setattr(schedules, 'read_crontab', lambda: captured.get('input', original))
     original = (
         '# managed and unrelated host jobs\n'
         '30 8 * * 1-5 old-watchdog\n'
@@ -307,6 +310,8 @@ def test_crontab_apply_preserves_every_unmanaged_line(monkeypatch):
     }])
 
     assert errors == []
+    backup, = (tmp_path / 'logs').glob('crontab.bak.*')
+    assert backup.read_text() == original
     assert captured['argv'] == ['crontab', '-']
     assert captured['input'] == (
         '# managed and unrelated host jobs\n'

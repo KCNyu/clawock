@@ -32,6 +32,7 @@ FILES=(
   scripts/consolidate.py
   scripts/recall.py
   scripts/intake.py
+  scripts/learning_cards.py
   scripts/llm_json.py
   scripts/memory.py
   scripts/memctl

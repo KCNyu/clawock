@@ -49,6 +49,7 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
 import candidate_pool  # noqa: E402
+import learning_cards  # noqa: E402
 import llm_json  # noqa: E402
 import memory as mem  # noqa: E402
 import similarity  # noqa: E402
@@ -429,6 +430,10 @@ def capture(task_dir: Path, stage: str, *, notify: bool = False, check: bool = F
         atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
     if not check:
         due = observe(task_dir.name, signals, notify=notify)
+        if stage == "outcome":
+            matches = learning_cards.suggestions(result)
+            if matches:
+                learning_cards.update(state_dir() / "learning", [matches])
     return path, due
 
 
@@ -1256,6 +1261,13 @@ def main() -> int:
     lrev = lsub.add_parser("review", help="record a human adopted/declined vote (writes .review only)")
     lrev.add_argument("candidate_id")
     lrev.add_argument("vote", choices=("adopted", "declined"))
+    cards = lsub.add_parser("cards", help="private template observations and approvals")
+    command = cards.add_mutually_exclusive_group()
+    command.add_argument("--replay", type=Path, help="dispatch log root (shadow only)")
+    command.add_argument("--approved", action="store_true", help="read approved private cards only")
+    command.add_argument("--apply", action="store_true")
+    command.add_argument("--rollback", action="store_true")
+    command.add_argument("--label", nargs=3, metavar=("RULE", "DIGEST", "VOTE"))
     lsub.add_parser("stats", help="learning candidate and adoption counts")
     args = parser.parse_args()
     try:
@@ -1277,7 +1289,28 @@ def main() -> int:
             print(json.dumps({"queued": len(paths), "date": args.date}, ensure_ascii=False))
             return 0
         if args.command == "learning":
-            if args.learning_cmd == "list":
+            if args.learning_cmd == "cards":
+                matches = []
+                if args.replay:
+                    for path in sorted(args.replay.glob("*/runner-summary.txt")):
+                        task = path.parent
+                        mandate = task / "mandate.json"
+                        if task.name.startswith("patrol-") or task.is_symlink() or path.is_symlink():
+                            continue
+                        if mandate.is_file() and json.loads(mandate.read_text()).get("source", {}).get("kind") == "patrol":
+                            continue
+                        result = task_result(task)
+                        result["report"], _ = split_learning(result["report"], "")
+                        matches.append(learning_cards.suggestions(result))
+                if args.label and args.label[0] not in learning_cards.RULES:
+                    raise IntakeError("unknown rule")
+                action = ("apply" if args.apply else "rollback" if args.rollback
+                          else "label" if args.label else "shadow")
+                rows = learning_cards.update(state_dir() / "learning", matches, action=action, label=args.label)
+                if args.approved:
+                    rows = {name: row for name, row in rows.items() if row["active"]}
+                print(json.dumps(rows, ensure_ascii=False))
+            elif args.learning_cmd == "list":
                 print(json.dumps(learning_list(group=args.group, pending_only=args.pending),
                                  ensure_ascii=False, indent=2))
             elif args.learning_cmd == "review":

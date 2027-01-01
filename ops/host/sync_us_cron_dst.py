@@ -44,6 +44,7 @@ from clawock.scheduling import (  # noqa: E402
 from clawock.providers.openclaw import (  # noqa: E402
     read_jobs_strict,
 )
+from sync_report_schedules import write_crontab  # noqa: E402
 from sync_cron_payloads import apply_changes, schedule_fields  # noqa: E402
 
 
@@ -183,10 +184,11 @@ def apply_crontab(text: str, changes: list[dict]) -> list[str]:
             return [f"cannot parse crontab line {index + 1}"]
         lines[index] = f"{change['to']['expr']} {change['to']['command']}"
     payload = "\n".join(lines) + "\n"
-    result = subprocess.run(
-        ["crontab", "-"], input=payload, capture_output=True, text=True, timeout=15,
-    )
-    return [] if result.returncode == 0 else [(result.stdout + result.stderr)[-300:]]
+    try:
+        write_crontab(payload, expected=text, backup_dir=WS / "logs")
+    except RuntimeError as exc:
+        return [str(exc)]
+    return []
 
 
 def main() -> int:

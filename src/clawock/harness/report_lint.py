@@ -268,54 +268,7 @@ SEMANTIC_REGEX_WHITELIST: dict[AstKey, WhitelistEntry] = {
 
 # Pre-existing text-parsing debt in `chat_card.py`: tracked explicitly so it
 # can ONLY shrink, never grow, and every item carries a concrete migration TODO.
-LEGACY_DEBT_REGISTRY: dict[AstKey, DebtEntry] = {
-    # ── Quarantined _legacy_* fallbacks (never run on primary structured path) ──
-    ('src/clawock/harness/chat_card.py', '_LEGACY_PLAN_ORDER', 're.compile', "'(?:(硬止损已触发)，)?计划([^，]+)，条件为([^，]+)，执行状态(.+)'"):
-        DebtEntry(True, 'Quarantined fallback for historical callers lacking structured plan_context',
-                  'TODO(report-lint): delete once all legacy callers/tests pass structured plan_context'),
-    ('src/clawock/harness/chat_card.py', '_LEGACY_HOLD_PLANS', 'legacy_const', "frozenset({'今日计划持有观察', '今日保留现金，观察不下单', '按策略不提供减仓建议'})"):
-        DebtEntry(True, 'Quarantined fallback hold-plan phrases when structured plan_context is absent',
-                  'TODO(report-lint): delete alongside _LEGACY_PLAN_ORDER'),
-    ('src/clawock/harness/chat_card.py', '_LEGACY_RISK_RECORD', 're.compile', "'([^ ]+) · 已挂账 (\\\\d+) 天，(.+) 复查，(累计 \\\\d+ 次)'"):
-        DebtEntry(True, 'Quarantined fallback for historical callers lacking structured risk_followups',
-                  'TODO(report-lint): delete once all legacy callers/tests pass structured risk_followups'),
-    ('src/clawock/harness/chat_card.py', '_LEGACY_RISK_BREACH', 're.compile', "'([^ ，]+)已触发，尚未结案'"):
-        DebtEntry(True, 'Quarantined fallback for historical callers lacking structured risk_debts',
-                  'TODO(report-lint): delete once all legacy callers/tests pass structured risk_debts'),
-    ('src/clawock/harness/chat_card.py', '_legacy_read_plan_rows', 're.fullmatch', "'[A-Z0-9.-]+'"):
-        DebtEntry(True, 'Quarantined ticker check inside legacy plan text parser',
-                  'TODO(report-lint): delete alongside _LEGACY_PLAN_ORDER'),
-    ('src/clawock/harness/chat_card.py', '_legacy_read_risk_rows', 're.fullmatch', "'[A-Z0-9.-]+'"):
-        DebtEntry(True, 'Quarantined ticker check inside legacy risk text parser',
-                  'TODO(report-lint): delete alongside _LEGACY_RISK_RECORD'),
-    ('src/clawock/harness/chat_card.py', '_legacy_format_risk_notes.single_hard_stop', 'compare', "list(by_rule) Eq ['硬止损']"):
-        DebtEntry(True, 'Quarantined Chinese rule-label check in legacy risk note formatter',
-                  'TODO(report-lint): delete alongside _LEGACY_RISK_RECORD'),
-    ('src/clawock/harness/chat_card.py', '_legacy_format_risk_notes', 'compare', "rule Eq '硬止损'"):
-        DebtEntry(True, 'Quarantined Chinese rule-label check in legacy risk note formatter',
-                  'TODO(report-lint): delete alongside _LEGACY_RISK_RECORD'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_section_row', 're.fullmatch', "'[A-Z0-9.-]+'"):
-        DebtEntry(True, 'Quarantined ticker check inside legacy standalone section parser',
-                  'TODO(report-lint): delete once standalone sections always consume structured context'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_section_row', 'compare', "detail In ('今日计划持有观察', '今日保留现金，观察不下单')"):
-        DebtEntry(True, 'Quarantined hold-plan phrase match inside legacy standalone section parser',
-                  'TODO(report-lint): delete alongside _LEGACY_HOLD_PLANS'),
-    ('src/clawock/harness/chat_card.py', '_legacy_parse_section_row', 'compare', "detail Eq '按策略不提供减仓建议'"):
-        DebtEntry(True, 'Quarantined forbid-reduce phrase match inside legacy standalone section parser',
-                  'TODO(report-lint): delete alongside _LEGACY_HOLD_PLANS'),
-    ('src/clawock/harness/chat_card.py', '_legacy_compact_event', 'str.replace', "'观察区间变档'"):
-        DebtEntry(True, 'Quarantined label shortening used only when holdings is None',
-                  'TODO(report-lint): delete once direct observation_table callers pass structured holdings'),
-    ('src/clawock/harness/chat_card.py', '_legacy_compact_event', 'str.replace', "'首入观察·偏高位/追高风险'"):
-        DebtEntry(True, 'Quarantined label shortening used only when holdings is None',
-                  'TODO(report-lint): delete alongside _legacy_compact_event'),
-    ('src/clawock/harness/chat_card.py', '_legacy_compact_event', 'str.replace', "'首入观察区间'"):
-        DebtEntry(True, 'Quarantined label shortening used only when holdings is None',
-                  'TODO(report-lint): delete alongside _legacy_compact_event'),
-    ('src/clawock/harness/chat_card.py', '_legacy_compact_note', 're.sub', "'^HSTECH (?=[+-])'"):
-        DebtEntry(True, 'Quarantined HSTECH note shortening used only when holdings is None',
-                  'TODO(report-lint): delete alongside _legacy_compact_event'),
-}
+LEGACY_DEBT_REGISTRY: dict[AstKey, DebtEntry] = {}
 
 
 def _repo_root(root: Path | None = None) -> Path:
