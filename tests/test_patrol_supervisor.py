@@ -796,14 +796,42 @@ for i in {1..6}; do record_health plan ""; done
 for i in {1..47}; do record_health capacity "r$i"; clock=$((clock + 900)); done
 record_health receipt a
 record_health receipt a
+# Intervening non-recent rounds must not reset the recent receipt-failure streak.
+record_health success logic1
+record_health capacity cap1
 record_health receipt b
 record_health receipt c
+record_health admission adm1
+record_health admission adm2
+echo "reason=$(dispatch_reason admission_unavailable)"
 '''
     result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
                             env=patrol.env, capture_output=True, text=True, timeout=5, check=True)
     assert result.stdout.count("免费池不可用") == 12
     assert "连续 2 次" in result.stdout and "持续 660 分钟" in result.stdout
     assert result.stdout.count("回执缺失") == 1
+    assert result.stdout.count("免费准入异常") == 1
+    assert "reason=admission_unavailable" in result.stdout
+
+
+def test_admission_failure_records_separate_category_and_retry(patrol, tmp_path):
+    (tmp_path / "rotation").write_text("recent\n")
+    script = '''
+source "$1"
+now() { echo 10000; }
+audit_free_pool() { ADMISSION_RETRY=901; return 1; }
+notify() { :; }
+prune() { :; }
+sleep() { echo "SLEPT $1"; }
+log() { echo "$*"; if [[ $* == "next round in"* ]]; then exit 0; fi; }
+loop
+'''
+    result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
+                            env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
+                            capture_output=True, text=True, timeout=5, check=True)
+    assert "admission_unavailable" in result.stdout
+    assert "category=admission streak=1" in result.stdout
+    assert "next round in 901s" in result.stdout
 
 
 @pytest.mark.parametrize("terminal,elapsed", [(True, 10), (False, 30)])

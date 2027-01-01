@@ -48,17 +48,21 @@ before consolidating. Shared routing text can be intentional.
 
 Optional `--usage FILE` takes local JSON keyed by catalog name, for example
 `{"example":{"since":"2026-01-01","through":"2026-06-30","last":null}}`.
-Use only continuous observation through today. Omit uncertain entries.
-After 90 days without a recorded read, review evidence coverage. Missing or
-outdated windows are unknown. Never infer inactivity from config or Git age.
-No archive, issue, reminder, candidate, review decision or cursor writes.
+Optional `--cron-runs DIR` derives read-only windows from local `cron-runs/*.jsonl`
+ledgers without writing any state. Each entry reports `protection_reasons`
+(cron/patrol/dispatch/code/store_lock/host_shared_memory/desk_entry) alongside
+`protected`. Use only continuous observation through today. Omit uncertain
+entries. After 90 days without a recorded read, review evidence coverage.
+Missing or outdated windows are unknown. Never infer inactivity from config or
+Git age. No archive, issue, reminder, candidate, review decision or cursor writes.
 
 ### Brief replay
 
-Use a checkout containing the BASE commit. The CLI checks both entry byte
-digests before reporting frozen token counts. To start a new comparison,
-review and freeze the baseline commit, candidate bytes and synthetic cases
-together. Measure each full UTF-8 entry with
+Use a checkout containing the BASE commit. The CLI checks `original` against
+`BASE` and reports `frozen_match` plus `entry_bytes` for the candidate (pass
+`--strict-frozen` to fail when candidate bytes differ from `FROZEN`). To start a
+new frozen comparison, review and freeze the baseline commit, candidate bytes
+and synthetic cases together. Measure each full UTF-8 entry with
 `len(tiktoken.get_encoding("o200k_base").encode(text))` and record SHA-256
 and count in FROZEN. No tokenizer download in CI. Put all variants of one
 task in one family. Author with train, check on dev, freeze before --final.

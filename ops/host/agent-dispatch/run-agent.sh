@@ -187,7 +187,7 @@ FAILURE_REASON="" STOP_REASON="" POOL_RESET_AT="" FINISHED_EPOCH="" USAGE_START_
 declare -A COLD_MODELS=()
 declare -A LIMITED_MODELS=()
 declare -A TIMED_OUT_MODELS=()
-POOL_UNAVAILABLE=1 FREE_RESET_AT="" SCAN=full
+POOL_UNAVAILABLE=1 FREE_RESET_AT="" SCAN=full PROBE_EXTENDED=0
 if [[ $AGENT == opencode && $NAME == patrol-* && -z $SESSION && -r $DIR/free-pool-selection.json ]]; then
   PROBE_LIMIT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("probe_limit", 0))' \
     "$DIR/free-pool-selection.json")
@@ -779,7 +779,7 @@ mode = sys.argv[1]
 max_chars = max(40, int(sys.argv[2]))
 text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")
 
-text = re.sub(r"(?m)^[ \t]*LEARNING:.*$", "", text)
+text = re.sub(r"(?m)^[ \t]*(?:[-*>][ \t]*)?(?:\*\*)?LEARNING:(?:\*\*)?.*$", "", text)
 text = re.sub(r"(?ms)^```agent-dispatch[ \t]*\n.*?^```[ \t]*(?:\n|$)", "", text)
 
 def strip_inline_md(s: str) -> str:
@@ -902,7 +902,7 @@ else:
     sys.stdout.write(chunk.rstrip() + "…")
 ' "$mode" "$max_chars"
   else
-    sed '/^[[:space:]]*LEARNING:/d; /^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
+    sed '/^[[:space:]]*\([-*>][[:space:]]*\)\{0,1\}\(\*\*\)\{0,1\}LEARNING:/d; /^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
       | clip "$mode" "$max_chars"
   fi
 }
@@ -931,7 +931,7 @@ finish() {
       "${notice_args[@]}" 2>>"$DIR/memory-intake.log") || capture_result=""
     printf '%s\n' "$capture_result" >>"$DIR/memory-intake.log"
     if [ "$capture_result" = learning-review ]; then
-      learning_note="有可复用经验或技能冲突待本机审阅（intake status）"
+      learning_note="有可复用经验或技能冲突待本机审阅（intake learning list）"
     fi
     systemd-run --unit "agent-dispatch-memory-$ID-outcome-$RUN_NO" --collect --quiet \
       --description "memory outcome $ID" \
@@ -2028,9 +2028,21 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   write_result
   echo "---- $(ts) attempt $ATTEMPTS/$MAX_ATTEMPTS ($kind) cap=${cap}s session=${SESSION:--} model=$CUR_MODEL${EFFORT:+/$EFFORT}"
   run_attempt "$cap"
-  # A session ID or step_start alone is not progress. Real output reopens
-  # the full, still price-checked same-session fallback immediately.
-  if [[ $SCAN == probe && ( $GENERATED == 1 || $AKIND != rate_limited ) ]]; then SCAN=full; fi
+  # A session ID or step_start alone is not progress. One model generating before
+  # 429 earns one bounded same-session handoff; sustained generation (a second
+  # generating model or any non-429 outcome) reopens the full price-checked pool.
+  if [[ $SCAN == probe ]]; then
+    if [[ $AKIND != rate_limited ]]; then
+      SCAN=full
+    elif [[ $GENERATED == 1 ]]; then
+      if [[ $PROBE_EXTENDED == 0 ]]; then
+        PROBE_EXTENDED=1
+        PROBE_LIMIT=$((PROBE_LIMIT + 1))
+      else
+        SCAN=full
+      fi
+    fi
+  fi
   if [ -n "$STALLED" ]; then run_record "$ARC" stalled; else run_record "$ARC" "$AKIND"; fi
   release_slot
   update_usage

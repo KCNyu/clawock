@@ -339,7 +339,8 @@ def fallback_block(ctx):
     block = (ctx.get('raw_wechat_block') or '').strip()
     if ctx.get('title') and block:
         return assemble_message(ctx, '')
-    extra = review_sections(ctx.get('session_review'), ctx.get('risk_followups'))
+    risk_debts = None if ctx.get('risk_debts_error') else ctx.get('risk_debts')
+    extra = review_sections(ctx.get('session_review'), ctx.get('risk_followups'), risk_debts=risk_debts)
     return block + ('\n' + '\n'.join(extra) if extra else '')
 
 

@@ -128,21 +128,29 @@ def evaluate(body, rows, traces=None):
     return report
 
 
-def compare(traces=None, include_holdout=False):
+def compare(traces=None, include_holdout=False, *, strict_frozen=False, candidate_bytes=None):
     rows = [row for row in cases() if include_holdout or row[0] != "holdout"]
     pair = {}
     original = subprocess.check_output(["git", "show", f"{BASE}:{ENTRY}"], cwd=ROOT)
+    candidate = (ROOT / ENTRY).read_bytes() if candidate_bytes is None else candidate_bytes
     for name, raw in [
         ("original", original),
-        ("candidate", (ROOT / ENTRY).read_bytes()),
+        ("candidate", candidate),
     ]:
-        digest, tokens = FROZEN[name]
-        if hashlib.sha256(raw).hexdigest() != digest:
+        expected_digest, tokens = FROZEN[name]
+        actual_digest = hashlib.sha256(raw).hexdigest()
+        frozen_match = actual_digest == expected_digest
+        if not frozen_match and (name == "original" or strict_frozen):
             raise ValueError(f"{name} differs from frozen entry, review and remeasure")
         pair[name] = evaluate(
             raw.decode(), rows, None if traces is None else traces[name]
         )
-        pair[name].update(sha256=digest, entry_tokens=tokens)
+        pair[name].update(
+            sha256=actual_digest,
+            frozen_match=frozen_match,
+            entry_bytes=len(raw),
+            entry_tokens=tokens if frozen_match else None,
+        )
     return pair
 
 
@@ -154,9 +162,16 @@ if __name__ == "__main__":
     parser.add_argument(
         "--final", action="store_true", help="include frozen holdout families"
     )
+    parser.add_argument(
+        "--strict-frozen",
+        action="store_true",
+        help="fail if candidate bytes differ from FROZEN digest",
+    )
     args = parser.parse_args()
     results = compare(
-        json.loads(args.traces.read_text()) if args.traces else None, args.final
+        json.loads(args.traces.read_text()) if args.traces else None,
+        args.final,
+        strict_frozen=args.strict_frozen,
     )
     print(json.dumps(results, ensure_ascii=False, indent=2))
     raise SystemExit(int(results["candidate"]["blocked"]))

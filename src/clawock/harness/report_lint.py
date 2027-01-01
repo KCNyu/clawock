@@ -346,7 +346,12 @@ def _string_literals(node: ast.AST) -> list[str]:
 
 
 class _RenderBindings(ast.NodeVisitor):
-    """Track direct imports and simple local aliases in source order."""
+    """Track direct imports, aliases and parsed-text bindings in source order."""
+
+    _ACTION_LABELS = frozenset({
+        'sell', 'buy', 'hold', 'stop', 'cut', 'add',
+        '卖出', '买入', '加仓', '减仓', '止损', '持有',
+    })
 
     def __init__(self):
         self.names = {'re': 're'}
@@ -371,34 +376,83 @@ class _RenderBindings(ast.NodeVisitor):
 
     def visit_ImportFrom(self, node):
         for alias in node.names:
-            self.names[alias.asname or alias.name] = f'{node.module}.{alias.name}'
+            if node.module == 're' and alias.name == '*':
+                for fn in _RE_FUNCS:
+                    self.names[fn] = f're.{fn}'
+            else:
+                self.names[alias.asname or alias.name] = f'{node.module}.{alias.name}'
 
     def _binding(self, value):
         if isinstance(value, ast.Name):
             return self.names.get(value.id)
+        if isinstance(value, ast.NamedExpr):
+            return self._binding(value.value)
         if isinstance(value, ast.Attribute) and self._binding(value.value) == 're':
             return f're.{value.attr}'
         if isinstance(value, ast.Subscript):
             return self._binding(value.value)
-        if isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute):
-            if value.func.attr in {'splitlines', 'partition', 'rpartition', 'split', 'rsplit'}:
-                return 'text-part'
-            if value.func.attr in {'strip', 'lower', 'upper', 'casefold'}:
-                return self._binding(value.func.value)
+        if isinstance(value, ast.Call):
+            if (isinstance(value.func, ast.Name) and value.func.id == 'getattr'
+                    and len(value.args) >= 2 and self._binding(value.args[0]) == 're'):
+                lits = _string_literals(value.args[1])
+                if len(lits) == 1 and lits[0] in _RE_FUNCS:
+                    return f're.{lits[0]}'
+            if isinstance(value.func, ast.Attribute):
+                if value.func.attr in {'splitlines', 'partition', 'rpartition', 'split', 'rsplit'}:
+                    return 'text-part'
+                if value.func.attr in {'strip', 'lstrip', 'rstrip', 'lower', 'upper', 'casefold'}:
+                    return self._binding(value.func.value)
         return None
+
+    def _assign_target(self, target, value):
+        if isinstance(target, (ast.Tuple, ast.List)) and isinstance(value, (ast.Tuple, ast.List)):
+            if len(target.elts) == len(value.elts):
+                for elt, val in zip(target.elts, value.elts):
+                    self._assign_target(elt, val)
+                return
+        binding = self._binding(value)
+        for name in ast.walk(target):
+            if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
+                self.names[name.id] = binding
 
     def visit_Assign(self, node):
         self.visit(node.value)
-        binding = self._binding(node.value)
         for target in node.targets:
-            for name in ast.walk(target):
-                if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
-                    self.names[name.id] = binding
+            self._assign_target(target, node.value)
+
+    def visit_AnnAssign(self, node):
+        if node.value is not None:
+            self.visit(node.value)
+            self._assign_target(node.target, node.value)
+
+    def visit_NamedExpr(self, node):
+        self.visit(node.value)
+        self._assign_target(node.target, node.value)
+
+    def visit_For(self, node):
+        self.visit(node.iter)
+        binding = self._binding(node.iter)
+        for name in ast.walk(node.target):
+            if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
+                self.names[name.id] = binding
+        for stmt in node.body:
+            self.visit(stmt)
+        for stmt in node.orelse:
+            self.visit(stmt)
+
+    visit_AsyncFor = visit_For
 
     def visit_Call(self, node):
         binding = self._binding(node.func)
         if binding and binding.startswith('re.') and binding[3:] in _RE_FUNCS:
             self.regex[node] = binding
+        elif (isinstance(node.func, ast.Attribute)
+                and node.func.attr in {'startswith', 'endswith'}
+                and node.args
+                and self._binding(node.func.value) == 'text-part'
+                and any(lit.casefold() in self._ACTION_LABELS
+                        for lit in _string_literals(node.args[0]))):
+            self.branches.add(node)
         self.generic_visit(node)
 
     def visit_Compare(self, node):
@@ -406,8 +460,7 @@ class _RenderBindings(ast.NodeVisitor):
         # protocol markers and ordinary table layout do not carry a verdict.
         operands = [node.left, *node.comparators]
         if (any(self._binding(part) == 'text-part' for part in operands)
-                and any(lit.casefold() in {'sell', 'buy', 'hold', 'stop', 'cut', 'add',
-                                           '卖出', '买入', '加仓', '减仓', '止损', '持有'}
+                and any(lit.casefold() in self._ACTION_LABELS
                         for part in operands for lit in _string_literals(part))):
             self.branches.add(node)
         self.generic_visit(node)
@@ -430,6 +483,9 @@ def collect_render_ast_entries(source: str, relpath: str) -> list[tuple[int, Ast
             if node in bindings.regex:
                 pat = ast.unparse(node.args[0]) if node.args else ''
                 hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents), bindings.regex[node], pat)))
+            elif node in bindings.branches:
+                hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents),
+                                          'text-branch', ast.unparse(node))))
             elif isinstance(fn, ast.Attribute) and fn.attr in _STR_METHODS and node.args:
                 lits = _string_literals(node.args[0])
                 if any(kw in lit for lit in lits for kw in SEMANTIC_CJK_KEYWORDS):

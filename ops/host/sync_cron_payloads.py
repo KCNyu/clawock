@@ -100,6 +100,10 @@ def desired_changes(contract: dict, live_jobs: list[dict],
         errors.append(f"missing live job {name}")
     for name in sorted(set(live_names) - set(expected_names), key=str):
         errors.append(f"unexpected live job {name}")
+    for job in live_jobs:
+        name = job.get("name")
+        if name in expected_names and (not isinstance(job.get("id"), str) or not job["id"].strip()):
+            errors.append(f"missing live job id {name}")
     if errors:
         return [], errors
 

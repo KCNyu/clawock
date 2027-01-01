@@ -255,17 +255,24 @@ def record(state, task, attempts, now, exhausted):
         state["full_at"] = now
 
 
-def next_retry(state, now, delay, cap):
+def next_retry(state, now, delay, cap, *, active_models=None):
     # A moving hint may shorten a wait once, but never keep pushing it back.
-    hints = [r["reset"] for r in state["models"].values()
-             if now < r["reset"] <= now + cap and (r["stable"] or r["refused"] == 1)]
+    # Ignore retired or removed models that are no longer in the active pool.
+    hints = [r["reset"] for name, r in state["models"].items()
+             if (active_models is None or name in active_models)
+             and now < r["reset"] <= now + cap and (r["stable"] or r["refused"] == 1)]
     target = min(hints, default=now + (cap if state["refused"] >= 2 else delay))
     if state["refused"] >= 2:
-        target = min(target, state.get("full_at", now) + FULL_SCAN)
+        full_due = state.get("full_at", now) + FULL_SCAN
+        # When a probe straddles the 70-minute mark, avoid an immediate 1s burst.
+        if full_due > now:
+            target = min(target, full_due)
+        elif not hints:
+            target = min(target, now + min(delay, 60))
     return max(now + 1, target)
 
 
-def settle(path, task, now, delay, cap):
+def settle(path, task, now, delay, cap, *, report_path=None):
     state = audit.read_report(path)
     attempts = []
     for env in sorted(task.glob("attempt[0-9]*.env"), key=lambda f: int(f.stem[7:])):
@@ -274,9 +281,19 @@ def settle(path, task, now, delay, cap):
             attempts.append(fields)
     exhausted = read_env(task / "result.env").get("FAILURE_REASON") == "pool_no_response"
     record(state, task.name, attempts, now, exhausted)
+    active = None
+    if report_path is not None:
+        report = audit.read_report(report_path)
+        rows = report.get("models")
+        if isinstance(rows, list):
+            active = {r["model"] for r in rows
+                      if isinstance(r, dict) and r.get("model")
+                      and not r.get("retired") and r.get("free_verified") is True}
+            for stale in [m for m in list(state.get("models", {})) if m not in active]:
+                state["models"].pop(stale, None)
     audit.save_report(path, state)
     if exhausted and attempts:
-        print(next_retry(state, now, delay, cap))
+        print(next_retry(state, now, delay, cap, active_models=active))
 
 
 def main():
@@ -299,7 +316,8 @@ def main():
     try:
         capacity = args.report.with_name("patrol-capacity.json")
         if args.settle:
-            settle(capacity, args.settle, int(time.time()), args.delay, args.cap)
+            settle(capacity, args.settle, int(time.time()), args.delay, args.cap,
+                   report_path=args.report)
             return 0
         settings = policy(args.policy)
         if settings["mode"] == "paused":

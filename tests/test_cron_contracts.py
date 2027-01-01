@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'ops' / 'host'))
 
 from clawock import scheduling as cron_contract
 from clawock.automation import cron_heartbeat
+import sync_cron_payloads
 import sync_us_cron_dst
 
 SPEC = importlib.util.spec_from_file_location(
@@ -1539,3 +1540,13 @@ def test_dst_invalid_managed_jobs_abort_both_writers(case, monkeypatch):
     for writer in ('apply_openclaw', 'apply_crontab'):
         monkeypatch.setattr(sync, writer, lambda *a: pytest.fail('unexpected write'))
     assert sync.main() == 2
+
+
+def test_payload_sync_rejects_missing_live_job_id():
+    data = contract()
+    summer = datetime(2026, 7, 16, tzinfo=timezone.utc)
+    live = [dict(name=j['name'], id=str(i), schedule=cron_contract.effective_schedule(j, summer))
+            for i, j in enumerate(data['jobs'])]
+    live[0]['id'] = '  '
+    changes, errors = sync_cron_payloads.desired_changes(data, live, summer)
+    assert not changes and any('missing live job id' in err for err in errors)

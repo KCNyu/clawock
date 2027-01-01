@@ -1,6 +1,8 @@
 """Deterministic contract checks only. Never run a job or open runtime logs."""
 
+import json
 import shutil
+import subprocess
 from datetime import date
 
 import pytest
@@ -114,3 +116,70 @@ def test_shared_portfolio_playbook_resolves():
     path = "../daily-deep-brief/references/technical-playbooks.md"
     assert path in (directory / "interactive-mode-reads.md").read_text()
     assert (directory / path).is_file()
+
+
+def test_real_repo_skills_have_no_broken_links_or_missing_tracked_entries():
+    report = skills.audit(skills.ROOT)
+    assert report["broken"] == []
+    tracked = set(
+        subprocess.check_output(
+            ["git", "ls-files", "skills/"], cwd=skills.ROOT, text=True
+        ).splitlines()
+    )
+    tracked_dirs = {
+        path.split("/")[1]
+        for path in tracked
+        if len(path.split("/")) >= 3 and not path.split("/")[1].startswith(("_", "."))
+    }
+    tracked_missing = [
+        entry for entry in report["missing"]
+        if entry.startswith("skills/") and entry.split("/")[1] in tracked_dirs
+    ]
+    assert tracked_missing == []
+    brief_meta = report["entries"][brief.ENTRY]
+    assert brief_meta["protected"] is True
+    assert {"cron", "code", "desk_entry"} <= set(brief_meta["protection_reasons"])
+    assert "src/clawock/reporting/morning.py" in report["protected_references"][brief.ENTRY]
+
+
+def test_skill_audit_ignores_fenced_code_links_and_collects_cron_usage(tmp_path):
+    doc = "```markdown\n[example](nonexistent.md)\n```\nSee [real](real.md).\n"
+    found = list(skills.targets(skills.Path("skills/demo/SKILL.md"), doc))
+    assert skills.Path("skills/demo/real.md") in found
+    assert all("nonexistent.md" not in str(p) for p in found)
+
+    runs = tmp_path / "cron-runs"
+    runs.mkdir()
+    (runs / "daily-deep-brief.jsonl").write_text(
+        json.dumps({"date": "2026-09-01"}) + "\n" + json.dumps({"started_at": "2026-12-31T08:03:00"}) + "\n",
+        encoding="utf-8",
+    )
+    usage = skills.collect_usage(runs, today=date(2026, 12, 31))
+    assert usage["daily-deep-brief"] == {
+        "since": "2026-09-01",
+        "through": "2026-12-31",
+        "last": "2026-12-31",
+    }
+    assert skills.usage_status("daily-deep-brief", usage, date(2026, 12, 31)) == "observed"
+
+
+def test_brief_eval_accepts_unfrozen_candidate_and_strict_frozen_rejects():
+    body = (skills.ROOT / brief.ENTRY).read_bytes() + b"\n<!-- note -->\n"
+    try:
+        subprocess.check_output(["git", "cat-file", "-e", f"{brief.BASE}:{brief.ENTRY}"], cwd=skills.ROOT)
+    except subprocess.CalledProcessError:
+        pytest.skip("shallow checkout without BASE commit")
+    res = brief.compare(candidate_bytes=body)
+    assert res["candidate"]["frozen_match"] is False
+    assert res["candidate"]["blocked"] is False
+    with pytest.raises(ValueError, match="differs from frozen entry"):
+        brief.compare(candidate_bytes=body, strict_frozen=True)
+
+
+def test_serenity_skill_l1_and_l2_contract():
+    skill_dir = skills.ROOT / "skills/serenity-skill"
+    body = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+    assert "(references/phrasing.md)" in body
+    assert (skill_dir / "references/phrasing.md").is_file()
+    for required in ("research", "Keep trading decisions with the user", "references/risk-and-compliance.md"):
+        assert required in body

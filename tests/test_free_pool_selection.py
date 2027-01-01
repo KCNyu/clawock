@@ -303,3 +303,19 @@ def test_fixed_or_moving_reset(hint, expected):
     assert select.next_retry(state, now, 600, 900) == expected
     if hint == "11300":
         assert select.sample_order([NEW, SEED], state, expected)[0][0] == SEED
+
+
+def test_next_retry_ignores_retired_models_and_avoids_straddle_burst():
+    state = {
+        "refused": 3,
+        "full_at": 10000,
+        "models": {
+            "opencode/retired-free": {"reset": 14300, "stable": True, "refused": 3},
+            SEED: {"reset": 0, "stable": False, "refused": 3},
+        },
+    }
+    # Straddling full_at + FULL_SCAN (14200 < 14207) without active hints waits 60s, not 1s.
+    assert select.next_retry(state, 14207, 600, 900, active_models={SEED}) == 14267
+    # Active retired model excluded; non-straddle uses bounded cap 900s.
+    state["full_at"] = 14000
+    assert select.next_retry(state, 14100, 600, 900, active_models={SEED}) == 15000

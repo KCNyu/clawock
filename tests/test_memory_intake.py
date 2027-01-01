@@ -816,3 +816,54 @@ def test_learning_replay(tmp_path, monkeypatch):
     stats = intake.learning_stats()
     assert stats["memory"] == dict(candidates=4, reviewed=0, adopted=0, adoption_rate=None, reminders=4)
     assert stats["skill"] == dict(candidates=1, reviewed=1, adopted=1, adoption_rate=1, reminders=1)
+
+
+def test_learning_accepts_skill_terms_versions_dedups_and_cli_review(tmp_path, monkeypatch, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("learning_intake_ext", INTAKE)
+    intake = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(intake)
+    monkeypatch.setattr(intake, "DEFAULT_STATE", tmp_path / "state")
+    now = 2000000
+    monkeypatch.setattr(intake.time, "time", lambda: now)
+
+    def replay(name, *lines):
+        task = tmp_path / name
+        if not task.exists():
+            prompt(task, "请核对技能与版本表现。")
+        (task / "runner-summary.txt").write_text(
+            "已完成。\n" + "".join(f"LEARNING: {line}\n" for line in lines)
+            + "NEEDS: none\nSTATUS: DONE")
+        _, due = intake.capture(task, "outcome", notify=True)
+        return due
+
+    # Domain skill terms, version numbers, clawock CLI commands and DONE protocol words must pass.
+    assert replay("t1", "skill | daily-deep-brief 未在加仓前提示读技术手册 | 实测漏读参考文件")
+    assert not replay("t2", "revision | OpenCode 2.6 冷启动首次返回空目录 | 实测首轮为空目录")
+    assert replay("t3", "skill | 技能文档里的 `clawock brief` 参数已过期 | 实测报错退出")
+    assert not replay("t4", "reuse | 派发收尾必须核对 DONE 回执再结案 | 首次复核一致")
+    # Near-duplicate wording with trailing punctuation aggregates tasks and triggers reuse reminder.
+    assert replay("t5", "reuse | 派发收尾必须核对 DONE 回执再结案。 | 二次复核一致")
+    # Dropped lines emit a safe summary without raw content.
+    assert not replay("t6", "skill | 凭证泄露测试 | token=abcdefghijklmnopqrstuvwxyz")
+    err = capsys.readouterr().err
+    assert "learning-screen: dropped=1" in err and "abcdefghijklmnopqrstuvwxyz" not in err
+
+    pending = intake.learning_list(pending_only=True)
+    assert len(pending) == 4
+    reuse_row = next(r for r in pending if r["kind"] == "reuse")
+    assert reuse_row["tasks"] == ["t4", "t5"]
+    assert set(reuse_row["evidence_by_task"]) == {"t4", "t5"}
+
+    # Human CLI review writes .review only and removes item from pending list.
+    receipt = intake.learning_review(reuse_row["id"], "adopted")
+    assert receipt["review"] == "adopted"
+    assert len(intake.learning_list(pending_only=True)) == 3
+
+    # Reconciling an absorbed memory lesson suppresses further reminders without forging human votes.
+    rev_row = next(r for r in pending if r["kind"] == "revision")
+    intake._reconcile_learning_memory("t2", {"action": "written", "slug": "lessons-opencode-coldstart"})
+    rev_after = next(r for r in intake.learning_list() if r["id"] == rev_row["id"])
+    assert rev_after["intake_outcome"] == "written:lessons-opencode-coldstart"
+    assert rev_after["review"] is None
+    assert not replay("t7", "revision | OpenCode 2.6 冷启动首次返回空目录 | 再次实测为空")

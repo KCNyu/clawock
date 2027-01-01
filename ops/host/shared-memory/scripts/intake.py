@@ -171,27 +171,78 @@ def task_texts(task_dir: Path) -> tuple[str, str]:
 # Worker observations are untrusted. Only screened memory conclusions join
 # the existing curator request. Skill defects and evidence stay on this host.
 COOLDOWN = 7 * 86400
+LEARNING_SIMILARITY = 0.72
 SIGNAL = re.compile(r"(revision|correction|reuse|recovery:(?:[2-9]|[1-9][0-9]+)|skill)\s*\|([^|]+)\|([^|]+)")
+LEARNING_REJECT_RULES = (
+    ("front_matter", r"\b(?:layout|title|description)\s*:"),
+    ("html", r"</?[A-Za-z][^>]*>"),
+    ("dated_fact", r"\d{4}-\d{2}-\d{2}|\b\d{1,2}:\d{2}\b|今天|昨天|昨夜|当天|今晚|当日|目标价|收在|收盘价"),
+    ("price_unit", r"\d+(?:\.\d+)?\s*(?:股|港元|美元)"),
+    ("internal_id", r"/(?:root|tmp|home)/|[A-Z]:\\|\b(?:session[_ -]?id|task[_ -]?id|run\s*`?\d+)\b|任务\s*id|模型自报|release-\d|[0-9a-f]{8}-[0-9a-f-]{27,}"),
+    ("credentials", r"(?:api[_ -]?key|access[_ -]?token|authorization|credential|password|secret)\s*[:=]|\b(?:sk-|ghp_|gho_|xoxb-)[\w-]{12,}"),
+    ("private_location", r"im\.wechat|telegram:|openclaw-weixin:|agent:main:|(?:file://|~/|/etc/|/var/|/opt/|/srv/)"),
+    ("secret_or_ref", r"redacted|\btoken\s*[:=]|https?://|#\d+"),
+)
+
+
+def _learning_reject_reason(line: str) -> str:
+    for name, pattern in LEARNING_REJECT_RULES:
+        if re.search(pattern, line, re.I):
+            return name
+    if scrub(line) != line:
+        return "credentials"
+    return ""
+
+
+def _normalize_learning_text(text: str) -> str:
+    norm = " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    return norm.rstrip("。！？.!?;；")
 
 
 def split_learning(report: str, words: str) -> tuple[str, list[tuple[str, str, str]]]:
-    body, signals = [], []
+    body, signals, dropped = [], [], []
     for line in scrub(report).splitlines(keepends=True):
         if not line.strip().startswith("LEARNING:"):
             body.append(line)
             continue
         match = SIGNAL.fullmatch(line.strip().removeprefix("LEARNING:").strip())
         if not match or len(signals) >= 3:
+            dropped.append("format_or_cap")
             continue
         kind, conclusion, evidence = (part.strip() for part in match.groups())
         if not (8 <= len(conclusion) <= 200 and 4 <= len(evidence) <= 200):
+            dropped.append("length")
             continue
-        if reasons(line) or re.search(r"redacted|\btoken\s*[:=]|https?://|#\d+", line, re.I):
+        reject = _learning_reject_reason(line)
+        if reject:
+            dropped.append(reject)
             continue
         if kind == "correction" and evidence not in words:
+            dropped.append("unmatched_correction")
             continue
         signals.append((kind.split(":")[0], conclusion, evidence))
+    if dropped:
+        print(f"learning-screen: dropped={len(dropped)} reasons={','.join(sorted(set(dropped)))}",
+              file=sys.stderr)
     return "".join(body)[-6000:], signals
+
+
+def _match_learning_path(group_dir: Path, conclusion: str) -> Path:
+    key = digest(_normalize_learning_text(conclusion))
+    exact = group_dir / f"{key}.json"
+    if exact.exists() or not group_dir.is_dir():
+        return exact
+    wanted = similarity.tokens(conclusion)
+    best_path, best_score = exact, 0.0
+    for candidate in sorted(group_dir.glob("*.json")):
+        try:
+            row = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        score = similarity.jaccard(wanted, similarity.tokens(str(row.get("conclusion") or "")))
+        if score >= LEARNING_SIMILARITY and score > best_score:
+            best_path, best_score = candidate, score
+    return best_path
 
 
 def observe(task: str, signals: list[tuple[str, str, str]], *, notify: bool) -> bool:
@@ -206,17 +257,19 @@ def observe(task: str, signals: list[tuple[str, str, str]], *, notify: bool) -> 
         now = time.time()
         for kind, conclusion, evidence in signals:
             group = "skill" if kind == "skill" else "memory"
-            key = digest(" ".join(unicodedata.normalize("NFKC", conclusion).casefold().split()))
-            path = root / group / f"{key}.json"
+            path = _match_learning_path(root / group, conclusion)
             row = json.loads(path.read_text()) if path.exists() else {
                 "conclusion": conclusion, "created": now, "tasks": [], "reminders": 0,
             }
             if task in row["tasks"] or reviewed_as(path):
                 continue
             row.update(kind=kind, evidence=evidence)
+            by_task = row.setdefault("evidence_by_task", {})
+            by_task[task] = evidence
             row["tasks"].append(task)
+            absorbed = str(row.get("intake_outcome") or "").startswith(("written:", "updated:"))
             trigger = kind in {"correction", "recovery", "skill"} or len(row["tasks"]) > 1
-            if notify and trigger and now - row.get("last_notice", -COOLDOWN) >= COOLDOWN:
+            if notify and trigger and not absorbed and now - row.get("last_notice", -COOLDOWN) >= COOLDOWN:
                 row["last_notice"] = now
                 row["reminders"] += 1
                 due = True
@@ -224,10 +277,77 @@ def observe(task: str, signals: list[tuple[str, str, str]], *, notify: bool) -> 
     return due
 
 
+def _reconcile_learning_memory(task_id: str, result: dict) -> None:
+    root = state_dir() / "learning"
+    mem_dir = root / "memory"
+    if not mem_dir.is_dir():
+        return
+    action = str(result.get("action") or "")
+    detail = str(result.get("slug") or result.get("existing_topic") or result.get("reason") or "")[:120]
+    outcome = f"{action}:{detail}" if detail else action
+    if not outcome:
+        return
+    with (root / ".lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        for path in sorted(mem_dir.glob("*.json")):
+            try:
+                row = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if task_id in (row.get("tasks") or []):
+                row["intake_outcome"] = outcome
+                atomic_write(path, json.dumps(row, ensure_ascii=False, indent=2) + "\n")
+
+
 def reviewed_as(path: Path) -> str:
     review = path.with_suffix(".review")
     vote = review.read_text().strip() if review.is_file() else ""
     return vote if vote in {"adopted", "declined"} else ""
+
+
+def learning_list(*, group: str | None = None, pending_only: bool = False) -> list[dict]:
+    groups = (group,) if group in ("memory", "skill") else ("memory", "skill")
+    rows = []
+    for grp in groups:
+        for path in sorted((state_dir() / "learning" / grp).glob("*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            vote = reviewed_as(path)
+            if pending_only and vote:
+                continue
+            rows.append({
+                "id": path.stem[:12],
+                "digest": path.stem,
+                "group": grp,
+                "kind": data.get("kind", ""),
+                "conclusion": data.get("conclusion", ""),
+                "evidence": data.get("evidence", ""),
+                "evidence_by_task": data.get("evidence_by_task", {}),
+                "tasks": data.get("tasks", []),
+                "reminders": data.get("reminders", 0),
+                "intake_outcome": data.get("intake_outcome", ""),
+                "review": vote or None,
+            })
+    return rows
+
+
+def learning_review(prefix: str, vote: str) -> dict:
+    if vote not in ("adopted", "declined"):
+        raise IntakeError("vote must be adopted or declined")
+    clean = prefix.strip().lower()
+    if len(clean) < 6 or not re.fullmatch(r"[0-9a-f]+", clean):
+        raise IntakeError("candidate id must be at least 6 hex characters")
+    root = state_dir() / "learning"
+    matches = [p for grp in ("memory", "skill") for p in (root / grp).glob(f"{clean}*.json")]
+    if not matches:
+        raise IntakeError(f"no learning candidate matches {prefix}")
+    if len(matches) > 1:
+        raise IntakeError(f"ambiguous candidate prefix {prefix} ({len(matches)} matches)")
+    target = matches[0]
+    atomic_write(target.with_suffix(".review"), vote + "\n", mode=0o600)
+    return {"id": target.stem[:12], "group": target.parent.name, "review": vote}
 
 
 def learning_stats() -> dict:
@@ -1098,6 +1218,8 @@ def run_queue(args) -> dict:
             else:
                 summary["skipped"] += 1
             if not args.dry_run:
+                if item.get("result", {}).get("worker_lessons"):
+                    _reconcile_learning_memory(str(item.get("task_id") or ""), result)
                 atomic_write(state_dir() / "processed" / path.name,
                              json.dumps({"item": item, "result": result}, ensure_ascii=False, indent=2) + "\n")
                 path.unlink(missing_ok=True)
@@ -1126,6 +1248,15 @@ def main() -> int:
     chat.add_argument("--date", default=date.today().isoformat())
     chat.add_argument("--workspace", type=Path, default=DEFAULT_REPO)
     sub.add_parser("status", help="queue/processed/failed counts")
+    learn = sub.add_parser("learning", help="inspect or record human votes on local learning candidates")
+    lsub = learn.add_subparsers(dest="learning_cmd", required=True)
+    llist = lsub.add_parser("list", help="list local learning candidates")
+    llist.add_argument("--group", choices=("memory", "skill"))
+    llist.add_argument("--pending", action="store_true")
+    lrev = lsub.add_parser("review", help="record a human adopted/declined vote (writes .review only)")
+    lrev.add_argument("candidate_id")
+    lrev.add_argument("vote", choices=("adopted", "declined"))
+    lsub.add_parser("stats", help="learning candidate and adoption counts")
     args = parser.parse_args()
     try:
         if args.command == "capture":
@@ -1144,6 +1275,15 @@ def main() -> int:
         if args.command == "capture-chat":
             paths = capture_chat(args.date, args.workspace.expanduser().resolve())
             print(json.dumps({"queued": len(paths), "date": args.date}, ensure_ascii=False))
+            return 0
+        if args.command == "learning":
+            if args.learning_cmd == "list":
+                print(json.dumps(learning_list(group=args.group, pending_only=args.pending),
+                                 ensure_ascii=False, indent=2))
+            elif args.learning_cmd == "review":
+                print(json.dumps(learning_review(args.candidate_id, args.vote), ensure_ascii=False))
+            else:
+                print(json.dumps(learning_stats(), ensure_ascii=False))
             return 0
         counts = {name: len(list((state_dir() / name).glob("*.json")))
                   for name in ("queue", "processed", "failed")}

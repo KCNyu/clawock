@@ -642,6 +642,11 @@ def test_order_routing_never_recovers_fields_from_display_text():
     "from re import search\nsearch('abc', body)",
     "from re import search as find\nlookup = find\nlookup('abc', body)",
     "import re as rx\na = rx\nfind = a.search\nfind('abc', body)",
+    "import re\nfn: object = re.search\nfn('abc', body)",
+    "from re import *\nsearch('abc', body)",
+    "import re\nf, g = re.search, re.match\nf('abc', body)",
+    "import re\nif (f := re.search)('abc', body): pass",
+    "import re\ngetattr(re, 'search')('abc', body)",
 ])
 def test_regex_aliases_keep_the_canonical_rule(source):
     finding, = report_lint.lint_semantic_regex_source(source, 'render.py')
@@ -651,6 +656,9 @@ def test_regex_aliases_keep_the_canonical_rule(source):
 @pytest.mark.parametrize('branch', [
     "return body.splitlines()[0] == 'SELL'",
     "label, _, rest = body.partition(':')\n    if label.strip() == 'BUY': return rest",
+    "for line in body.splitlines():\n        if line == 'SELL': return line",
+    "return body.splitlines()[0].lstrip('- ') == 'SELL'",
+    "return body.splitlines()[0].startswith('SELL')",
 ])
 def test_action_from_parsed_text_warns_without_blocking(branch, monkeypatch, capsys):
     source = 'def render(body):\n    ' + branch

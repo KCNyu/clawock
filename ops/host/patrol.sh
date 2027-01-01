@@ -376,7 +376,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     rid=$(awk '/^dispatched /{print $2; exit}' <<<"$output")
     if [ "$rc" != 0 ] || [ -z "$rid" ]; then
       if [[ $output == *"FREE MODEL SELECTION REFUSED"* || $output == *"admission_unavailable"* ]]; then
-        EVENT=capacity ADMISSION_FAILED=1
+        EVENT=admission ADMISSION_FAILED=1
         log "admission_unavailable reason=$(dispatch_reason "$output")"
         return 1
       fi
@@ -461,6 +461,8 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     log "recent-backlog $progress"
     if [ "$code" = 3 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then
       EVENT=receipt state=partial/PARTIAL
+    elif [ "$code" = 0 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then
+      rm -f "$STATE/health-receipt"
     fi
   fi
   # What the round routed through the gate, as a third `/` field of the result
@@ -487,7 +489,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   local failure
   failure=$( FAILURE_REASON=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "$FAILURE_REASON" )
   if [ "$failure" = free_pool_unavailable ]; then
-    EVENT=capacity ADMISSION_FAILED=1
+    EVENT=admission ADMISSION_FAILED=1
     log "admission_unavailable during $rid"
     settle_slot "$axis" unavailable
     return 1
@@ -550,6 +552,7 @@ dispatch_reason() {
     *"free-price evidence"*) echo stale_or_missing_prices ;;
     *"seed changed"*) echo seed_drift ;;
     *"selection paused"*) echo selection_paused ;;
+    *"admission_unavailable"*) echo admission_unavailable ;;
     *"FREE MODEL SELECTION REFUSED"*) echo free_selection_refused ;;
     *"Permission denied"*) echo permission_denied ;;
     *"No such file"*) echo missing_file ;;
@@ -574,9 +577,24 @@ record_health() {
   if [[ $kind == capacity && $count -ge 2 && $hours -gt $bucket ]]; then
     notify "巡检免费池不可用，连续 $count 次，持续 $(( (stamp - since) / 60 )) 分钟"
     bucket=$hours
-  elif [[ $kind == receipt && $count == 2 && $bucket == -1 ]]; then
-    notify "巡检历史待核连续两次执行后回执缺失或不合法，保留当前批次"
-    bucket=0
+  elif [[ $kind == admission && $count -ge 2 && $hours -gt $bucket ]]; then
+    notify "巡检免费准入异常，连续 $count 次，持续 $(( (stamp - since) / 60 )) 分钟"
+    bucket=$hours
+  elif [[ $kind == receipt ]]; then
+    # Receipt failures happen only on non-adjacent recent slots, so keep their
+    # streak independent of intervening areas until a recent batch succeeds.
+    local rcount=0 rbucket=-1 rlast=""
+    read -r rcount rbucket rlast 2>/dev/null < "$STATE/health-receipt" || :
+    [[ $rcount =~ ^[0-9]+$ ]] || rcount=0
+    [[ $rbucket =~ ^-?[0-9]+$ ]] || rbucket=-1
+    if [[ -z $key || $key != "$rlast" ]]; then rcount=$((rcount + 1)); fi
+    if [[ $rcount == 2 && $rbucket == -1 ]]; then
+      notify "巡检历史待核连续两次执行后回执缺失或不合法，保留当前批次"
+      rbucket=0
+    fi
+    echo "$rcount $rbucket $key" >"$STATE/health-receipt.tmp" &&
+      mv "$STATE/health-receipt.tmp" "$STATE/health-receipt"
+    count=$rcount bucket=$rbucket
   fi
   echo "$kind $count $since $bucket $key" >"$STATE/health-event.tmp" &&
     mv "$STATE/health-event.tmp" "$STATE/health-event"
@@ -585,6 +603,9 @@ record_health() {
 patrol_health() {
   local kind=none count=0 since=0 rest
   read -r kind count since rest 2>/dev/null < "$STATE/health-event" || :
+  local rcount=0 rrest=""
+  read -r rcount rrest 2>/dev/null < "$STATE/health-receipt" || :
+  [[ $rcount =~ ^[0-9]+$ ]] || rcount=0
   local last stamp failures=0 health=ok
   last=$(last_success)
   stamp=$(date -d "${last% *}" +%s 2>/dev/null) || stamp=0
@@ -592,7 +613,7 @@ patrol_health() {
   [[ $failures =~ ^[0-9]+$ ]] || failures=0
   if (( $(now) - stamp >= 86400 )); then health=degraded
   elif [[ $kind == other && $count -ge 6 ]]; then health=degraded
-  elif [[ $kind =~ ^(capacity|receipt|plan)$ && $count -ge 2 ]]; then health=warning; fi
+  elif [[ $kind =~ ^(capacity|admission|receipt|plan)$ && $count -ge 2 ]] || (( rcount >= 2 )); then health=warning; fi
   echo "health=$health last_success=$last consecutive_failures=$failures category=$kind streak=$count since=$since"
 }
 
@@ -620,7 +641,7 @@ loop() {
     ROUND_YIELDED=0 EVENT=other EVENT_KEY="" ADMISSION_FAILED=0 ADMISSION_RETRY=""
     if [ -z "$(current_round)" ]; then
       if ! audit_free_pool; then
-        EVENT=capacity ADMISSION_FAILED=1
+        EVENT=admission ADMISSION_FAILED=1
         log "admission_unavailable: skipping probes and dispatch"
       fi
       wait=$(pool_cooldown_remaining)
@@ -653,6 +674,7 @@ loop() {
       wait=$ROUND_GAP
       if [ "$(last_success)" != "$previous" ]; then
         fails=0 alerted=0 EVENT=success
+        rm -f "$STATE/degraded-alerted"
       elif [ "${ROUND_YIELDED:-0}" != 1 ]; then
         fails=$((fails + 1))
       fi
@@ -669,9 +691,10 @@ loop() {
     echo "$fails" > "$STATE/consecutive-failures"
     health=$(patrol_health)
     log "$health"
-    if [[ $health == health=degraded* && $alerted == 0 ]]; then
+    if [[ $health == health=degraded* && $alerted == 0 && ! -e "$STATE/degraded-alerted" ]]; then
       notify "⏸️ clawock 巡检未完成：$health，${wait}s 后重试"
       alerted=1
+      touch "$STATE/degraded-alerted"
     fi
     prune
     if [[ $EVENT == capacity && $ADMISSION_FAILED == 0 ]]; then wait=$(pool_cooldown_remaining); fi
