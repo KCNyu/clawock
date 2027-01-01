@@ -1586,3 +1586,34 @@ def test_dst_edit_requires_runtime_readback(monkeypatch):
     monkeypatch.setattr(sync.subprocess, "run", run)
     assert sync.apply_openclaw([change, change]) == ["a: schedule readback failed"]
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("before,after,writes", [("changed", "", 0), ("old", "wrong", 1), ("old", "new", 1)])
+def test_report_schedule_apply_guards(tmp_path, monkeypatch, before, after, writes):
+    import sync_report_schedules as sync
+
+    reads = iter([before, after])
+    installed = []
+    monkeypatch.setattr(sync, "read_crontab", lambda: next(reads))
+
+    def install(command, **kwargs):
+        installed.append(kwargs["input"])
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(sync.subprocess, "run", install)
+    if after == "new":
+        sync.write_crontab("new", expected="old", backup_dir=tmp_path)
+    else:
+        with pytest.raises(RuntimeError, match="changed before|readback failed"):
+            sync.write_crontab("new", expected="old", backup_dir=tmp_path)
+    assert installed == ["new"] * writes
+    backup, = tmp_path.glob("crontab.bak.*")
+    assert backup.read_text() == "old" and not backup.stat().st_mode & 0o077
+
+
+def test_report_schedule_never_mixes_custom_and_default_contracts():
+    import sync_report_schedules as sync
+
+    with pytest.raises(SystemExit) as error:
+        sync.main(["--apply", "--contract", "custom.json"])
+    assert error.value.code == 2

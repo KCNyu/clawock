@@ -4,7 +4,7 @@
 Read-only by default: prints a JSON diff plan and exits 1 when drift exists.
 `--apply` backs up the current user crontab first, updates only the managed
 Mode 6 report host-trigger lines, and runs `sync_cron_payloads.py --apply` so
-OpenClaw enable/disable state stays atomically aligned with the contract.
+OpenClaw enable/disable state follows the host change. Failures may be partial.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+import tempfile
 
 _CHECKOUT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_CHECKOUT))
@@ -121,7 +122,7 @@ def plan_crontab_changes(
 
 
 def read_crontab() -> str:
-    done = subprocess.run(["crontab", "-l"], capture_output=True, text=True)
+    done = subprocess.run(["crontab", "-l"], capture_output=True, text=True, timeout=15)
     if done.returncode != 0:
         if "no crontab" in (done.stderr or "").lower():
             return ""
@@ -129,14 +130,21 @@ def read_crontab() -> str:
     return done.stdout
 
 
-def write_crontab(text: str, *, backup_dir: Path) -> Path:
+def write_crontab(text: str, *, expected: str, backup_dir: Path) -> Path:
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup = backup_dir / f"crontab.bak.{stamp}"
-    backup.write_text(read_crontab(), encoding="utf-8")
-    done = subprocess.run(["crontab", "-"], input=text, text=True, capture_output=True)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=backup_dir, prefix=f"crontab.bak.{stamp}.", delete=False
+    ) as stream:
+        backup = Path(stream.name)
+        stream.write(expected)
+    if read_crontab() != expected:
+        raise RuntimeError("crontab changed before apply")
+    done = subprocess.run(["crontab", "-"], input=text, text=True, capture_output=True, timeout=15)
     if done.returncode != 0:
-        raise RuntimeError(f"crontab install failed: {done.stderr.strip()}")
+        raise RuntimeError(f"crontab install failed; backup {backup}")
+    if read_crontab() != text:
+        raise RuntimeError(f"crontab readback failed; inspect before restoring {backup}")
     return backup
 
 
@@ -148,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip-openclaw", action="store_true")
     args = ap.parse_args(argv)
 
+    if args.apply and args.contract and not args.skip_openclaw:
+        ap.error("custom contracts require --skip-openclaw when applying")
     at = parse_at(args.at)
     contract = load_contract(args.contract, workspace=WS)
     current = read_crontab()
@@ -157,12 +167,15 @@ def main(argv: list[str] | None = None) -> int:
         "crontab_changes": diffs,
     }
     if args.apply and diffs:
-        backup = write_crontab(updated, backup_dir=WS / "logs")
+        backup = write_crontab(updated, expected=current, backup_dir=WS / "logs")
         report["crontab_backup"] = str(backup)
+        remaining, _ = plan_crontab_changes(contract, updated, at=at)
+        if remaining:
+            raise RuntimeError(f"host plan still has changes; inspect backup {backup}")
     if args.apply and not args.skip_openclaw:
         sync_script = Path(__file__).resolve().parent / "sync_cron_payloads.py"
         done = subprocess.run(
-            [sys.executable, str(sync_script), "--apply"],
+            [sys.executable, str(sync_script), "--apply", "--at", at.isoformat()],
             capture_output=True,
             text=True,
         )
