@@ -779,6 +779,7 @@ mode = sys.argv[1]
 max_chars = max(40, int(sys.argv[2]))
 text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")
 
+text = re.sub(r"(?m)^[ \t]*LEARNING:.*$", "", text)
 text = re.sub(r"(?ms)^```agent-dispatch[ \t]*\n.*?^```[ \t]*(?:\n|$)", "", text)
 
 def strip_inline_md(s: str) -> str:
@@ -901,13 +902,13 @@ else:
     sys.stdout.write(chunk.rstrip() + "…")
 ' "$mode" "$max_chars"
   else
-    sed '/^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
+    sed '/^[[:space:]]*LEARNING:/d; /^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
       | clip "$mode" "$max_chars"
   fi
 }
 
 finish() {
-  local icon status_label
+  local icon status_label learning_note=""
   inbox_close
   classify_finish
   FINISHED_EPOCH=$(date +%s.%N)
@@ -924,8 +925,14 @@ finish() {
   # detached: the report/notice path must not wait for a model call.
   local intake="${MEMORY_INTAKE_SCRIPT:-$HOME/.agents/skills/shared-memory/scripts/intake.py}"
   if [ -r "$intake" ] && [[ "$NAME" != patrol-* ]]; then
-    timeout 20 python3 "$intake" capture --task-dir "$DIR" --stage outcome \
-      >>"$DIR/memory-intake.log" 2>&1 || true
+    local capture_result notice_args=()
+    [ "$NOTIFY" = none ] || notice_args+=(--notice)
+    capture_result=$(timeout 20 python3 "$intake" capture --task-dir "$DIR" --stage outcome \
+      "${notice_args[@]}" 2>>"$DIR/memory-intake.log") || capture_result=""
+    printf '%s\n' "$capture_result" >>"$DIR/memory-intake.log"
+    if [ "$capture_result" = learning-review ]; then
+      learning_note="有可复用经验或技能冲突待本机审阅（intake status）"
+    fi
     systemd-run --unit "agent-dispatch-memory-$ID-outcome-$RUN_NO" --collect --quiet \
       --description "memory outcome $ID" \
       python3 "$intake" run --task "$ID" --limit 1 \
@@ -1007,7 +1014,7 @@ finish() {
         recovery_note="${failing_why:+$failing_why；}未保存会话，需重新派发或查日志"
       fi ;;
   esac
-  notes="$recovery_note"
+  notes="${learning_note:+$learning_note · }$recovery_note"
   [ -n "$c_short" ] && notes+=" · $c_short"
   [ -n "$q_short" ] && notes+=" · $q_short"
 
