@@ -780,7 +780,7 @@ max_chars = max(40, int(sys.argv[2]))
 text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")
 
 text = re.sub(r"(?m)^[ \t]*(?:[-*>][ \t]*)?(?:\*\*)?LEARNING:(?:\*\*)?.*$", "", text)
-text = re.sub(r"(?ms)^```agent-dispatch[ \t]*\n.*?^```[ \t]*(?:\n|$)", "", text)
+text = re.sub(r"(?ms)^[ \t]*```agent-dispatch[ \t]*(?:\n|\Z).*?(?:^[ \t]*```[ \t]*(?:\n|\Z)|\Z)", "", text)
 
 def strip_inline_md(s: str) -> str:
     s = re.sub(r"\[([^\]]*)\]\(([^)]+)\)", lambda m: m.group(1).strip() or m.group(2).strip(), s)
@@ -902,8 +902,9 @@ else:
     sys.stdout.write(chunk.rstrip() + "…")
 ' "$mode" "$max_chars"
   else
-    sed '/^[[:space:]]*\([-*>][[:space:]]*\)\{0,1\}\(\*\*\)\{0,1\}LEARNING:/d; /^```agent-dispatch[[:space:]]*$/,/^```[[:space:]]*$/d; /^[[:space:]]*STATUS:[[:space:]]*\(DONE\|PARTIAL\|BLOCKED\)[[:space:]]*$/d; /^[[:space:]]*NEEDS:[[:space:]]*/d' \
-      | clip "$mode" "$max_chars"
+    # No second, weaker redaction policy when the formatter is unavailable.
+    cat >/dev/null
+    printf '摘要清洗不可用，请在本机查看任务结果。'
   fi
 }
 

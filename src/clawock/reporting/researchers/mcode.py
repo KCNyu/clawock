@@ -17,6 +17,7 @@ import time
 
 from clawock import research_records
 
+from clawock.reporting.receipts import json_tail as _json_tail
 from .base import ResearchError, ResearchRequest, ResearchResult
 
 _JSON_ARRAY = re.compile(r"\[.*\]", re.S)
@@ -32,17 +33,6 @@ RESEARCHER_SYSTEM_PROMPT = """你是 Rick 的独立财经研究员，只负责�
 - 摘要里列出的「已有资讯」不要重复收录；优先补全当日新公告/券商评级/公司催化与宏观流动性读数。
 - 尽量在 1–2 轮内合并并行搜索，拿到足够高信号记录后立即输出最终 JSON 数组，不要解释过程。
 """
-
-
-def _json_tail(text: str) -> dict:
-    for line in reversed((text or "").strip().splitlines()):
-        try:
-            value = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    return {}
 
 
 def _payload(text: str) -> list:

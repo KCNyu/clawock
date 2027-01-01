@@ -99,6 +99,14 @@ installing and replans both schedulers after applying. A failed check can leave
 earlier edits in place. Replan without `--apply` before retrying. Dashboard-only
 mode checks just its host row.
 
+The host report reconciler also compares the prior crontab immediately before
+install, checks the exact readback and replans before invoking payload sync
+at the same timestamp. These writes are separate. For a custom contract use
+`--skip-openclaw` on apply because payload sync loads the default contract.
+On failure compare the current table with the private `logs/crontab.bak.*`
+snapshot. Restore only the affected rows, preserve concurrent changes and run
+both read-only checks again.
+
 ## 报告投递重试
 
 普通报告的本地网关就绪检查最多等 3 秒。子进程明确返回提交前握手超时且单次预算至少 15 秒时，允许一次新连接，记录 `report-gateway-reconnect`。握手仍失败时沿用 CLI 回退，记录 `report-gateway-fallback`。按 `event_id` 和渠道关联最终 `notification-send`。父进程超时或已提交后丢失回执仍按未知处理，不自动重发。Telegram 明确报告 sendMessage 网络失败时，既有第二次尝试的等待上限为 2 秒。单次发送、紧急通知和派发通知保持原策略。

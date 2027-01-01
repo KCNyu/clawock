@@ -82,3 +82,22 @@ def test_slot_audit_passes_when_rerun_succeeds_after_prior_failure():
     res_two_fail = audit(failed + failed2, "港股午后快报", slot, now)
     assert res_two_fail["ok"] is False
     assert res_two_fail["prior_failures"] == ["failed"]
+
+
+def test_interleaved_trace_is_allowlisted_and_cannot_reopen_terminal_attempt():
+    now = datetime.fromisoformat("2026-12-14T13:53:00+08:00")
+
+    def row(tag, event, **fields):
+        return json.dumps(dict(tag=tag, job="job", ts=now.isoformat(), event=event, **fields))
+
+    rows = [row("private", "start"), row("b", "start"), row("b", "skip"),
+            row("private", "private-text"), row("private", "prepare", status="market_closed", exit=0),
+            row("private", "end", exit=0)]
+    result = audit(rows, "job", now, now, trace=True)
+    assert result["ok"] and result["states"] == ["closed", "locked"]
+    assert result["stage_traces"] == [["start", "other", "prepare", "end"], ["start", "skip"]]
+    assert "private" not in json.dumps(result)
+    assert "stage_traces" not in audit(rows, "job", now, now)
+    for bad in [row("private", "end", exit=0), row(None, "start"), row("c", [])]:
+        assert not audit(rows + [bad], "job", now, now)["ok"]
+    assert not audit(rows[:-1] + [row("private", "end", exit=False)], "job", now, now)["ok"]

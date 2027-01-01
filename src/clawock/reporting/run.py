@@ -36,6 +36,7 @@ import time
 from clawock import research_records
 from clawock.harness import _harness_common, close_links, report_postflight
 from clawock.providers import openclaw
+from clawock.reporting.receipts import json_tail as _json_tail
 from clawock.reporting.brief import build_brief
 from clawock.reporting.evidence import (
     RawContextToken,
@@ -146,17 +147,6 @@ def _now() -> str:
 
 def _safe(value: str) -> str:
     return "".join(c if c.isalnum() or c in "-_." else "_" for c in value)
-
-
-def _json_tail(text: str) -> dict:
-    for line in reversed((text or "").strip().splitlines()):
-        try:
-            value = json.loads(line)
-        except ValueError:
-            continue
-        if isinstance(value, dict):
-            return value
-    return {}
 
 
 def _ledger(args, entry: dict) -> None:

@@ -174,3 +174,17 @@ local project does not expose it. The CLI supports native hooks and MCP
 configuration. Dispatch requires no hook, MCP server, or per-session settings
 override. `--print` takes a prompt argument in v1.5.25. Supply large supporting
 material with `--context-file`, which puts the material in the task directory.
+
+### Recovery and cleanup
+
+Save a private JSON dry run first. Ignored files, unknown host probes and
+active handles block removal. Review ignored files independently. Never bulk
+clean them. A merged squash tip must match the requested base and requires
+`--bundle-dir` outside all candidate trees. Save the apply JSON as well.
+Restore an ancestor with `git worktree add -b BRANCH PATH HEAD` using the
+recorded commit. For a deleted squash branch, verify the bundle in the same
+repository, fetch `refs/heads/BRANCH:refs/heads/BRANCH` from it, then run
+`git worktree add PATH BRANCH`. Check for retained branches before restoring.
+
+The runner formats terminal summaries in one place. Without Python it omits
+the body and points to the local result. Intake still owns learning review.

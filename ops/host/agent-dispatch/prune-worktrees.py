@@ -70,12 +70,12 @@ def is_ancestor(repo: Path, commit: str, base: str) -> bool:
     return _run(["git", "-C", str(repo), "merge-base", "--is-ancestor", commit, base], check=False).returncode == 0
 
 
-def fetch_merged_prs(repo: Path, *, limit: int = 200) -> dict[str, list[dict[str, object]]]:
+def fetch_merged_prs(repo: Path, *, base: str, limit: int = 200) -> dict[str, list[dict[str, object]]]:
     if not shutil.which("gh"):
         return {}
     res = _run(
         [
-            "gh", "pr", "list", "--state", "merged", "--limit", str(limit),
+            "gh", "pr", "list", "--state", "merged", "--base", base, "--limit", str(limit),
             "--json", "number,headRefName,headRefOid",
         ],
         cwd=repo,
@@ -96,21 +96,22 @@ def fetch_merged_prs(repo: Path, *, limit: int = 200) -> dict[str, list[dict[str
 
 def has_open_handles(path: Path) -> bool:
     if not shutil.which("lsof"):
-        return False
-    return _run(["lsof", "+D", str(path)], check=False).returncode == 0
+        return True
+    result = _run(["lsof", "+D", str(path)], check=False)
+    return result.returncode != 1 or bool(result.stdout or result.stderr)
 
 
-def active_dispatch_paths() -> set[str]:
-    """Return CWD / referenced paths of currently active agent-dispatch units (best-effort)."""
+def active_dispatch_paths() -> set[str] | None:
+    """Return CWD / referenced paths of currently active agent-dispatch units (None on probe failure)."""
     if not shutil.which("systemctl"):
-        return set()
+        return None
     res = _run(
         ["systemctl", "list-units", "agent-dispatch-*.service", "--state=active,activating",
          "--no-legend", "--no-pager"],
         check=False,
     )
     if res.returncode != 0:
-        return set()
+        return None
     active_ids: list[str] = []
     for line in res.stdout.splitlines():
         parts = line.split()
@@ -122,12 +123,27 @@ def active_dispatch_paths() -> set[str]:
         tdir = tasks_root / tid
         for fn in ("meta.env", "prompt.md"):
             p = tdir / fn
-            if p.is_file():
-                try:
-                    refs.add(p.read_text(encoding="utf-8", errors="replace"))
-                except OSError:
-                    pass
+            try:
+                refs.add(p.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                return None
     return refs
+
+
+def unsafe_reason(path: Path, branch: str, refs: set[str] | None, check_host: bool) -> str:
+    # Git removes ignored files along with the checkout. Never assume they are caches.
+    status = _run(["git", "-C", str(path), "status", "--porcelain",
+                   "--ignored", "--untracked-files=all"], check=False)
+    if status.returncode or status.stdout:
+        return "dirty_worktree"
+    if check_host:
+        if refs is None:
+            return "dispatch_probe_failed"
+        if any(str(path) in txt or str(path.resolve()) in txt or branch in txt for txt in refs):
+            return "active_dispatch_ref"
+        if has_open_handles(path):
+            return "open_or_unverified_handles"
+    return ""
 
 
 def evaluate_worktrees(
@@ -141,7 +157,7 @@ def evaluate_worktrees(
     repo_resolved = repo.resolve()
     base_branch = resolve_base_branch(repo_resolved, base)
     if merged_prs is None:
-        merged_prs = fetch_merged_prs(repo_resolved) if use_gh else {}
+        merged_prs = fetch_merged_prs(repo_resolved, base=base_branch) if use_gh else {}
     active_texts = active_dispatch_paths() if check_host else set()
 
     candidates: list[dict[str, object]] = []
@@ -175,19 +191,10 @@ def evaluate_worktrees(
             skipped.append({"path": str(wt_path), "branch": branch, "reason": "missing_path"})
             continue
 
-        # Must be strictly clean (no modified, staged, or untracked files).
-        st = _run(["git", "-C", str(wt_path), "status", "--porcelain"], check=False)
-        if st.returncode != 0 or st.stdout.strip():
-            skipped.append({"path": str(wt_path), "branch": branch, "reason": "dirty_worktree"})
+        reason = unsafe_reason(wt_path, branch, active_texts, check_host)
+        if reason:
+            skipped.append({"path": str(wt_path), "branch": branch, "reason": reason})
             continue
-
-        if check_host:
-            if any(str(wt_path) in txt or str(wt_resolved) in txt or branch in txt for txt in active_texts):
-                skipped.append({"path": str(wt_path), "branch": branch, "reason": "active_dispatch_ref"})
-                continue
-            if has_open_handles(wt_path):
-                skipped.append({"path": str(wt_path), "branch": branch, "reason": "open_file_handles"})
-                continue
 
         # Eligibility: ancestor of base OR exact headRefOid match against a MERGED PR.
         if head and is_ancestor(repo_resolved, head, base_branch):
@@ -230,6 +237,7 @@ def apply_prune(
     plan: dict[str, object],
     *,
     bundle_dir: Path | None = None,
+    check_host: bool = True,
 ) -> dict[str, object]:
     repo_resolved = repo.resolve()
     base_branch = str(plan["base"])
@@ -237,12 +245,22 @@ def apply_prune(
 
     bundle_path: str | None = None
     squash_refs = [f"refs/heads/{c['branch']}" for c in candidates if c["merge_kind"] == "squash_pr"]
+    if squash_refs and bundle_dir is None:
+        raise ValueError("squash removal requires --bundle-dir for recovery")
     if bundle_dir is not None and squash_refs:
+        if any(bundle_dir.resolve().is_relative_to(Path(c["path"]).resolve()) for c in candidates):
+            raise ValueError("keep recovery bundles outside candidate worktrees")
         bundle_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         bfile = bundle_dir / f"merged-worktrees-{stamp}.bundle"
         _run(["git", "-C", str(repo_resolved), "bundle", "create", str(bfile), f"^{base_branch}", *squash_refs])
         _run(["git", "-C", str(repo_resolved), "bundle", "verify", str(bfile)])
+        heads = _run(["git", "-C", str(repo_resolved), "bundle", "list-heads", str(bfile)]).stdout.splitlines()
+        for candidate in candidates:
+            if candidate["merge_kind"] == "squash_pr" and (
+                f"{candidate['head']} refs/heads/{candidate['branch']}" not in heads
+            ):
+                raise ValueError("bundle does not contain audited tip")
         bundle_path = str(bfile)
 
     removed: list[dict[str, object]] = []
@@ -250,13 +268,30 @@ def apply_prune(
     for c in candidates:
         wt_path = str(c["path"])
         branch = str(c["branch"])
-        # Never pass --force: git will refuse if anything changed since evaluation.
+        if c["merge_kind"] == "ancestor" and not is_ancestor(repo_resolved, str(c["head"]), base_branch):
+            errors.append({"path": wt_path, "branch": branch, "error": "base changed since audit"})
+            continue
+        current = next((w for w in list_worktrees(repo_resolved) if w["path"] == wt_path), {})
+        if current.get("head") != c["head"] or current.get("branch") != branch or current.get("locked"):
+            errors.append({"path": wt_path, "branch": branch, "error": "worktree changed since audit"})
+            continue
+        reason = unsafe_reason(Path(wt_path), branch, active_dispatch_paths() if check_host else set(), check_host)
+        if reason:
+            errors.append({"path": wt_path, "branch": branch, "error": reason})
+            continue
         rm_res = _run(["git", "-C", str(repo_resolved), "worktree", "remove", wt_path], check=False)
         if rm_res.returncode != 0:
             errors.append({"path": wt_path, "branch": branch, "error": rm_res.stderr.strip()})
             continue
-        del_flag = "-d" if c["merge_kind"] == "ancestor" else "-D"
-        br_res = _run(["git", "-C", str(repo_resolved), "branch", del_flag, branch], check=False)
+        if any(w.get("branch") == branch for w in list_worktrees(repo_resolved)):
+            errors.append({"path": wt_path, "branch": branch, "error": "branch checked out again"})
+            removed.append({**c, "branch_deleted": False, "branch_error": "checked out again"})
+            continue
+        # Delete only the verified tip. A concurrent commit must survive.
+        br_res = _run(["git", "-C", str(repo_resolved), "update-ref", "-d",
+                       f"refs/heads/{branch}", str(c["head"])], check=False)
+        if br_res.returncode:
+            errors.append({"path": wt_path, "branch": branch, "error": "branch retained after removal"})
         removed.append({
             **c,
             "branch_deleted": br_res.returncode == 0,
@@ -285,7 +320,10 @@ def main(argv: list[str] | None = None) -> int:
 
     plan = evaluate_worktrees(args.repo, base=args.base, use_gh=not args.no_gh)
     if args.apply:
-        result = apply_prune(args.repo, plan, bundle_dir=args.bundle_dir)
+        try:
+            result = apply_prune(args.repo, plan, bundle_dir=args.bundle_dir)
+        except ValueError as exc:
+            parser.error(str(exc))
     else:
         result = {**plan, "applied": False, "bundle": None, "removed": [], "errors": []}
 

@@ -757,3 +757,14 @@ def test_pipeline_child_receives_run_tag_without_global_change(tmp_path, monkeyp
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     run._clawock(SimpleNamespace(workspace=tmp_path, _run_tag="slot-1"), ["report", "submit"], 10)
     assert "CLAWOCK_REPORT_RUN_TAG" not in os.environ
+
+
+def test_receipt_formats_keep_writer_only_multiline_support():
+    from clawock.reporting import receipts
+
+    for decode in (receipts.json_tail, receipts.writer_receipt):
+        assert decode('log\n{"n":1}\n{"n":2}\n[]\ntruncated') == {"n": 2}
+        assert decode("null\n[]") == {}
+    pretty = '{\n"ok": true\n}'
+    assert receipts.writer_receipt(pretty) == {"ok": True}
+    assert receipts.json_tail(pretty) == {}
