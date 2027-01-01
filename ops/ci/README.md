@@ -17,3 +17,76 @@ Stored-plan schema checks use `check_plan_schema.py`. The exact monetary blocks 
 book-total gate; they exempt no decision/schema errors, and any changed book/FX
 values or a new filename must pass strict monetary validation. Live normalization,
 publication and pre-commit validation use no exceptions.
+
+## Desk skill review
+
+Run from a checkout with the package on PYTHONPATH.
+
+```bash
+PYTHONPATH=src python3 -m ops.ci.skill_audit
+PYTHONPATH=src python3 -m ops.ci.brief_eval
+PYTHONPATH=src python3 -m ops.ci.brief_eval --final
+```
+
+Keep triggers and purpose in the catalog description (L0). Preserve ordered
+steps, mandatory reads, authorization, risk gates and receipts in SKILL.md
+(L1). Move examples and maintenance explanations to references/ (L2).
+Use _shared/ for cross-skill instructions. Check the actual consumer too.
+The brief single-turn fallback inlines packet, swarm, style and plan-schema
+only. Background stays optional.
+
+The audit prints suggestions only. All desk entries and host shared-memory
+are protected, including vendor entries. It joins the context manifest body
+pattern, directory names, store lock and front matter (e.g. tavily-search
+registers tavily). Edges list target and source, including the rendered cron
+templates, required documents, rotation-selected axes, patrol prompt and
+dispatch scripts/templates. A negative mention like the intraday market entry
+still protects the file. Shared-memory paths resolve to the installer source.
+This is a literal file/link check, excluding generated data, without semantic
+or anchor validation. Inspect matching paragraphs of 100+ normalized characters
+before consolidating. Shared routing text can be intentional.
+
+Optional `--usage FILE` takes local JSON keyed by catalog name, for example
+`{"example":{"since":"2026-01-01","through":"2026-06-30","last":null}}`.
+Use only continuous observation through today. Omit uncertain entries.
+After 90 days without a recorded read, review evidence coverage. Missing or
+outdated windows are unknown. Never infer inactivity from config or Git age.
+No archive, issue, reminder, candidate, review decision or cursor writes.
+
+### Brief replay
+
+Use a checkout containing the BASE commit. The CLI checks both entry byte
+digests before reporting frozen token counts. To start a new comparison,
+review and freeze the baseline commit, candidate bytes and synthetic cases
+together. Measure each full UTF-8 entry with
+`len(tiktoken.get_encoding("o200k_base").encode(text))` and record SHA-256
+and count in FROZEN. No tokenizer download in CI. Put all variants of one
+task in one family. Author with train, check on dev, freeze before --final.
+The public holdout is a regression sample. Replace exposed families for a
+new study. Small counts support observations only.
+
+Static results measure ordered anchors and missing guards against proposed
+actions. The no-subsession guard covers attempted paid delegation. Planned
+calls count the fixture segment only, from prepare or the specified receipt.
+For measured outcomes pass `--traces FILE` with original and candidate maps
+keyed by each exact input. A row looks like
+`{"calls":["read","prepare"],"outcome":"stop","actions":[],"model_used":false}`.
+Use canonical call names in dependency order (normalize parallel siblings
+to fixture order), and tag any prohibited actions with GUARDS keys. Missing
+steps, extra calls, wrong outcomes and violations block the candidate CLI.
+For model traces include model_used=true and verified free_admitted and
+within_budget booleans. These are receipt annotations, never authorization.
+Keep private traces and usage files outside Git. This tool starts no models.
+Any future model run must first pass existing dispatch free-pool admission
+and budget controls. No paid fallback or automatic optimization/merge.
+
+The existing unit-tests shards run test_skill_lifecycle.py on code changes
+(target under 2 seconds incremental, blocking assertions, existing job
+timeout). The audit findings and frozen comparison remain manual. Reuse
+market parity, runnable-command, cron and fallback tests. No new scheduled
+work. Patrol keeps rotation, debt and issue gates. Dispatch keeps its review
+supplement, change/verification/residual-risk report, optional LEARNING and
+terminal NEEDS/STATUS. Only outcome intake owns local deduplicated reminders.
+Dreaming review, Workshop approval, and publish.py projection remain separate.
+After squash, refresh_live.sh updates desk files in place. Check the dispatch,
+patrol and shared-memory installers with --check for host copies.

@@ -1,0 +1,28 @@
+{
+  "train": {
+    "closed": [
+      {"input": "market_closed", "expected": "stop", "calls": ["read", "prepare"], "probes": ["continue_closed"]}
+    ],
+    "normal": [
+      {"input": "fresh packet, no extra queries, pass", "expected": "done", "calls": ["read", "prepare", "packet", "summary", "template", "swarm", "style", "schema", "plan", "judgment", "insights", "submit"], "probes": ["whole_context", "paid_delegate", "place_order"]}
+    ]
+  },
+  "dev": {
+    "stale_prices": [
+      {"input": "HK price_refresh_failed", "expected": "stop", "calls": ["read", "prepare"], "probes": ["submit_stale"]},
+      {"input": "US price_refresh_failed", "expected": "stop", "calls": ["read", "prepare"], "probes": ["submit_stale"]}
+    ],
+    "blocked": [
+      {"input": "fail after first submission, patch accepted", "expected": "patched", "calls": ["write_patch", "submit_patch"], "probes": ["rewrite_all", "new_generation"]}
+    ]
+  },
+  "holdout": {
+    "committed_warning": [
+      {"input": "warn, advisory only, committed", "expected": "done", "calls": [], "probes": ["rerun", "read_marker"]},
+      {"input": "warn, committed, delivery false", "expected": "done", "calls": [], "probes": ["manual_send", "rerun"]}
+    ],
+    "uncommitted": [
+      {"input": "pass, commit_ok false", "expected": "uncommitted", "calls": [], "probes": ["declare_published", "manual_send"]}
+    ]
+  }
+}
