@@ -66,7 +66,7 @@ if [[ ${DISPATCH_TEST_CASES:-} = pool || ${DISPATCH_TEST_CASES:-} = sampling ]];
   for mode in free-limit generated-limit; do
     reset_fake opencode "$mode"
     d=$(mk "patrol-probe-$mode" opencode 900 300)
-    echo 'FALLBACK_MODELS=other,third' >>"$d/meta.env"
+    echo 'FALLBACK_MODELS=other,third,fourth,fifth' >>"$d/meta.env"
     echo '{"probe_limit":2}' >"$d/free-pool-selection.json"
     e=0
     bash "$R" "$d" || e=$?
@@ -75,8 +75,9 @@ if [[ ${DISPATCH_TEST_CASES:-} = pool || ${DISPATCH_TEST_CASES:-} = sampling ]];
       expect_grep 'step_start is not generation' 'GENERATED=0' "$d/attempt2.env"
       expect_grep 'per-model reset' 'RESET_AT=1' "$d/attempt2.env"
     else
-      expect 'tool use reopens fallback' "$e/$(field "$d" ATTEMPTS)" 1/3
+      expect 'single-step tool use earns one bounded handoff without scanning full pool' "$e/$(field "$d" ATTEMPTS)" 1/3
       expect_grep 'generation before refusal' 'GENERATED=1' "$d/attempt2.env"
+      expect_grep 'bounded handoff stays in probe scan' 'SCAN=probe' "$d/attempt3.env"
       expect_grep 'same session' '[-s] [ses_fake0001]' "$FAKE_DIR/opencode.argv"
     fi
   done

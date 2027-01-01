@@ -27,8 +27,9 @@ def targets(source, text):
     base = source.parent
     if "references" in source.parts:
         base = Path(*source.parts[: source.parts.index("references")])
-    prose = re.sub(r"(`+).*?\1", "", text)
-    for raw in set(LITERAL.findall(text)) | set(LINK.findall(prose)):
+    un_fenced = re.sub(r"```.*?```", "", text, flags=re.S)
+    prose = re.sub(r"(`+).*?\1", "", un_fenced)
+    for raw in set(LITERAL.findall(un_fenced)) | set(LINK.findall(prose)):
         if "://" in raw or raw.startswith("/"):
             continue
         path = Path(raw)
@@ -74,8 +75,77 @@ def consumers(root):
         dispatch / "dispatch.sh",
         dispatch / "run-agent.sh",
         *(p.relative_to(root) for p in (root / dispatch / "templates").glob("*.md")),
+        Path("src/clawock/reporting/morning.py"),
+        Path("src/clawock/automation/brief_fallback.py"),
     ]:
-        yield source, (root / source).read_text()
+        if (root / source).is_file():
+            body = (root / source).read_text()
+            yield source, body
+            if source.suffix == ".py":
+                for match in re.findall(r"skills/([a-z0-9][a-z0-9_-]*)", body):
+                    if (root / "skills" / match / "SKILL.md").is_file():
+                        yield source, f"skills/{match}/SKILL.md"
+
+
+CRON_LEDGER_SKILLS = {
+    "daily-deep-brief.jsonl": "daily-deep-brief",
+    "hk-open.jsonl": "hk-stock-analysis",
+    "hk-mid.jsonl": "hk-stock-analysis",
+    "hk-pm.jsonl": "hk-stock-analysis",
+    "hk-close.jsonl": "hk-stock-analysis",
+    "hk-intraday.jsonl": "hk-stock-analysis",
+    "us-open.jsonl": "us-stock-analysis",
+    "us-close.jsonl": "us-stock-analysis",
+    "us-intraday.jsonl": "us-stock-analysis",
+    "us-intraday-overnight.jsonl": "us-stock-analysis",
+}
+
+
+def collect_usage(cron_runs_dir: Path, today: date | None = None) -> dict:
+    """Derive read-only observation windows from local cron-runs JSONL ledgers."""
+    today = today or date.today()
+    windows: dict[str, dict] = {}
+    if not cron_runs_dir.is_dir():
+        return windows
+    for filename, skill in CRON_LEDGER_SKILLS.items():
+        path = cron_runs_dir / filename
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            stamp = str(row.get("date") or row.get("started_at") or row.get("ts") or "")[:10]
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp):
+                continue
+            entry = windows.setdefault(skill, {"since": stamp, "through": today.isoformat(), "last": stamp})
+            if stamp < entry["since"]:
+                entry["since"] = stamp
+            if stamp > entry["last"]:
+                entry["last"] = stamp
+    return windows
+
+
+def _protection_reasons(entry: str, entry_dir: str, lock: dict, sources: set[str]) -> list[str]:
+    reasons = []
+    if entry == str(HOST / "shared-memory/SKILL.md"):
+        reasons.append("host_shared_memory")
+    if entry_dir in lock:
+        reasons.append("store_lock")
+    if any(s.startswith("config/cron-") for s in sources):
+        reasons.append("cron")
+    if any(s == "ops/host/patrol.sh" or s.startswith("ops/host/clawock-patrol/") for s in sources):
+        reasons.append("patrol")
+    if any(s.startswith("ops/host/agent-dispatch/") for s in sources):
+        reasons.append("dispatch")
+    if any(s.startswith("src/clawock/") for s in sources):
+        reasons.append("code")
+    if entry.startswith("skills/"):
+        reasons.append("desk_entry")
+    return sorted(set(reasons))
 
 
 def usage_status(name, evidence, today):
@@ -153,6 +223,11 @@ def audit(root=ROOT, evidence=None):
                 if len(rule) >= 100 and not rule.startswith(("#", "```")):
                     paragraphs[rule].add(f"{source}:{line}")
                 line += paragraph.count("\n") + 2
+    for entry_str, item in inventory.items():
+        entry_dir = Path(entry_str).parent.name
+        reasons = _protection_reasons(entry_str, entry_dir, lock, edges.get(entry_str, set()))
+        item["protection_reasons"] = reasons
+        item["protected"] = bool(reasons)
     return {
         "entries": inventory,
         "protected_references": {k: sorted(v) for k, v in sorted(edges.items())},
@@ -169,10 +244,17 @@ if __name__ == "__main__":
     parser.add_argument(
         "--usage", type=Path, help="local per-skill observation windows"
     )
+    parser.add_argument(
+        "--cron-runs", type=Path, help="read-only cron-runs directory to derive usage windows"
+    )
     args = parser.parse_args()
+    evidence = json.loads(args.usage.read_text()) if args.usage else {}
+    if args.cron_runs:
+        for k, v in collect_usage(args.cron_runs).items():
+            evidence.setdefault(k, v)
     print(
         json.dumps(
-            audit(evidence=json.loads(args.usage.read_text()) if args.usage else {}),
+            audit(evidence=evidence),
             ensure_ascii=False,
             indent=2,
         )

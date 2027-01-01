@@ -599,6 +599,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         if not intake.is_file():
             self.skipTest("checkout integration test")
         report = ("验证通过。\nLEARNING: skill | 示例技能要求先清理造成返工 | 缺少前置备份\n"
+                  "- **LEARNING:** skill | 列表装饰泄露测试 | 敏感细节不可外发\n"
                   "NEEDS: none\nSTATUS: DONE")
         rc, msg, res = self._run_task("lesson", report, intake=intake)
         self.assertEqual(rc, 0)
@@ -606,6 +607,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.assertEqual(msg.count("待本机审阅"), 1)
         self.assertNotIn("示例技能", msg)
         self.assertNotIn("前置备份", msg)
+        self.assertNotIn("敏感细节", msg)
 
     def test_done_layout_is_clean_and_preserves_result_env(self):
         report = (

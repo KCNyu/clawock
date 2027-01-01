@@ -289,13 +289,18 @@ count at capture, even if transport later fails. Disabled notifications
 do not reserve reminders.
 
 After two weeks compare `python3 scripts/intake.py status` under the
-shared-memory skill with the initial counts. Under the shared-memory state
-directory, inspect `intake/learning/{memory,skill}/<digest>.json` locally.
-A human records the decision in a sibling `<digest>.review` containing
-`adopted` or `declined`. This closes reminders and only measures decisions.
-Status counts unique candidates, reminders, reviews and adoptions per group.
-Adoption rate is adopted / reviewed, null until reviewed. No vote writes
-a topic or skill. Use the established review and release process for
-changes. In OpenClaw chat use built-in suggestions and /learn with pending
-human approval. Keep private evidence local and independently verify any
-public proposal.
+shared-memory skill with the initial counts. Inspect candidates locally with
+`python3 scripts/intake.py learning list --pending` (stored under
+`intake/learning/{memory,skill}/<digest>.json`). A human records a decision
+via `python3 scripts/intake.py learning review <id-prefix> adopted|declined`,
+which writes the sibling `<digest>.review` file only. This closes reminders
+and only measures decisions. When `intake.py run` absorbs a `worker_lessons`
+item into a private topic, it records `intake_outcome` on matching memory
+candidates so redundant reminders are suppressed. Near-duplicate conclusions
+in the same group aggregate via lexical similarity (`similarity.py`) while
+preserving per-task evidence. Status counts unique candidates, reminders,
+reviews and adoptions per group. Adoption rate is adopted / reviewed, null
+until reviewed. No vote writes a topic or skill. Use the established review
+and release process for changes. In OpenClaw chat use built-in suggestions
+and /learn with pending human approval. Keep private evidence local and
+independently verify any public proposal.

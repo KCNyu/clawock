@@ -796,14 +796,41 @@ for i in {1..6}; do record_health plan ""; done
 for i in {1..47}; do record_health capacity "r$i"; clock=$((clock + 900)); done
 record_health receipt a
 record_health receipt a
+# Intervening non-recent rounds must not reset the recent receipt-failure streak.
+record_health success logic1
+record_health capacity cap1
 record_health receipt b
 record_health receipt c
+record_health admission adm1
+record_health admission adm2
+echo "reason=$(dispatch_reason admission_unavailable)"
 '''
     result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
                             env=patrol.env, capture_output=True, text=True, timeout=5, check=True)
     assert result.stdout.count("免费池不可用") == 12
     assert "连续 2 次" in result.stdout and "持续 660 分钟" in result.stdout
     assert result.stdout.count("回执缺失") == 1
+    assert result.stdout.count("免费准入异常") == 1
+    assert "reason=admission_unavailable" in result.stdout
+
+
+def test_admission_cooldown_waits_before_audit(patrol, tmp_path):
+    (tmp_path / "rotation").write_text("recent\n")
+    (tmp_path / "pool-cooldown-until").write_text("10300\n")
+    script = '''
+source "$1"
+now() { echo 10000; }
+audit_free_pool() { echo "AUDIT_CALLED"; exit 0; }
+sleep() { echo "SLEPT $1"; rm -f "$STATE/pool-cooldown-until"; }
+loop
+'''
+    result = subprocess.run(["bash", "-c", script, "test", str(SCRIPT)],
+                            env=dict(patrol.env, PATROL_TOOL_DIR=str(tmp_path)),
+                            capture_output=True, text=True, timeout=5, check=True)
+    lines = result.stdout.splitlines()
+    slept_idx = next(i for i, line in enumerate(lines) if "SLEPT 300" in line)
+    audit_idx = next(i for i, line in enumerate(lines) if "AUDIT_CALLED" in line)
+    assert slept_idx < audit_idx
 
 
 @pytest.mark.parametrize("terminal,elapsed", [(True, 10), (False, 30)])

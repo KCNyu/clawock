@@ -194,20 +194,24 @@ review. `MODEL_USED` names the last attempted model, not the next fallback.
 
 After two consecutive all-429 rounds, automatic patrol samples two candidates
 per round and scans the full admitted task pool every 70 minutes. The selection
-receipt keeps all fallback models and sets `probe_limit`. Text or tool use
-reopens same-session fallback immediately. A step start alone does not.
-`attempt<N>.env` records the model, generation flag, scan and reset epoch.
-`patrol-capacity.json` keeps per-model refusals, last success and reset hints.
-Two estimates within 30 seconds count as stable. An imminent stable reset
-gets priority. Moving hints cannot extend the 15-minute resampling bound.
-The supervisor uses `pool-cooldown-until` across restarts and logs the remaining
-wait before sleep. Capacity failures retain the rotation slot and batch.
+receipt keeps all fallback models and sets `probe_limit`. One generating model
+before 429 earns one bounded same-session handoff; sustained generation (two
+generating models or any non-429 outcome) reopens the full pool. A step start
+alone does not. `attempt<N>.env` records the model, generation flag, scan and
+reset epoch. `patrol-capacity.json` keeps per-model refusals, last success and
+reset hints (pruned against active admitted models on settlement). Two estimates
+within 30 seconds count as stable. An imminent stable reset gets priority.
+Moving hints cannot extend the 15-minute resampling bound. The supervisor uses
+`pool-cooldown-until` across restarts and logs the remaining wait before sleep.
+Capacity failures retain the rotation slot and batch.
 
 Patrol requires explicit zero catalog and metadata prices, Zen membership,
 consistent seed hashes and fresh audit evidence, including on fallback.
-`admission_unavailable` stops new calls and probes until the next audit
-retry (15 minutes). Adoption still runs. The supervisor checks the local
-finish marker every five seconds and confirms unit exit before settlement.
+`admission_unavailable` is tracked in its own `admission` health category and
+stops new calls and probes until the next audit retry (15 minutes). Adoption
+still runs. Receipt-failure streaks persist across intervening non-recent slots
+until a recent batch succeeds. The supervisor checks the local finish marker
+every five seconds and confirms unit exit before settlement.
 
 `PATROL_DISPATCH_DIR` can point tests at fixture policy/helpers; production uses
 `/root/tools/agent-dispatch`. Run the focused supervisor coverage with

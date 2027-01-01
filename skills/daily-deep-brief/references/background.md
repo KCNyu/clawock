@@ -44,3 +44,7 @@
 > 无论哪档都保留完整正文，绝不在 postflight 后硬截断。报告由 `brief_render` 渲染；这条闸留着是为了在渲染器或持仓规模变化时仍能报警。
 
 > **为什么这样改（2026-06-08）**：旧的 `delivery=announce` 在长 turn 末尾用 turn 起点抓的 token 投递，brief turn 恒 >160s（173–975s）→ token 必过期 → 静默丢、`delivered=true` 是假信号（见 memory: openclaw-wechat-longturn-token-expiry）。短命 message send 每次抓新 token，且独立于 turn 时长，kcn 实测可靠（同 intraday 架构）。
+
+> **2026-08-10~14 教训（#544/#558）**：postflight 之后仍去读 `memory/.tmp/report-sent-*.json` 确认送达，多次触发 `Exec failed: list files in memory/.tmp/report-sent-*.json` → 整回合被判 error → 该槽位出现投递缺口。postflight 输出里的投递摘要就是权威，不要二次确认。
+
+> **2026-08-18 教训**：一般形式见入口「Exec 铁律」——Step 3 读昨日 notes 时，末尾 `head` 读到不存在的文件返回 exit 1，简报虽已投递但整回合仍判红。
