@@ -5,6 +5,9 @@ For interactive questions (Modes 1-5) and portfolio reviews, use the desk's
 Consult missing preferences only when relevant and permitted in this session.
 Research and signals do not authorize changes to trades or positions.
 
+For portfolio reviews, before any add or average-down plan, read
+`../daily-deep-brief/references/technical-playbooks.md`.
+
 For holdings, cost and P&L, check the current `portfolio.json` (shares > 0 active,
 shares == 0 exited). Never substitute a cached ledger price for a fresh quote.
 Use `docs/reference/data-coverage.md` and the actual provider response for coverage.

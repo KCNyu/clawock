@@ -10,7 +10,7 @@ Single-pass portfolio review. For multi-role analyst framework, use `portfolio-s
 ## Portfolio sources
 
 Follow `../_shared/interactive-mode-reads.md` and check `portfolio.json` for the active book.
-Before an add or average-down plan, read `../daily-deep-brief/references/technical-playbooks.md`.
+Read the shared technical playbook before any add or average-down plan.
 
 Read applicable `memory/theses/*.json` when present. The thesis registry is read-only during a portfolio review. Missing files mean
 `unknown`, not permission to reconstruct a baseline from prior prose. Price moves

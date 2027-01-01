@@ -10,7 +10,7 @@ Multi-agent portfolio review. Structure mirrors the TauricResearch/TradingAgents
 ## Portfolio sources
 
 Follow `../_shared/interactive-mode-reads.md` and check `portfolio.json` for the active book.
-Before an add or average-down plan, read `../daily-deep-brief/references/technical-playbooks.md`.
+Read the shared technical playbook before any add or average-down plan.
 
 ## Fresh data rule
 

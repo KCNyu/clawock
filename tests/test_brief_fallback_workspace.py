@@ -72,6 +72,7 @@ def test_single_turn_fallback_inlines_the_same_skill_references():
     root = Path(__file__).resolve().parents[1]
     skill = root / 'skills/daily-deep-brief'
     prompt = _read_brief_skill(root)
+    assert (skill / 'references/background.md').read_text().strip() not in prompt
     for name in ('packet', 'swarm', 'style', 'plan-schema'):
         reference = (skill / 'references' / f'{name}.md').read_text(encoding='utf-8').strip()
         assert reference in prompt
@@ -89,7 +90,7 @@ def test_brief_skill_exposes_small_runtime_entry_and_indexed_references():
     paths = re.findall(r'\]\((references/[^/)]+\.md)\)', entry)
     assert set(paths) == {
         'references/packet.md', 'references/swarm.md', 'references/style.md',
-        'references/plan-schema.md', 'references/technical-playbooks.md',
+        'references/plan-schema.md', 'references/technical-playbooks.md', 'references/background.md',
     }
     for relative in paths:
         reference = (skill / relative).read_text(encoding='utf-8')
