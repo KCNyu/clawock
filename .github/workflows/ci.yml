@@ -137,7 +137,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check declared dispatch ownership and batch status
         if: github.event_name == 'pull_request'
-        run: python3 ops/ci/dispatch_metadata.py
+        run: python3 ops/ci/dispatch_metadata.py --collect
       - name: Detect code changes
         id: changes
         env:
@@ -860,10 +860,53 @@ jobs:
           --registration tests/fixtures/ablation/registration.json
           --evidence tests/fixtures/ablation/evidence.json
 
+  dispatch-manifest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # The introducing base predates both files' verification interface.
+      # Pin the bootstrap bytes below. Subsequent runs use only base code.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha == '7a82be24495cd7e3177d4cec6f4029c6e0b07da0' && github.sha || github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            ops/ci
+            ops/host/agent-dispatch
+      - name: Check bootstrap source
+        if: github.event.pull_request.base.sha == '7a82be24495cd7e3177d4cec6f4029c6e0b07da0'
+        run: |
+          sha256sum -c <<'HASHES'
+          eb91bf6f44d3f62ba6061cabf6521e3617070b7e5d6f4ebba7823c228a4c4b36  ops/ci/dispatch_metadata.py
+          14171f215c10302a4978c9def8e2dbcd9154b6c3a56ce54b753a3dbb13e08411  ops/host/agent-dispatch/batch_manifest.py
+          HASHES
+      - name: Resolve dispatch lookup
+        id: key
+        run: |
+          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          sys.path[:0] = ["ops/ci", "ops/host/agent-dispatch"]
+          from batch_manifest import variable
+          from dispatch_metadata import validate
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              identity = validate(json.load(event)["pull_request"])
+          if identity:
+              print("name=" + variable(identity[1]))
+          PY
+      - name: Verify signed batch against live PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST: ${{ vars[steps.key.outputs.name] }}
+        run: PYTHONPATH=ops/ci python3 ops/host/agent-dispatch/batch_manifest.py verify
+
   validate:
     # Required context: neither failed/skipped dependencies nor a missing shard
     # may turn the aggregate green. Floors apply to combined coverage only.
-    needs: [scope, checks, unit-tests, behavior-evals, browser-tests, dashboard-engines, workbench-overlap]
+    needs: [scope, checks, unit-tests, behavior-evals, browser-tests, dashboard-engines, workbench-overlap, dispatch-manifest]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -917,6 +960,15 @@ jobs:
           python3 -m coverage combine coverage-shards/coverage-shard-*/.coverage
           python3 -m coverage json -o coverage-report.json
           python3 ops/ci/coverage_badge.py --report coverage-report.json --check-only
+      - name: Verify dispatch manifest
+        if: github.event_name == 'pull_request'
+        env:
+          RESULT: ${{ needs.dispatch-manifest.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::Dispatch verification failed. See dispatch-manifest for the marker, signature or batch error."
+            exit 1
+          fi
       - name: Upload coverage report
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.scope.outputs.code == 'true'
         uses: actions/upload-artifact@v7

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 
 DISPATCH_AGENTS = frozenset({"agy", "claude", "codex", "dsh", "mcode", "opencode"})
 INCOMPLETE_LINE = re.compile(
@@ -25,7 +26,7 @@ def _has_standalone_incomplete_marker(body: str) -> bool:
     return False
 
 
-def validate(pr: dict) -> None:
+def validate(pr: dict, *, pending=False):
     # Only the first paragraph declares dispatch ownership. Quoted examples,
     # fenced blocks and prose mentions must not trigger false positives, while
     # known dispatched branch prefixes cannot omit the header and standalone
@@ -56,10 +57,11 @@ def validate(pr: dict) -> None:
     prefix = f"{agent}/{task}"
     if branch != prefix and not branch.startswith(prefix + "/"):
         raise ValueError("Dispatch agent/task must match the head branch")
-    if incomplete or _has_standalone_incomplete_marker(body):
+    if not pending and (incomplete or _has_standalone_incomplete_marker(body)):
         raise ValueError("Batch verification incomplete")
+    return agent, task
 
 
 if __name__ == "__main__":
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-    validate(event["pull_request"])
+    validate(event["pull_request"], pending="--collect" in sys.argv)

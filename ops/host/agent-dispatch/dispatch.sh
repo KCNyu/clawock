@@ -727,6 +727,7 @@ cat <<'EOF'
 - 结束前对照任务要求核对真实状态（文件、git、PR、CI），没达到就接着做，不要交第一稿。
 - 测试只跑和改动相关的定向测试，整套测试交给 CI；任务明确要求本地全量时才跑全量。
 - CI 可用 `timeout 300 gh pr checks <PR> --watch --fail-fast >/dev/null 2>&1; gh pr checks <PR>` 短轮询。限制实际子进程时长，仅调工具返回时间不会停止命令。预计久等用 later。
+- KCNyu/clawock 派发 PR 首次创建前用 python3 /root/tools/agent-dispatch/batch_manifest.py plan TASK .（多条把点换成全部分支后缀）登记。待各 PR 的 CI 除 dispatch-manifest 和 validate 的清单步骤外通过，按登记顺序用同一脚本 settle TASK PR:RUN_ID ... 结算，更新正文触发新 CI，必过检查全绿才可合并，整批合并后 revoke TASK 释放变量。详见 CONTRIBUTING.md。
 - 批量任务有多条 PR 时，从创建起就在每条 PR 正文首段第三行写 `verification incomplete`（单独一行，不要放进其他段落）。整批验证和逐条回执齐全后再移除；额度耗尽、取消或部分完成时保留标记，同时保留已执行的各 PR 验证记录。
 EOF
 cat <<EOF
