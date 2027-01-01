@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:25:52.146477+00:00",
+  "generated_at": "2027-01-01T02:04:21.664897+00:00",
   "lookback_hours": 48,
   "news_facts_version": 1,
   "sources": {
@@ -25,9 +25,9 @@
   "llm_filtered": true,
   "llm_filter_status": "ok",
   "counts": {
-    "total": 12,
-    "held_hits": 3,
-    "new_ideas": 4,
+    "total": 16,
+    "held_hits": 6,
+    "new_ideas": 5,
     "sector_hits": 2
   },
   "items": [
@@ -43,23 +43,150 @@
         "RKLB"
       ],
       "held": [
-        "RKLB",
-        "RKLX"
+        "RKLB"
       ],
       "new_ideas": [],
       "sectors": [
         "航天",
-        "卫星与发射"
+        "商业航天",
+        "太空基础设施"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "buy",
       "relevance": 91,
-      "summary_cn": "ARK Invest于2026年12月30日增持Rocket Lab（RKLB），单只ETF最大占比为0.19%，且直接命中kcn通过RKLX持有的Rocket Lab敞口。",
+      "summary_cn": "ARK Invest在2026年12月30日买入RKLB，单只ETF最大占比0.19%，且RKLB命中kcn的杠杆航天持仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "DoD Gave SpaceX $2.84B No-Bid Deal Days Before Naming Elon Musk to New War Panel",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 14:45:31 GMT",
+      "origin": "gnews-rss",
+      "source": "Military.com",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "国防",
+        "政府采购"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "endorse",
+      "relevance": 86,
+      "summary_cn": "据报道，美国国防部在设立马斯克 War Panel 战情委员会前数日向SpaceX授予28.4亿美元无竞标合同，强化其国防业务预期。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Why Elon Musk’s $1 trillion target for SpaceX revenue in 2027 isn’t as ‘outlandish’ as it sounds",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 12:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "MarketWatch",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "endorse",
+      "relevance": 80,
+      "summary_cn": "据报道，马斯克为SpaceX提出2027年营收达到1万亿美元的目标，显示其对商业航天业务高速扩张的预期。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "The Benefits—and Pitfalls—of Musk’s SpaceX Stock Giveaway to Trump Accounts",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 21:11:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Newsweek",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权激励",
+        "散户投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克通过赠送SpaceX股份吸引儿童持有资产，既扩大潜在股东基础，也带来稀释及估值治理方面的争议。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "How Elon Musk Became a One-Man Superpower in the Ukraine War",
+      "url": "",
+      "published": "Fri, 01 Jan 2027 02:01:23 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "国防",
+        "星链",
+        "俄乌战争"
+      ],
+      "sector_holdings": [
+        "RKLB",
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "媒体称马斯克在俄乌战争中的影响力因SpaceX及其通信能力而上升，凸显其航天与国防业务的地缘政治价值。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -80,48 +207,14 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "商业航天",
-        "股票舆论"
+        "商业航天"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "endorse",
-      "relevance": 76,
-      "summary_cn": "据报道，马斯克公开反驳一篇对SpaceX股票形成压力的《纽约时报》文章，释放维护SpaceX的信号。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权激励",
-        "股票分发"
-      ],
-      "sector_holdings": [
-        "RKLX",
         "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据报道，马斯克将向儿童赠送SpaceX股票，该分发安排涉及上市后股权稀释、流通规模及治理等关注点。",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克反驳《纽约时报》针对SpaceX股票的施压报道，反映投资者对该公司估值及治理争议的关注。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -144,13 +237,46 @@
       ],
       "sectors": [
         "网络安全",
-        "软件",
-        "AI"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 91,
-      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks（PANW）并称市场“氧气正在变薄”，但该股随后升至纪录高位、空头面临压力。",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks并称“氧气开始变薄”，但该股随后仍升至纪录高位。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "NVDA Stock Hovers Near The Bottom Of Mag 7 After Huang Turmoil — But Burry Spots A ‘Mechanical Bid’ Keeping Sellers At Bay",
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPdFNfS2FBRW9fYm9JRktjWk1lbGxEMmVVQldMdzZaTVNUNWd5OUdUTlFDZmI2M2pvbmFfc2FtSWRfTFF1RGwwdHdYV0c4VkJ2MnNaaUNYMUt0Ukd1ZlpuR2RVcXk2SW02NVNnLUpkM2xIZ01hN0RZOFNUT0tQZW5ka1BMWmpMbG1yYU04OGN4TWZBRllPYlFidFJabF9Jcm42X1Nxd0YwR0RVSUl5R3BELUs1b25nMHRBN0tueEVaQ2F0QW5VREJJYW82YUFBR0JVZHBxLXZod1JPNWU3TXBJQw?oc=5",
+      "published": "2026-12-31T19:06:18+00:00",
+      "origin": "gnews-rss",
+      "source": "Stocktwits",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "人工智能",
+        "芯片"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry认为NVDA存在“机械性买盘”支撑卖盘，暗示资金结构暂时限制其下行空间。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -172,14 +298,19 @@
         "PLTR"
       ],
       "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
+        "人工智能",
+        "软件",
+        "政府IT"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "据报道，Michael Burry重新建立针对热门股Palantir（PLTR）的空头押注，而PLTR股价纪录高位令该空头仓位承压。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry重新建立针对PLTR的空头押注，而Palantir股价创新高，空头目前承受压力。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -202,13 +333,12 @@
       ],
       "sectors": [
         "流媒体",
-        "互联网",
-        "娱乐"
+        "互联网消费"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 79,
-      "summary_cn": "据报道，Michael Burry担忧Netflix（NFLX）增长前景，但同时表示其基本面仍然稳健，态度偏谨慎而非全面看空。",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry担忧Netflix增长前景，但同时认为其基本面依然稳健，态度偏谨慎而非强烈看空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -235,15 +365,45 @@
         "太空基础设施"
       ],
       "sector_holdings": [
+        "RKLB",
         "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest于2026年12月30日减持Intuitive Machines（LUNR），单只ETF最大占比为0.21%，属于规模较显著的机构减仓。",
+      "relevance": 72,
+      "summary_cn": "ARK Invest在2026年12月30日从ARKQ和ARKX卖出LUNR，单只ETF最大占比0.21%，属于有规模的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
+      "url": "",
+      "published": "Wed, 30 Dec 2026 15:27:25 GMT",
+      "origin": "gnews-rss",
+      "source": "The New York Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "大模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克被指复制Anthropic的人工智能技术并被发现，凸显大模型领域竞争及知识产权风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -260,8 +420,8 @@
       "new_ideas": [],
       "sectors": [
         "中国经济",
-        "跨境投资",
-        "科技"
+        "跨国企业",
+        "中国科技"
       ],
       "sector_holdings": [
         "00100",
@@ -271,8 +431,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 69,
-      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景有信心，对港股中国资产及科技板块构成偏积极信号。",
+      "relevance": 68,
+      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景的信心，间接利好中国资产及科技敞口。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -280,28 +440,25 @@
       }
     },
     {
-      "author": "Musk",
-      "text": "Elon Musk’s xAI battles Minnesota over AI ‘nudification’ ban",
-      "url": "",
-      "published": "Thu, 31 Dec 2026 19:03:48 GMT",
-      "origin": "gnews-rss",
-      "source": "Courthouse News",
+      "author": "Trump",
+      "text": "I just spoke to President Vladimir Putin concerning the War with Russia and Ukraine. He has just released 1,000 prisoners, and will additionally be doing a prisoner swap of 1,404 prisoners, 702 on each side. I am happy to report that this will all be done, prior to the New Year, so that everyone, who has suffered so much, can be home with their families. It will take place tomorrow. I get the strong feeling that President Putin would like to end the War, and see PEACE! Likewise, the European Leaders would like to see Peace — That is a powerful combination! Thank you for your attention to this ",
+      "url": "https://www.trumpstruth.org/statuses/44126",
+      "published": "2026-12-30T13:49:53+00:00",
+      "origin": "truthsocial",
       "tickers": [],
       "held": [],
       "new_ideas": [],
       "sectors": [
-        "AI",
-        "人工智能监管",
-        "内容安全"
+        "俄乌战争",
+        "地缘政治",
+        "能源市场"
       ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "据报道，马斯克旗下xAI与明尼苏达州就AI“脱衣”内容禁令发生争议，显示美国AI企业面临新的州级监管风险。",
+      "sector_holdings": [],
+      "stance": "neutral",
+      "relevance": 65,
+      "summary_cn": "特朗普称普京释放战俘并希望结束俄乌战争，可能影响能源价格及欧洲风险资产。",
       "news_facts": {
-        "source_type": "google_news_rss",
+        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -322,35 +479,11 @@
         "避险资产"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 63,
-      "summary_cn": "据报道，纽约期金上涨1.7%，但分析师认为黄金未必是首选避险资产，削弱其作为资金避险去向的吸引力。",
+      "stance": "neutral",
+      "relevance": 61,
+      "summary_cn": "据报道，纽约期金上涨1.7%，但分析师认为黄金未必是首选避险资产，反映贵金属资金流向存在分歧。",
       "news_facts": {
         "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Trump",
-      "text": "I just spoke to President Vladimir Putin concerning the War with Russia and Ukraine. He has just released 1,000 prisoners, and will additionally be doing a prisoner swap of 1,404 prisoners, 702 on each side. I am happy to report that this will all be done, prior to the New Year, so that everyone, who has suffered so much, can be home with their families. It will take place tomorrow. I get the strong feeling that President Putin would like to end the War, and see PEACE! Likewise, the European Leaders would like to see Peace — That is a powerful combination! Thank you for your attention to this ",
-      "url": "https://www.trumpstruth.org/statuses/44126",
-      "published": "2026-12-30T13:49:53+00:00",
-      "origin": "truthsocial",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "俄乌局势",
-        "地缘政治",
-        "能源"
-      ],
-      "sector_holdings": [],
-      "stance": "neutral",
-      "relevance": 62,
-      "summary_cn": "特朗普称普京释放及交换战俘并释放可能结束俄乌战争的信号，影响能源、风险资产及地缘政治预期。",
-      "news_facts": {
-        "source_type": "llm_digest_legacy",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -367,13 +500,13 @@
       "new_ideas": [],
       "sectors": [
         "港股",
-        "医药",
+        "医药生物",
         "CXO"
       ],
       "sector_holdings": [],
       "stance": "neutral",
-      "relevance": 57,
-      "summary_cn": "据报道，港股全年下跌逾一成但药明系表现亮眼，反映CXO板块相对大盘的强势。",
+      "relevance": 60,
+      "summary_cn": "据港股年度收市报道，港股全年跌逾一成但医药外包股表现相对突出，显示医药板块具备防御性。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -394,23 +527,150 @@
         "RKLB"
       ],
       "held": [
-        "RKLB",
-        "RKLX"
+        "RKLB"
       ],
       "new_ideas": [],
       "sectors": [
         "航天",
-        "卫星与发射"
+        "商业航天",
+        "太空基础设施"
       ],
       "sector_holdings": [
+        "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "buy",
       "relevance": 91,
-      "summary_cn": "ARK Invest于2026年12月30日增持Rocket Lab（RKLB），单只ETF最大占比为0.19%，且直接命中kcn通过RKLX持有的Rocket Lab敞口。",
+      "summary_cn": "ARK Invest在2026年12月30日买入RKLB，单只ETF最大占比0.19%，且RKLB命中kcn的杠杆航天持仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "DoD Gave SpaceX $2.84B No-Bid Deal Days Before Naming Elon Musk to New War Panel",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 14:45:31 GMT",
+      "origin": "gnews-rss",
+      "source": "Military.com",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "国防",
+        "政府采购"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "endorse",
+      "relevance": 86,
+      "summary_cn": "据报道，美国国防部在设立马斯克 War Panel 战情委员会前数日向SpaceX授予28.4亿美元无竞标合同，强化其国防业务预期。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "Why Elon Musk’s $1 trillion target for SpaceX revenue in 2027 isn’t as ‘outlandish’ as it sounds",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 12:00:00 GMT",
+      "origin": "gnews-rss",
+      "source": "MarketWatch",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "商业航天"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "endorse",
+      "relevance": 80,
+      "summary_cn": "据报道，马斯克为SpaceX提出2027年营收达到1万亿美元的目标，显示其对商业航天业务高速扩张的预期。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "The Benefits—and Pitfalls—of Musk’s SpaceX Stock Giveaway to Trump Accounts",
+      "url": "",
+      "published": "Thu, 31 Dec 2026 21:11:00 GMT",
+      "origin": "gnews-rss",
+      "source": "Newsweek",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "股权激励",
+        "散户投资"
+      ],
+      "sector_holdings": [
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，马斯克通过赠送SpaceX股份吸引儿童持有资产，既扩大潜在股东基础，也带来稀释及估值治理方面的争议。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Musk",
+      "text": "How Elon Musk Became a One-Man Superpower in the Ukraine War",
+      "url": "",
+      "published": "Fri, 01 Jan 2027 02:01:23 GMT",
+      "origin": "gnews-rss",
+      "source": "WSJ",
+      "tickers": [
+        "SPCX"
+      ],
+      "held": [
+        "SPCX"
+      ],
+      "new_ideas": [],
+      "sectors": [
+        "航天",
+        "国防",
+        "星链",
+        "俄乌战争"
+      ],
+      "sector_holdings": [
+        "RKLB",
+        "RKLX",
+        "SPCH"
+      ],
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "媒体称马斯克在俄乌战争中的影响力因SpaceX及其通信能力而上升，凸显其航天与国防业务的地缘政治价值。",
+      "news_facts": {
+        "source_type": "google_news_rss",
         "event_type": "other",
         "impact_direction": "unknown"
       }
@@ -431,48 +691,14 @@
       "new_ideas": [],
       "sectors": [
         "航天",
-        "商业航天",
-        "股票舆论"
+        "商业航天"
       ],
       "sector_holdings": [
-        "RKLX",
-        "SPCH"
-      ],
-      "stance": "endorse",
-      "relevance": 76,
-      "summary_cn": "据报道，马斯克公开反驳一篇对SpaceX股票形成压力的《纽约时报》文章，释放维护SpaceX的信号。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk is giving kids SpaceX shares. How to claim them.",
-      "url": "",
-      "published": "Wed, 30 Dec 2026 19:49:45 GMT",
-      "origin": "gnews-rss",
-      "source": "Yahoo Finance",
-      "tickers": [
-        "SPCX"
-      ],
-      "held": [
-        "SPCX"
-      ],
-      "new_ideas": [],
-      "sectors": [
-        "航天",
-        "股权激励",
-        "股票分发"
-      ],
-      "sector_holdings": [
-        "RKLX",
         "SPCH"
       ],
       "stance": "neutral",
-      "relevance": 72,
-      "summary_cn": "据报道，马斯克将向儿童赠送SpaceX股票，该分发安排涉及上市后股权稀释、流通规模及治理等关注点。",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克反驳《纽约时报》针对SpaceX股票的施压报道，反映投资者对该公司估值及治理争议的关注。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -497,13 +723,46 @@
       ],
       "sectors": [
         "网络安全",
-        "软件",
-        "AI"
+        "软件"
       ],
       "sector_holdings": [],
       "stance": "attack",
-      "relevance": 91,
-      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks（PANW）并称市场“氧气正在变薄”，但该股随后升至纪录高位、空头面临压力。",
+      "relevance": 80,
+      "summary_cn": "据报道，Michael Burry做空Palo Alto Networks并称“氧气开始变薄”，但该股随后仍升至纪录高位。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
+    {
+      "author": "Burry",
+      "text": "NVDA Stock Hovers Near The Bottom Of Mag 7 After Huang Turmoil — But Burry Spots A ‘Mechanical Bid’ Keeping Sellers At Bay",
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPdFNfS2FBRW9fYm9JRktjWk1lbGxEMmVVQldMdzZaTVNUNWd5OUdUTlFDZmI2M2pvbmFfc2FtSWRfTFF1RGwwdHdYV0c4VkJ2MnNaaUNYMUt0Ukd1ZlpuR2RVcXk2SW02NVNnLUpkM2xIZ01hN0RZOFNUT0tQZW5ka1BMWmpMbG1yYU04OGN4TWZBRllPYlFidFJabF9Jcm42X1Nxd0YwR0RVSUl5R3BELUs1b25nMHRBN0tueEVaQ2F0QW5VREJJYW82YUFBR0JVZHBxLXZod1JPNWU3TXBJQw?oc=5",
+      "published": "2026-12-31T19:06:18+00:00",
+      "origin": "gnews-rss",
+      "source": "Stocktwits",
+      "tickers": [
+        "NVDA"
+      ],
+      "held": [],
+      "new_ideas": [
+        "NVDA"
+      ],
+      "sectors": [
+        "半导体",
+        "人工智能",
+        "芯片"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "neutral",
+      "relevance": 79,
+      "summary_cn": "据报道，Michael Burry认为NVDA存在“机械性买盘”支撑卖盘，暗示资金结构暂时限制其下行空间。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -525,14 +784,19 @@
         "PLTR"
       ],
       "sectors": [
-        "AI",
-        "数据分析",
-        "软件"
+        "人工智能",
+        "软件",
+        "政府IT"
       ],
-      "sector_holdings": [],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
       "stance": "attack",
-      "relevance": 88,
-      "summary_cn": "据报道，Michael Burry重新建立针对热门股Palantir（PLTR）的空头押注，而PLTR股价纪录高位令该空头仓位承压。",
+      "relevance": 78,
+      "summary_cn": "据报道，Michael Burry重新建立针对PLTR的空头押注，而Palantir股价创新高，空头目前承受压力。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -555,13 +819,12 @@
       ],
       "sectors": [
         "流媒体",
-        "互联网",
-        "娱乐"
+        "互联网消费"
       ],
       "sector_holdings": [],
-      "stance": "attack",
-      "relevance": 79,
-      "summary_cn": "据报道，Michael Burry担忧Netflix（NFLX）增长前景，但同时表示其基本面仍然稳健，态度偏谨慎而非全面看空。",
+      "stance": "neutral",
+      "relevance": 72,
+      "summary_cn": "据报道，Michael Burry担忧Netflix增长前景，但同时认为其基本面依然稳健，态度偏谨慎而非强烈看空。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
@@ -588,13 +851,14 @@
         "太空基础设施"
       ],
       "sector_holdings": [
+        "RKLB",
         "RKLX",
         "SPCH",
         "SPCX"
       ],
       "stance": "sell",
-      "relevance": 73,
-      "summary_cn": "ARK Invest于2026年12月30日减持Intuitive Machines（LUNR），单只ETF最大占比为0.21%，属于规模较显著的机构减仓。",
+      "relevance": 72,
+      "summary_cn": "ARK Invest在2026年12月30日从ARKQ和ARKX卖出LUNR，单只ETF最大占比0.21%，属于有规模的机构减仓。",
       "news_facts": {
         "source_type": "ark_daily_trade",
         "event_type": "other",
@@ -603,6 +867,35 @@
     }
   ],
   "sector_hits": [
+    {
+      "author": "Musk",
+      "text": "How Elon Musk Copied Anthropic’s A.I. and Got Caught",
+      "url": "",
+      "published": "Wed, 30 Dec 2026 15:27:25 GMT",
+      "origin": "gnews-rss",
+      "source": "The New York Times",
+      "tickers": [],
+      "held": [],
+      "new_ideas": [],
+      "sectors": [
+        "人工智能",
+        "大模型"
+      ],
+      "sector_holdings": [
+        "00100",
+        "03032",
+        "03033",
+        "07226"
+      ],
+      "stance": "attack",
+      "relevance": 68,
+      "summary_cn": "据报道，马斯克被指复制Anthropic的人工智能技术并被发现，凸显大模型领域竞争及知识产权风险。",
+      "news_facts": {
+        "source_type": "google_news_rss",
+        "event_type": "other",
+        "impact_direction": "unknown"
+      }
+    },
     {
       "author": "洪灏",
       "text": "外交部：跨國企業加碼中國 反映對中國經濟前景信心",
@@ -615,8 +908,8 @@
       "new_ideas": [],
       "sectors": [
         "中国经济",
-        "跨境投资",
-        "科技"
+        "跨国企业",
+        "中国科技"
       ],
       "sector_holdings": [
         "00100",
@@ -626,35 +919,8 @@
         "07226"
       ],
       "stance": "endorse",
-      "relevance": 69,
-      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景有信心，对港股中国资产及科技板块构成偏积极信号。",
-      "news_facts": {
-        "source_type": "google_news_rss",
-        "event_type": "other",
-        "impact_direction": "unknown"
-      }
-    },
-    {
-      "author": "Musk",
-      "text": "Elon Musk’s xAI battles Minnesota over AI ‘nudification’ ban",
-      "url": "",
-      "published": "Thu, 31 Dec 2026 19:03:48 GMT",
-      "origin": "gnews-rss",
-      "source": "Courthouse News",
-      "tickers": [],
-      "held": [],
-      "new_ideas": [],
-      "sectors": [
-        "AI",
-        "人工智能监管",
-        "内容安全"
-      ],
-      "sector_holdings": [
-        "00100"
-      ],
-      "stance": "attack",
-      "relevance": 61,
-      "summary_cn": "据报道，马斯克旗下xAI与明尼苏达州就AI“脱衣”内容禁令发生争议，显示美国AI企业面临新的州级监管风险。",
+      "relevance": 68,
+      "summary_cn": "据报道，外交部称跨国企业加码中国反映其对中国经济前景的信心，间接利好中国资产及科技敞口。",
       "news_facts": {
         "source_type": "google_news_rss",
         "event_type": "other",
