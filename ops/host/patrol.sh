@@ -280,7 +280,7 @@ settle_slot() {  # <axis> finished|unfinished|unavailable
   [ "$held" = "$1" ] || tries=0
   if [ "$2" = unavailable ]; then
     next="$((skew + 1)) $1 $tries"
-    log "$1 never started; preserving its rotation slot without spending an area retry"
+    log "$1 unavailable; preserving its rotation slot without spending an area retry"
   elif [ "$2" = unfinished ] && [ "$tries" -lt "$AXIS_RETRIES" ]; then
     next="$((skew + 1)) $1 $((tries + 1))"
     log "$1 did not finish; it keeps its rotation slot (retry $((tries + 1))/$AXIS_RETRIES)"
@@ -318,7 +318,7 @@ record_plan_failure() {
 
 run_round() {  # returns 0 when the round finished (whatever it found), 1 when it failed/was preempted
   local n axis title body since start rid state reason
-  ROUND_YIELDED=0
+  ROUND_YIELDED=0 EVENT=other EVENT_KEY=""
   rid=$(current_round)
   # Adopt the existing independent unit after a supervisor-only upgrade/crash.
   # Never refresh/reset its worktree while that worker may still be reading it.
@@ -357,6 +357,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
     [ -n "$P_FEEDBACK" ] || P_FEEDBACK="（反馈读取失败，本轮没有历史数据；证据与分级规则照旧，提报数量不限，见 issue-format.md）"
     if [ "$axis" = recent ]; then
       if ! batch=$(PATROL_STATE="$STATE" PATROL_WORKTREE="$WT" timeout 40 python3 "$TOOL/patrol_intel.py" recent-backlog plan "$n" "$since"); then
+        EVENT=plan
         record_plan_failure "$n"
         return 1
       fi
@@ -374,6 +375,11 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
             --prompt-file "$STATE/round-prompt.md" 2>&1) || rc=$?
     rid=$(awk '/^dispatched /{print $2; exit}' <<<"$output")
     if [ "$rc" != 0 ] || [ -z "$rid" ]; then
+      if [[ $output == *"FREE MODEL SELECTION REFUSED"* || $output == *"admission_unavailable"* ]]; then
+        EVENT=capacity ADMISSION_FAILED=1
+        log "admission_unavailable reason=$(dispatch_reason "$output")"
+        return 1
+      fi
       log "dispatch failed rc=$rc reason=$(dispatch_reason "$output")"
       return 1
     fi
@@ -392,7 +398,12 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   [ "$(cut -d' ' -f1 "$STATE/yielding" 2>/dev/null)" = "$rid" ] && yield_at=$(cut -d' ' -f2 "$STATE/yielding")
   [[ $yield_at =~ ^-?[0-9]+$ ]] || yield_at=""
   while round_active "$rid" || [ ! -r "$TASKS/$rid/result.env" ]; do
-    sleep 30
+    # Poll only the local terminal marker. The unit must still exit before settlement.
+    local tick
+    for tick in {1..6}; do
+      sleep 5
+      if grep -q '^FINISHED_EPOCH=[0-9]' "$TASKS/$rid/result.env" 2>/dev/null; then break; fi
+    done
     if ! round_active "$rid" && [ -r "$TASKS/$rid/result.env" ]; then break; fi
     demand=$(others_need_slot monitor)
     [ -n "$demand" ] || continue
@@ -420,6 +431,7 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   state=$( STATE="" OUTCOME=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "${STATE:-unknown}${OUTCOME:+/$OUTCOME}" )
   local how="" filed="" result
   if [ -n "$reason" ]; then how=preempted; elif [ -n "$yield_at" ]; then how=yielded; ROUND_YIELDED=1; fi
+  EVENT_KEY=$rid
   local cursor=$start
   since=$(date -d "@$(( start - 3 * 86400 ))" '+%F %T')
   if [ "$axis" = recent ] && [ -f "$STATE/recent-window" ]; then
@@ -447,8 +459,9 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
       return 1
     fi
     log "recent-backlog $progress"
-    if [[ $progress == *"stalled_rounds=2 WARNING"* ]]; then notify "巡检历史待核连续两轮未推进 R$n $progress"; fi
-    if [ "$code" = 3 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then state=partial/PARTIAL; fi
+    if [ "$code" = 3 ] && [ "$state" = ok/DONE ] && [ -z "$how" ]; then
+      EVENT=receipt state=partial/PARTIAL
+    fi
   fi
   # What the round routed through the gate, as a third `/` field of the result
   # (`ok/DONE/P1#2240 +2 digest`): readers that split STATE/OUTCOME ignore it (the dsh panel shows it).
@@ -473,7 +486,20 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
   [ -z "$reason" ] || { settle_slot "$axis" unfinished; return 1; }
   local failure
   failure=$( FAILURE_REASON=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "$FAILURE_REASON" )
+  if [ "$failure" = free_pool_unavailable ]; then
+    EVENT=capacity ADMISSION_FAILED=1
+    log "admission_unavailable during $rid"
+    settle_slot "$axis" unavailable
+    return 1
+  fi
+  local scheduled=""
+  if [ -r "$TASKS/$rid/free-pool-selection.json" ]; then
+    scheduled=$(python3 "$DISPATCH_DIR/select-free-models.py" --report "$STATE/free-pool-audit.json" \
+      --settle "$TASKS/$rid" --delay "$POOL_COOLDOWN" --cap "$POOL_MAX_COOLDOWN") ||
+      log "capacity update failed; falling back to bounded cooldown"
+  fi
   if [ "$state" = failed ] && [ "$failure" = pool_no_response ]; then
+    EVENT=capacity
     local reset_at until now_epoch
     now_epoch=$(now)
     reset_at=$( POOL_RESET_AT=""; . "$TASKS/$rid/result.env" 2>/dev/null; printf '%s' "${POOL_RESET_AT:-}" )
@@ -484,12 +510,9 @@ run_round() {  # returns 0 when the round finished (whatever it found), 1 when i
        && [ "$reset_at" -le "$(( now_epoch + POOL_MAX_COOLDOWN ))" ]; then
       until=$reset_at
     fi
+    if [[ $scheduled =~ ^[0-9]+$ ]]; then until=$scheduled; fi
     echo "$until" >"$STATE/pool-cooldown-until"
-    if [ -n "$reset_at" ] && [ "$until" = "$reset_at" ]; then
-      log "pool_no_response: earliest suggested retry at $(date -d "@$until" '+%F %T'); retrying $axis then ($(( until - now_epoch ))s)"
-    else
-      log "pool_no_response: resampling $axis in $(( until - now_epoch ))s (retryAfter absent or beyond ${POOL_MAX_COOLDOWN}s)"
-    fi
+    log "pool_no_response: resampling $axis at $(date -d "@$until" '+%F %T')"
     settle_slot "$axis" unavailable
     return 1
   fi
@@ -539,23 +562,52 @@ last_success() {
   awk -F '\t' '$5 ~ /^ok\/DONE(\/|$)/ {last=$1 " " $2} END {print last ? last : "none"}' "$STATE/rounds.tsv" 2>/dev/null || echo none
 }
 
+record_health() {
+  local kind=$1 key=$2 old="" count=0 since=0 bucket=-1 last="" stamp hours
+  stamp=$(now)
+  read -r old count since bucket last 2>/dev/null < "$STATE/health-event" || :
+  if [[ $kind != "$old" || ! $count =~ ^[0-9]+$ || ! $since =~ ^[0-9]+$ || ! $bucket =~ ^-?[0-9]+$ ]]; then
+    count=0 since=$stamp bucket=-1
+  fi
+  if [[ -z $key || $key != "$last" ]]; then count=$((count + 1)); fi
+  hours=$(( (stamp - since) / 3600 ))
+  if [[ $kind == capacity && $count -ge 2 && $hours -gt $bucket ]]; then
+    notify "巡检免费池不可用，连续 $count 次，持续 $(( (stamp - since) / 60 )) 分钟"
+    bucket=$hours
+  elif [[ $kind == receipt && $count == 2 && $bucket == -1 ]]; then
+    notify "巡检历史待核连续两次执行后回执缺失或不合法，保留当前批次"
+    bucket=0
+  fi
+  echo "$kind $count $since $bucket $key" >"$STATE/health-event.tmp" &&
+    mv "$STATE/health-event.tmp" "$STATE/health-event"
+}
+
 patrol_health() {
+  local kind=none count=0 since=0 rest
+  read -r kind count since rest 2>/dev/null < "$STATE/health-event" || :
   local last stamp failures=0 health=ok
   last=$(last_success)
   stamp=$(date -d "${last% *}" +%s 2>/dev/null) || stamp=0
   if [ -r "$STATE/consecutive-failures" ]; then read -r failures < "$STATE/consecutive-failures"; fi
   [[ $failures =~ ^[0-9]+$ ]] || failures=0
-  if (( failures >= 6 || $(now) - stamp >= 86400 )); then health=degraded; fi
-  echo "health=$health last_success=$last consecutive_failures=$failures"
+  if (( $(now) - stamp >= 86400 )); then health=degraded
+  elif [[ $kind == other && $count -ge 6 ]]; then health=degraded
+  elif [[ $kind =~ ^(capacity|receipt|plan)$ && $count -ge 2 ]]; then health=warning; fi
+  echo "health=$health last_success=$last consecutive_failures=$failures category=$kind streak=$count since=$since"
 }
 
 audit_free_pool() {
   # Deterministic discovery, independent of whether any model answers. The helper's
   # cache bounds network work to once per hour (15 minutes after a source error).
   # Source failures stop new inference; a changed free set automatically changes selection.
+  local rc=0
   timeout 50 python3 "$DISPATCH_DIR/audit-free-pool.py" --due \
     --repo-pool "$LIVE/ops/host/agent-dispatch/opencode-fallback-models" \
-    --report "$STATE/free-pool-audit.json" || log "free pool audit needs attention (see free-pool-audit.json)"
+    --report "$STATE/free-pool-audit.json" || rc=$?
+  # Attention can describe discoveries. Cached failures and lock contention can exit 0.
+  [[ $rc == 0 || $rc == 2 ]] || return 1
+  ADMISSION_RETRY=$(python3 "$DISPATCH_DIR/select-free-models.py" \
+    --patrol --check-admission --report "$STATE/free-pool-audit.json")
 }
 
 loop() {
@@ -565,8 +617,12 @@ loop() {
   [[ $fails =~ ^[0-9]+$ ]] || fails=0
   log "patrol loop started ($ROUND_AGENT slots: $AGENT_SLOTS; rotation: $(sed 's/#.*//' "$TOOL/rotation" | xargs))"
   while :; do
-    audit_free_pool
+    ROUND_YIELDED=0 EVENT=other EVENT_KEY="" ADMISSION_FAILED=0 ADMISSION_RETRY=""
     if [ -z "$(current_round)" ]; then
+      if ! audit_free_pool; then
+        EVENT=capacity ADMISSION_FAILED=1
+        log "admission_unavailable: skipping probes and dispatch"
+      fi
       wait=$(pool_cooldown_remaining)
       if [ "$wait" -gt 0 ]; then
         if [ "$wait" -gt "$POOL_MAX_COOLDOWN" ]; then
@@ -582,40 +638,34 @@ loop() {
         continue
       fi
     fi
-    if [ -z "$(current_round)" ] && [ -z "$(others_need_slot)" ]; then
-      # The helper skips 01:00–08:00, takes a nonblocking OpenCode slot and does
-      # at most one bounded tool probe every six hours. It never spends a rotation slot.
+    if [ "$ADMISSION_FAILED" = 0 ] && [ -z "$(current_round)" ]; then
+      reason=$(others_need_slot)
+      if [ -n "$reason" ]; then
+        log "waiting: $reason"
+        sleep 60 & wait $!
+        continue
+      fi
       timeout 70 python3 "$DISPATCH_DIR/probe-free-candidates.py" \
         --report "$STATE/free-pool-audit.json" --locks "$TASKS" || log "free candidate probe needs attention"
     fi
-    # An adopted worker already holds its slot. Monitor it first so a waiting
-    # user task can preempt it; waiting here would leave both sides blocked.
-    reason=""
-    [ -n "$(current_round)" ] || reason=$(others_need_slot)
-    if [ -n "$reason" ]; then
-      log "waiting: $reason"
-      while [ -n "$(others_need_slot)" ]; do sleep 60 & wait $!; done
-    fi
     previous=$(last_success)
-    if run_round; then
+    if [ "$ADMISSION_FAILED" = 0 ] && run_round; then
       wait=$ROUND_GAP
       if [ "$(last_success)" != "$previous" ]; then
-        fails=0 alerted=0
+        fails=0 alerted=0 EVENT=success
       elif [ "${ROUND_YIELDED:-0}" != 1 ]; then
         fails=$((fails + 1))
       fi
     else
       fails=$((fails + 1))
       wait=$(( 300 * (1 << (fails > 4 ? 4 : fails - 1)) )); [ "$wait" -gt 3600 ] && wait=3600
-      # A whole-pool refusal resamples at the short interval, then the ordinary outage backoff
-      # may grow the wait up to the configured cap. A longer accepted provider hint takes precedence.
-      reason=$(pool_cooldown_remaining)
-      if [ "$reason" -gt 0 ]; then
-        [ "$wait" -gt 1800 ] && wait=1800
-        [ "$wait" -gt "$POOL_MAX_COOLDOWN" ] && wait=$POOL_MAX_COOLDOWN
-        [ "$reason" -gt "$wait" ] && wait=$reason
+      if [ "$ADMISSION_FAILED" = 1 ]; then
+        wait=${ADMISSION_RETRY:-900}
+      elif [ "$EVENT" = capacity ]; then
+        wait=$(pool_cooldown_remaining)
       fi
     fi
+    if [ "${ROUND_YIELDED:-0}" != 1 ]; then record_health "$EVENT" "$EVENT_KEY"; fi
     echo "$fails" > "$STATE/consecutive-failures"
     health=$(patrol_health)
     log "$health"
@@ -624,6 +674,7 @@ loop() {
       alerted=1
     fi
     prune
+    if [[ $EVENT == capacity && $ADMISSION_FAILED == 0 ]]; then wait=$(pool_cooldown_remaining); fi
     log "next round in ${wait}s"
     sleep "$wait" & wait $!
   done

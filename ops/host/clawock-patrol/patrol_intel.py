@@ -665,7 +665,8 @@ def review_status(review):
     stalls = review["stalls"]
     return (f"reviewed={done}/{len(review['commits'])} pending={len(pending)} "
             f"next={next(iter(pending), '-')} stalled_rounds={stalls}"
-            + (" WARNING: no progress" if stalls >= 2 else ""))
+            + f" receipt_failures={review.get('receipt_failures', 0)}"
+            + (" WARNING: invalid receipts" if review.get("receipt_failures", 0) >= 2 else ""))
 
 
 def plan_review(number, since):
@@ -737,6 +738,8 @@ def settle_review(number, task, outcome):
         complete = len(accepted) == len(batch) and outcome == "ok/DONE"
         if complete:
             receipts.update(accepted)
+        if outcome == "ok/DONE":
+            review["receipt_failures"] = 0 if complete else review.get("receipt_failures", 0) + 1
         review["stalls"] = 0 if complete else review["stalls"] + 1
         rounds[task.name] = dict(outcome=outcome, complete=complete, batch=batch, head=plan["head"])
         save_json(path, review)

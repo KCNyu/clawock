@@ -539,9 +539,15 @@ case "$AGENT" in
     helper_dir=$(dirname "$(readlink -f "$0")")
     POOL="$helper_dir/opencode-fallback-models"
     FREE_POOL_REPORT=/root/logs/clawock-patrol/free-pool-audit.json
+    audit_rc=0
     timeout 50 python3 "$helper_dir/audit-free-pool.py" --due --pool "$POOL" \
       --repo-pool /root/.openclaw/workspace/ops/host/agent-dispatch/opencode-fallback-models \
-      --report "$FREE_POOL_REPORT" >/dev/null || echo "free pool audit needs attention" >&2
+      --report "$FREE_POOL_REPORT" >/dev/null || audit_rc=$?
+    if [[ ${AGENT_DISPATCH_PATROL:-} == 1 && $audit_rc != 0 && $audit_rc != 2 ]]; then
+      echo "admission_unavailable" >&2
+      exit 2
+    fi
+    [[ $audit_rc == 0 ]] || echo "free pool audit needs attention" >&2
     selection_args=(--pool "$POOL" --report "$FREE_POOL_REPORT")
     if [ -n "$FALLBACK_MODELS" ]; then
       selection_args+=(--models "${MODEL:+$MODEL,}$FALLBACK_MODELS")

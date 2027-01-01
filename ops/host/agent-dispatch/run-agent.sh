@@ -187,7 +187,12 @@ FAILURE_REASON="" STOP_REASON="" POOL_RESET_AT="" FINISHED_EPOCH="" USAGE_START_
 declare -A COLD_MODELS=()
 declare -A LIMITED_MODELS=()
 declare -A TIMED_OUT_MODELS=()
-POOL_UNAVAILABLE=1 FREE_RESET_AT=""
+POOL_UNAVAILABLE=1 FREE_RESET_AT="" SCAN=full
+if [[ $AGENT == opencode && $NAME == patrol-* && -z $SESSION && -r $DIR/free-pool-selection.json ]]; then
+  PROBE_LIMIT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("probe_limit", 0))' \
+    "$DIR/free-pool-selection.json")
+  if [[ $PROBE_LIMIT == 1 || $PROBE_LIMIT == 2 ]]; then SCAN=probe; fi
+fi
 [ -n "$SESSION" ] && POOL_UNAVAILABLE=0
 SLOT=""   # set by acquire_slot while this attempt holds a run slot; published in result.env
 LATER_USED=0 LATER_MAX="${LATER_MAX:-3}"
@@ -331,6 +336,9 @@ RUN_STARTED_EPOCH="" RUN_OPEN=""
 run_record() {  # [rc akind]
   {
     printf 'RUN_NO=%q\nKIND=%q\nSTARTED_EPOCH=%q\n' "$RUN_NO" "$NEXT_KIND" "$RUN_STARTED_EPOCH"
+    if [[ $AGENT == opencode && $NAME == patrol-* ]]; then
+      printf 'MODEL=%q\nRESET_AT=%q\nGENERATED=%q\nSCAN=%q\n' "$CUR_MODEL" "${ATTEMPT_RESET:-}" "${GENERATED:-0}" "$SCAN"
+    fi
     [ $# -eq 0 ] || printf 'ENDED_EPOCH=%q\nRC=%q\nAKIND=%q\n' "$(date +%s.%N)" "$1" "$2"
   } >"$DIR/.attempt.env.tmp" && mv -f "$DIR/.attempt.env.tmp" "$DIR/attempt$RUN_NO.env"
   if [ $# -eq 0 ]; then RUN_OPEN=1; else RUN_OPEN=""; fi
@@ -1525,7 +1533,7 @@ PY
 run_attempt() {  # <cap>; sets ARC, AKIND (ok|quota|rate_limited|error), ATEXT, INTERRUPTED, SESSION when learned
   local cap=$1 alog prompt block="" resumable=""
   [ -n "$USAGE_START_EPOCH" ] || USAGE_START_EPOCH=$(date +%s.%N)
-  NO_RESPONSE=0 AGY_RESET=""
+  NO_RESPONSE=0 AGY_RESET="" GENERATED=0 ATTEMPT_RESET=""
   RUN_NO=$((RUN_NO + 1)); alog="$DIR/attempt$RUN_NO" RUN_STARTED_EPOCH=""
   { session_exists || [ -n "${RESUME:-}" ]; } && resumable=1
   if block=$(take_inbox); then
@@ -1629,7 +1637,7 @@ PY
     eval "$(python3 - "$alog.jsonl" <<'PY'
 import json, shlex, sys
 session, texts, order, errors = '', {}, [], []
-responded = False
+responded = generated = False
 free_limit = False
 retry_after = ''
 for line in open(sys.argv[1], errors='replace'):
@@ -1645,6 +1653,8 @@ for line in open(sys.argv[1], errors='replace'):
     # part of the review. Preserve every other event, even just step_start.
     responded = responded or bool(e.get('type') and e['type'] != 'error')
     part = e.get('part') or {}
+    if e.get('type') in ('tool_use', 'tool') or (e.get('type') == 'text' and (part.get('text') or '').strip()):
+        generated = True
     if e.get('type') == 'text':
         mid = part.get('messageID') or ''
         if mid not in texts:
@@ -1666,6 +1676,7 @@ for line in open(sys.argv[1], errors='replace'):
 print('ASESSION=' + shlex.quote(session))
 print('ATEXT=' + shlex.quote('\n'.join(texts[order[-1]]) if order else ''))
 print('AERR=' + shlex.quote(errors[-1] if errors else ''))
+print('GENERATED=' + ('1' if generated else '0'))
 print('NO_RESPONSE=' + ('0' if responded else '1'))
 print('AFREE_LIMIT=' + ('1' if free_limit else ''))
 print('ARETRY_AFTER_MS=' + shlex.quote(retry_after))
@@ -1677,8 +1688,9 @@ PY
     # the supervisor when the window opens instead of probing every hour.
     if [ -n "$AFREE_LIMIT" ]; then
       RATE_LIMITED=1
-      if [[ $ARETRY_AFTER_MS =~ ^[0-9]+$ ]]; then
+      if [[ $ARETRY_AFTER_MS =~ ^[1-9][0-9]{0,8}$ ]]; then
         candidate=$(( $(now) + (ARETRY_AFTER_MS + 999) / 1000 ))
+        ATTEMPT_RESET=$candidate
         # The free limit is per model, so several refusals report different windows. Keep the
         # earliest: that is the first moment any refused model may answer again. Taking the
         # latest parked patrol for 12 hours (the supervisor's old cap) even though another
@@ -1969,8 +1981,10 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   # not resurrect a model the catalog has since removed or started charging for.
   if [ "$AGENT" = opencode ] && [ -n "${FREE_POOL_REPORT:-}" ]; then
     pool_csv=$(IFS=,; echo "${MODEL_POOL[*]}")
+    gate=()
+    [[ $NAME == patrol-* ]] && gate+=(--patrol)
     if ! allowed_pool=$(python3 "$HELPER_DIR/select-free-models.py" \
-        --report "$FREE_POOL_REPORT" --filter "$pool_csv"); then
+        "${gate[@]}" --report "$FREE_POOL_REPORT" --filter "$pool_csv"); then
       release_slot
       STATE=blocked FAILURE_REASON=free_pool_unavailable
       FINAL_TEXT="免费模型证据失效或没有可用免费候选；未调用推理，等待自动审计恢复。"
@@ -2007,6 +2021,9 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
   write_result
   echo "---- $(ts) attempt $ATTEMPTS/$MAX_ATTEMPTS ($kind) cap=${cap}s session=${SESSION:--} model=$CUR_MODEL${EFFORT:+/$EFFORT}"
   run_attempt "$cap"
+  # A session ID or step_start alone is not progress. Real output reopens
+  # the full, still price-checked same-session fallback immediately.
+  if [[ $SCAN == probe && ( $GENERATED == 1 || $AKIND != rate_limited ) ]]; then SCAN=full; fi
   if [ -n "$STALLED" ]; then run_record "$ARC" stalled; else run_record "$ARC" "$AKIND"; fi
   release_slot
   update_usage
@@ -2073,10 +2090,11 @@ while [ "$ATTEMPTS" -lt "$MAX_ATTEMPTS" ] || [ "$NEXT_KIND" = append ] || [ "$NE
       if [ "${COLD_MODELS[$pool_model]:-0}" = 1 ] || [ "${LIMITED_MODELS[$pool_model]:-0}" = 1 ]; then continue; fi
       pool_unavailable=0
     done
+    if [[ $SCAN == probe && $ATTEMPTS -ge $PROBE_LIMIT ]]; then pool_unavailable=1; fi
     if [ "$pool_unavailable" = 1 ]; then
       FAILURE_REASON=pool_no_response STATE=failed
       [ -n "$FREE_RESET_AT" ] && POOL_RESET_AT=$FREE_RESET_AT
-      FINAL_TEXT="No response from any patrol pool model (only errors, free-limit refusals or silence); deferring to supervisor cooldown. $ATEXT"
+      FINAL_TEXT="No completed response from sampled patrol pool model (only errors, free-limit refusals or silence); deferring to supervisor cooldown. $ATEXT"
       echo "---- $(ts) $FAILURE_REASON: skipping the second pool lap${POOL_RESET_AT:+ (free window resets at $(date -d "@$POOL_RESET_AT" '+%F %T'))}"
       break
     fi

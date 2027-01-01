@@ -91,7 +91,7 @@ def main():
         if settings["mode"] == "paused":
             return 0
         try:
-            available = selector.eligible(audit.read_report(args.report), args.pool, now)
+            available = selector.eligible(audit.read_report(args.report), args.pool, now, patrol=True)
             if settings["mode"] == "seed-only":
                 available = [m for m in available if m in selector.CHECKER.check(args.pool)]
             state = audit.read_report(path)

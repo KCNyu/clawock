@@ -192,15 +192,22 @@ a non-error event without a free-limit refusal preserves the normal budget, as
 does resuming an existing session. An empty OpenCode exit is an error, never a finished
 review. `MODEL_USED` names the last attempted model, not the next fallback.
 
-The supervisor records the failed round, preserves its area without spending an
-area retry, and uses a 10-minute fallback with ordinary backoff up to 15 minutes.
-The earliest future retry hint within 15 minutes takes precedence over that fallback.
-Longer hints have been wrong by more than half a day. Candidate probes wait for
-the cooldown too. `pool-cooldown-until` persists this wait across restarts;
-`status` reports the remaining seconds. Expiry admits a normal round with the
-same pool and gates, which also tests recovery. This is an elapsed-time cooldown,
-not a claim about provider quota reset times. Other failures keep the existing
-retry/backoff policy. No availability probe advances the review cursor.
+After two consecutive all-429 rounds, automatic patrol samples two candidates
+per round and scans the full admitted task pool every 70 minutes. The selection
+receipt keeps all fallback models and sets `probe_limit`. Text or tool use
+reopens same-session fallback immediately. A step start alone does not.
+`attempt<N>.env` records the model, generation flag, scan and reset epoch.
+`patrol-capacity.json` keeps per-model refusals, last success and reset hints.
+Two estimates within 30 seconds count as stable. An imminent stable reset
+gets priority. Moving hints cannot extend the 15-minute resampling bound.
+The supervisor uses `pool-cooldown-until` across restarts and logs the remaining
+wait before sleep. Capacity failures retain the rotation slot and batch.
+
+Patrol requires explicit zero catalog and metadata prices, Zen membership,
+consistent seed hashes and fresh audit evidence, including on fallback.
+`admission_unavailable` stops new calls and probes until the next audit
+retry (15 minutes). Adoption still runs. The supervisor checks the local
+finish marker every five seconds and confirms unit exit before settlement.
 
 `PATROL_DISPATCH_DIR` can point tests at fixture policy/helpers; production uses
 `/root/tools/agent-dispatch`. Run the focused supervisor coverage with
@@ -353,8 +360,12 @@ for approved source, artifact identity, installation and runtime smoke.
 ### Patrol health and catalog readiness
 
 `patrol.sh status` reports the most recent uninterrupted `ok/DONE` round
-and a consecutive failure count that survives supervisor restarts. Six failures
-or 24 hours without a completed review marks the patrol degraded. Dispatch
+and a consecutive failure count that survives supervisor restarts. The supervisor
+alerts after two capacity failures and summarizes each further elapsed hour.
+Plan errors and invalid receipts after an uninterrupted DONE each alert on the
+second occurrence. `stalled_rounds` covers all missed batches. Only checked
+receipts contribute to `receipt_failures`. Six consecutive other failures
+or 24 hours without a completed review mark the patrol degraded. Dispatch
 diagnostics include the exit code and an allowlisted category only.
 
 The free-pool audit starts a short-lived, authenticated loopback OpenCode

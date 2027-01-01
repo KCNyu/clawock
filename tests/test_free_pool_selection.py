@@ -245,3 +245,61 @@ def test_patrol_promotes_answering_discoveries_and_rotates_challengers(tmp_path)
     assert {select.choose(seeds, available, settings, i, later, patrol=True)[0][0]
             for i in range(12)} == set(available)
     assert NEW not in select.choose(seeds, seeds + [other], settings, 0, later, patrol=True)[0]
+
+
+@pytest.mark.parametrize("field,value", [
+    ("source_errors", {"catalog": "down"}), ("selection_ready", False), ("checked_at", 0),
+    ("sources_ready", False), ("pool_hashes", ["a", "b"]), ("metadata_cost", "unknown"),
+    ("catalog_cost", "unknown"), ("zen_cost", "nonzero"), ("free_verified", False),
+])
+def test_patrol_admission_without_cursor_writes(evidence, field, value):
+    pool, report = evidence
+    report.update(sources_ready=True)
+    for row in report["models"]:
+        row.update(free_verified=True)
+    path = pool.with_name("audit.json")
+    for invalid in (True, False):
+        snapshot = json.loads(json.dumps(report))
+        for row in snapshot["models"]:
+            (snapshot if field in snapshot else row)[field] = value if invalid else (
+                snapshot.get(field, row.get(field, "unknown")))
+        path.write_text(json.dumps(snapshot))
+        run = subprocess.run(["python3", DIR / "select-free-models.py", "--patrol", "--check-admission",
+                              "--report", path, "--pool", pool], capture_output=True, text=True)
+        assert run.returncode == (2 if invalid else 0)
+        assert run.stdout.strip() == (str(select.audit.RETRY) if invalid else "")
+        assert not path.with_name("free-pool-selection.json").exists()
+
+
+def test_two_full_scans_then_rotate_and_recover(tmp_path):
+    models = [f"opencode/x{i}-free" for i in range(9)]
+    state = {}
+    probes = []
+    for i in range(7):
+        now = 10000 + i * 900
+        order, limit = select.sample_order(models, state, now)
+        assert limit == (2 if 2 <= i <= 5 else 0)
+        if limit:
+            probes.extend(order[:limit])
+        attempts = [dict(MODEL=m, AKIND="rate_limited", SCAN="probe" if limit else "full")
+                    for m in order[:limit or None]]
+        for _ in range(2):
+            select.record(state, str(i), attempts, now, True)
+            assert state["refused"] == i + 1
+        assert now < select.next_retry(state, now, 600, 900) <= now + 900
+    assert len(set(probes)) == 8
+    select.record(state, "answered", [dict(MODEL=models[0], AKIND="ok")], 16000, False)
+    assert state["models"][models[0]]["success"] == 16000
+    assert select.sample_order(models, state, 16100) == (models, 0)
+
+
+@pytest.mark.parametrize("hint,expected", [("11300", 11300), ("11900", 11500),
+                                           ("bad", 11500), ("", 11500), ("999999999999", 11500)])
+def test_fixed_or_moving_reset(hint, expected):
+    state = {}
+    for now, reset in [(10000, "11300"), (10600, hint)]:
+        select.record(state, str(now), [dict(MODEL=SEED, AKIND="rate_limited",
+                                             RESET_AT=reset, SCAN="full")], now, True)
+    assert select.next_retry(state, now, 600, 900) == expected
+    if hint == "11300":
+        assert select.sample_order([NEW, SEED], state, expected)[0][0] == SEED
