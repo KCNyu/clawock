@@ -52,6 +52,7 @@ class LintFinding:
     rule: str
     message: str
     location: str = ''
+    warning: bool = False
 
     def format(self) -> str:
         loc = f' [{self.location}]' if self.location else ''
@@ -344,6 +345,74 @@ def _string_literals(node: ast.AST) -> list[str]:
     ]
 
 
+class _RenderBindings(ast.NodeVisitor):
+    """Track direct imports and simple local aliases in source order."""
+
+    def __init__(self):
+        self.names = {'re': 're'}
+        self.regex = {}
+        self.branches = set()
+
+    def visit_FunctionDef(self, node):
+        outer = self.names
+        self.names = outer.copy()
+        for arg in ast.walk(node.args):
+            if isinstance(arg, ast.arg):
+                self.names.pop(arg.arg, None)
+        self.generic_visit(node)
+        self.names = outer
+        self.names.pop(node.name, None)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_Import(self, node):
+        for alias in node.names:
+            self.names[alias.asname or alias.name] = alias.name
+
+    def visit_ImportFrom(self, node):
+        for alias in node.names:
+            self.names[alias.asname or alias.name] = f'{node.module}.{alias.name}'
+
+    def _binding(self, value):
+        if isinstance(value, ast.Name):
+            return self.names.get(value.id)
+        if isinstance(value, ast.Attribute) and self._binding(value.value) == 're':
+            return f're.{value.attr}'
+        if isinstance(value, ast.Subscript):
+            return self._binding(value.value)
+        if isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute):
+            if value.func.attr in {'splitlines', 'partition', 'rpartition', 'split', 'rsplit'}:
+                return 'text-part'
+            if value.func.attr in {'strip', 'lower', 'upper', 'casefold'}:
+                return self._binding(value.func.value)
+        return None
+
+    def visit_Assign(self, node):
+        self.visit(node.value)
+        binding = self._binding(node.value)
+        for target in node.targets:
+            for name in ast.walk(target):
+                if isinstance(name, ast.Name) and isinstance(name.ctx, ast.Store):
+                    self.names[name.id] = binding
+
+    def visit_Call(self, node):
+        binding = self._binding(node.func)
+        if binding and binding.startswith('re.') and binding[3:] in _RE_FUNCS:
+            self.regex[node] = binding
+        self.generic_visit(node)
+
+    def visit_Compare(self, node):
+        # A narrow advisory for action labels. Separators, Markdown headings,
+        # protocol markers and ordinary table layout do not carry a verdict.
+        operands = [node.left, *node.comparators]
+        if (any(self._binding(part) == 'text-part' for part in operands)
+                and any(lit.casefold() in {'sell', 'buy', 'hold', 'stop', 'cut', 'add',
+                                           '卖出', '买入', '加仓', '减仓', '止损', '持有'}
+                        for part in operands for lit in _string_literals(part))):
+            self.branches.add(node)
+        self.generic_visit(node)
+
+
 def collect_render_ast_entries(source: str, relpath: str) -> list[tuple[int, AstKey]]:
     """Enumerate all `re.*` calls and CJK semantic string tests in one Python file."""
     tree = ast.parse(source, filename=relpath)
@@ -352,19 +421,23 @@ def collect_render_ast_entries(source: str, relpath: str) -> list[tuple[int, Ast
         for child in ast.iter_child_nodes(node):
             parents[child] = node
 
+    bindings = _RenderBindings()
+    bindings.visit(tree)
     hits: list[tuple[int, AstKey]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             fn = node.func
-            if (isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Name)
-                    and fn.value.id == 're' and fn.attr in _RE_FUNCS):
+            if node in bindings.regex:
                 pat = ast.unparse(node.args[0]) if node.args else ''
-                hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents), f're.{fn.attr}', pat)))
+                hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents), bindings.regex[node], pat)))
             elif isinstance(fn, ast.Attribute) and fn.attr in _STR_METHODS and node.args:
                 lits = _string_literals(node.args[0])
                 if any(kw in lit for lit in lits for kw in SEMANTIC_CJK_KEYWORDS):
                     hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents), f'str.{fn.attr}', ast.unparse(node.args[0]))))
         elif isinstance(node, ast.Compare):
+            if node in bindings.branches:
+                hits.append((node.lineno, (relpath, _enclosing_symbol(node, parents),
+                                          'text-branch', ast.unparse(node))))
             for op, comp in zip(node.ops, node.comparators):
                 if isinstance(op, (ast.In, ast.NotIn, ast.Eq, ast.NotEq)):
                     lits = _string_literals(node.left) + _string_literals(comp)
@@ -397,11 +470,20 @@ def _iter_pipeline_files(root: Path) -> list[str]:
 
 def lint_semantic_regex_source(source: str, relpath: str, *, allow_registered: bool = True) -> list[LintFinding]:
     """Run Rule 1 AST check on a single source string (usable for synthetic tests)."""
+    return _semantic_findings(collect_render_ast_entries(source, relpath), relpath, allow_registered)
+
+
+def _semantic_findings(entries, relpath, allow_registered):
     findings: list[LintFinding] = []
-    for lineno, key in collect_render_ast_entries(source, relpath):
+    for lineno, key in entries:
         if allow_registered and (key in SEMANTIC_REGEX_WHITELIST or key in LEGACY_DEBT_REGISTRY):
             continue
         _, sym, kind, pat = key
+        if kind == 'text-branch':
+            findings.append(LintFinding(
+                'text-derived-action', f'Check action branching on parsed text: {pat}',
+                f'{relpath}:{lineno} ({sym})', warning=True))
+            continue
         findings.append(LintFinding(
             rule='no-semantic-text-matching',
             location=f'{relpath}:{lineno} ({sym})',
@@ -506,18 +588,8 @@ def lint_source_tree(root: Path | None = None) -> list[LintFinding]:
             continue
         source = path.read_text(encoding='utf-8')
         entries = collect_render_ast_entries(source, relpath)
-        for lineno, key in entries:
-            seen_keys.add(key)
-            if key not in SEMANTIC_REGEX_WHITELIST and key not in LEGACY_DEBT_REGISTRY:
-                _, sym, kind, pat = key
-                findings.append(LintFinding(
-                    rule='no-semantic-text-matching',
-                    location=f'{relpath}:{lineno} ({sym})',
-                    message=(
-                        f'Unregistered {kind}({pat}) in report rendering chain. '
-                        'Use structured fields instead of regex/Chinese text matching.'
-                    ),
-                ))
+        seen_keys.update(key for _, key in entries)
+        findings.extend(_semantic_findings(entries, relpath, allow_registered=True))
 
     # Ratchet: fail on stale whitelist or legacy debt entries so retired debt is deleted.
     for registry_name, registry in (
@@ -1493,25 +1565,28 @@ def main(argv: list[str] | None = None) -> int:
         if not args.source_only:
             findings.extend(lint_golden_fixtures(args.root))
 
+    errors = [f for f in findings if not f.warning]
     if args.as_json:
         print(json.dumps({
-            'ok': not findings,
+            'ok': not errors,
             'count': len(findings),
             'whitelist_count': len(SEMANTIC_REGEX_WHITELIST),
             'legacy_debt_count': len(LEGACY_DEBT_REGISTRY),
-            'findings': [{'rule': f.rule, 'location': f.location, 'message': f.message} for f in findings],
+            'findings': [{'rule': f.rule, 'location': f.location, 'message': f.message, 'warning': f.warning} for f in findings],
         }, ensure_ascii=False, indent=2))
     elif findings:
         for finding in findings:
-            print(f'::error::{finding.format()}', file=sys.stderr)
-        print(f'FAIL: {len(findings)} report-lint violation(s)', file=sys.stderr)
+            level = 'warning' if finding.warning else 'error'
+            print(f'::{level}::{finding.format()}', file=sys.stderr)
+        if errors:
+            print(f'FAIL: {len(errors)} report-lint violation(s)', file=sys.stderr)
     else:
         mode = 'file' if args.file else ('source' if args.source_only else 'source+goldens')
         print(
             f'OK: report-lint passed ({mode}; '
             f'whitelist={len(SEMANTIC_REGEX_WHITELIST)}, legacy_debt={len(LEGACY_DEBT_REGISTRY)})'
         )
-    return 1 if findings else 0
+    return 1 if errors else 0
 
 
 if __name__ == '__main__':

@@ -101,6 +101,7 @@ on:
       - '.github/workflows/**'
       - 'skills/**'
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
   # Weekly full-matrix backstop (inherited from codeql.yml's schedule): a
   # scheduled event has no diffable range, so the detector answers "everything
   # changed" and lint + validate + smoke + all three Analyze jobs run in full.
@@ -134,6 +135,9 @@ jobs:
       analysable: ${{ steps.changes.outputs.analysable }}
     steps:
       - uses: actions/checkout@v7
+      - name: Check declared dispatch ownership and batch status
+        if: github.event_name == 'pull_request'
+        run: python3 ops/ci/dispatch_metadata.py
       - name: Detect code changes
         id: changes
         env:

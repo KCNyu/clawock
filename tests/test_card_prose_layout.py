@@ -1,3 +1,5 @@
+import pytest
+
 from clawock.harness import chat_card as card
 
 
@@ -215,7 +217,7 @@ def test_structured_fields_drive_output_without_prose_changes():
         'notices': [],
     }
     debts_v1 = [
-        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159, decision_overdue=True),
         dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
     ]
 
@@ -293,7 +295,7 @@ def test_structured_top_risk_notice_dedup_partial_and_full():
                   days_open=54, decision_overdue=True, acknowledged=False,
                   severity='high', recurrence_count=6)
     debts = [
-        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159, decision_overdue=True),
         dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
     ]
 
@@ -350,7 +352,7 @@ def test_structured_suppresses_claim_echoes_and_isolated_fallback_boundaries():
                       decision_overdue=True, acknowledged=False, recurrence_count=1)],
         'notices': [],
     }
-    debts = [dict(breach_id='risk-1', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159)]
+    debts = [dict(breach_id='risk-1', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159, decision_overdue=True)]
 
     structured = card.render_report(
         '快报', _SAMPLE_BLOCK, prose,
@@ -494,7 +496,7 @@ def test_intraday_judgment_suppresses_structured_plan_risk_echoes_without_regex(
                       execution_status='unknown', driven_by='risk_rule')],
     }
     debts = [
-        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159),
+        dict(breach_id='risk-hs', ticker='RKLX', targets=['RKLX'], type='hard_stop', days_open=159, decision_overdue=True),
         dict(breach_id='risk-dl', ticker='RKLX', targets=['RKLX'], type='regime_delever', days_open=54),
     ]
 
@@ -562,7 +564,7 @@ def test_passive_summary_keeps_one_overdue_record_and_anomaly_list():
     body = card.render_report('港股午后快报', table, prose, plan_context=plan, account_summary=summary,
                               anomalies=[dict(ticker=t) for t in ('A', 'B')],
                               risk_followups=review,
-                              risk_debts=[dict(breach_id='risk', targets=['A'], type='hard_stop')])
+                              risk_debts=[dict(breach_id='risk', targets=['A'], type='hard_stop', days_open=12, decision_overdue=True)])
     assert '- 异动标的 A、B' in body and '**异动标的' not in body
     assert '**计划**\n- 以当日决定为准 · A\n- 持有（不下单） · B、A' in body
     assert '今日计划持有观察' not in body and '计划与执行' not in body
@@ -610,3 +612,60 @@ def test_prose_points_keeps_guillemet_citation_intact_on_one_line():
     )
     assert card.prose_points(citation, bullets=False) == citation
     assert card.prose_points(citation, bullets=True) == f'- {citation}'
+
+
+@pytest.mark.parametrize('text,limit,expected', [
+    ('Extraordinary', 5, 'Extra…'),
+    ('市场 Apple rises', 6, '市场 App…'),
+    ('Market, news', 7, 'Market…'),
+    ('BRK.B rally', 5, 'BRK.B…'),
+    ('0123456789', 6, '012345…'),
+    ('涨📈🚀回落', 3, '涨📈🚀…'),
+])
+def test_headline_boundary_contract(text, limit, expected):
+    from clawock.market_data.analysis_text import clean_headline
+
+    assert clean_headline(text, limit) == expected
+
+
+@pytest.mark.parametrize('change,valid', [
+    ({}, True), ({'breach_id': None}, False), ({'breach_id': 'other'}, False),
+    ({'ticker': 'Y'}, False), ({'type': 'leveraged_hard_stop'}, False),
+    ({'state': 'resolved'}, False), ({'acknowledged': True}, False),
+    ({'days_open': 11}, False), ({'decision_overdue': False}, False),
+])
+def test_hard_stop_overdue_needs_matching_open_debt(change, valid):
+    row = dict(ticker='X', breach_id='one', type='hard_stop', state='due',
+               days_open=12, decision_overdue=True)
+    debt = dict(row, targets=['X'])
+    row.update(change)
+    view = dict(status='ok', rows=[row], notices=[row])
+    top = '\n'.join(card.risk_review_section(view, [debt]))
+    risks = card._build_structured_risks(view, [debt])
+    table = '\n'.join(card._format_structured_risk_cell(t, entries, False, card._shown_risk_notices(None))
+                      for t, entries in risks.items())
+    for surface in (top, table):
+        assert '硬止损' in surface
+        assert ('处置已逾期' in surface) is valid
+
+
+@pytest.mark.parametrize('change', [
+    {'breach_id': ''}, {'days_open': 1}, {'days_open': None}, {'status': 'resolved'},
+    {'decision_overdue': False}, {'targets': ['Y']},
+])
+def test_insufficient_debt_keeps_warning_without_overdue(change):
+    row = dict(ticker='X', breach_id='one', type='hard_stop', state='due',
+               days_open=12, decision_overdue=True)
+    debt = dict(row, targets=['X'])
+    debt.update(change)
+    assert '处置已逾期' not in card.risk_notice(row, [debt])
+    risks = card._build_structured_risks(dict(rows=[row]), [debt])
+    assert risks['X'] and not any(e['decision_overdue'] for group in risks.values() for e in group)
+
+
+def test_archive_without_breach_id_preserves_warning_only():
+    legacy = dict(type='hard_stop', ticker='X', targets=['X'], decision_overdue=True)
+    assert '硬止损' in card.risk_notice(legacy) and '逾期' not in card.risk_notice(legacy)
+    for view, debts in [(None, [legacy]), (dict(rows=[legacy]), [])]:
+        entry, = card._build_structured_risks(view, debts)['X']
+        assert entry['is_open'] and not entry['decision_overdue']

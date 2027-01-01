@@ -26,7 +26,7 @@ def _state(row):
 def review(workspace, *, leg=None, now=None):
     """The brief shows the open queue; market cards show delivered-state changes."""
     view = risk.followups(workspace / 'memory' / 'risk_breaches.json',
-                          leg=leg, now=now, limit=None)
+                          leg=leg, now=now, limit=None, include_debts=True)
     previous = _read(_path(workspace)) if leg else {}
     notices = [
         row for row in view['rows']
@@ -50,7 +50,8 @@ def record(workspace, view, body):
         return
     # A partial or truncated multi-line notice must not advance the receipt.
     framed = '\n' + '\n'.join(body.splitlines()) + '\n'
-    sent = [row for row in view['notices'] if f"\n{risk_notice(row)}\n" in framed]
+    debts = view.get('open_debts')
+    sent = [row for row in view['notices'] if f"\n{risk_notice(row, debts)}\n" in framed]
     if not sent:
         return
     path = _path(workspace)

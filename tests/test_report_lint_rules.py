@@ -38,7 +38,7 @@ GOLDEN_CASES = json.loads(GOLDENS_PATH.read_text(encoding='utf-8'))['cases']
 
 def test_rule1_source_tree_ast_clean():
     findings = report_lint.lint_source_tree(ROOT)
-    assert not findings, '\n'.join(f.format() for f in findings)
+    assert not any(not f.warning for f in findings), '\n'.join(f.format() for f in findings)
 
 
 def test_rule1_whitelist_reasons_and_no_forbidden_semantic_keywords():
@@ -634,3 +634,44 @@ def test_order_routing_never_recovers_fields_from_display_text():
         calls = [n.func.attr for n in ast.walk(ast.parse(inspect.getsource(fn)))
                  if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
         assert not set(calls) & {"partition", "rpartition", "split", "rsplit"}, fn.__name__
+
+
+@pytest.mark.parametrize('source', [
+    "import re\nre.search('abc', body)",
+    "import re as rx\nrx.search('abc', body)",
+    "from re import search\nsearch('abc', body)",
+    "from re import search as find\nlookup = find\nlookup('abc', body)",
+    "import re as rx\na = rx\nfind = a.search\nfind('abc', body)",
+])
+def test_regex_aliases_keep_the_canonical_rule(source):
+    finding, = report_lint.lint_semantic_regex_source(source, 'render.py')
+    assert 're.search' in finding.message and not finding.warning
+
+
+@pytest.mark.parametrize('branch', [
+    "return body.splitlines()[0] == 'SELL'",
+    "label, _, rest = body.partition(':')\n    if label.strip() == 'BUY': return rest",
+])
+def test_action_from_parsed_text_warns_without_blocking(branch, monkeypatch, capsys):
+    source = 'def render(body):\n    ' + branch
+    findings = report_lint.lint_semantic_regex_source(source, 'render.py')
+    finding, = findings
+    assert finding.warning
+    monkeypatch.setattr(report_lint, 'lint_source_tree', lambda root: findings)
+    assert report_lint.main(['--source-only']) == 0
+    assert '::warning::' in capsys.readouterr().err
+    _, key = report_lint.collect_render_ast_entries(source, 'render.py')[0]
+    monkeypatch.setitem(report_lint.SEMANTIC_REGEX_WHITELIST, key,
+                        report_lint.WhitelistEntry('protocol', 'Synthetic protocol label'))
+    assert not report_lint.lint_semantic_regex_source(source, 'render.py')
+
+
+@pytest.mark.parametrize('snippet', [
+    "return '\\n'.join(body.splitlines()[:2])",
+    "return body.partition('{{')[2].partition('}}')[0]",
+    "return [line.split('|') for line in body.splitlines() if line.startswith('|')]",
+    "from re import search\ndef helper(search): return search('abc', body)",
+])
+def test_layout_evidence_and_shadowed_calls_are_legal(snippet):
+    source = snippet if snippet.startswith('from') else 'def render(body):\n    ' + snippet
+    assert not report_lint.lint_semantic_regex_source(source, 'render.py')

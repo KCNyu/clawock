@@ -469,6 +469,11 @@ to the resolved sentence, metric name and formatted value. Complete groups from
 commentary and incomplete count groups stay in the author's section.
 The original draft and validation receipts retain all references.
 
+Hard-stop overdue labels require an open debt with matching breach ID, exact
+rule, ticker, standing age and overdue flag. Notice snapshots carry open debts
+from the same ledger read for replay and delivery receipts. Archived notices
+and legacy followups without IDs retain risk details without an overdue label.
+
 ### Report presentation linter (`clawock lint-reports`)
 
 `src/clawock/harness/report_lint.py` and `tests/test_report_lint_rules.py`
@@ -480,7 +485,10 @@ cards. They run locally via `python3 -m clawock lint-reports` and
 1. **No semantic text parsing (`no-semantic-text-matching`)**: an AST scan over
    `chat_card.py`, `report.py`, `intraday_postflight.py`, `brief_render.py`,
    `brief_card.py`, `market_data/analysis_text.py`, and `reporting/**/*.py`
-   enumerates every `re.*` call and Chinese semantic string comparison
+   follows module imports, direct imports and simple assignment aliases for
+   `re.*` calls. Comparisons of split or partitioned text with action labels
+   emit an advisory `text-derived-action` warning under the same reasoned
+   whitelist. The blocking rule also checks Chinese semantic string comparisons
    (`硬止损`/`计划`/`条件为`/`执行状态`/`已挂账`/`转高低质` etc.). Pure
    syntax, typography (such as `clean_headline` word-boundary truncation),
    protocol, anti-leak, and LLM-prose validator patterns must be registered in

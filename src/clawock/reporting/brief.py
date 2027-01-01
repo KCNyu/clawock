@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 
 from clawock import prose_claims, report_metrics, research_records
+from clawock.decision.risk import verified_overdue
 from clawock.report_metrics import (
     preview_num as _num, preview_pct as _pct, preview_scalar as _scalar,
 )
@@ -496,7 +497,7 @@ def _risks(context: dict, refs: _Refs) -> list[str]:
             breach = refs.token(f"{base}/targets/{target}|breach")
             if breach:
                 parts.append(f"{ticker} 未结状态单独一行用 {breach}")
-        if row.get("decision_overdue"):
+        if not context.get("risk_debts_error") and verified_overdue(row, context.get("risk_debts")):
             parts.append("逾期未决")
         if row.get("forces_action"):
             parts.append("要求动作")
