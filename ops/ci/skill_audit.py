@@ -5,7 +5,7 @@ import json
 import re
 import sys
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,32 +101,32 @@ CRON_LEDGER_SKILLS = {
 }
 
 
-def collect_usage(cron_runs_dir: Path, today: date | None = None) -> dict:
-    """Derive read-only observation windows from local cron-runs JSONL ledgers."""
-    today = today or date.today()
-    windows: dict[str, dict] = {}
-    if not cron_runs_dir.is_dir():
-        return windows
-    for filename, skill in CRON_LEDGER_SKILLS.items():
+def collect_activity(cron_runs_dir: Path) -> dict:
+    """Report ledger bounds, without assuming continuous coverage or skill reads."""
+    activity = {}
+    for filename, catalog in CRON_LEDGER_SKILLS.items():
         path = cron_runs_dir / filename
         if not path.is_file():
             continue
-        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            stamp = str(row.get("date") or row.get("started_at") or row.get("ts") or "")[:10]
-            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp):
-                continue
-            entry = windows.setdefault(skill, {"since": stamp, "through": today.isoformat(), "last": stamp})
-            if stamp < entry["since"]:
-                entry["since"] = stamp
-            if stamp > entry["last"]:
-                entry["last"] = stamp
-    return windows
+        with path.open(encoding="utf-8", errors="replace") as ledger:
+            for line in ledger:
+                try:
+                    row = json.loads(line)
+                    if not isinstance(row, dict):
+                        continue
+                    raw = row.get("ts") or row.get("started_at") or row.get("date")
+                    stamp = datetime.fromisoformat(raw)
+                    if stamp.tzinfo:
+                        stamp = stamp.astimezone(timezone.utc)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                day = stamp.date().isoformat()
+                bounds = activity.setdefault(
+                    filename, {"catalog": catalog, "first": day, "last": day}
+                )
+                bounds["first"] = min(bounds["first"], day)
+                bounds["last"] = max(bounds["last"], day)
+    return activity
 
 
 def _protection_reasons(entry: str, entry_dir: str, lock: dict, sources: set[str]) -> list[str]:
@@ -245,17 +245,11 @@ if __name__ == "__main__":
         "--usage", type=Path, help="local per-skill observation windows"
     )
     parser.add_argument(
-        "--cron-runs", type=Path, help="read-only cron-runs directory to derive usage windows"
+        "--cron-runs", type=Path, help="report ledger activity separately from skill reads"
     )
     args = parser.parse_args()
     evidence = json.loads(args.usage.read_text()) if args.usage else {}
+    report = audit(evidence=evidence)
     if args.cron_runs:
-        for k, v in collect_usage(args.cron_runs).items():
-            evidence.setdefault(k, v)
-    print(
-        json.dumps(
-            audit(evidence=evidence),
-            ensure_ascii=False,
-            indent=2,
-        )
-    )
+        report["cron_activity"] = collect_activity(args.cron_runs)
+    print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -48,8 +48,12 @@ before consolidating. Shared routing text can be intentional.
 
 Optional `--usage FILE` takes local JSON keyed by catalog name, for example
 `{"example":{"since":"2026-01-01","through":"2026-06-30","last":null}}`.
-Optional `--cron-runs DIR` derives read-only windows from local `cron-runs/*.jsonl`
-ledgers without writing any state. Each entry reports `protection_reasons`
+Optional `--cron-runs DIR` adds a separate `cron_activity` map keyed by ledger
+filename. Each row gives the associated catalog and first and last recorded
+dates (UTC for offset timestamps, as written for naive dates). A market
+closure can produce a successful job without a writer. Even a completed
+writer can use shared rules alone. Only `--usage` supplies skill read evidence.
+Ledger bounds do not certify uninterrupted observation. Each entry reports `protection_reasons`
 (cron/patrol/dispatch/code/store_lock/host_shared_memory/desk_entry) alongside
 `protected`. Use only continuous observation through today. Omit uncertain
 entries. After 90 days without a recorded read, review evidence coverage.
