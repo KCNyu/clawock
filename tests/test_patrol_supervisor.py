@@ -843,3 +843,23 @@ def test_terminal_marker_wakes_monitor_but_waits_for_unit(adopted, patrol, tmp_p
                              "test", str(SCRIPT)], env=patrol.env, capture_output=True, text=True, timeout=5)
     assert f"elapsed={elapsed}" in result.stdout
     assert len((tmp_path / "rounds.tsv").read_text().splitlines()) == 1
+
+
+def test_backlog_borrows_only_repeated_slots_and_restores_rotation(patrol, tmp_path):
+    env = dict(patrol.env, PATROL_TOOL_DIR=str(SCRIPT.parent / "clawock-patrol"))
+    env.pop("PATROL_ROTATION", None)
+
+    def cycle():
+        return subprocess.check_output(
+            ["bash", "-c", 'source "$1"; for i in {1..44}; do rotation_axis "$i"; done',
+             "test", str(SCRIPT)], env=env, text=True, timeout=5).splitlines()
+
+    base = cycle()
+    backlog = tmp_path / "recent-backlog.tsv"
+    backlog.write_text("start\tend\treason\n")
+    boosted = cycle()
+    assert base.count("recent") == 10 and boosted.count("recent") == 13
+    assert set(base) == set(boosted)
+    assert min(boosted.count(axis) for axis in ("money", "logic", "automation")) >= 6
+    backlog.write_text("")
+    assert cycle() == base
