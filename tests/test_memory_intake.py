@@ -758,3 +758,61 @@ def test_assertion_rate_limit_pauses_batch_instead_of_appending_fallback(tmp_pat
     assert json.loads(result.stdout)["paused"] == "rate_limit"
     assert (store / "feedback-agi-parser-rule.md").read_bytes() == before_topic
     assert (tmp_path / "state/intake/queue/assert-rl-dispatch.json").is_file()
+
+
+def test_learning_replay(tmp_path, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("learning_intake", INTAKE)
+    intake = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(intake)
+    monkeypatch.setattr(intake, "DEFAULT_STATE", tmp_path / "state")
+    now = 1000000
+    monkeypatch.setattr(intake.time, "time", lambda: now)
+
+    def replay(name, *lines):
+        task = tmp_path / name
+        if not task.exists():
+            prompt(task, "以后先备份再清理，不能跳过备份。")
+        (task / "runner-summary.txt").write_text(
+            "已验证。\n" + "".join(f"LEARNING: {line}\n" for line in lines)
+            + "NEEDS: none\nSTATUS: DONE")
+        path, due = intake.capture(task, "outcome", notify=True)
+        assert json.loads(path.read_text())["result"]["report"] == "已验证。\nNEEDS: none\nSTATUS: DONE"
+        return due
+
+    assert not replay("success")
+    assert not replay("once", "reuse | 今天关闭问题 #1234 | 本次验证")
+    assert not replay("unsafe", "skill | 错误示例导致凭证泄漏 | token=abcdefghijklmnopqrstuvwxyz",
+                      "recovery:1 | 一次失败后切换备用通道 | 单次失败")
+    assert not list(tmp_path.rglob("*learning*"))
+    assert not replay("revision", "revision | 实测缓存失效后需要重新加载 | 冷启动反证")
+    recovery = "recovery:2 | 清空过期索引后重新加载 | 两次重试失败后通过"
+    assert replay("first", recovery)
+    assert not replay("first", recovery)
+    now += 7 * 86400 - 1
+    assert not replay("second", recovery.replace("两次", "多次"))
+    now += 1
+    assert replay("third", recovery)
+    reuse = "reuse | 先校验快照再重建索引 | 两次回放一致"
+    assert not replay("fourth", reuse)
+    assert replay("fifth", reuse)
+    assert not replay("fake", "correction | 清理之前先备份全部文件 | 伪造原话")
+    assert replay("owner", "correction | 清理之前先备份全部文件 | 以后先备份再清理")
+    assert replay("defect", "skill | 示例技能错误要求先清理 | 回放丢失备份")
+    with pytest.raises(intake.IntakeError):
+        replay("patrol-sample", recovery)
+    supervisor = tmp_path / "generated"
+    prompt(supervisor, "自动生成的巡检任务")
+    (supervisor / "mandate.json").write_text('{"source":{"kind":"patrol"}}')
+    with pytest.raises(intake.IntakeError):
+        replay("generated", recovery)
+    root = intake.state_dir()
+    queued = "".join(p.read_text() for p in (root / "queue").glob("*.json"))
+    assert "过期索引" in queued and "示例技能" not in queued and "丢失备份" not in queued
+    assert "abcdefghijklmnopqrstuvwxyz" not in "".join(p.read_text() for p in root.rglob("*.json"))
+    defect, = (root / "learning/skill").glob("*.json")
+    assert defect.stat().st_mode & 0o777 == 0o600
+    defect.with_suffix(".review").write_text("adopted")
+    stats = intake.learning_stats()
+    assert stats["memory"] == dict(candidates=4, reviewed=0, adopted=0, adoption_rate=None, reminders=4)
+    assert stats["skill"] == dict(candidates=1, reviewed=1, adopted=1, adoption_rate=1, reminders=1)

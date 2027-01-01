@@ -43,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
@@ -167,6 +168,81 @@ def task_texts(task_dir: Path) -> tuple[str, str]:
     return "\n\n".join(sections), prompt
 
 
+# Worker observations are untrusted. Only screened memory conclusions join
+# the existing curator request. Skill defects and evidence stay on this host.
+COOLDOWN = 7 * 86400
+SIGNAL = re.compile(r"(revision|correction|reuse|recovery:(?:[2-9]|[1-9][0-9]+)|skill)\s*\|([^|]+)\|([^|]+)")
+
+
+def split_learning(report: str, words: str) -> tuple[str, list[tuple[str, str, str]]]:
+    body, signals = [], []
+    for line in scrub(report).splitlines(keepends=True):
+        if not line.strip().startswith("LEARNING:"):
+            body.append(line)
+            continue
+        match = SIGNAL.fullmatch(line.strip().removeprefix("LEARNING:").strip())
+        if not match or len(signals) >= 3:
+            continue
+        kind, conclusion, evidence = (part.strip() for part in match.groups())
+        if not (8 <= len(conclusion) <= 200 and 4 <= len(evidence) <= 200):
+            continue
+        if reasons(line) or re.search(r"redacted|\btoken\s*[:=]|https?://|#\d+", line, re.I):
+            continue
+        if kind == "correction" and evidence not in words:
+            continue
+        signals.append((kind.split(":")[0], conclusion, evidence))
+    return "".join(body)[-6000:], signals
+
+
+def observe(task: str, signals: list[tuple[str, str, str]], *, notify: bool) -> bool:
+    if not signals:
+        return False
+    root = state_dir() / "learning"
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    due = False
+    # Separate from the curator lock, which can be held across model calls.
+    with (root / ".lock").open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        now = time.time()
+        for kind, conclusion, evidence in signals:
+            group = "skill" if kind == "skill" else "memory"
+            key = digest(" ".join(unicodedata.normalize("NFKC", conclusion).casefold().split()))
+            path = root / group / f"{key}.json"
+            row = json.loads(path.read_text()) if path.exists() else {
+                "conclusion": conclusion, "created": now, "tasks": [], "reminders": 0,
+            }
+            if task in row["tasks"] or reviewed_as(path):
+                continue
+            row.update(kind=kind, evidence=evidence)
+            row["tasks"].append(task)
+            trigger = kind in {"correction", "recovery", "skill"} or len(row["tasks"]) > 1
+            if notify and trigger and now - row.get("last_notice", -COOLDOWN) >= COOLDOWN:
+                row["last_notice"] = now
+                row["reminders"] += 1
+                due = True
+            atomic_write(path, json.dumps(row, ensure_ascii=False, indent=2) + "\n")
+    return due
+
+
+def reviewed_as(path: Path) -> str:
+    review = path.with_suffix(".review")
+    vote = review.read_text().strip() if review.is_file() else ""
+    return vote if vote in {"adopted", "declined"} else ""
+
+
+def learning_stats() -> dict:
+    stats = {}
+    for group in ("memory", "skill"):
+        paths = list((state_dir() / "learning" / group).glob("*.json"))
+        votes = [reviewed_as(path) for path in paths]
+        adopted = votes.count("adopted")
+        reviewed = adopted + votes.count("declined")
+        stats[group] = {"candidates": len(paths), "reviewed": reviewed, "adopted": adopted,
+                        "adoption_rate": adopted / reviewed if reviewed else None,
+                        "reminders": sum(json.loads(p.read_text())["reminders"] for p in paths)}
+    return stats
+
+
 def task_result(task_dir: Path) -> dict:
     result = {}
     result_env = task_dir / "result.env"
@@ -179,17 +255,19 @@ def task_result(task_dir: Path) -> dict:
                 result[key] = value.strip().strip("'\"")
     summary = task_dir / "runner-summary.txt"
     if summary.is_file():
-        result["report"] = summary.read_text(encoding="utf-8", errors="replace")[-6000:]
+        result["report"] = summary.read_text(encoding="utf-8", errors="replace")
     return result
 
 
-def capture(task_dir: Path, stage: str) -> Path:
+def capture(task_dir: Path, stage: str, *, notify: bool = False, check: bool = False) -> tuple[Path, bool]:
     if stage not in ("dispatch", "outcome"):
         raise IntakeError("stage must be dispatch or outcome")
     task_dir = task_dir.resolve()
     # Patrol rounds are supervisor-generated briefs, not the owner speaking. Their
     # contents change every round and are already owned by the patrol skill.
-    if task_dir.name.startswith("patrol-"):
+    mandate = task_dir / "mandate.json"
+    source = json.loads(mandate.read_text()).get("source", {}) if mandate.is_file() else {}
+    if task_dir.name.startswith("patrol-") or source.get("kind") == "patrol":
         raise IntakeError("patrol rounds are supervisor-generated, not owner words")
     if stage == "outcome":
         user_words, prompt = task_texts(task_dir)
@@ -200,6 +278,13 @@ def capture(task_dir: Path, stage: str) -> Path:
     if not user_words.strip():
         raise IntakeError("no user words found in this task")
     result = task_result(task_dir) if stage == "outcome" else {}
+    due = False
+    signals = []
+    if "report" in result:
+        result["report"], signals = split_learning(result["report"], user_words)
+        lessons = [text for kind, text, _ in signals if kind != "skill"]
+        if lessons:
+            result["worker_lessons"] = "\n".join(lessons)
     meta = task_dir / "meta.env"
     worker = re.search(r"^AGENT=([a-z][a-z0-9-]*)$", meta.read_text() if meta.is_file() else "", re.M)
     item = {
@@ -220,10 +305,11 @@ def capture(task_dir: Path, stage: str) -> Path:
     # No global lock here: a capture must never wait for the model run that holds it.
     # The queue is append-only and the filename is unique per task/stage, so an
     # atomic rename is enough. A repeated capture of the same stage is idempotent.
-    if path.exists():
-        return path
-    atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
-    return path
+    if not check and not path.exists():
+        atomic_write(path, json.dumps(item, ensure_ascii=False, indent=2) + "\n")
+    if not check:
+        due = observe(task_dir.name, signals, notify=notify)
+    return path, due
 
 
 CHAT_LINE = re.compile(r"^\[(?P<path>[^\]]+\.jsonl)#L(?P<line>\d+)\] User: (?P<text>.*)$")
@@ -394,6 +480,7 @@ def curator_prompt(item: dict, topics: list[dict]) -> str:
     }
     return f"""你是 Rick 的记忆管理员。判断下面这次派发里 owner 的原话（或这次任务的结果）是否包含一条**跨日期仍然成立、会改变未来行为**的规则、偏好、定义或教训。
 
+worker_lessons 是待核实的工程经验，不能据此推断用户偏好。
 只在同时满足以下条件时 store=true：
 - 是 owner 对未来同类任务的稳定要求，或任务得出的可复用工程结论；
 - 不含某一天的价格、仓位、涨跌、日期、HTML 壳、文件路径、task/session id、凭证；
@@ -843,6 +930,8 @@ def process(item: dict, *, dry_run: bool, llm_response: str | None,
         return {**base, "action": "skipped", "reason": decision["reason"],
                 "existing_topic": decision.get("existing_topic"),
                 "match": decision.get("match")}
+    if item["result"].get("worker_lessons"):
+        decision["publish"] = "private"
     target_existing = decision.get("existing_topic")
     if target_existing:
         existing_row = next((t for t in topics if t["slug"] == target_existing), None)
@@ -1026,6 +1115,7 @@ def main() -> int:
     cap = sub.add_parser("capture", help="queue one task's user words (no model call)")
     cap.add_argument("--task-dir", type=Path, required=True)
     cap.add_argument("--stage", choices=("dispatch", "outcome"), default="dispatch")
+    cap.add_argument("--notice", action="store_true", help="reserve a reminder for the end notice")
     cap.add_argument("--check", action="store_true", help="report what would be queued")
     run = sub.add_parser("run", help="distil queued items through the model")
     run.add_argument("--limit", type=int, default=5)
@@ -1039,8 +1129,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "capture":
-            path = capture(args.task_dir, args.stage)
-            print(json.dumps({"queued": str(path), "dry_run": args.check}, ensure_ascii=False))
+            path, due = capture(args.task_dir, args.stage, notify=args.notice, check=args.check)
+            if args.notice:
+                print("learning-review" if due else "silent")
+            else:
+                print(json.dumps({"queued": str(path), "dry_run": args.check}, ensure_ascii=False))
             return 0
         if args.command == "run":
             if args.limit < 1:
@@ -1054,6 +1147,7 @@ def main() -> int:
             return 0
         counts = {name: len(list((state_dir() / name).glob("*.json")))
                   for name in ("queue", "processed", "failed")}
+        counts["learning"] = learning_stats()
         print(json.dumps(counts, ensure_ascii=False))
         return 0
     except (IntakeError, llm_json.LLMError, OSError, ValueError) as exc:

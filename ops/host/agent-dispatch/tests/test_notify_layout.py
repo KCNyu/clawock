@@ -524,7 +524,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.ops.chmod(0o755)
 
     def _run_task(self, name: str, payload: str, *, rc: int = 0, no_session: bool = False,
-                  agent: str = "claude", quota_cmd: Path | None = None):
+                  agent: str = "claude", intake="/nonexistent", quota_cmd: Path | None = None):
         for p in (self.fake / "sent.messages", self.fake / "no-session", self.fake / "hang"):
             p.unlink(missing_ok=True)
         if no_session:
@@ -572,7 +572,8 @@ class NotifyEndToEndTests(unittest.TestCase):
             "AGENT_DISPATCH_NOTIFY_CONF": str(self.notify_env),
             "AGENT_DISPATCH_QUOTA_CMD": str(quota_cmd or self.bin / "fake-quota"),
             "AGENT_DISPATCH_OPS": str(self.ops),
-            "MEMORY_INTAKE_SCRIPT": "/nonexistent",
+            "MEMORY_INTAKE_SCRIPT": str(intake),
+            "SHARED_MEMORY_STATE": str(self.work / "state"),
             "CLAUDE_CONFIG_DIR": str(self.claude_dir),
             "CODEX_HOME": str(self.codex_dir),
             "AGENT_DISPATCH_DSH_CREDENTIALS": str(self.work / "no-creds.yaml"),
@@ -592,6 +593,19 @@ class NotifyEndToEndTests(unittest.TestCase):
                 parts = shlex.split(v) if v else [""]
                 res[k] = parts[0] if parts else ""
         return proc.returncode, msg, res
+
+    def test_learning_notice_is_generic_and_preserves_receipt(self):
+        intake = ROOT.parent / "shared-memory/scripts/intake.py"
+        if not intake.is_file():
+            self.skipTest("checkout integration test")
+        report = ("验证通过。\nLEARNING: skill | 示例技能要求先清理造成返工 | 缺少前置备份\n"
+                  "NEEDS: none\nSTATUS: DONE")
+        rc, msg, res = self._run_task("lesson", report, intake=intake)
+        self.assertEqual(rc, 0)
+        self.assertEqual((res["STATE"], res["OUTCOME"], res["NEEDS"]), ("ok", "DONE", "none"))
+        self.assertEqual(msg.count("待本机审阅"), 1)
+        self.assertNotIn("示例技能", msg)
+        self.assertNotIn("前置备份", msg)
 
     def test_done_layout_is_clean_and_preserves_result_env(self):
         report = (

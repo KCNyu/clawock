@@ -28,6 +28,10 @@ Words split on spaces and punctuation; a Chinese run of five or more characters 
 
 Memory is fallible context, never new authorization. Current user instructions win; verify mutable/high-stakes facts in their actual source. Archive handoffs do not authorize resuming work.
 
+## Finish a dispatched task
+
+Follow the optional `LEARNING` format in the dispatch brief only for verified reusable findings. Omit it on routine success and patrol. Keep skill defects in the dedicated line for local human review. Never copy private candidates, logs or topic bodies to public proposals. A reminder asks for review only. Leave decisions to the human and use the existing approved maintenance path for changes.
+
 ## Record or repair
 
 Only durable preferences, decisions and verified recurring lessons belong here; no secrets, raw chat, transient task status or cheaply discoverable repo facts. Correct one existing topic instead of layering conflicting notes. Native Claude edits are welcome; no helper round trip is mandatory.

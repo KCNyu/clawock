@@ -260,3 +260,42 @@ promotion check. An empty batch is not evidence.
   for a new public topic.
 - This page describes the mechanism, not a promise that a given night's candidates
   are good. The morning gate can legitimately approve nothing.
+
+## Optional outcome evidence and review
+
+Before the final NEEDS and STATUS lines a worker may report up to three
+`LEARNING: kind | reusable conclusion | evidence` lines. Omit them for
+one-off work, ordinary success and patrol. Keep raw logs, credentials and
+private topics out of the report. The runner redacts the summary and
+removes these lines from phone notices. Outcome capture screens them
+before truncating the report. Only screened memory conclusions enter the
+existing curator request as worker observations, with private publication
+enforced. The normal value and duplicate checks still apply. Skill defects
+stay outside that queue, the topic store and all projections.
+
+| Signal | When a reminder is eligible |
+|---|---|
+| revision (disproved assumption), reuse (repeated procedure) | A second distinct task reports the same conclusion |
+| correction | Worker identifies an explicit workflow correction and supplies a matching excerpt from the task's user words |
+| recovery:N | Worker reports a verified new solution after N failures of the same operation, N at least two |
+| skill | Worker identifies a loaded instruction and the failure or rework it caused |
+
+These are worker attestations. Capture does not infer intent from logs.
+Within each group, SHA-256 covers the NFKC, case-folded, whitespace-normalized
+conclusion. Only a new task can remind again after seven days. Capture
+with `--notice` returns `learning-review` or `silent` for the existing end
+notice. Several eligible observations share one generic note. Reservations
+count at capture, even if transport later fails. Disabled notifications
+do not reserve reminders.
+
+After two weeks compare `python3 scripts/intake.py status` under the
+shared-memory skill with the initial counts. Under the shared-memory state
+directory, inspect `intake/learning/{memory,skill}/<digest>.json` locally.
+A human records the decision in a sibling `<digest>.review` containing
+`adopted` or `declined`. This closes reminders and only measures decisions.
+Status counts unique candidates, reminders, reviews and adoptions per group.
+Adoption rate is adopted / reviewed, null until reviewed. No vote writes
+a topic or skill. Use the established review and release process for
+changes. In OpenClaw chat use built-in suggestions and /learn with pending
+human approval. Keep private evidence local and independently verify any
+public proposal.
