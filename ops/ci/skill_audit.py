@@ -239,7 +239,7 @@ def audit(root=ROOT, evidence=None):
     }
 
 
-if __name__ == "__main__":
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--usage", type=Path, help="local per-skill observation windows"
@@ -247,9 +247,13 @@ if __name__ == "__main__":
     parser.add_argument(
         "--cron-runs", type=Path, help="report ledger activity separately from skill reads"
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     evidence = json.loads(args.usage.read_text()) if args.usage else {}
     report = audit(evidence=evidence)
     if args.cron_runs:
         report["cron_activity"] = collect_activity(args.cron_runs)
     print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

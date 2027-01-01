@@ -161,9 +161,13 @@ def test_skill_audit_ignores_fenced_code_links_and_collects_cron_activity(tmp_pa
     }
 
 
-def test_cron_activity_cannot_certify_reads_or_inactivity(tmp_path):
-    import subprocess
-    import sys
+def test_cron_activity_cannot_certify_reads_or_inactivity(tmp_path, monkeypatch, capsys):
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2027, 1, 1)
+
+    monkeypatch.setattr(skills, "date", FixedDate)
 
     ledger = tmp_path / "us-open.jsonl"
     ledger.write_text(
@@ -172,16 +176,18 @@ def test_cron_activity_cannot_certify_reads_or_inactivity(tmp_path):
         '{"event":"end","status":"succeeded","ts":"2027-01-01T14:33:04Z"}\n'
     )
     (tmp_path / "hk-close.jsonl").write_text('{"date":"2000-01-01"}\n')
-    cmd = [sys.executable, "-I", str(skills.ROOT / "ops/ci/skill_audit.py"), "--cron-runs", str(tmp_path)]
-    report = json.loads(subprocess.check_output(cmd))
+    args = ["--cron-runs", str(tmp_path)]
+    skills.main(args)
+    report = json.loads(capsys.readouterr().out)
     assert report["cron_activity"][ledger.name]["last"] == "2027-01-01"
     for market in ("hk", "us"):
         assert report["entries"][f"skills/{market}-stock-analysis/SKILL.md"]["usage"] == "unknown"
 
     evidence = tmp_path / "reads.json"
-    today = date.today().isoformat()
+    today = "2027-01-01"
     evidence.write_text(json.dumps({"us-stock-analysis": {"since": today, "through": today, "last": today}}))
-    rerun = json.loads(subprocess.check_output([*cmd, "--usage", str(evidence)]))
+    skills.main([*args, "--usage", str(evidence)])
+    rerun = json.loads(capsys.readouterr().out)
     assert rerun["entries"]["skills/us-stock-analysis/SKILL.md"]["usage"] == "observed"
     assert rerun["cron_activity"] == report["cron_activity"]
 
