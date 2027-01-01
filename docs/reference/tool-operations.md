@@ -92,6 +92,13 @@ OpenClaw jobs. For a host-triggered slot use its declared ledger path, then
 match the slot and generation to the outcome and delivery receipts. GitHub
 Actions schedules are owned by their workflow files.
 
+Both payload and seasonal sync recheck job identity, running state and the
+planned schedule before a schedule edit, then read back the exact slot before
+continuing. Seasonal sync also checks for concurrent crontab changes before
+installing and replans both schedulers after applying. A failed check can leave
+earlier edits in place. Replan without `--apply` before retrying. Dashboard-only
+mode checks just its host row.
+
 ## 报告投递重试
 
 普通报告的本地网关就绪检查最多等 3 秒。子进程明确返回提交前握手超时且单次预算至少 15 秒时，允许一次新连接，记录 `report-gateway-reconnect`。握手仍失败时沿用 CLI 回退，记录 `report-gateway-fallback`。按 `event_id` 和渠道关联最终 `notification-send`。父进程超时或已提交后丢失回执仍按未知处理，不自动重发。Telegram 明确报告 sendMessage 网络失败时，既有第二次尝试的等待上限为 2 秒。单次发送、紧急通知和派发通知保持原策略。

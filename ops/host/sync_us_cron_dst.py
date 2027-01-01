@@ -42,9 +42,9 @@ from clawock.scheduling import (  # noqa: E402
 # The CHECKOUT root, not WS: `workspace_root` is overridable, so WS can be a
 # data directory with no `clawock` package in it.
 from clawock.providers.openclaw import (  # noqa: E402
-    build_cron_edit_argv,
     read_jobs_strict,
 )
+from sync_cron_payloads import apply_changes, schedule_fields  # noqa: E402
 
 
 def load_live_jobs() -> list[dict]:
@@ -111,14 +111,16 @@ def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
             live = live_by_name[job["name"]]
             desired = effective_schedule(job, at)
             current = live.get("schedule") or {}
-            if (current.get("expr"), current.get("tz")) != (
-                desired.get("expr"), desired.get("tz")
-            ):
+            if current.get("kind") != desired.get("kind"):
+                errors.append(f"{job['name']}: schedule kind mismatch")
+                continue
+            target = {"expr": desired.get("expr"), "tz": desired.get("tz"), "exact": True}
+            if schedule_fields(current) != target:
                 openclaw_changes.append({
                     "name": job["name"],
                     "id": live.get("id"),
-                    "from": {"expr": current.get("expr"), "tz": current.get("tz")},
-                    "to": {"expr": desired.get("expr"), "tz": desired.get("tz")},
+                    "from": schedule_fields(current),
+                    "to": target,
                 })
         trigger = host_trigger(job)
         if trigger:
@@ -165,20 +167,9 @@ def desired_changes(contract: dict, live_jobs: list[dict], crontab_text: str,
 
 
 def apply_openclaw(changes: list[dict]) -> list[str]:
-    errors = []
-    for change in changes:
-        if not change.get("id"):
-            errors.append(f"{change['name']}: missing runtime id")
-            continue
-        try:
-            cmd = build_cron_edit_argv(change["id"], {"schedule": change["to"]})
-        except ValueError as exc:
-            errors.append(f"{change['name']}: {exc}")
-            continue
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
-        if result.returncode != 0:
-            errors.append(f"{change['name']}: {(result.stdout + result.stderr)[-300:]}")
-    return errors
+    plan = [dict(id=row["id"], name=row["name"], before_schedule=row["from"], schedule_kind="cron",
+                 patch={"schedule": row["to"]}) for row in changes]
+    return apply_changes(plan, runner=subprocess.run, live_loader=load_live_jobs)
 
 
 def apply_crontab(text: str, changes: list[dict]) -> list[str]:
@@ -209,20 +200,36 @@ def main() -> int:
 
     at = parse_at(args.at)
     contract = load_contract()
-    crontab = subprocess.check_output(["crontab", "-l"], text=True)
-    if args.dashboard_publish_only:
-        change, error = publisher_change(contract, crontab, at)
-        oc_changes = []
-        wd_changes = [change] if change else []
-        errors = [error] if error else []
-    else:
-        oc_changes, wd_changes, errors = desired_changes(contract, load_live_jobs(), crontab, at)
+
+    def read_crontab():
+        return subprocess.check_output(["crontab", "-l"], text=True, timeout=15)
+
+    def plan(text):
+        if args.dashboard_publish_only:
+            change, error = publisher_change(contract, text, at)
+            return [], [change] if change else [], [error] if error else []
+        return desired_changes(contract, load_live_jobs(), text, at)
+
     applied = False
-    if args.apply and not errors:
-        errors.extend(apply_openclaw(oc_changes))
-        if not errors:
-            errors.extend(apply_crontab(crontab, wd_changes))
-        applied = not errors and bool(oc_changes or wd_changes)
+    oc_changes, wd_changes, errors = [], [], []
+    try:
+        crontab = read_crontab()
+        oc_changes, wd_changes, errors = plan(crontab)
+        if args.apply and not errors and (oc_changes or wd_changes):
+            errors.extend(apply_openclaw(oc_changes))
+            if not errors and wd_changes:
+                if read_crontab() != crontab:
+                    errors.append("crontab changed before apply")
+                else:
+                    errors.extend(apply_crontab(crontab, wd_changes))
+            if not errors:
+                oc, wd, failures = plan(read_crontab())
+                errors.extend(failures)
+                if oc or wd:
+                    errors.append("post-apply verification found remaining changes")
+            applied = not errors
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        errors.append(f"scheduler reconciliation failed ({type(exc).__name__})")
 
     transition = next_us_dst_transition(at)
     result = {

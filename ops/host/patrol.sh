@@ -268,10 +268,21 @@ rotation_hold() {  # prints "<skew> <axis> <tries>", zeros when the file is miss
 }
 
 rotation_axis() {  # <round number>
-  local axes skew _
+  local axes skew held index _
   read -r -a axes <<<"${PATROL_ROTATION:-$(sed 's/#.*//' "$TOOL/rotation" | xargs)}"
-  read -r skew _ < <(rotation_hold)
-  echo "${axes[$(( ((($1 - 1 - skew) % ${#axes[@]}) + ${#axes[@]}) % ${#axes[@]} ))]}"
+  read -r skew held _ < <(rotation_hold)
+  index=$(( ((($1 - 1 - skew) % ${#axes[@]}) + ${#axes[@]}) % ${#axes[@]} ))
+  # Borrow one repeat each, keeping the same period and every lens.
+  if [ -z "${PATROL_ROTATION:-}" ] && [ "${#axes[@]}" = 44 ]; then
+    case "$index:${axes[index]}" in
+      6:logic|10:dsh|29:render)
+        if [ "$held" = recent ] || { [ "$held" = - ] && [ -s "$STATE/recent-backlog.tsv" ]; }; then
+          echo recent
+          return
+        fi ;;
+    esac
+  fi
+  echo "${axes[index]}"
 }
 
 settle_slot() {  # <axis> finished|unfinished|unavailable

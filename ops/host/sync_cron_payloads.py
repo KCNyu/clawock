@@ -85,6 +85,11 @@ def _record(patch: dict, diffs: list[dict], field: str,
     })
 
 
+def schedule_fields(schedule: dict) -> dict:
+    return {"expr": schedule.get("expr"), "tz": schedule.get("tz"),
+            "exact": schedule.get("staggerMs") in (None, 0)}
+
+
 def desired_changes(contract: dict, live_jobs: list[dict],
                     at: datetime) -> tuple[list[dict], list[str]]:
     """Return an exact, non-mutating edit plan and precondition errors."""
@@ -137,11 +142,7 @@ def desired_changes(contract: dict, live_jobs: list[dict],
             continue
         _record(
             patch, diffs, "schedule",
-            {
-                "expr": current_schedule.get("expr"),
-                "tz": current_schedule.get("tz"),
-                "exact": current_schedule.get("staggerMs") in (None, 0),
-            },
+            schedule_fields(current_schedule),
             {"expr": schedule.get("expr"), "tz": schedule.get("tz"), "exact": True},
         )
         _record(
@@ -227,6 +228,8 @@ def desired_changes(contract: dict, live_jobs: list[dict],
             "id": live["id"],
             "name": name,
             "patch": patch,
+            "before_schedule": schedule_fields(current_schedule),
+            "schedule_kind": current_schedule.get("kind"),
             "diffs": diffs,
         })
     return changes, errors
@@ -254,15 +257,21 @@ def apply_changes(changes: list[dict], runner: Runner = subprocess.run,
             try:
                 matches = [
                     job for job in live_loader()
-                    if job.get("id") == change["id"] and job.get("name") == change["name"]
+                    if job.get("id") == change["id"] or job.get("name") == change["name"]
                 ]
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
                 return [f"{change['name']}: cannot recheck runtime state: {exc}"]
-            if len(matches) != 1:
+            if (len(matches) != 1 or matches[0].get("id") != change["id"]
+                    or matches[0].get("name") != change["name"]):
                 return [
                     f"{change['name']}: runtime identity changed before apply "
                     f"({len(matches)} matches)"
                 ]
+            if "schedule" in change["patch"]:
+                before = schedule_fields(matches[0].get("schedule") or {})
+                if (before != change["before_schedule"]
+                        or (matches[0].get("schedule") or {}).get("kind") != change["schedule_kind"]):
+                    return [f"{change['name']}: schedule changed before apply"]
             state = matches[0].get("state") or {}
             if matches[0].get("status") == "running" or state.get("runningAtMs"):
                 return [
@@ -282,6 +291,14 @@ def apply_changes(changes: list[dict], runner: Runner = subprocess.run,
         if result.returncode != 0:
             detail = (result.stdout + result.stderr).strip()[-500:]
             return [f"{change['name']}: cron edit failed: {detail}"]
+        if live_loader is not None and "schedule" in change["patch"]:
+            jobs = [job for job in live_loader()
+                    if job.get("id") == change["id"] or job.get("name") == change["name"]]
+            if (len(jobs) != 1 or jobs[0].get("id") != change["id"]
+                    or jobs[0].get("name") != change["name"]
+                    or (jobs[0].get("schedule") or {}).get("kind") != change["schedule_kind"]
+                    or schedule_fields(jobs[0].get("schedule") or {}) != change["patch"]["schedule"]):
+                return [f"{change['name']}: schedule readback failed"]
     return []
 
 

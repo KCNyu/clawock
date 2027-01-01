@@ -669,6 +669,25 @@ def review_status(review):
             + (" WARNING: invalid receipts" if review.get("receipt_failures", 0) >= 2 else ""))
 
 
+def review_batch(review):
+    offset = len(review["receipts"])
+    candidates = review["commits"][offset:offset + 8]
+    if len(candidates) <= 5 or review.get("receipt_failures"):
+        return candidates[:5]
+    budget = 1500
+    for index, sha in enumerate(candidates):
+        stats = review_git("diff-tree", "--root", "--first-parent", "-m", "-r",
+                           "--no-commit-id", "--no-renames", "--numstat", sha)
+        for row in stats:
+            added, removed, _ = row.split("\t", 2)
+            if added == "-" or removed == "-":
+                return candidates[:max(5, index)]
+            budget -= int(added) + int(removed)
+            if budget < 0:
+                return candidates[:max(5, index)]
+    return candidates
+
+
 def plan_review(number, since):
     capture_recent_gap(since)
     rows = load_recent_backlog()
@@ -693,10 +712,9 @@ def plan_review(number, since):
     review = json.loads(path.read_text())
     if list(review["receipts"]) != review["commits"][:len(review["receipts"])]:
         raise ValueError("review receipts are not a contiguous prefix")
-    offset = len(review["receipts"])
-    batch = review["commits"][offset:offset + 5]
+    batch = review_batch(review)
     save_json(LOGDIR / f"recent-plan-{number}.json",
-              dict(start=start, end=end, head=head, batch=batch))
+              dict(start=start, end=end, head=head, batch=batch, policy="small-diffs"))
     if not batch:
         return f"历史区间 {start} 至 {end} 无剩余提交，主管复核收尾。"
     return (f"历史批次 R{number}（{start} 至 {end}，{review_status(review)}）。先按顺序逐个 git show "
@@ -715,7 +733,10 @@ def settle_review(number, task, outcome):
         receipts = review["receipts"]
         offset = len(receipts)
         batch = plan["batch"]
-        if batch != review["commits"][offset:offset + 5]:
+        # Adopt in-flight fixed-size plans created before deployment.
+        expected = (review_batch(review) if plan.get("policy") == "small-diffs"
+                    else review["commits"][offset:offset + 5])
+        if list(receipts) != review["commits"][:offset] or batch != expected:
             raise ValueError("stale recent review plan")
         report = task / "runner-summary.txt"
         lines = report.read_text().splitlines() if report.exists() else []

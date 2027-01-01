@@ -135,7 +135,11 @@ Actions 排队超时，重试会先核对旧回执是否已落帖，未确认前
 `patrol_intel.py recent-backlog status|advance|clear`。
 
 
+积压期间主管把 44 槽中的第 7、11、30 槽临时转给 recent（10 → 13），保留重试轴，
+区间清空后恢复。自定义 PATROL_ROTATION 不参与。
 每个 recent 轮先分配最早区间内按 first-parent 正序的 5 个提交（末批可少于 5）。
+若整批增删合计不超过 1500 行且无二进制差异，可扩至 8 个。回执无效后退回 5 个，
+直到一批完整通过。回滚前先让已派出的扩展批次收尾，旧版只识别固定批次。
 recent-plan-轮号.json 固定本轮 HEAD 和批次。recent-review-*.json 保存整段 SHA 序列、
 逐项路径和核查结论、轮次与连续停滞数。只有未被打断的 ok/DONE 且每项都能匹配
 git 改动路径才整批推进。重复接管按任务 ID 去重。原 TSV 到最后一批才移除对应区间。

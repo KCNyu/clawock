@@ -1550,3 +1550,39 @@ def test_payload_sync_rejects_missing_live_job_id():
     live[0]['id'] = '  '
     changes, errors = sync_cron_payloads.desired_changes(data, live, summer)
     assert not changes and any('missing live job id' in err for err in errors)
+
+
+@pytest.mark.parametrize("mode", ["ignored", "concurrent", "success"])
+def test_dst_rechecks_crontab_and_verifies_after_apply(monkeypatch, mode):
+    sync = sync_us_cron_dst
+    data = contract()
+    at = datetime(2026, 1, 16, tzinfo=timezone.utc)
+    target = _crontab_from_contract(data, at)
+    command = data["dashboard_publish"]["command"]
+    old = "\n".join("1 1 * * * " + command if line.endswith(command) else line
+                    for line in target.splitlines()) + "\n"
+    assert old != target
+    reads = iter([old, old + "# concurrent\n" if mode == "concurrent" else old,
+                  target if mode == "success" else old])
+    writes = []
+    monkeypatch.setattr(sys, "argv", ["sync", "--apply", "--dashboard-publish-only", "--at", at.isoformat()])
+    monkeypatch.setattr(sync.subprocess, "check_output", lambda *a, **kw: next(reads))
+    monkeypatch.setattr(sync, "apply_crontab", lambda *args: writes.append(args) or [])
+    assert sync.main() == (0 if mode == "success" else 2)
+    assert len(writes) == int(mode != "concurrent")
+
+
+def test_dst_edit_requires_runtime_readback(monkeypatch):
+    sync = sync_us_cron_dst
+    old = dict(expr="0 1 * * *", tz="UTC", exact=True)
+    change = {"name": "a", "id": "one", "from": old, "to": dict(old, expr="0 2 * * *")}
+    monkeypatch.setattr(sync, "load_live_jobs", lambda: [dict(id="one", name="a", schedule=dict(old, kind="cron"))])
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0)
+
+    monkeypatch.setattr(sync.subprocess, "run", run)
+    assert sync.apply_openclaw([change, change]) == ["a: schedule readback failed"]
+    assert len(calls) == 1

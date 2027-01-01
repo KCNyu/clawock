@@ -828,7 +828,7 @@ def test_review_batches_require_complete_evidence_and_survive_adoption(tmp_path,
     shas = git("rev-list", "--reverse", "HEAD").splitlines()
     for n, outcome in enumerate(["ok/DONE", "yielded:ok/DONE", "ok/DONE", "ok/DONE", "ok/DONE"]):
         prompt = patrol_intel.plan_review(n, end)
-        batch = shas[:5] if n < 4 else shas[5:]
+        batch = shas if n == 0 else shas[:5] if n < 4 else shas[5:]
         assert all(sha in prompt for sha in batch)
         task = tmp_path / f"task-{n}"
         task.mkdir()
@@ -890,3 +890,10 @@ def test_review_plan_checks_only_its_own_first_parent_history(tmp_path, monkeypa
     assert git("rev-parse", "--is-shallow-repository") == "true"
     assert head in patrol_intel.plan_review(1, end)
     assert json.loads((tmp_path / "recent-plan-1.json").read_text())["batch"] == [git("rev-parse", "HEAD^"), head]
+
+
+def test_review_batch_budget(monkeypatch):
+    review = dict(commits=list("abcdefghi"), receipts={})
+    for cost, expected in [("100\t50", 8), ("200\t50", 6), ("-\t-", 5), ("500\t0", 5)]:
+        monkeypatch.setattr(patrol_intel, "review_git", lambda *args, row=cost: [row + "\tfile"])
+        assert patrol_intel.review_batch(review) == review["commits"][:expected]
