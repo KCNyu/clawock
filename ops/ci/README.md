@@ -109,8 +109,52 @@ A locked skip has no delivery outcome. This strict window audit includes skips
 and rejects orphans. The historical runner_ledger reader intentionally skips
 locked attempts and tolerates partial history.
 
+Read `channels` in the same order as `states`. A null entry means no submit.
+The job contract supplies the slot and channel policy. Each tag keeps its own
+last submit. `submit` and `latest` separate confirmed, allowance_exhausted,
+failed and unknown legs. Only a matching combined marker populates the latter.
+`marker_channels` shows its values before the dated WeChat backstop.
+`recovered` counts newly confirmed backstop legs. Check `submit_at`,
+`marker_at` and `backstop_at` for evidence times. Missing or stale evidence
+leaves the later columns unknown. The exit code and `ok` still reflect the
+original ledger rules. No reader sends a message or infers a phone read.
+
+For ledgers under `logs/cron-runs`, markers come from the same runtime's
+`memory/.tmp`. Use `--receipts DIR` for an isolated snapshot. The ledger
+supplies a receipt basename checked against the scheduled slot. Use the
+delivery date across UTC midnight, matching context IDs and, for intraday,
+heartbeat job and slot. A brief without a context ID must have a marker
+timestamp inside this attempt and a matching delivery day. Standalone
+Telegram flags lack generation identity and cannot prove a later repair.
+
 Stage sequences cannot populate brief_eval calls, actions, skill reads, model
 admission or fixture identities. Keep these evidence sources separate. Explicit
 boolean model_used is mandatory on both sides of a measured comparison.
 Duplicate JSON keys and non-list calls/actions are rejected. Regenerate invalid
 fixtures from source evidence. Never infer free admission from missing billing.
+
+### Offline Weixin cursor probe
+
+With Node 24 and a trusted local package directory, run
+`node --experimental-vm-modules ops/host/probe_weixin_cursor.mjs "$PLUGIN_DIR"`.
+The 2.4.10 monitor and sync buffer run in fresh module contexts with temporary
+storage, a fake getUpdates, stub authorization and a recording handler.
+No gateway, credentials, real peer or installed state are used.
+
+| Stop point | New cursor excludes previous batch | Whole batch repeated |
+| --- | --- | --- |
+| Before save | ABC | ABC |
+| After save | no calls | ABC |
+| After B acts before confirmation | AB | ABABC |
+| After completing batch | ABC | ABCABC |
+
+Letters count handler calls across both runs. A and B have identical text and
+different IDs. Denials and absent IDs are counted separately. These outcomes
+show local exposure under each hypothetical server contract. Neither proves
+server behavior or actual loss. The API type only says to cache and return
+the buffer. An adapter change needs separate review and CI. Atomically stage
+batch and cursor before polling again, persist per-account, conversation and
+message ID claims, run the existing authorization gate, finalize denials,
+quarantine missing IDs and uncertain effects, and block overtaking within
+a conversation. Restrict and expire raw payloads. A void handler return alone
+cannot distinguish denial from completion.

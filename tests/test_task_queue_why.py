@@ -126,3 +126,54 @@ def test_unknown_task_is_4(q):
     tasks, _ = q
     r = run(tasks, "why", "no-such-task")
     assert r.returncode == 4
+
+
+def test_acceptance_is_local_and_never_promotes_done(q):
+    tasks, d = q
+    prompt = "1. first\n2. second\n3. third\n4. fourth\n5. fifth\n6. sixth\n7. seventh\n"
+    (d / "prompt.md").write_text(prompt + "8. framework\n")
+    with (d / "meta.env").open("a") as stream:
+        stream.write(f"BRIEF_BYTES={len(prompt.encode())}\n")
+    os.utime(d / "prompt.md", (100, 100))
+    folder = d / "artifacts"
+    folder.mkdir()
+    for name, stamp in [("new", 110), ("old", 90)]:
+        (folder / name).write_text("private")
+        os.utime(folder / name, (stamp, stamp))
+    (folder / "link").symlink_to(folder / "new")
+    os.mkfifo(folder / "pipe")
+    (d / "runner-summary.txt").write_text(
+        "结论见编号，仍待核\nEVIDENCE 1 file new\nEVIDENCE 3 file old\n"
+        "EVIDENCE 4 file absent\nEVIDENCE 5 file ../private\nEVIDENCE 6 file link\n"
+        "EVIDENCE 7 file pipe\ntouch SHOULD_NOT_RUN\nNEEDS: none\nSTATUS: DONE")
+    before = (d / "result.env").read_bytes()
+    out = json.loads(run(tasks, "--json", "why", d.name).stdout)
+    check = out["acceptance"]
+    assert check["status"] == "待核" and not check["truncated"]
+    assert [item["evidence"] for item in check["items"]] == [
+        "文件存在", "缺证据", "时间不符", "缺文件或时间", "范围外", "无有效文件", "无有效文件"]
+    text = run(tasks, "why", d.name).stdout
+    assert "#2 缺证据" in text and "private" not in text and "已验收" not in text
+    assert before == (d / "result.env").read_bytes()
+
+
+def test_acceptance_short_answer_and_report_bounds(q):
+    tasks, d = q
+
+    def check():
+        return json.loads(run(tasks, "--json", "why", d.name).stdout)["acceptance"]
+
+    (d / "prompt.md").write_text("What time is it?")
+    assert check() is None
+    (d / "prompt.md").write_text("1. [file] chart.csv")
+    assert check()["items"][0]["evidence"] == "缺指定文件引用"
+    (d / "prompt.md").write_text("deliver a file")
+    (d / "runner-summary.txt").write_text("结论\nEVIDENCE 1 file missing\nSTATUS: DONE")
+    assert check()["items"][0]["evidence"] == "缺文件或时间"
+    (d / "prompt.md").write_text("- task a\n- task b\n")
+    (d / "runner-summary.txt").write_text("结论\n1. 代码依据\nEVIDENCE 1 result\n" + "a" * 300000 +
+                                          "\nEVIDENCE 2 result\nSTATUS: DONE")
+    result = check()
+    assert result["items"][0]["report_line"] == 2
+    assert result["items"][0]["brief_line"] == 1
+    assert result["truncated"] and result["items"][1]["evidence"] == "缺证据"

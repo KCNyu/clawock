@@ -782,6 +782,8 @@ text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")
 text = re.sub(r"(?m)^[ \t]*(?:[-*>][ \t]*)?(?:\*\*)?LEARNING:(?:\*\*)?.*$", "", text)
 text = re.sub(r"(?ms)^[ \t]*```agent-dispatch[ \t]*(?:\n|\Z).*?(?:^[ \t]*```[ \t]*(?:\n|\Z)|\Z)", "", text)
 
+text = re.sub(r"(?m)^[ \t]*EVIDENCE[ \t]+.*$", "", text)
+
 def strip_inline_md(s: str) -> str:
     s = re.sub(r"\[([^\]]*)\]\(([^)]+)\)", lambda m: m.group(1).strip() or m.group(2).strip(), s)
     s = re.sub(r"\*\*([^\n*]+?)\*\*", r"\1", s)
@@ -1041,14 +1043,21 @@ finish() {
   local body_mode=head summary_chars=520
   case "$STATE" in failed|quota|timeout|cancelled) body_mode=tail ;; esac
   [ "$QUESTION" = open ] && summary_chars=180
+  # If the action blocks alone would overflow, keep the full question in
+  # result and give an explicit lookup instead of clipping an option mid-line.
+  if [ -n "$question_block" ] && (( ${#header} + ${#needs_text} + ${#question_block} + 48 > 880 )); then
+    question_block="【等你决定】完整问题和选项见 dispatch.sh result $ID"
+  fi
   local overhead=$(( ${#header} + ${#question_block} + ${#needs_text} + ${#notes} + 48 ))
   local avail=$(( 880 - overhead ))
   if [ "$avail" -lt "$summary_chars" ]; then
-    summary_chars=$(( avail > 120 ? avail : 120 ))
+    summary_chars=$(( avail > 40 ? avail : 0 ))
   fi
 
-  local summary_text
-  summary_text=$(printf '%s\n' "$FINAL_TEXT" | format_notice_body "$body_mode" "$summary_chars")
+  local summary_text=""
+  if [ "$summary_chars" -gt 0 ]; then
+    summary_text=$(printf '%s\n' "$FINAL_TEXT" | format_notice_body "$body_mode" "$summary_chars")
+  fi
   if [ -z "$summary_text" ] && [ "$STATE" = cancelled ]; then
     summary_text="任务已取消。"
   fi

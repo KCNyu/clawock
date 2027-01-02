@@ -60,6 +60,8 @@ class WakeTests(unittest.TestCase):
             message = (self.box / "message.md").read_text()
             self.assertIn("本轮执行上限 600 秒", message)
             self.assertIn("不要 sleep 或循环 poll", message)
+            self.assertIn("按原要求编号比对", message)
+            self.assertNotIn("full report must not enter the turn", message)
             return subprocess.CompletedProcess(cmd, rc, stdout if stdout is not None else
                                                json.dumps({"status": status, "runId": "test-run"}), "")
         self.turns = []

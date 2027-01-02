@@ -67,6 +67,7 @@ import math
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
 import time
@@ -1262,10 +1263,92 @@ def _epoch_text(raw: str) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(value))
 
 
+def _local_text(d: Path, name: str, limit: int) -> tuple[str, bool]:
+    """Bounded reads of fixed task inputs. Never follow links or block on a pipe."""
+    try:
+        if d.is_symlink() or not stat.S_ISREG((d / name).lstat().st_mode):
+            return "", False
+        fd = os.open(d / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as stream:
+            info = os.fstat(fd)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                return "", False
+            data = stream.read(limit + 1)
+            return data[:limit].decode(errors="replace"), len(data) > limit
+    except OSError:
+        return "", False
+
+
+def _artifact(d: Path, name: str, finished: str) -> str:
+    """Inspect metadata only, relative to a pinned task-local artifacts directory."""
+    if not re.fullmatch(r"[\w-][\w.-]{0,127}", name) or d.is_symlink():
+        return "范围外"
+    try:
+        directory = os.open(d / "artifacts", os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        finally:
+            os.close(directory)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_size:
+            return "无有效文件"
+        if not (d / "prompt.md").lstat().st_mtime <= info.st_mtime <= float(finished):
+            return "时间不符"
+        return "文件存在"
+    except (OSError, ValueError):
+        return "缺文件或时间"
+
+
+def _acceptance(d: Path, meta: dict, result: dict, summary: str, cut: bool):
+    # Only structural references are emitted. The original words stay in brief/result.
+    size = to_int(meta.get("BRIEF_BYTES"), BRIEF_MAX_BYTES)
+    brief, truncated = _local_text(d, "prompt.md", min(max(size, 0), BRIEF_MAX_BYTES))
+    if "BRIEF_BYTES" not in meta:
+        brief = brief.partition("\n---\n【派发约定】")[0]
+    else:
+        truncated = size > BRIEF_MAX_BYTES
+    item = re.compile(r"^([1-9][0-9]{0,3})(?:[.)、]\s+|、)(\S.*)$")
+    original = [(line_no, match[1], match[2]) for line_no, line in enumerate(brief.splitlines(), 1)
+                if (match := item.match(line))]
+    numbers = [number for _, number, _ in original]
+    files = {number: text[7:] for _, number, text in original if text.startswith("[file] ")}
+    if not numbers:
+        original = [(i, "", line) for i, line in enumerate(brief.splitlines(), 1)
+                    if re.match(r"^[-*] +\S", line)]
+        numbers = [str(i + 1) for i in range(len(original))]
+    source_lines = dict(zip(numbers, [row[0] for row in original]))
+    report_lines = {}
+    refs = {}
+    for line_no, line in enumerate(summary.splitlines(), 1):
+        if match := item.match(line):
+            report_lines.setdefault(match[1], line_no)
+        match = re.fullmatch(r"EVIDENCE ([1-9][0-9]{0,3}) (.+)", line)
+        if match:
+            refs.setdefault(match[1], []).append(match[2])
+    if len(numbers) < 2 and not files and not refs and not truncated:
+        return None
+    ids = list(dict.fromkeys(numbers + list(refs)))
+    items = []
+    for number in ids[:50]:
+        entries = refs.get(number, [])
+        evidence = "缺证据"
+        if number in files and entries != ["file " + files[number]]:
+            evidence = "缺指定文件引用"
+        elif len(entries) == 1 and entries[0].startswith("file "):
+            evidence = _artifact(d, entries[0][5:], result.get("FINISHED_EPOCH", ""))
+        elif entries == ["result"]:
+            evidence = "见报告" if number in report_lines else "缺编号正文"
+        elif entries:
+            evidence = "引用不明确"
+        items.append(dict(number=int(number), brief_line=source_lines.get(number),
+                          report_line=report_lines.get(number), evidence=evidence, status="待核"))
+    return dict(status="待核", items=items, truncated=cut or truncated or len(ids) > 50,
+                ambiguous=len(numbers) != len(set(numbers)) or bool(set(refs) - set(numbers)))
+
+
 def cmd_why(args) -> dict:
     """One page: who dispatched, what authorized it, every run/append/wait, and the result.
 
-    Read-only and deliberately bounded: no prompt, log body, transcript or secret. Session
+    Read-only and deliberately bounded: emit no prompt, log body, transcript or secret. Session
     keys keep a short prefix; the full report is still `result`.
     """
     d = task_dir(args.id)
@@ -1347,12 +1430,10 @@ def cmd_why(args) -> dict:
     except OSError:
         audit_lines = []
 
-    summary = ""
-    try:
-        summary = next((line for line in (d / "runner-summary.txt").read_text(errors="replace").splitlines()
-                        if line.strip()), "")
-    except OSError:
-        pass
+    report, cut = _local_text(d, "runner-summary.txt", 256 * 1024)
+    summary = next((line for line in report.splitlines() if line.strip()
+                    and not line.lstrip().startswith("EVIDENCE ")), "")
+    acceptance = _acceptance(d, meta, result, report, cut)
 
     return {
         "ok": True, "id": d.name,
@@ -1385,6 +1466,7 @@ def cmd_why(args) -> dict:
                   "max_attempts": to_int(result.get("MAX_ATTEMPTS")),
                   "quota_resumes_used": to_int(result.get("QUOTA_RESUMES_USED")),
                   "later_used": to_int(result.get("LATER_USED"))},
+        "acceptance": acceptance,
         "report_first_line": _one_line(summary, 240),
         "question": ({"state": "answered" if answer.get("state") == "answered" else
                                "resolved" if answer.get("state") == "resolved" else "open",
@@ -1448,6 +1530,11 @@ def _why_text(out: dict) -> str:
     lines.append(f"needs: {state['needs'] or 'unknown'}  restart: {state['restart'] or '-'}  "
                  f"attempts: {state['attempts']}/{state['max_attempts'] or '?'}  "
                  f"quota waits: {state['quota_resumes_used']}  later: {state['later_used']}")
+    if check := out.get("acceptance"):
+        rows = [f"#{item['number']} {item['evidence']}" for item in check["items"]]
+        if check["truncated"] or check["ambiguous"]:
+            rows.append("需回查原文")
+        lines.append("acceptance: 待核 " + " · ".join(rows))
     if out["report_first_line"]:
         lines.append(f"report: {out['report_first_line']}")
     if out["question"]:
