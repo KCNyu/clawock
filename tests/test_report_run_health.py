@@ -23,6 +23,8 @@ def test_slot_audit(events, state):
             for e in [dict(event="start"), *events]]
     result = audit(rows, "job", slot, now)
     assert result["states"] == [state]
+    if state in ("closed", "locked"):
+        assert result["channels"] == [None]
     assert result["prior_failures"] == []
     assert result["ok"] == (state in {"closed", "channel_confirmed"})
     assert not audit(rows, "other", slot, now)["ok"]
@@ -101,3 +103,64 @@ def test_interleaved_trace_is_allowlisted_and_cannot_reopen_terminal_attempt():
     for bad in [row("private", "end", exit=0), row(None, "start"), row("c", [])]:
         assert not audit(rows + [bad], "job", now, now)["ok"]
     assert not audit(rows[:-1] + [row("private", "end", exit=False)], "job", now, now)["ok"]
+
+
+@pytest.mark.parametrize("job,name", [
+    ("港股开盘报告", "report-sent-hk-open-2026-12-31.json"),
+    ("美股收盘报告", "report-sent-us-close-2027-01-01.json"),
+    ("盘前深度简报", "brief-sent-2026-12-31.json"),
+    ("盘中盯盘", "intraday-sent-hk.json"),
+])
+def test_channel_replay(tmp_path, job, name, monkeypatch):
+    from clawock.automation import delivery_receipts
+
+    time = "2026-12-31T21:03" if "us-close" in name else "2026-12-31T00:03"
+    start = datetime.fromisoformat(time + ":00+00:00")
+    now = datetime.fromisoformat("2027-01-01T09:00:00+08:00")
+    slot = start.isoformat()
+    delivery = dict(receipt_path="/private/" + name, wechat_sent=False, telegram_sent=True,
+                    wechat_failure_kind="allowance_exhausted", heartbeat=dict(slot=slot))
+    path = tmp_path / name
+
+    def check():
+        rows = [json.dumps(dict(job=job, tag="private", ts=time + f":0{i}+00:00", **e))
+                for i, e in enumerate([dict(event="start", slot=slot),
+                                       dict(event="submit", context_id="private", exit=0,
+                                            status="pass", delivery=delivery),
+                                       dict(event="end", exit=0)])]
+        result = audit(rows, job, start, now, receipts=tmp_path)
+        assert result["ok"] and "private" not in json.dumps(result)
+        return result["channels"][0]
+
+    missing = check()
+    assert missing["submit"]["confirmed"] == ["telegram"]
+    assert missing["submit"]["allowance_exhausted"] == ["wechat"]
+    assert missing["latest"]["unknown"] == ["wechat", "telegram"]
+    marker = delivery_receipts.build_receipt(
+        ts=int(start.timestamp() * 1000) + 100, sent_ok=False, tg_ok=True, slot=slot, job=job,
+        wechat_failure_kind="allowance_exhausted",
+        wechat_backstop=dict(ok=False, at=time + ":30+00:00"))
+    if not name.startswith("brief"):
+        marker.update(context_id="private")
+    path.write_text(json.dumps(marker))
+    assert check()["latest"]["failed"] == ["wechat"]
+    marker["wechat_backstop"]["ok"] = True
+    path.write_text(json.dumps(marker))
+    matched = check()
+    assert matched["latest"]["confirmed"] == ["wechat", "telegram"]
+    assert matched["recovered"] == ["wechat"] and matched["backstop_at"]
+    assert check() == matched and path.read_text() == json.dumps(marker)
+    if name.startswith("brief"):
+        marker["ts"] -= 1000
+    elif name.startswith("intraday"):
+        marker["slot"] = now.isoformat()
+    else:
+        marker["context_id"] = "old"
+    path.write_text(json.dumps(marker))
+    assert check() == missing
+    delivery.update(wechat_sent=True)
+    assert check()["submit"]["confirmed"] == ["wechat", "telegram"]
+    delivery.update(wechat_sent=False, wechat_failure_kind="timeout")
+    assert check()["submit"]["unknown"] == ["wechat"]
+    monkeypatch.setitem(delivery_receipts.CHANNELS, name.split("-")[0], ("telegram",))
+    assert check()["submit"]["unknown"] == [] and check()["expected"] == ["telegram"]

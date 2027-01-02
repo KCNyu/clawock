@@ -532,7 +532,7 @@ class NotifyEndToEndTests(unittest.TestCase):
         self.ops.chmod(0o755)
 
     def _run_task(self, name: str, payload: str, *, rc: int = 0, no_session: bool = False,
-                  agent: str = "claude", intake="/nonexistent", quota_cmd: Path | None = None):
+                  agent: str = "claude", notify="weixin", intake="/nonexistent", quota_cmd: Path | None = None):
         for p in (self.fake / "sent.messages", self.fake / "no-session", self.fake / "hang"):
             p.unlink(missing_ok=True)
         if no_session:
@@ -565,7 +565,7 @@ class NotifyEndToEndTests(unittest.TestCase):
             f"DEADLINE='2099-01-01 00:00:00'\n"
             f"DEADLINE_EPOCH={now + 600}\n"
             f"MAX_ATTEMPTS=1\n"
-            f"NOTIFY=weixin\n"
+            f"NOTIFY={notify}\n"
             f"CREATED=now\n"
         )
         env = {
@@ -601,6 +601,33 @@ class NotifyEndToEndTests(unittest.TestCase):
                 parts = shlex.split(v) if v else [""]
                 res[k] = parts[0] if parts else ""
         return proc.returncode, msg, res
+
+    def test_acceptance_preserves_question_and_needs(self):
+        ask = {"title": "确认范围", "options": ["甲", "乙"], "key": "scope"}
+        report = ("结论见编号，仍待核\nEVIDENCE 1 file /private/hidden\n" + "长报告" * 700 +
+                  "\n```agent-dispatch\n" + json.dumps({"ask": ask}) +
+                  "\n```\nNEEDS: 确认所有范围\nSTATUS: PARTIAL")
+        _, message, result = self._run_task("acceptance", report)
+        self.assertEqual(result["NEEDS"], "确认所有范围")
+        self.assertEqual(message.count("----"), 1)
+        self.assertIn("确认所有范围", message)
+        self.assertIn("确认范围", message)
+        self.assertIn("2. 乙", message)
+        self.assertIn("自由回答", message)
+        self.assertNotIn("private", message)
+        _, silent, _ = self._run_task("silent", report, notify="none")
+        self.assertEqual(silent, "")
+
+    def test_oversized_action_blocks_link_to_the_complete_question(self):
+        ask = {"title": "请选择", "text": "说明" * 245, "options": ["甲" * 80, "乙" * 80], "key": "k"}
+        needs = "需" * 299 + "核"
+        report = ("结论\n```agent-dispatch\n" + json.dumps({"ask": ask}) +
+                  "\n```\nNEEDS: " + needs + "\nSTATUS: PARTIAL")
+        _, message, _ = self._run_task("oversize", report)
+        self.assertIn(needs, message)
+        self.assertIn("完整问题和选项见 dispatch.sh result oversize-", message)
+        task = next(self.tasks_dir.glob("oversize-*"))
+        self.assertEqual(json.loads((task / "question.json").read_text())["options"], ask["options"])
 
     def test_learning_notice_is_generic_and_preserves_receipt(self):
         intake = ROOT.parent / "shared-memory/scripts/intake.py"

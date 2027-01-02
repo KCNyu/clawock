@@ -970,7 +970,7 @@ notification receipt, sorted by the recorded local timestamp. Append submission 
 are distinct events. A `result.env` UPDATED write is not a completion event.
 
 `dispatch.sh why <id>` (ops `why`) answers "why did this run, wait or notify like that"
-in one page without reading the prompt or a log body: the dispatch origin/parent, the
+in one page without printing the prompt or a log body, including the dispatch origin/parent, the
 mandate's actions/source/policy, the free-pool selection and its reasons (when present),
 each `attempt<N>.env` (kind, start/end, rc, result, duration, model from the timeline),
 append submission/delivery/`taken_not_started`, wake `quota`/`end` state, notification
@@ -980,6 +980,32 @@ answer is a bounded rendering. Secret-shaped strings are redacted and session id
 are shortened to a prefix; the full report stays `result` and the full prompt/`brief` and
 `log` are separate commands. `history --attention person` lists only tasks whose recorded
 ATTENTION is `person` (the "what is waiting for me" query).
+
+#### Read-only delivery review
+
+For multi-part briefs use top-level `1. `, `2. ` items, or top-level bullets
+in order. Use `1. [file] chart.csv` to require a particular task-local file
+even for a single deliverable. Dispatch records the original byte length
+before adding templates. Keep the first paragraph to a conclusion, evidence
+numbers and remaining checks. Give each numbered item its own line with
+supporting facts in the report. Before NEEDS/STATUS add one standalone
+`EVIDENCE 1 result` or `EVIDENCE 2 file chart.csv` per item. The runner
+omits these references from mobile summaries. Never include private paths in
+outgoing prose. When action blocks cannot fit together, the notice points
+to the full question in `result` and preserves the actionable NEEDS.
+
+`why --json` returns `acceptance` with brief and report line numbers, file
+observations and gaps. A short answer without evidence references skips
+this view. Only direct, nonempty, singly linked regular files in the task's
+`artifacts/` with modification times between prompt creation and finish
+qualify. No file contents or report commands are evaluated. For artifacts
+elsewhere use a numbered result and review it at the source. The view reads
+up to 48 KiB of original brief and 256 KiB of runner summary, showing up to
+50 items. Check truncation, duplicate numbers, unstructured requirements and
+appends against the original. A DONE, a line reference or a fresh file still
+leaves semantic acceptance 待核. Only an already authorized follow-up in
+the source session should compare brief, appends and result. No extra turn,
+verifier or message is scheduled.
 
 This is a view of existing evidence, not a new runner state machine. Old logs can have gaps;
 missing logs are labelled. A large run log is bounded to a 2 MiB head and 2 MiB tail, the audit

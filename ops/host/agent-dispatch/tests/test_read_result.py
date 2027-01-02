@@ -63,13 +63,16 @@ class ResultTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "task-1"
             root.mkdir()
-            (root / "attempt1.json").write_text(json.dumps({"result": "done\nSTATUS: DONE"}))
+            body = "结论见编号\nEVIDENCE 1 result\n" + "长" * 3000 + "\nNEEDS: 选择\nSTATUS: DONE"
+            (root / "attempt1.json").write_text(json.dumps({"result": body}))
             (root / "meta.env").write_text("ID=task-1\nNOTIFY=none\n")
             (root / "result.env").write_text("STATE=ok\nOUTCOME=DONE\n")
             (root / "question.json").write_text(json.dumps({
                 "state": "open", "key": "pick", "asked_by_run": 1, "title": "选一个",
                 "options": ["甲", "乙"]}))
             text = module.report(root)
+            self.assertIn("EVIDENCE 1 result", text)
+            self.assertIn("NEEDS: 选择", text)
             self.assertIn("question: open key=pick asked_by_run=1", text)
             self.assertIn("question_option_2: 乙", text)
             self.assertIn("answer_command: dispatch.sh answer task-1 <n>", text)
